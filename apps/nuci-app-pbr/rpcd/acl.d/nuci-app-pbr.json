@@ -1,0 +1,13 @@
+{
+	"nuci-app-pbr": {
+		"description": "NuCI app: policy based routing (pbr)",
+		"read": {
+			"ubus": { "nuci.pbr": ["status", "report"] },
+			"uci": ["pbr"]
+		},
+		"write": {
+			"ubus": { "nuci.pbr": ["service"] },
+			"uci": ["pbr"]
+		}
+	}
+}

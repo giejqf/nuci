@@ -1,0 +1,76 @@
+
+pbr - environment
+pbr 1.2.2-r20 on OpenWrt 25.12.0 r32713-f919e7899d.
+Uplink (IPv4): wan/eth1/10.0.2.2.
+
+Dnsmasq version 2.93  Copyright (c) 2000-2026 Simon Kelley
+Compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile
+
+pbr fw4 nft file: /usr/share/nftables.d/ruleset-post/30-pbr.nft
+add chain inet fw4 pbr_dstnat {}
+add chain inet fw4 pbr_forward {}
+add chain inet fw4 pbr_output {}
+add chain inet fw4 pbr_prerouting {}
+
+insert rule inet fw4 dstnat jump pbr_dstnat
+add rule inet fw4 mangle_prerouting jump pbr_prerouting
+add rule inet fw4 mangle_output jump pbr_output
+add rule inet fw4 mangle_forward jump pbr_forward
+
+add rule inet fw4 pbr_forward meta mark & 0x00ff0000 != 0 return
+add rule inet fw4 pbr_output meta mark & 0x00ff0000 != 0 return
+add rule inet fw4 pbr_prerouting meta mark & 0x00ff0000 != 0 return
+add chain inet fw4 pbr_mark_0x010000
+add rule inet fw4 pbr_mark_0x010000  meta mark set (meta mark & 0xff00ffff) | 0x010000
+add rule inet fw4 pbr_mark_0x010000 return
+add chain inet fw4 pbr_mark_0x020000
+add rule inet fw4 pbr_mark_0x020000  meta mark set (meta mark & 0xff00ffff) | 0x020000
+add rule inet fw4 pbr_mark_0x020000 return
+add rule inet fw4 pbr_prerouting ip saddr { 192.168.1.77 }  goto pbr_mark_0x020000 comment "e2e"
+
+pbr chains - policies
+	chain pbr_forward { # handle 383
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 390
+	}
+	chain pbr_output { # handle 384
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 391
+	}
+	chain pbr_prerouting { # handle 385
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 392
+		ip saddr 192.168.1.77 goto pbr_mark_0x020000 comment "e2e" # handle 399
+	}
+	chain pbr_dstnat { # handle 382
+	}
+
+pbr chains - marking
+	chain pbr_mark_0x010000 { # handle 393
+		meta mark set meta mark & 0xff01ffff | 0x00010000 # handle 394
+		return # handle 395
+	}
+	chain pbr_mark_0x020000 { # handle 396
+		meta mark set meta mark & 0xff02ffff | 0x00020000 # handle 397
+		return # handle 398
+	}
+
+pbr nft sets
+
+pbr tables & routing
+IPv4 table main routes:
+    default via 10.0.2.2 dev eth1 proto static src 10.0.2.15 
+    10.0.2.0/24 dev eth1 proto kernel scope link src 10.0.2.15 
+    10.99.0.0/24 dev pbrv0 proto kernel scope link src 10.99.0.2 
+    192.168.1.0/24 dev br-lan proto kernel scope link src 192.168.1.1 
+IPv4 table main rules:
+    29998:	from all lookup main suppress_prefixlength 1
+    32766:	from all lookup main
+
+IPv4 table 256 (pbr_wan) routes:
+    default via 10.0.2.2 dev eth1 
+IPv4 table 256 (pbr_wan) rules:
+    30000:	from all fwmark 0x10000/0xff0000 lookup pbr_wan
+
+IPv4 table 257 (pbr_pbrtest) routes:
+    default via 10.99.0.1 dev pbrv0 
+IPv4 table 257 (pbr_pbrtest) rules:
+    29999:	from all fwmark 0x20000/0xff0000 lookup pbr_pbrtest
+
