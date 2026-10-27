@@ -1,0 +1,22 @@
+{
+	"collectd": {
+		"instances": {
+			"instance1": {
+				"running": true,
+				"pid": 6815,
+				"command": [
+					"/usr/sbin/collectd",
+					"-C",
+					"/tmp/collectd.conf",
+					"-f"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			}
+		}
+	}
+}

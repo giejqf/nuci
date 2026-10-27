@@ -1,0 +1,37 @@
+Tue Oct 27 00:43:42 2026 daemon.err collectd[5419]: Initialization complete, entering read-loop.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "cpu" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "memory" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "load" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "interface" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "df" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "rrdtool" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: plugin_load: plugin "ping" successfully loaded.
+Tue Oct 27 00:44:30 2026 daemon.err collectd[5749]: Initialization complete, entering read-loop.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[5749]: Exiting normally.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[5749]: collectd: Stopping 2 read threads.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[5749]: collectd: Stopping 2 write threads.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[5749]: rrdtool plugin: Shutting down the queue thread.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[5749]: ping plugin: Shutting down thread.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "cpu" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "memory" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "load" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "interface" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "df" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "rrdtool" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: plugin_load: plugin "ping" successfully loaded.
+Tue Oct 27 00:48:16 2026 daemon.err collectd[6330]: Initialization complete, entering read-loop.
+Tue Oct 27 00:48:17 2026 daemon.err collectd[6330]: rrdtool plugin: rrd_update_r failed: OpenWrt/df-rom/df_complex-reserved.rrd: opening 'OpenWrt/df-rom/df_complex-reserved.rrd': No such file or directory
+Tue Oct 27 00:48:18 2026 daemon.err collectd[6330]: rrdtool plugin: rrd_update_r failed: OpenWrt/df-overlay/df_complex-reserved.rrd: opening 'OpenWrt/df-overlay/df_complex-reserved.rrd': No such file or directory
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6330]: Exiting normally.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6330]: collectd: Stopping 2 read threads.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6330]: collectd: Stopping 2 write threads.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6330]: rrdtool plugin: Shutting down the queue thread.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6330]: ping plugin: Shutting down thread.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "cpu" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "memory" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "load" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "interface" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "df" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "rrdtool" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: plugin_load: plugin "ping" successfully loaded.
+Tue Oct 27 00:51:13 2026 daemon.err collectd[6815]: Initialization complete, entering read-loop.

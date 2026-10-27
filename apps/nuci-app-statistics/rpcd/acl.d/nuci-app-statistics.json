@@ -1,0 +1,13 @@
+{
+	"nuci-app-statistics": {
+		"description": "NuCI app: statistics (collectd)",
+		"read": {
+			"ubus": { "nuci.statistics": ["status", "sources", "series"] },
+			"uci": ["collectd"]
+		},
+		"write": {
+			"ubus": { "nuci.statistics": ["service"] },
+			"uci": ["collectd"]
+		}
+	}
+}

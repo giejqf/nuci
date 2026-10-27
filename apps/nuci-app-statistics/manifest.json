@@ -1,0 +1,12 @@
+{
+	"id": "statistics",
+	"title": "Statistics",
+	"icon": "ChartLine",
+	"entry": "apps/statistics/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "status",
+		"order": 70
+	},
+	"acls": ["nuci-app-statistics"]
+}
