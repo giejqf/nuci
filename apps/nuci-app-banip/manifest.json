@@ -1,0 +1,12 @@
+{
+	"id": "banip",
+	"title": "banIP",
+	"icon": "ShieldAlert",
+	"entry": "apps/banip/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 42
+	},
+	"acls": ["nuci-app-banip"]
+}

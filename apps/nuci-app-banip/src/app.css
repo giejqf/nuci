@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+@import '@nuci/app-kit/app.css';
+@source '.';
+/* The router-side fixtures (country codes, feed names) are not markup: keep them out of the class scan. */
+@source not '../rpcd';
+@source not '../root';

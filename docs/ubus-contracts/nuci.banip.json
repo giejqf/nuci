@@ -1,0 +1,332 @@
+{
+	"object": "nuci.banip",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"feeds": {},
+		"countries": {},
+		"lists": {},
+		"report": {},
+		"log": {},
+		"run": {
+			"action": "String"
+		},
+		"set_list": {
+			"list": "String",
+			"lines": "Array"
+		},
+		"search": {
+			"ip": "String"
+		},
+		"content": {
+			"set": "String",
+			"hits": "Boolean"
+		}
+	},
+	"calls": [
+		{
+			"method": "set_list",
+			"args": {
+				"list": "allow",
+				"lines": [
+					"192.0.2.5 # example",
+					""
+				]
+			},
+			"status": 0,
+			"result": {
+				"job": null,
+				"reloaded": false
+			}
+		},
+		{
+			"method": "lists",
+			"args": {},
+			"status": 0,
+			"result": {
+				"limited": {
+					"allow": false,
+					"block": false
+				},
+				"allow": [
+					"192.0.2.5 # example"
+				],
+				"block": []
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"state": "disabled",
+				"version": "1.9.1-r2",
+				"elements": 0,
+				"chains": 0,
+				"sets": 0,
+				"rules": 0,
+				"active_sets": [],
+				"wan_devices": [],
+				"wan_interfaces": [],
+				"trigger_interfaces": [],
+				"uplink": [],
+				"last_run": null,
+				"nft_info": "ver: 1.1.6-r2, priority: -100, policy: memory, loglevel: warn, expiry: -, limit (icmp/syn/udp): 25/10/100, loglimit (rate/burst): 10/5",
+				"system_info": "cores: 1, log: logread, fetch: , QEMU KVM Virtual Machine, armsr/armv8, OpenWrt 25.12.0 (r32713-f919e7899d)",
+				"busy": false,
+				"autostart": true,
+				"job": {
+					"name": "banip",
+					"running": false,
+					"command": "/etc/init.d/banip reload",
+					"started": 1793068044,
+					"log": "",
+					"finished": 1793068045,
+					"rc": 0
+				},
+				"report_job": {
+					"name": "banip-report",
+					"running": false,
+					"command": "/etc/init.d/banip report gen",
+					"started": 1793067995,
+					"log": "",
+					"finished": 1793067999,
+					"rc": 0
+				},
+				"search": {
+					"name": "banip-search",
+					"running": false,
+					"command": "/etc/init.d/banip search 192.0.2.200",
+					"started": 1793067992,
+					"log": ":::\n::: banIP Search\n:::\n    Looking for IP '192.0.2.200' on 2026-10-27 02:26:32\n    ---\n    IP not found\n",
+					"finished": 1793067993,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "feeds",
+			"args": {},
+			"status": 0,
+			"result": {
+				"custom": false,
+				"feeds": [
+					{
+						"name": "asn",
+						"descr": "ASN IP segments",
+						"chain": "in",
+						"ipv4": true,
+						"ipv6": true,
+						"host": "asn.ipinfo.app"
+					},
+					{
+						"name": "backscatterer",
+						"descr": "backscatterer IPs",
+						"chain": "in",
+						"ipv4": true,
+						"ipv6": false,
+						"host": "wget-mirrors.uceprotect.net"
+					},
+					{
+						"name": "becyber",
+						"descr": "malicious attacker IPs",
+						"chain": "in",
+						"ipv4": true,
+						"ipv6": false,
+						"host": "raw.githubusercontent.com"
+					}
+				]
+			}
+		},
+		{
+			"method": "countries",
+			"args": {},
+			"status": 0,
+			"result": {
+				"regions": [
+					"AFRINIC",
+					"APNIC",
+					"ARIN",
+					"LACNIC",
+					"RIPE"
+				],
+				"countries": [
+					{
+						"code": "ap",
+						"rir": "AFRINIC",
+						"name": "ARIPO"
+					},
+					{
+						"code": "af",
+						"rir": "APNIC",
+						"name": "Afghanistan"
+					},
+					{
+						"code": "al",
+						"rir": "RIPE",
+						"name": "Albania"
+					}
+				]
+			}
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"available": true,
+				"time": "2026-10-27 02:26:36",
+				"autoadd_allow": 2,
+				"autoadd_block": 0,
+				"totals": {
+					"sets": 8,
+					"elements": 4,
+					"in_hits": 0,
+					"out_hits": 0,
+					"syn_flood": 0,
+					"udp_flood": 0,
+					"icmp_flood": 0,
+					"ct_invalid": 0,
+					"tcp_invalid": 0,
+					"bcp38": 0
+				},
+				"sets": [
+					{
+						"name": "allowlist.v4",
+						"elements": 1,
+						"inbound": true,
+						"outbound": true,
+						"in_hits": 0,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "allowlist.v4MAC",
+						"elements": 0,
+						"inbound": false,
+						"outbound": true,
+						"in_hits": null,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "allowlist.v6",
+						"elements": 1,
+						"inbound": true,
+						"outbound": true,
+						"in_hits": 0,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "allowlist.v6MAC",
+						"elements": 0,
+						"inbound": false,
+						"outbound": true,
+						"in_hits": null,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "blocklist.v4",
+						"elements": 2,
+						"inbound": true,
+						"outbound": true,
+						"in_hits": 0,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "blocklist.v4MAC",
+						"elements": 0,
+						"inbound": false,
+						"outbound": true,
+						"in_hits": null,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "blocklist.v6",
+						"elements": 0,
+						"inbound": true,
+						"outbound": true,
+						"in_hits": 0,
+						"out_hits": 0,
+						"port": null
+					},
+					{
+						"name": "blocklist.v6MAC",
+						"elements": 0,
+						"inbound": false,
+						"outbound": true,
+						"in_hits": null,
+						"out_hits": 0,
+						"port": null
+					}
+				]
+			}
+		},
+		{
+			"method": "log",
+			"args": {},
+			"status": 0,
+			"result": {
+				"lines": [
+					{
+						"time": "Oct 27 02:27:17 2026",
+						"level": "info",
+						"text": "start banIP domain lookup"
+					},
+					{
+						"time": "Oct 27 02:27:17 2026",
+						"level": "info",
+						"text": "finish banIP processing"
+					},
+					{
+						"time": "Oct 27 02:27:17 2026",
+						"level": "info",
+						"text": "start detached banIP log service (/sbin/logread)"
+					},
+					{
+						"time": "Oct 27 02:27:25 2026",
+						"level": "err",
+						"text": "banIP is disabled"
+					},
+					{
+						"time": "Oct 27 02:27:27 2026",
+						"level": "err",
+						"text": "banIP is disabled"
+					}
+				]
+			}
+		},
+		{
+			"method": "set_list",
+			"args": {
+				"list": "allow",
+				"lines": [
+					"bad;reboot"
+				]
+			},
+			"status": 2
+		},
+		{
+			"method": "search",
+			"args": {
+				"ip": "203.0.113.7"
+			},
+			"status": 0,
+			"result": {
+				"name": "banip-search",
+				"running": true,
+				"command": "/etc/init.d/banip search 203.0.113.7",
+				"started": 1793068440,
+				"log": ""
+			}
+		}
+	]
+}

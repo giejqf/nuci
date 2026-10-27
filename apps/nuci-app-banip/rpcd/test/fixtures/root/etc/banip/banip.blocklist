@@ -1,0 +1,7 @@
+203.0.113.7
+198.51.100.0/24 # test net
+# a comment
+
+2001:db8::/32
+aa:bb:cc:dd:ee:ff 192.0.2.9 # laptop
+bad.example.org

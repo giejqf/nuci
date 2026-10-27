@@ -1,0 +1,10 @@
+{ "sets":{ "allowlist.v4MAC":{ "cnt_elements": "0", 					"cnt_inbound": "", 					"inbound": "-", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "allowlist.v6MAC":{ "cnt_elements": "0", 					"cnt_inbound": "", 					"inbound": "-", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "allowlist.v4":{ "cnt_elements": "2", 					"cnt_inbound": "0", 					"inbound": "ON", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "allowlist.v6":{ "cnt_elements": "1", 					"cnt_inbound": "0", 					"inbound": "ON", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "blocklist.v4MAC":{ "cnt_elements": "0", 					"cnt_inbound": "", 					"inbound": "-", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "blocklist.v6MAC":{ "cnt_elements": "0", 					"cnt_inbound": "", 					"inbound": "-", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "blocklist.v4":{ "cnt_elements": "2", 					"cnt_inbound": "0", 					"inbound": "ON", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+, "blocklist.v6":{ "cnt_elements": "1", 					"cnt_inbound": "0", 					"inbound": "ON", 					"cnt_outbound": "0", 					"outbound": "ON", 					"port": "-", 					"set_elements": [  ] 				}
+
+}, 					"timestamp": "2026-10-27 00:49:07", 					"autoadd_allow": "2", 					"autoadd_block": "0", 					"sum_synflood": "0", 					"sum_udpflood": "0", 					"sum_icmpflood": "0", 					"sum_ctinvalid": "0", 					"sum_tcpinvalid": "0", 					"sum_bcp38": "0", 					"sum_sets": "8", 					"sum_setinbound": "4", 					"sum_setoutbound": "8", 					"sum_cntelements": "6", 					"sum_cntinbound": "0", 					"sum_cntoutbound": "0", 					"sum_setports": "0", 					"sum_setelements": "0" 				}
