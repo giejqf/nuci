@@ -1,0 +1,102 @@
+{
+	"object": "nuci.pbr",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"report": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"version": "1.2.2-r20",
+				"enabled": true,
+				"boot": true,
+				"running": true,
+				"mode": null,
+				"gateways": [
+					{
+						"name": "wan",
+						"device_ipv4": "eth1",
+						"gateway_ipv4": "10.0.2.2",
+						"device_ipv6": "eth1",
+						"gateway_ipv6": "::0",
+						"default": true,
+						"table_id": "256",
+						"mark": "0x010000",
+						"priority": "30000"
+					},
+					{
+						"name": "pbrtest",
+						"device_ipv4": "pbrv0",
+						"gateway_ipv4": "10.99.0.1",
+						"device_ipv6": "pbrv0",
+						"gateway_ipv6": "::0",
+						"default": false,
+						"table_id": "257",
+						"mark": "0x020000",
+						"priority": "29999"
+					}
+				],
+				"errors": [],
+				"warnings": [
+					{
+						"code": "warningResolverNotSupported",
+						"info": ""
+					}
+				],
+				"interfaces": [
+					"wan",
+					"pbrtest"
+				],
+				"platform": {
+					"nft": true,
+					"dnsmasq": true,
+					"dnsmasq_nftset": false
+				},
+				"job": {
+					"name": "pbr",
+					"running": false,
+					"command": "/etc/init.d/pbr stop",
+					"started": 1793063184,
+					"log": "",
+					"finished": 1793063185,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"output": "\npbr - environment\npbr 1.2.2-r20 on OpenWrt 25.12.0 r32713-f919e7899d.\nUplink (IPv4): wan/eth1/10.0.2.2.\n\nDnsmasq version 2.93  Copyright (c) 2000-2026 Simon Kelley\nCompile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile\n\npbr fw4 nft file: /usr/share/nftables.d/ruleset-post/30-pbr.nft\nadd chain inet fw4 pbr_dstnat {}\nadd chain inet fw4 pbr_forward {}\nadd chain inet fw4 pbr_output {}\nadd chain inet fw4 pbr_prerouting {}\n\ninsert rule inet fw4 dstnat jump pbr_dstnat\nadd rule inet fw4 mangle_prerouting jump pbr_prerouting\nadd rule inet fw4 mangle_output jump pbr_output\nadd rule inet fw4 mangle_forward jump pbr_forward\n\nadd rule inet fw4 pbr_forward meta mark & 0x00ff0000 != 0 return\nadd rule inet fw4 pbr_output meta mark & 0x00ff0000 != 0 return\nadd rule inet fw4 pbr_prerouting meta mark & 0x00ff0000 != 0 return\nadd chain inet fw4 pbr_mark_0x010000\nadd rule inet fw4 pbr_mark_0x010000  meta mark set (meta mark & 0xff00ffff) | 0x010000\nadd rule inet fw4 pbr_mark_0x010000 return\nadd chain inet fw4 pbr_mark_0x020000\nadd rule inet fw4 pbr_mark_0x020000  meta mark set (meta mark & 0xff00ffff) | 0x020000\nadd rule inet fw4 pbr_mark_0x020000 return\nadd rule inet fw4 pbr_prerouting ip saddr { 192.168.1.77 }  goto pbr_mark_0x020000 comment \"e2e\"\n\npbr chains - policies\n\tchain pbr_forward { # handle 383\n\t\tmeta mark & 0x00ff0000 != 0x00000000 return # handle 812\n\t}\n\tchain pbr_output { # handle 384\n\t\tmeta mark & 0x00ff0000 != 0x00000000 return # handle 813\n\t}\n\tchain pbr_prerouting { # handle 385\n\t\tmeta mark & 0x00ff0000 != 0x00000000 return # handle 814\n\t\tip saddr 192.168.1.77 goto pbr_mark_0x020000 comment \"e2e\" # handle 819\n\t}\n\tchain pbr_dstnat { # handle 382\n\t}\n\npbr chains - marking\n\tchain pbr_mark_0x010000 { # handle 393\n\t\tmeta mark set meta mark & 0xff01ffff | 0x00010000 # handle 815\n\t\treturn # handle 816\n\t}\n\tchain pbr_mark_0x020000 { # handle 396\n\t\tmeta mark set meta mark & 0xff02ffff | 0x00020000 # handle 817\n\t\treturn # handle 818\n\t}\n\npbr nft sets\n\npbr tables & routing\nIPv4 table main routes:\n    default via 10.0.2.2 dev eth1 proto static src 10.0.2.15 \n    10.0.2.0/24 dev eth1 proto kernel scope link src 10.0.2.15 \n    10.99.0.0/24 dev pbrv0 proto kernel scope link src 10.99.0.2 \n    192.168.1.0/24 dev br-lan proto kernel scope link src 192.168.1.1 \nIPv4 table main rules:\n    29998:\tfrom all lookup main suppress_prefixlength 1\n    32766:\tfrom all lookup main\n\nIPv4 table 256 (pbr_wan) routes:\n    default via 10.0.2.2 dev eth1 \nIPv4 table 256 (pbr_wan) rules:\n    30000:\tfrom all fwmark 0x10000/0xff0000 lookup pbr_wan\n\nIPv4 table 257 (pbr_pbrtest) routes:\n    default via 10.99.0.1 dev pbrv0 \nIPv4 table 257 (pbr_pbrtest) rules:\n    29999:\tfrom all fwmark 0x20000/0xff0000 lookup pbr_pbrtest\n\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "restart"
+			},
+			"status": 0,
+			"result": {
+				"name": "pbr",
+				"running": true,
+				"command": "/etc/init.d/pbr restart",
+				"started": 1793063224,
+				"log": ""
+			}
+		}
+	]
+}

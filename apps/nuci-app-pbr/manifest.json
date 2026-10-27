@@ -1,0 +1,12 @@
+{
+	"id": "pbr",
+	"title": "Policy routing",
+	"icon": "Route",
+	"entry": "apps/pbr/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 90
+	},
+	"acls": ["nuci-app-pbr"]
+}
