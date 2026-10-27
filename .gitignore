@@ -19,3 +19,6 @@ tools/release/keys/
 *.key.pem
 tools/imagebuilder/cache/
 tools/imagebuilder/work/
+
+# agent worktrees
+.claude/
