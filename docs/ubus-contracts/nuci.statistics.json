@@ -1,0 +1,199 @@
+{
+	"object": "nuci.statistics",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"sources": {},
+		"series": {
+			"plugin": "String",
+			"instance": "String",
+			"type": "String",
+			"since": "Integer",
+			"points": "Integer"
+		},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": false,
+				"running": true,
+				"rrdtool": true,
+				"installed": [
+					"cpu",
+					"memory",
+					"load",
+					"interface",
+					"df",
+					"ping",
+					"thermal",
+					"rrdtool"
+				],
+				"hostname": "OpenWrt",
+				"datadir": "/tmp/rrd",
+				"host": "OpenWrt",
+				"bytes": 2370016,
+				"files": 12,
+				"log": [
+					"plugin_load: plugin \"rrdtool\" successfully loaded.",
+					"plugin_load: plugin \"cpu\" successfully loaded.",
+					"plugin_load: plugin \"memory\" successfully loaded.",
+					"plugin_load: plugin \"load\" successfully loaded.",
+					"plugin_load: plugin \"interface\" successfully loaded.",
+					"plugin_load: plugin \"df\" successfully loaded.",
+					"Initialization complete, entering read-loop.",
+					"Exiting normally.",
+					"collectd: Stopping 2 read threads.",
+					"collectd: Stopping 2 write threads.",
+					"rrdtool plugin: Shutting down the queue thread.",
+					"plugin_load: plugin \"cpu\" successfully loaded.",
+					"plugin_load: plugin \"interface\" successfully loaded.",
+					"plugin_load: plugin \"rrdtool\" successfully loaded.",
+					"Initialization complete, entering read-loop."
+				],
+				"job": {
+					"name": "collectd",
+					"running": false,
+					"command": "/etc/init.d/collectd stop",
+					"started": 1793064724,
+					"log": "",
+					"finished": 1793064724,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "sources",
+			"args": {},
+			"status": 0,
+			"result": {
+				"datadir": "/tmp/rrd",
+				"host": "OpenWrt",
+				"hosts": [
+					"OpenWrt"
+				],
+				"sources": [
+					{
+						"plugin": "cpu",
+						"instance": "0",
+						"files": [
+							"cpu-idle",
+							"cpu-interrupt",
+							"cpu-nice",
+							"cpu-softirq",
+							"cpu-steal",
+							"cpu-system",
+							"cpu-user",
+							"cpu-wait"
+						]
+					},
+					{
+						"plugin": "interface",
+						"instance": "br-lan",
+						"files": [
+							"if_dropped",
+							"if_errors",
+							"if_octets",
+							"if_packets"
+						]
+					}
+				]
+			}
+		},
+		{
+			"method": "series",
+			"args": {
+				"plugin": "interface",
+				"instance": "br-lan",
+				"type": "if_octets",
+				"since": 300,
+				"points": 60
+			},
+			"status": 0,
+			"result": {
+				"host": "OpenWrt",
+				"plugin": "interface",
+				"instance": "br-lan",
+				"since": 300,
+				"step": 5,
+				"times": [
+					1793067860,
+					1793067865,
+					1793067870,
+					1793067875,
+					1793067880,
+					1793067885,
+					1793067890,
+					1793067895,
+					1793067900,
+					1793067905,
+					1793067910,
+					1793067915,
+					1793067920,
+					1793067925,
+					1793067930,
+					1793067935
+				],
+				"series": [
+					{
+						"file": "if_octets",
+						"type": "if_octets",
+						"type_instance": "",
+						"ds": "rx",
+						"values": [
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							0,
+							40.32,
+							32.88,
+							4,
+							0,
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"file": "if_octets",
+						"type": "if_octets",
+						"type_instance": "",
+						"ds": "tx",
+						"values": [
+							0,
+							0,
+							0,
+							0,
+							0,
+							20.88,
+							13.92,
+							0,
+							53.76,
+							40.88,
+							3.36,
+							0,
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				]
+			}
+		}
+	]
+}
