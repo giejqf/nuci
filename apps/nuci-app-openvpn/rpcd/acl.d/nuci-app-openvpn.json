@@ -1,0 +1,13 @@
+{
+	"nuci-app-openvpn": {
+		"description": "NuCI app: OpenVPN",
+		"read": {
+			"ubus": { "nuci.openvpn": ["status", "log", "files", "file_read"] },
+			"uci": ["openvpn"]
+		},
+		"write": {
+			"ubus": { "nuci.openvpn": ["service", "file_write", "file_delete", "genkey"] },
+			"uci": ["openvpn"]
+		}
+	}
+}

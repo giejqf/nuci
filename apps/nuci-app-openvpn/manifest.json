@@ -1,0 +1,12 @@
+{
+	"id": "openvpn",
+	"title": "OpenVPN",
+	"icon": "Lock",
+	"entry": "apps/openvpn/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 90
+	},
+	"acls": ["nuci-app-openvpn"]
+}

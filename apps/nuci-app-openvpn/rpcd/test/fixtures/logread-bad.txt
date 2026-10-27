@@ -1,0 +1,12 @@
+Tue Oct 27 00:54:49 2026 daemon.notice openvpn(bad)[8898]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:54:50 2026 daemon.err openvpn(bad)[8898]: Options error: No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass
+Tue Oct 27 00:54:50 2026 daemon.warn openvpn(bad)[8898]: Use --help for more information.
+Tue Oct 27 00:54:55 2026 daemon.notice openvpn(bad)[8938]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:54:56 2026 daemon.err openvpn(bad)[8938]: Options error: No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass
+Tue Oct 27 00:54:56 2026 daemon.warn openvpn(bad)[8938]: Use --help for more information.
+Tue Oct 27 00:55:01 2026 daemon.notice openvpn(bad)[8981]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:55:01 2026 daemon.err openvpn(bad)[8981]: Options error: No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass
+Tue Oct 27 00:55:01 2026 daemon.warn openvpn(bad)[8981]: Use --help for more information.
+Tue Oct 27 00:55:06 2026 daemon.notice openvpn(bad)[9021]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:55:07 2026 daemon.err openvpn(bad)[9021]: Options error: No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass
+Tue Oct 27 00:55:07 2026 daemon.warn openvpn(bad)[9021]: Use --help for more information.
