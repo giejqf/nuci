@@ -1,0 +1,103 @@
+{
+ "openvpn": {
+  "instances": {
+   "cli": {
+    "running": true,
+    "pid": 8466,
+    "command": [
+     "/usr/sbin/openvpn",
+     "--syslog",
+     "openvpn(cli)",
+     "--status",
+     "/var/run/openvpn.cli.status",
+     "--cd",
+     "/var/etc",
+     "--config",
+     "openvpn-cli.conf",
+     "--up",
+     "/usr/libexec/openvpn-hotplug up cli",
+     "--down",
+     "/usr/libexec/openvpn-hotplug down cli",
+     "--route-up",
+     "/usr/libexec/openvpn-hotplug route-up cli",
+     "--route-pre-down",
+     "/usr/libexec/openvpn-hotplug route-pre-down cli",
+     "--ipchange",
+     "/usr/libexec/openvpn-hotplug ipchange cli",
+     "--script-security",
+     "2"
+    ],
+    "term_timeout": 15,
+    "respawn": {
+     "threshold": 3600,
+     "timeout": 5,
+     "retry": -1
+    }
+   },
+   "srv": {
+    "running": true,
+    "pid": 8465,
+    "command": [
+     "/usr/sbin/openvpn",
+     "--syslog",
+     "openvpn(srv)",
+     "--status",
+     "/var/run/openvpn.srv.status",
+     "--cd",
+     "/var/etc",
+     "--config",
+     "openvpn-srv.conf",
+     "--up",
+     "/usr/libexec/openvpn-hotplug up srv",
+     "--down",
+     "/usr/libexec/openvpn-hotplug down srv",
+     "--route-up",
+     "/usr/libexec/openvpn-hotplug route-up srv",
+     "--route-pre-down",
+     "/usr/libexec/openvpn-hotplug route-pre-down srv",
+     "--script-security",
+     "2"
+    ],
+    "term_timeout": 15,
+    "respawn": {
+     "threshold": 3600,
+     "timeout": 5,
+     "retry": -1
+    }
+   },
+   "bad": {
+    "running": false,
+    "command": [
+     "/usr/sbin/openvpn",
+     "--syslog",
+     "openvpn(bad)",
+     "--status",
+     "/var/run/openvpn.bad.status",
+     "--cd",
+     "/var/etc",
+     "--config",
+     "openvpn-bad.conf",
+     "--up",
+     "/usr/libexec/openvpn-hotplug up bad",
+     "--down",
+     "/usr/libexec/openvpn-hotplug down bad",
+     "--route-up",
+     "/usr/libexec/openvpn-hotplug route-up bad",
+     "--route-pre-down",
+     "/usr/libexec/openvpn-hotplug route-pre-down bad",
+     "--ipchange",
+     "/usr/libexec/openvpn-hotplug ipchange bad",
+     "--script-security",
+     "2"
+    ],
+    "term_timeout": 15,
+    "exit_code": 1,
+    "respawn": {
+     "threshold": 3600,
+     "timeout": 5,
+     "retry": -1
+    }
+   }
+  }
+ }
+}

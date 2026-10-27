@@ -1,0 +1,238 @@
+{
+	"object": "nuci.openvpn",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"log": {
+			"name": "String"
+		},
+		"service": {
+			"action": "String",
+			"name": "String"
+		},
+		"files": {},
+		"file_read": {
+			"name": "String"
+		},
+		"file_write": {
+			"name": "String",
+			"content": "String"
+		},
+		"file_delete": {
+			"name": "String"
+		},
+		"genkey": {
+			"name": "String",
+			"kind": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "file_write",
+			"args": {
+				"name": "sample.ovpn",
+				"content": "client\ndev tun\nproto udp\nremote vpn.example.net 1194\nremote-cert-tls server\n<ca>\n-----BEGIN CERTIFICATE-----\nMIIBexample\n-----END CERTIFICATE-----\n</ca>\n<key>\n-----BEGIN PRIVATE KEY-----\nMIGHexamplefakekey\n-----END PRIVATE KEY-----\n</key>\n"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.ovpn",
+				"size": 239,
+				"mtime": 1793064586,
+				"kind": "config",
+				"secrets": true
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": false,
+				"running": true,
+				"autostart": true,
+				"instances": [
+					{
+						"name": "custom_config",
+						"uci": true,
+						"enabled": false,
+						"running": false,
+						"pid": null,
+						"state": "stopped",
+						"device": null,
+						"address": null,
+						"error": null,
+						"clients": [],
+						"missing": [
+							"config"
+						]
+					},
+					{
+						"name": "sample_server",
+						"uci": true,
+						"enabled": false,
+						"running": false,
+						"pid": null,
+						"state": "stopped",
+						"device": null,
+						"address": null,
+						"error": null,
+						"clients": [],
+						"missing": [
+							"dh"
+						]
+					},
+					{
+						"name": "sample_client",
+						"uci": true,
+						"enabled": false,
+						"running": false,
+						"pid": null,
+						"state": "stopped",
+						"device": null,
+						"address": null,
+						"error": null,
+						"clients": [],
+						"missing": []
+					},
+					{
+						"name": "srv",
+						"uci": true,
+						"enabled": true,
+						"running": true,
+						"pid": 8465,
+						"state": "up",
+						"device": "tun1",
+						"address": "10.99.0.1/24",
+						"error": null,
+						"clients": [
+							{
+								"name": "client",
+								"address": "udp4:127.0.0.1:54585",
+								"virtual_address": null,
+								"rx": 12949,
+								"tx": 12554,
+								"since": "2026-10-27 00:52:59"
+							}
+						],
+						"missing": []
+					},
+					{
+						"name": "cli",
+						"uci": true,
+						"enabled": true,
+						"running": true,
+						"pid": 8466,
+						"state": "up",
+						"device": "tun2",
+						"address": "10.99.0.2/24",
+						"error": null,
+						"clients": [],
+						"missing": []
+					}
+				],
+				"job": {
+					"name": "openvpn",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "files",
+			"args": {},
+			"status": 0,
+			"result": {
+				"files": [
+					{
+						"name": "ca.crt",
+						"size": 570,
+						"mtime": 1793062035,
+						"kind": "credential"
+					},
+					{
+						"name": "client.crt",
+						"size": 518,
+						"mtime": 1793062035,
+						"kind": "credential"
+					},
+					{
+						"name": "client.key",
+						"size": 241,
+						"mtime": 1793062035,
+						"kind": "credential"
+					},
+					{
+						"name": "sample.ovpn",
+						"size": 239,
+						"mtime": 1793064586,
+						"kind": "config",
+						"secrets": true
+					},
+					{
+						"name": "server.crt",
+						"size": 518,
+						"mtime": 1793062035,
+						"kind": "credential"
+					},
+					{
+						"name": "server.key",
+						"size": 241,
+						"mtime": 1793062035,
+						"kind": "credential"
+					}
+				]
+			}
+		},
+		{
+			"method": "file_read",
+			"args": {
+				"name": "sample.ovpn"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.ovpn",
+				"content": "client\ndev tun\nproto udp\nremote vpn.example.net 1194\nremote-cert-tls server\n<ca>\n-----BEGIN CERTIFICATE-----\nMIIBexample\n-----END CERTIFICATE-----\n</ca>\n<key>\n# nuci: contents hidden, kept as is\n</key>\n",
+				"secrets": true,
+				"size": 239
+			}
+		},
+		{
+			"method": "log",
+			"args": {
+				"name": "srv"
+			},
+			"status": 0,
+			"result": {
+				"lines": [
+					{
+						"time": "Tue Oct 27 00:52:59 2026",
+						"text": "client/udp4:127.0.0.1:54585 MULTI: Learn: 10.99.0.2 -> client/udp4:127.0.0.1:54585"
+					},
+					{
+						"time": "Tue Oct 27 00:52:59 2026",
+						"text": "client/udp4:127.0.0.1:54585 MULTI: primary virtual IP for client/udp4:127.0.0.1:54585: 10.99.0.2"
+					},
+					{
+						"time": "Tue Oct 27 00:52:59 2026",
+						"text": "client/udp4:127.0.0.1:54585 SENT CONTROL [client]: 'PUSH_REPLY,route 10.77.0.0 255.255.255.0,route-gateway 10.99.0.1,topology subnet,ping 10,ping-restart 60,ifconfig 10.99.0.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch,tun-mtu 1500' (status=1)"
+					},
+					{
+						"time": "Tue Oct 27 00:53:00 2026",
+						"text": "client/udp4:127.0.0.1:54585 Data Channel: cipher 'AES-256-GCM', peer-id: 0"
+					},
+					{
+						"time": "Tue Oct 27 00:53:00 2026",
+						"text": "client/udp4:127.0.0.1:54585 Timers: ping 10, ping-restart 120"
+					},
+					{
+						"time": "Tue Oct 27 00:53:00 2026",
+						"text": "client/udp4:127.0.0.1:54585 Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch"
+					}
+				]
+			}
+		}
+	]
+}

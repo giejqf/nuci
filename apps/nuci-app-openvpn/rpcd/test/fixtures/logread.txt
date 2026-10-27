@@ -1,0 +1,116 @@
+Tue Oct 27 00:47:24 2026 daemon.notice openvpn(srv)[6094]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:47:24 2026 daemon.notice openvpn(cli)[6095]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: Note: Kernel support for ovpn interfaces missing, disabling data channel offload. Use Linux 6.16.0 or newer with ovpn support or use ovpn-backports for interface support.
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: OpenVPN 2.7.7 aarch64-openwrt-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD] [DCO]
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: library versions: OpenSSL 3.5.9 29 Sep 2026, LZO 2.10
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: DCO version: N/A
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: net_route_v4_best_gw query: dst 0.0.0.0
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: net_route_v4_best_gw result: via 10.0.2.2 dev eth1
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: Note: Kernel support for ovpn interfaces missing, disabling data channel offload. Use Linux 6.16.0 or newer with ovpn support or use ovpn-backports for interface support.
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: OpenVPN 2.7.7 aarch64-openwrt-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD] [DCO]
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: library versions: OpenSSL 3.5.9 29 Sep 2026, LZO 2.10
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: DCO version: N/A
+Tue Oct 27 00:47:25 2026 daemon.warn openvpn(cli)[6095]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts
+Tue Oct 27 00:47:25 2026 daemon.warn openvpn(srv)[6094]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: TCP/UDP: Preserving recently used remote address: [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: Socket Buffers: R=[212992->212992] S=[212992->212992]
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: TUN/TAP device tun1 opened
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: UDPv4 link local: (not bound)
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: tun/tap device [tun1] opened
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(cli)[6095]: UDPv4 link remote: [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: net_iface_mtu_set: mtu 1500 for tun1
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: net_iface_up: set tun1 up
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: net_addr_v4_add: 10.99.0.1/24 dev tun1
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: /usr/libexec/openvpn-hotplug up srv tun1 1500 0 10.99.0.1 255.255.255.0 init
+Tue Oct 27 00:47:25 2026 daemon.err openvpn(cli)[6095]: read UDPv4 [ECONNREFUSED]: Connection refused (fd=5,code=111)
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: Socket Buffers: R=[212992->212992] S=[212992->212992]
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: UDPv4 link local (bound): [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: UDPv4 link remote: [AF_UNSPEC]
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: MULTI: multi_init called, r=4096 v=4096
+Tue Oct 27 00:47:25 2026 daemon.notice openvpn(srv)[6094]: IFCONFIG POOL IPv4: base=10.99.0.2 size=253
+Tue Oct 27 00:52:56 2026 daemon.notice openvpn(srv)[8465]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:52:56 2026 daemon.notice openvpn(cli)[8466]: Note: --cipher is not set. OpenVPN versions before 2.5 defaulted to BF-CBC as fallback when cipher negotiation failed in this case. If you need this fallback please add '--data-ciphers-fallback BF-CBC' to your configuration and/or add BF-CBC to --data-ciphers. E.g. --data-ciphers DEFAULT:BF-CBC
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: Note: Kernel support for ovpn interfaces missing, disabling data channel offload. Use Linux 6.16.0 or newer with ovpn support or use ovpn-backports for interface support.
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: OpenVPN 2.7.7 aarch64-openwrt-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD] [DCO]
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: library versions: OpenSSL 3.5.9 29 Sep 2026, LZO 2.10
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: DCO version: N/A
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: net_route_v4_best_gw query: dst 0.0.0.0
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: net_route_v4_best_gw result: via 10.0.2.2 dev eth1
+Tue Oct 27 00:52:57 2026 daemon.warn openvpn(srv)[8465]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: Note: Kernel support for ovpn interfaces missing, disabling data channel offload. Use Linux 6.16.0 or newer with ovpn support or use ovpn-backports for interface support.
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: OpenVPN 2.7.7 aarch64-openwrt-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [MH/PKTINFO] [AEAD] [DCO]
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: library versions: OpenSSL 3.5.9 29 Sep 2026, LZO 2.10
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: DCO version: N/A
+Tue Oct 27 00:52:57 2026 daemon.warn openvpn(cli)[8466]: NOTE: the current --script-security setting may allow this configuration to call user-defined scripts
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: TUN/TAP device tun1 opened
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: tun/tap device [tun1] opened
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: net_iface_mtu_set: mtu 1500 for tun1
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: net_iface_up: set tun1 up
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: net_addr_v4_add: 10.99.0.1/24 dev tun1
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: /usr/libexec/openvpn-hotplug up srv tun1 1500 0 10.99.0.1 255.255.255.0 init
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: TCP/UDP: Preserving recently used remote address: [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: Socket Buffers: R=[212992->212992] S=[212992->212992]
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: UDPv4 link local: (not bound)
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(cli)[8466]: UDPv4 link remote: [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:52:57 2026 daemon.err openvpn(cli)[8466]: read UDPv4 [ECONNREFUSED]: Connection refused (fd=5,code=111)
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: Socket Buffers: R=[212992->212992] S=[212992->212992]
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: UDPv4 link local (bound): [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: UDPv4 link remote: [AF_UNSPEC]
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: MULTI: multi_init called, r=4096 v=4096
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: IFCONFIG POOL IPv4: base=10.99.0.2 size=253
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: MULTI IO: MULTI_IO INIT maxclients=1024 maxevents=1029
+Tue Oct 27 00:52:57 2026 daemon.notice openvpn(srv)[8465]: Initialization Sequence Completed
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: TLS: Initial packet from [AF_INET]127.0.0.1:11941, sid=5cb67ac3 8bddd66b
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: VERIFY OK: depth=1, CN=e2e-ca
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: VERIFY KU OK
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Validating certificate extended key usage
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: VERIFY EKU OK
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: VERIFY OK: depth=0, CN=server
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 VERIFY OK: depth=1, CN=e2e-ca
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 VERIFY OK: depth=0, CN=client
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_VER=2.7.7
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_PLAT=linux
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_TCPNL=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_MTU=1600
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_NCP=2
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_CIPHERS=AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_PROTO=8094
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_LZO_STUB=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_COMP_STUB=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 peer info: IV_COMP_STUBv2=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 TLS: tls_multi_process: initial untrusted session promoted to trusted
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 256 bits ECprime256v1, signature: ecdsa-with-SHA256, peer signing digest/type: ecdsa_secp256r1_sha256 ECDSA, key agreement: X25519MLKEM768
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: [server] Peer Connection Initiated with [AF_INET]127.0.0.1:11941
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: TLS: tls_multi_process: initial untrusted session promoted to trusted
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 256 bits ECprime256v1, signature: ecdsa-with-SHA256, peer temporary key: 768 bits X25519MLKEM768, peer signing digest/type: ecdsa_secp256r1_sha256 ECDSA, key agreement: X25519MLKEM768
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: udp4:127.0.0.1:54585 [client] Peer Connection Initiated with [AF_INET]127.0.0.1:54585
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 MULTI_sva: pool returned IPv4=10.99.0.2, IPv6=(Not enabled)
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 MULTI: Learn: 10.99.0.2 -> client/udp4:127.0.0.1:54585
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 MULTI: primary virtual IP for client/udp4:127.0.0.1:54585: 10.99.0.2
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 SENT CONTROL [client]: 'PUSH_REPLY,route 10.77.0.0 255.255.255.0,route-gateway 10.99.0.1,topology subnet,ping 10,ping-restart 60,ifconfig 10.99.0.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch,tun-mtu 1500' (status=1)
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: PUSH: Received control message: 'PUSH_REPLY,route 10.77.0.0 255.255.255.0,route-gateway 10.99.0.1,topology subnet,ping 10,ping-restart 60,ifconfig 10.99.0.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch,tun-mtu 1500'
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: OPTIONS IMPORT: --ifconfig/up options modified
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: OPTIONS IMPORT: route options modified
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: OPTIONS IMPORT: route-related options modified
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: OPTIONS IMPORT: tun-mtu set to 1500
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_route_v4_best_gw query: dst 0.0.0.0
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_route_v4_best_gw result: via 10.0.2.2 dev eth1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_route_v4_best_gw query: dst 127.0.0.1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_route_v4_best_gw result: via 0.0.0.0 dev lo
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: TUN/TAP device tun2 opened
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: tun/tap device [tun2] opened
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_iface_mtu_set: mtu 1500 for tun2
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_iface_up: set tun2 up
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_addr_v4_add: 10.99.0.2/24 dev tun2
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: /usr/libexec/openvpn-hotplug up cli tun2 1500 0 10.99.0.2 255.255.255.0 init
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: net_route_v4_add: 10.77.0.0/24 via 10.99.0.1 dev [NULL] table 0 metric -1
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Initialization Sequence Completed
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Data Channel: cipher 'AES-256-GCM', peer-id: 0
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Timers: ping 10, ping-restart 60
+Tue Oct 27 00:52:59 2026 daemon.notice openvpn(cli)[8466]: Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch
+Tue Oct 27 00:53:00 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 Data Channel: cipher 'AES-256-GCM', peer-id: 0
+Tue Oct 27 00:53:00 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 Timers: ping 10, ping-restart 120
+Tue Oct 27 00:53:00 2026 daemon.notice openvpn(srv)[8465]: client/udp4:127.0.0.1:54585 Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch
