@@ -1,0 +1,9 @@
+Current ipv4 policies:
+balanced:
+ wanb (40%)
+ wan (60%)
+
+Current ipv6 policies:
+balanced:
+ unreachable
+

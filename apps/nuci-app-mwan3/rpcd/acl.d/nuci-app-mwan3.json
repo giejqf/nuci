@@ -1,0 +1,13 @@
+{
+	"nuci-app-mwan3": {
+		"description": "NuCI app: multi-WAN (mwan3)",
+		"read": {
+			"ubus": { "nuci.mwan3": ["status"] },
+			"uci": ["mwan3", "network"]
+		},
+		"write": {
+			"ubus": { "nuci.mwan3": ["service"] },
+			"uci": ["mwan3"]
+		}
+	}
+}

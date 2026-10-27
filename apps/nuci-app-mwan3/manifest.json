@@ -1,0 +1,12 @@
+{
+	"id": "mwan3",
+	"title": "Multi-WAN",
+	"icon": "Split",
+	"entry": "apps/mwan3/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 85
+	},
+	"acls": ["nuci-app-mwan3"]
+}
