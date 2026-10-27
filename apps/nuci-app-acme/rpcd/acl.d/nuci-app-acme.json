@@ -1,0 +1,13 @@
+{
+	"nuci-app-acme": {
+		"description": "NuCI app: ACME certificates",
+		"read": {
+			"ubus": { "nuci.acme": ["status", "providers"] },
+			"uci": ["acme"]
+		},
+		"write": {
+			"ubus": { "nuci.acme": ["renew", "abort", "schedule"] },
+			"uci": ["acme"]
+		}
+	}
+}

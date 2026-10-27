@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: Apache-2.0
+// nuci-app-acme (System → Certificates) against the real acme.sh on the lab:
+// settings and DNS credentials round trip, a certificate issued by a local
+// ACME server (e2e/lib/acme-stub.ts: the router's acme.sh talks to it over
+// TLS, the challenge file is served by the router's uhttpd), the nightly
+// schedule, and a run against Let's Encrypt's staging server that fails
+// (when the lab has internet) with the reason shown.
+
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { createRpc } from '../../packages/rpc/src/index.ts';
+import { startAcmeStub } from '../lib/acme-stub';
+import { rootPassword } from '../lib/router';
+import { slow } from '../lib/timing';
+import { restoreConfig } from '../lib/uci';
+import { login } from '../lib/ui';
+
+const httpPort = process.env.NUCI_HTTP_PORT ?? '8080';
+const base = `http://127.0.0.1:${httpPort}`;
+const DOMAIN = 'router.nuci-e2e.example';
+const TOKEN = 'tok$en-1;x';
+
+async function api() {
+	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
+	await rpc.session.login('root', rootPassword());
+	return rpc;
+}
+type Rpc = Awaited<ReturnType<typeof api>>;
+
+async function apply(page: Page) {
+	await page.getByTestId('apply-apply').click();
+	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
+}
+
+async function exec(rpc: Rpc, bin: string, ...args: string[]) {
+	const r = await rpc.file.exec(bin, args);
+	return { code: r.code, out: r.stdout ?? '', err: r.stderr ?? '' };
+}
+
+const CA_FILE = '/etc/ssl/certs/nuci-acme-e2e.pem';
+
+/** Put the router back: no daemon at boot, no certificates, no challenge link, no test CA. */
+async function reset(rpc: Rpc, caHash?: string) {
+	await exec(rpc, '/etc/init.d/acme', 'stop');
+	await exec(rpc, '/etc/init.d/acme', 'disable');
+	await exec(
+		rpc,
+		'/bin/rm',
+		'-rf',
+		'/etc/acme',
+		'/etc/ssl/acme',
+		'/var/run/acme/challenge/.well-known',
+	);
+	await exec(rpc, '/bin/mkdir', '-p', '/etc/acme', '/etc/ssl/acme');
+	await exec(rpc, '/bin/rm', '-f', '/www/.well-known', CA_FILE);
+	if (caHash) await exec(rpc, '/bin/rm', '-f', `/etc/ssl/certs/${caHash}.0`);
+}
+
+async function status(rpc: Rpc) {
+	return rpc.client.call<{
+		running: boolean;
+		scheduled: boolean;
+		certs: { section: string | null; issued: boolean; domains: string[] }[];
+		log: { text: string }[];
+	}>('nuci.acme', 'status');
+}
+
+/** Serious and critical WCAG 2.1 A/AA violations on what is on screen. */
+async function seriousViolations(page: Page) {
+	const result = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+		.analyze();
+	return result.violations
+		.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+		.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+}
+
+const card = (page: Page, domain = DOMAIN) =>
+	page.locator(`[data-testid="acme-cert"][data-domain="${domain}"]`);
+
+test.describe.configure({ mode: 'serial' });
+
+test('acme: settings, DNS credentials and validation round trip; the router never sends credentials back', async ({
+	page,
+}) => {
+	test.setTimeout(slow(180_000));
+	const rpc = await api();
+	const before = await rpc.uci.getAll('acme');
+	await reset(rpc);
+
+	try {
+		await login(page, 'system/acme');
+		await expect(page.getByTestId('acme-running')).toHaveText('idle');
+		await expect(page.getByTestId('acme-scheduled')).toBeVisible();
+
+		await page.getByTestId('acme-email').fill('not an email');
+		await expect(page.getByText('Enter an email address like name@example.com.')).toBeVisible();
+		await page.getByTestId('acme-email').fill('admin@example.com');
+		await page.getByTestId('acme-debug').check();
+
+		// Remove what the package ships, then add one certificate.
+		const certs = page.getByTestId('acme-certs');
+		const remove = certs.getByRole('button', { name: /^Delete / });
+		while ((await remove.count()) > 0) await remove.first().click();
+		await page.getByTestId('acme-certs-add').click();
+
+		// Wildcard names need DNS validation (webroot is the default).
+		const domains = page.getByTestId('acme-cert-domains');
+		const newDomain = domains.getByLabel('New entry for Domain names');
+		await newDomain.fill('*.nuci-e2e.example');
+		await expect(domains.getByRole('button', { name: 'Add entry' })).toBeDisabled();
+		await newDomain.fill('NotLowerCase.example');
+		await expect(domains.getByRole('button', { name: 'Add entry' })).toBeDisabled();
+		await page.getByTestId('acme-cert-method').selectOption('dns');
+		await newDomain.fill('*.nuci-e2e.example');
+		await domains.getByRole('button', { name: 'Add entry' }).click();
+		await expect(page.getByTestId('acme-cert-port')).toHaveCount(0);
+
+		await page.getByTestId('acme-cert-dns').selectOption('dns_cf');
+		// Cloudflare's API token is one of the alternative credential sets.
+		await expect(page.getByTestId('acme-cred-CF_Key')).toBeVisible();
+		await page.getByText('Alternative credentials').click();
+		const token = page.getByTestId('acme-cred-CF_Token');
+		await expect(token).toHaveAttribute('type', 'password');
+		await token.fill("a'b");
+		await expect(
+			page.getByText('A single quote or a control character cannot be stored.'),
+		).toBeVisible();
+		await token.fill(TOKEN);
+		await page.getByTestId('acme-cert-enabled').uncheck();
+		await page.getByTestId('acme-certs-done').click();
+		await expect(certs).toContainText('*.nuci-e2e.example');
+		await expect(certs).toContainText('disabled');
+		await apply(page);
+
+		const cfg = await rpc.uci.getAll('acme');
+		const global = Object.values(cfg).find((s) => s['.type'] === 'acme');
+		expect(global).toMatchObject({ account_email: 'admin@example.com', debug: '1' });
+		const cert = Object.values(cfg).find((s) => s['.type'] === 'cert');
+		expect(cert).toMatchObject({
+			enabled: '0',
+			validation_method: 'dns',
+			dns: 'dns_cf',
+			staging: '1',
+			domains: ['*.nuci-e2e.example'],
+			// single quotes: the init script evals this entry, nothing in it may expand
+			credentials: [`CF_Token='${TOKEN}'`],
+		});
+
+		// What the page asks the router for never contains the credential.
+		const st = JSON.stringify(await status(rpc));
+		expect(st).not.toContain(TOKEN);
+		expect(st).not.toContain('CF_Token');
+
+		// The saved credential is shown again in the (masked) field.
+		await page.reload();
+		await page
+			.getByRole('button', { name: /^Edit / })
+			.first()
+			.click();
+		await expect(page.getByTestId('acme-cred-CF_Token')).toHaveValue(TOKEN);
+		await expect(page.getByTestId('acme-cred-CF_Token')).toHaveAttribute('type', 'password');
+		await page.getByTestId('acme-certs-editor').getByRole('button', { name: 'Close' }).click();
+	} finally {
+		await restoreConfig(rpc, 'acme', before);
+		await rpc.uci.apply(false);
+		await reset(rpc);
+	}
+});
+
+test('acme: a certificate is issued by a local ACME server, shown, left alone while valid; the schedule toggles', async ({
+	page,
+}) => {
+	test.setTimeout(slow(300_000));
+	const rpc = await api();
+	const before = await rpc.uci.getAll('acme');
+	await reset(rpc);
+	let caHash: string | undefined;
+	const stub = await startAcmeStub({
+		port: Number(httpPort) + 20000,
+		publicHost: '10.0.2.2', // the host, seen from the QEMU guest
+		routerHttpPort: Number(httpPort),
+	});
+
+	try {
+		// The router trusts the stub's CA; the HTTP-01 check is served by uhttpd from the
+		// challenge directory through a link in /www.
+		// acme.sh (wget) looks CAs up by hash in /etc/ssl/certs.
+		await rpc.file.write(CA_FILE, stub.ca);
+		caHash = (
+			await exec(rpc, '/usr/bin/openssl', 'x509', '-hash', '-noout', '-in', CA_FILE)
+		).out.trim();
+		expect(caHash).toMatch(/^[0-9a-f]{8}$/);
+		await exec(rpc, '/bin/ln', '-sf', 'nuci-acme-e2e.pem', `/etc/ssl/certs/${caHash}.0`);
+		await exec(rpc, '/bin/mkdir', '-p', '/var/run/acme/challenge/.well-known');
+		await exec(
+			rpc,
+			'/bin/ln',
+			'-sfn',
+			'/var/run/acme/challenge/.well-known',
+			'/www/.well-known',
+		);
+
+		await login(page, 'system/acme');
+		await page.getByTestId('acme-email').fill('admin@example.com');
+		const certs = page.getByTestId('acme-certs');
+		const remove = certs.getByRole('button', { name: /^Delete / });
+		while ((await remove.count()) > 0) await remove.first().click();
+		await page.getByTestId('acme-certs-add').click();
+		const domains = page.getByTestId('acme-cert-domains');
+		await domains.getByLabel('New entry for Domain names').fill(DOMAIN);
+		await domains.getByRole('button', { name: 'Add entry' }).click();
+		await page.getByText('Advanced').click();
+		await page.getByTestId('acme-cert-staging').uncheck();
+		await page.getByTestId('acme-cert-server').fill('http://insecure.example/dir');
+		await page.getByTestId('acme-certs-done').click();
+		await expect(page.getByText('Enter a CA name or an https:// address.')).toBeVisible();
+		await page.getByTestId('acme-cert-server').fill(stub.url);
+		await page.getByTestId('acme-certs-done').click();
+		await apply(page);
+
+		// Applying may already have started a renewal (the package's config trigger).
+		const run = page.getByTestId('acme-run');
+		await expect(run).toBeVisible();
+		if (await run.isEnabled()) await run.click();
+		await expect(card(page)).toContainText('issued', { timeout: slow(180_000) });
+		await expect(card(page).getByTestId('acme-test-ca')).toBeVisible();
+		await expect(card(page).getByTestId('acme-files')).toContainText(
+			`/etc/ssl/acme/${DOMAIN}.fullchain.crt`,
+		);
+		await expect(card(page).getByTestId('acme-valid')).toContainText('days left');
+		expect(stub.issued).toEqual([[DOMAIN]]);
+		expect(stub.failures).toEqual([]);
+
+		// Accessibility of the page with an issued certificate, and of the editor dialog.
+		expect(await seriousViolations(page)).toEqual([]);
+		await page
+			.getByRole('button', { name: /^Edit / })
+			.first()
+			.click();
+		await expect(page.getByTestId('acme-cert-domains')).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
+		await page.getByTestId('acme-certs-editor').getByRole('button', { name: 'Close' }).click();
+
+		// The files are what the page says they are.
+		const x509 = await rpc.file.exec('/usr/bin/openssl', [
+			'x509',
+			'-in',
+			`/etc/ssl/acme/${DOMAIN}.crt`,
+			'-noout',
+			'-subject',
+			'-issuer',
+			'-ext',
+			'subjectAltName',
+		]);
+		expect(x509.stdout).toContain(DOMAIN);
+		expect(x509.stdout).toContain('STAGING');
+		const key = await rpc.file.exec('/usr/bin/openssl', [
+			'pkey',
+			'-in',
+			`/etc/ssl/acme/${DOMAIN}.key`,
+			'-noout',
+		]);
+		expect(key.code).toBe(0);
+
+		// Neither the private key nor a certificate body is in what the router reports.
+		const st = JSON.stringify(await status(rpc));
+		expect(st).not.toContain('PRIVATE KEY');
+		expect(st).not.toContain('BEGIN CERTIFICATE');
+		expect((await status(rpc)).log.some((l) => /Cert success/.test(l.text))).toBe(true);
+
+		// The certificate is only hinted at for the web server, never wired in.
+		await page.getByText('Use a certificate for the web interface').click();
+		await expect(page.getByTestId('acme-use')).toContainText('uci set uhttpd.main.cert=');
+		const uhttpd = await rpc.uci.getAll('uhttpd');
+		expect(uhttpd.main?.cert).not.toContain('acme');
+
+		// A second run leaves a valid certificate alone.
+		await expect(run).toBeEnabled({ timeout: slow(60_000) });
+		await run.click();
+		await expect
+			.poll(
+				async () =>
+					(await status(rpc)).log.some((l) => /Skipping|Next renewal/.test(l.text)),
+				{
+					timeout: slow(120_000),
+				},
+			)
+			.toBe(true);
+		expect(stub.issued).toHaveLength(1);
+
+		// Nightly renewal: the package's cron entry (off here: the spec disabled the service).
+		const cron = async () => (await exec(rpc, '/bin/cat', '/etc/crontabs/root')).out;
+		const badge = page.getByTestId('acme-scheduled');
+		await expect(badge).toHaveText('nightly renewal off');
+		await page.getByTestId('acme-schedule').click();
+		await expect(badge).toHaveText('nightly renewal on', { timeout: slow(60_000) });
+		expect(await cron()).toContain('/etc/init.d/acme renew');
+		await expect(page.getByTestId('acme-schedule')).toContainText('Turn nightly renewal off');
+		await page.getByTestId('acme-schedule').click();
+		await expect(badge).toHaveText('nightly renewal off', { timeout: slow(60_000) });
+		expect(await cron()).not.toContain('/etc/init.d/acme renew');
+	} finally {
+		await restoreConfig(rpc, 'acme', before);
+		await rpc.uci.apply(false);
+		await reset(rpc, caHash);
+		await stub.close();
+	}
+});
+
+test("acme: a run against Let's Encrypt's staging server that fails shows the reason", async ({
+	page,
+}) => {
+	test.setTimeout(slow(300_000));
+	const rpc = await api();
+	// Needs the internet from the router (the lab's second NIC has it through QEMU's NAT).
+	const reach = await rpc.file.exec('/bin/uclient-fetch', [
+		'-q',
+		'-T',
+		'10',
+		'-O',
+		'/dev/null',
+		'https://acme-staging-v02.api.letsencrypt.org/directory',
+	]);
+	test.skip(reach.code !== 0, "the router cannot reach Let's Encrypt's staging server");
+
+	const before = await rpc.uci.getAll('acme');
+	await reset(rpc);
+
+	try {
+		await login(page, 'system/acme');
+		// .example is not a public suffix: the CA refuses the account's contact address.
+		await page.getByTestId('acme-email').fill('admin@nuci-e2e.example');
+		const certs = page.getByTestId('acme-certs');
+		const remove = certs.getByRole('button', { name: /^Delete / });
+		while ((await remove.count()) > 0) await remove.first().click();
+		await page.getByTestId('acme-certs-add').click();
+		const domains = page.getByTestId('acme-cert-domains');
+		await domains.getByLabel('New entry for Domain names').fill(DOMAIN);
+		await domains.getByRole('button', { name: 'Add entry' }).click();
+		await page.getByTestId('acme-certs-done').click();
+		await apply(page);
+
+		const run = page.getByTestId('acme-run');
+		await expect(run).toBeVisible();
+		if (await run.isEnabled()) await run.click();
+		await expect(card(page).getByTestId('acme-failed')).toBeVisible({ timeout: slow(180_000) });
+		await expect(card(page)).toContainText('not issued yet');
+		await expect(page.getByTestId('acme-log')).toContainText('invalidContact');
+		await expect(page.getByTestId('acme-log')).toContainText('acme-staging');
+		const st = await status(rpc);
+		expect(st.certs.find((c) => c.domains[0] === DOMAIN)?.issued).toBe(false);
+		await expect(page.getByTestId('acme-running')).toHaveText('idle', {
+			timeout: slow(60_000),
+		});
+	} finally {
+		await restoreConfig(rpc, 'acme', before);
+		await rpc.uci.apply(false);
+		await reset(rpc);
+	}
+});
