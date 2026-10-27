@@ -1,0 +1,324 @@
+{
+	"object": "nuci.mwan3",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": false,
+				"running": true,
+				"interfaces": [
+					{
+						"name": "wan",
+						"enabled": true,
+						"family": "ipv4",
+						"status": "online",
+						"tracking": "active",
+						"online": 492,
+						"offline": 0,
+						"score": 10,
+						"lost": 0,
+						"turn": 49,
+						"targets": [
+							{
+								"ip": "1.0.0.1",
+								"state": "up",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "1.1.1.1",
+								"state": "up",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "208.67.222.222",
+								"state": "skipped",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "208.67.220.220",
+								"state": "skipped",
+								"latency": null,
+								"loss": null
+							}
+						],
+						"up": true,
+						"uptime": 7695
+					},
+					{
+						"name": "wanb",
+						"enabled": false,
+						"family": "ipv4",
+						"status": "unknown",
+						"tracking": "down",
+						"online": 0,
+						"offline": 0,
+						"score": null,
+						"lost": null,
+						"turn": null,
+						"targets": [
+							{
+								"ip": "1.0.0.1",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "1.1.1.1",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "208.67.222.222",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "208.67.220.220",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							}
+						],
+						"up": false,
+						"uptime": 0
+					},
+					{
+						"name": "wan6",
+						"enabled": false,
+						"family": "ipv6",
+						"status": "unknown",
+						"tracking": "down",
+						"online": 0,
+						"offline": 0,
+						"score": null,
+						"lost": null,
+						"turn": null,
+						"targets": [
+							{
+								"ip": "2606:4700:4700::1001",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2606:4700:4700::1111",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2620:0:ccd::2",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2620:0:ccc::2",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							}
+						],
+						"up": true,
+						"uptime": 7681
+					},
+					{
+						"name": "wanb6",
+						"enabled": false,
+						"family": "ipv6",
+						"status": "unknown",
+						"tracking": "down",
+						"online": 0,
+						"offline": 0,
+						"score": null,
+						"lost": null,
+						"turn": null,
+						"targets": [
+							{
+								"ip": "2606:4700:4700::1001",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2606:4700:4700::1111",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2620:0:ccd::2",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							},
+							{
+								"ip": "2620:0:ccc::2",
+								"state": "unknown",
+								"latency": null,
+								"loss": null
+							}
+						],
+						"up": false,
+						"uptime": 0
+					}
+				],
+				"policies": {
+					"ipv4": [
+						{
+							"name": "balanced",
+							"members": [
+								{
+									"interface": "wan",
+									"percent": 100
+								}
+							],
+							"fallback": null
+						},
+						{
+							"name": "wan_only",
+							"members": [
+								{
+									"interface": "wan",
+									"percent": 100
+								}
+							],
+							"fallback": null
+						},
+						{
+							"name": "wan_wanb",
+							"members": [
+								{
+									"interface": "wan",
+									"percent": 100
+								}
+							],
+							"fallback": null
+						},
+						{
+							"name": "wanb_only",
+							"members": [],
+							"fallback": "unreachable"
+						},
+						{
+							"name": "wanb_wan",
+							"members": [
+								{
+									"interface": "wan",
+									"percent": 100
+								}
+							],
+							"fallback": null
+						}
+					],
+					"ipv6": [
+						{
+							"name": "balanced",
+							"members": [],
+							"fallback": "unreachable"
+						},
+						{
+							"name": "wan_only",
+							"members": [],
+							"fallback": "unreachable"
+						},
+						{
+							"name": "wan_wanb",
+							"members": [],
+							"fallback": "unreachable"
+						},
+						{
+							"name": "wanb_only",
+							"members": [],
+							"fallback": "unreachable"
+						},
+						{
+							"name": "wanb_wan",
+							"members": [],
+							"fallback": "unreachable"
+						}
+					]
+				},
+				"log": [
+					{
+						"time": "Tue Oct 27 02:38:22 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is online"
+					},
+					{
+						"time": "Tue Oct 27 02:38:22 2026",
+						"level": "warn",
+						"source": "mwan3rtmon",
+						"text": "failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists"
+					},
+					{
+						"time": "Tue Oct 27 02:38:28 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wan\". Status was \"online\""
+					},
+					{
+						"time": "Tue Oct 27 02:38:28 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wanb\". Status was \"online\""
+					},
+					{
+						"time": "Tue Oct 27 02:38:50 2026",
+						"level": "warn",
+						"source": "mwan3-hotplug",
+						"text": "hotplug called on wanb before mwan3 has been set up"
+					},
+					{
+						"time": "Tue Oct 27 02:39:48 2026",
+						"level": "warn",
+						"source": "mwan3-hotplug",
+						"text": "hotplug called on wanb before mwan3 has been set up"
+					}
+				],
+				"job": {
+					"name": "mwan3",
+					"running": false,
+					"command": "/etc/init.d/mwan3 stop",
+					"started": 1793068846,
+					"log": "",
+					"finished": 1793068848,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"status": 0,
+			"result": {
+				"name": "mwan3",
+				"running": true,
+				"command": "/etc/init.d/mwan3 start",
+				"started": 1793069481,
+				"log": ""
+			}
+		}
+	]
+}

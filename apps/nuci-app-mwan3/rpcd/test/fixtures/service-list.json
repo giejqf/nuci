@@ -1,0 +1,62 @@
+{
+	"mwan3": {
+		"instances": {
+			"rtmon_ipv4": {
+				"running": true,
+				"pid": 10696,
+				"command": [
+					"/usr/sbin/mwan3rtmon",
+					"ipv4"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			},
+			"rtmon_ipv6": {
+				"running": true,
+				"pid": 10697,
+				"command": [
+					"/usr/sbin/mwan3rtmon",
+					"ipv6"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			},
+			"track_wan": {
+				"running": true,
+				"pid": 10694,
+				"command": [
+					"/usr/sbin/mwan3track",
+					"wan"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			},
+			"track_wanb": {
+				"running": true,
+				"pid": 10695,
+				"command": [
+					"/usr/sbin/mwan3track",
+					"wanb"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			}
+		}
+	}
+}

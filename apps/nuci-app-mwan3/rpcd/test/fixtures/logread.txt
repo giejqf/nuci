@@ -1,0 +1,14 @@
+Tue Oct 27 00:46:18 2026 user.notice mwan3-hotplug[10518]: Execute ifup event on interface wanb (mwlab0)
+Tue Oct 27 00:46:19 2026 user.warn mwan3-init[10240]: invalid ipv6 address 203.0.113.0/24 specified for rule probe
+Tue Oct 27 00:46:19 2026 user.notice mwan3track[10695]: Interface wanb (mwlab0) is online
+Tue Oct 27 00:46:19 2026 user.notice mwan3track[10694]: Interface wan (eth1) is online
+Tue Oct 27 00:46:19 2026 user.warn mwan3rtmon[10696]: failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists
+Tue Oct 27 00:46:44 2026 user.notice mwan3-hotplug[11367]: Execute ifdown event on interface wanb (unknown)
+Tue Oct 27 00:46:44 2026 user.info mwan3track[10695]: Detect ifdown event on interface wanb (mwlab0)
+Tue Oct 27 00:46:44 2026 user.notice mwan3track[10695]: Interface wanb (mwlab0) is offline
+Tue Oct 27 00:46:45 2026 user.notice mwan3-hotplug[11468]: Execute disconnected event on interface wanb (mwlab0)
+Tue Oct 27 00:46:53 2026 user.notice mwan3-hotplug[11967]: Execute ifup event on interface wanb (mwlab0)
+Tue Oct 27 00:46:53 2026 user.info mwan3track[10695]: Detect ifup event on interface wanb (mwlab0)
+Tue Oct 27 00:46:53 2026 user.info mwan3track[10695]: Check (ping) success for target "10.99.0.1" on interface wanb (mwlab0). Current score: 0
+Tue Oct 27 00:46:53 2026 user.notice mwan3track[10695]: Interface wanb (mwlab0) is connecting
+Tue Oct 27 00:46:55 2026 user.notice mwan3track[10695]: Interface wanb (mwlab0) is online
