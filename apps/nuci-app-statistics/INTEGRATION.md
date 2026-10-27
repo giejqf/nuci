@@ -88,6 +88,18 @@ README / AGENTS tables:
 - Reading needs only the `status`, `sources` and `series` methods and the uci config; no secrets
   are stored (the network plugin's passwords are not exposed by the page).
 
+## Verified
+
+- `pnpm lint`, `pnpm check`, `pnpm build`, `pnpm size` (47.0 KB gz of 60), ucode host tests (12), vitest (8).
+  `pnpm test` showed one unrelated `@nuci/ui` SectionList timeout while an SDK build loaded the host; it passes alone.
+- e2e on the armsr/armv8 lab (`tests/app-statistics.spec.ts`, 2 tests): settings round trip with the rollback apply,
+  generated `/tmp/collectd.conf`, collectd started from the page, real CPU / memory / load / traffic / ping / disk
+  data points drawn, axe (light and dark) with graphs on screen, `de`/`zh-CN` without raw keys, server-side
+  refusals, stop from the page. Also `a11y.spec.ts` and `i18n.spec.ts` narrowed to `status/statistics`: 5 passed.
+- SDK build (x86-64 SDK in docker): `nuci-app-statistics-0.6.0-r1.apk` with manifest, ACL, plugin, lib and
+  `index.js`; depends as listed above. (Built from a reduced source tree with only the core feed packages
+  plus this app, because the full feed build took over an hour on the loaded host.)
+
 ## Not verified / limitations
 
 - **Thermal** on real hardware: the QEMU lab has no thermal zones. The graph code is exercised with an
