@@ -1,0 +1,707 @@
+{
+	"object": "nuci.acme",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"providers": {},
+		"renew": {},
+		"abort": {},
+		"schedule": {
+			"enable": "Boolean"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"now": 1793071915,
+				"email": true,
+				"running": false,
+				"scheduled": false,
+				"boot": false,
+				"certs": [
+					{
+						"section": "t1",
+						"domains": [
+							"router.nuci-e2e.example"
+						],
+						"enabled": true,
+						"running": false,
+						"issued": true,
+						"files": {
+							"crt": "/etc/ssl/acme/router.nuci-e2e.example.crt",
+							"key": "/etc/ssl/acme/router.nuci-e2e.example.key",
+							"fullchain": "/etc/ssl/acme/router.nuci-e2e.example.fullchain.crt",
+							"combined": "/etc/ssl/acme/router.nuci-e2e.example.combined.crt",
+							"chain": "/etc/ssl/acme/router.nuci-e2e.example.chain.crt"
+						},
+						"failed": {
+							"count": 0,
+							"last": null
+						},
+						"subject": "CN=router.nuci-e2e.example",
+						"issuer": "O=NuCI e2e, CN=NuCI e2e (STAGING) CA",
+						"not_before": 1793071896,
+						"not_after": 1800847896,
+						"key": "EC P-256",
+						"serial": "27ec0853d3de4a02d915c4f864b2df8d9ec5ddc2",
+						"staging": true,
+						"expired": false
+					}
+				],
+				"log": [
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "Le_LinkCert='https://10.0.2.2:28104/cert/4'"
+					},
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "Cert success."
+					},
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "Your cert is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "Your cert key is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.key"
+					},
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "The intermediate CA cert is in: /etc/acme/router.nuci-e2e.example_ecc/ca.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:31:36 2026",
+						"level": "info",
+						"text": "And the full-chain cert is in: /etc/acme/router.nuci-e2e.example_ecc/fullchain.cer"
+					}
+				],
+				"job": {
+					"name": "acme",
+					"running": false,
+					"command": "/etc/init.d/acme renew",
+					"started": 1793071797,
+					"log": "Starting certificate issuance/renewal in the background; see system log for progress.\nIssuances/renewals can be aborted with `service acme abort`.\n",
+					"finished": 1793071797,
+					"rc": 0
+				}
+			},
+			"$comment": "One certificate issued by a local ACME server (test CA named (STAGING)); the log is trimmed to the last 6 lines."
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"now": 1793071885,
+				"email": true,
+				"running": false,
+				"scheduled": false,
+				"boot": false,
+				"certs": [
+					{
+						"section": "example_wildcard",
+						"domains": [
+							"example.org",
+							"*.example.org"
+						],
+						"enabled": false,
+						"running": false,
+						"issued": false,
+						"files": {},
+						"failed": {
+							"count": 0,
+							"last": null
+						}
+					},
+					{
+						"section": "example_subdomain",
+						"domains": [
+							"example.net",
+							"www.example.net",
+							"mail.example.net"
+						],
+						"enabled": false,
+						"running": false,
+						"issued": false,
+						"files": {},
+						"failed": {
+							"count": 0,
+							"last": null
+						}
+					}
+				],
+				"log": [
+					{
+						"time": "Tue Oct 27 03:25:50 2026",
+						"level": "info",
+						"text": "Single domain='router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:25:51 2026",
+						"level": "info",
+						"text": "Getting webroot for domain='router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:25:51 2026",
+						"level": "info",
+						"text": "Verifying: router.nuci-e2e.example"
+					},
+					{
+						"time": "Tue Oct 27 03:25:52 2026",
+						"level": "info",
+						"text": "Pending. The CA is processing your order, please wait. (1/30)"
+					},
+					{
+						"time": "Tue Oct 27 03:25:54 2026",
+						"level": "info",
+						"text": "Success"
+					},
+					{
+						"time": "Tue Oct 27 03:25:54 2026",
+						"level": "info",
+						"text": "Verification finished, beginning signing."
+					},
+					{
+						"time": "Tue Oct 27 03:25:54 2026",
+						"level": "info",
+						"text": "Let's finalize the order."
+					},
+					{
+						"time": "Tue Oct 27 03:25:54 2026",
+						"level": "info",
+						"text": "Le_OrderFinalize='https://10.0.2.2:28104/finalize/4'"
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "Downloading cert."
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "Le_LinkCert='https://10.0.2.2:28104/cert/4'"
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "Cert success."
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "Your cert is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "Your cert key is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.key"
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "The intermediate CA cert is in: /etc/acme/router.nuci-e2e.example_ecc/ca.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:25:55 2026",
+						"level": "info",
+						"text": "And the full-chain cert is in: /etc/acme/router.nuci-e2e.example_ecc/fullchain.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "Running ACME for router.nuci-e2e.example with validation_method webroot"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "/usr/lib/acme/client/acme.sh --ecc --renew --home /etc/acme -d router.nuci-e2e.example"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "Renewing: 'router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "Renewing using Le_API=https://10.0.2.2:28104/dir"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "Skipping. Next renewal time is: 2026-11-25T03:25:55Z"
+					},
+					{
+						"time": "Tue Oct 27 03:25:59 2026",
+						"level": "info",
+						"text": "Add '--force' to force renewal."
+					},
+					{
+						"time": "Tue Oct 27 03:26:21 2026",
+						"level": "info",
+						"text": "Running ACME for router.nuci-e2e.example with validation_method webroot"
+					},
+					{
+						"time": "Tue Oct 27 03:26:21 2026",
+						"level": "info",
+						"text": "/usr/lib/acme/client/acme.sh --ecc -d router.nuci-e2e.example --keylength ec-256 --accountemail admin@nuci-e2e.example --server letsencrypt_test --webroot /var/run/acme/challenge --issue --home /etc/acme"
+					},
+					{
+						"time": "Tue Oct 27 03:26:22 2026",
+						"level": "info",
+						"text": "Using CA: https://acme-staging-v02.api.letsencrypt.org/directory"
+					},
+					{
+						"time": "Tue Oct 27 03:26:22 2026",
+						"level": "info",
+						"text": "Running pre hook:'/usr/lib/acme/notify prepare'"
+					},
+					{
+						"time": "Tue Oct 27 03:26:22 2026",
+						"level": "info",
+						"text": "Account key creation OK."
+					},
+					{
+						"time": "Tue Oct 27 03:26:22 2026",
+						"level": "info",
+						"text": "Registering account: https://acme-staging-v02.api.letsencrypt.org/directory"
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "Account registration error: {"
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "State moved to /etc/acme/router.nuci-e2e.example_ecc.failed-1793071584"
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "\"type\": \"urn:ietf:params:acme:error:invalidContact\","
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "\"detail\": \"Error validating contact(s) :: contact email has invalid domain: Domain name does not end with a valid public suffix (TLD)\","
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "\"status\": 400"
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "}"
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "Please add '--debug' or '--log' to see more information."
+					},
+					{
+						"time": "Tue Oct 27 03:26:24 2026",
+						"level": "err",
+						"text": "See: https://github.com/acmesh-official/acme.sh/wiki/How-to-debug-acme.sh"
+					},
+					{
+						"time": "Tue Oct 27 03:29:14 2026",
+						"level": "info",
+						"text": "Running ACME for router.nuci-e2e.example with validation_method webroot"
+					},
+					{
+						"time": "Tue Oct 27 03:29:14 2026",
+						"level": "info",
+						"text": "/usr/lib/acme/client/acme.sh --ecc -d router.nuci-e2e.example --keylength ec-256 --accountemail admin@example.com --server https://10.0.2.2:28104/dir --webroot /var/run/acme/challenge --issue --home /etc/acme"
+					},
+					{
+						"time": "Tue Oct 27 03:29:15 2026",
+						"level": "info",
+						"text": "Using CA: https://10.0.2.2:28104/dir"
+					},
+					{
+						"time": "Tue Oct 27 03:29:15 2026",
+						"level": "info",
+						"text": "Running pre hook:'/usr/lib/acme/notify prepare'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:15 2026",
+						"level": "info",
+						"text": "Account key creation OK."
+					},
+					{
+						"time": "Tue Oct 27 03:29:16 2026",
+						"level": "info",
+						"text": "Registering account: https://10.0.2.2:28104/dir"
+					},
+					{
+						"time": "Tue Oct 27 03:29:16 2026",
+						"level": "info",
+						"text": "Registered"
+					},
+					{
+						"time": "Tue Oct 27 03:29:17 2026",
+						"level": "info",
+						"text": "ACCOUNT_THUMBPRINT='LD1-o5e7iSUZuPci2pjvd7x98VgsMxYyofLSAyrc4Rs'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:17 2026",
+						"level": "info",
+						"text": "Creating domain key"
+					},
+					{
+						"time": "Tue Oct 27 03:29:17 2026",
+						"level": "info",
+						"text": "The domain key is here: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.key"
+					},
+					{
+						"time": "Tue Oct 27 03:29:17 2026",
+						"level": "info",
+						"text": "Single domain='router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:18 2026",
+						"level": "info",
+						"text": "Getting webroot for domain='router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:19 2026",
+						"level": "info",
+						"text": "Verifying: router.nuci-e2e.example"
+					},
+					{
+						"time": "Tue Oct 27 03:29:19 2026",
+						"level": "info",
+						"text": "Pending. The CA is processing your order, please wait. (1/30)"
+					},
+					{
+						"time": "Tue Oct 27 03:29:21 2026",
+						"level": "info",
+						"text": "Success"
+					},
+					{
+						"time": "Tue Oct 27 03:29:21 2026",
+						"level": "info",
+						"text": "Verification finished, beginning signing."
+					},
+					{
+						"time": "Tue Oct 27 03:29:21 2026",
+						"level": "info",
+						"text": "Let's finalize the order."
+					},
+					{
+						"time": "Tue Oct 27 03:29:21 2026",
+						"level": "info",
+						"text": "Le_OrderFinalize='https://10.0.2.2:28104/finalize/4'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:22 2026",
+						"level": "info",
+						"text": "Downloading cert."
+					},
+					{
+						"time": "Tue Oct 27 03:29:22 2026",
+						"level": "info",
+						"text": "Le_LinkCert='https://10.0.2.2:28104/cert/4'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:22 2026",
+						"level": "info",
+						"text": "Cert success."
+					},
+					{
+						"time": "Tue Oct 27 03:29:23 2026",
+						"level": "info",
+						"text": "Your cert is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:29:23 2026",
+						"level": "info",
+						"text": "Your cert key is in: /etc/acme/router.nuci-e2e.example_ecc/router.nuci-e2e.example.key"
+					},
+					{
+						"time": "Tue Oct 27 03:29:23 2026",
+						"level": "info",
+						"text": "The intermediate CA cert is in: /etc/acme/router.nuci-e2e.example_ecc/ca.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:29:23 2026",
+						"level": "info",
+						"text": "And the full-chain cert is in: /etc/acme/router.nuci-e2e.example_ecc/fullchain.cer"
+					},
+					{
+						"time": "Tue Oct 27 03:29:34 2026",
+						"level": "info",
+						"text": "Running ACME for router.nuci-e2e.example with validation_method webroot"
+					},
+					{
+						"time": "Tue Oct 27 03:29:34 2026",
+						"level": "info",
+						"text": "/usr/lib/acme/client/acme.sh --ecc --renew --home /etc/acme -d router.nuci-e2e.example"
+					},
+					{
+						"time": "Tue Oct 27 03:29:35 2026",
+						"level": "info",
+						"text": "Renewing: 'router.nuci-e2e.example'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:35 2026",
+						"level": "info",
+						"text": "Renewing using Le_API=https://10.0.2.2:28104/dir"
+					},
+					{
+						"time": "Tue Oct 27 03:29:35 2026",
+						"level": "info",
+						"text": "Skipping. Next renewal time is: 2026-11-25T03:29:23Z"
+					},
+					{
+						"time": "Tue Oct 27 03:29:35 2026",
+						"level": "info",
+						"text": "Add '--force' to force renewal."
+					},
+					{
+						"time": "Tue Oct 27 03:29:57 2026",
+						"level": "info",
+						"text": "Running ACME for router.nuci-e2e.example with validation_method webroot"
+					},
+					{
+						"time": "Tue Oct 27 03:29:58 2026",
+						"level": "info",
+						"text": "/usr/lib/acme/client/acme.sh --ecc -d router.nuci-e2e.example --keylength ec-256 --accountemail admin@nuci-e2e.example --server letsencrypt_test --webroot /var/run/acme/challenge --issue --home /etc/acme"
+					},
+					{
+						"time": "Tue Oct 27 03:29:59 2026",
+						"level": "info",
+						"text": "Using CA: https://acme-staging-v02.api.letsencrypt.org/directory"
+					},
+					{
+						"time": "Tue Oct 27 03:29:59 2026",
+						"level": "info",
+						"text": "Running pre hook:'/usr/lib/acme/notify prepare'"
+					},
+					{
+						"time": "Tue Oct 27 03:29:59 2026",
+						"level": "info",
+						"text": "Account key creation OK."
+					},
+					{
+						"time": "Tue Oct 27 03:29:59 2026",
+						"level": "info",
+						"text": "Registering account: https://acme-staging-v02.api.letsencrypt.org/directory"
+					},
+					{
+						"time": "Tue Oct 27 03:30:00 2026",
+						"level": "err",
+						"text": "Account registration error: {"
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "\"type\": \"urn:ietf:params:acme:error:invalidContact\","
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "\"detail\": \"Error validating contact(s) :: contact email has invalid domain: Domain name does not end with a valid public suffix (TLD)\","
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "\"status\": 400"
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "}"
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "Please add '--debug' or '--log' to see more information."
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "See: https://github.com/acmesh-official/acme.sh/wiki/How-to-debug-acme.sh"
+					},
+					{
+						"time": "Tue Oct 27 03:30:01 2026",
+						"level": "err",
+						"text": "State moved to /etc/acme/router.nuci-e2e.example_ecc.failed-1793071801"
+					}
+				],
+				"job": {
+					"name": "acme",
+					"running": false,
+					"command": "/etc/init.d/acme renew",
+					"started": 1793071797,
+					"log": "Starting certificate issuance/renewal in the background; see system log for progress.\nIssuances/renewals can be aborted with `service acme abort`.\n",
+					"finished": 1793071797,
+					"rc": 0
+				}
+			},
+			"$comment": "Stock acme config: two disabled example sections, nothing issued, nightly renewal off."
+		},
+		{
+			"method": "providers",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"providers": [
+					{
+						"id": "dns_acmedns",
+						"name": "acme-dns Server API",
+						"site": "github.com/joohoi/acme-dns",
+						"options": [
+							{
+								"name": "ACMEDNS_USERNAME",
+								"title": "Username. Optional.",
+								"optional": true
+							},
+							{
+								"name": "ACMEDNS_PASSWORD",
+								"title": "Password. Optional.",
+								"optional": true
+							},
+							{
+								"name": "ACMEDNS_SUBDOMAIN",
+								"title": "Subdomain. Optional.",
+								"optional": true
+							},
+							{
+								"name": "ACMEDNS_BASE_URL",
+								"title": "API endpoint. Default: \"https://auth.acme-dns.io\".",
+								"optional": false
+							}
+						],
+						"alt": []
+					},
+					{
+						"id": "dns_aws",
+						"name": "Amazon AWS Route53 domain API",
+						"site": "docs.aws.amazon.com/route53/",
+						"options": [
+							{
+								"name": "AWS_ACCESS_KEY_ID",
+								"title": "API Key ID",
+								"optional": false
+							},
+							{
+								"name": "AWS_SECRET_ACCESS_KEY",
+								"title": "API Secret",
+								"optional": false
+							}
+						],
+						"alt": []
+					},
+					{
+						"id": "dns_cf",
+						"name": "CloudFlare",
+						"site": "CloudFlare.com",
+						"options": [
+							{
+								"name": "CF_Key",
+								"title": "API Key",
+								"optional": false
+							},
+							{
+								"name": "CF_Email",
+								"title": "Your account email",
+								"optional": false
+							}
+						],
+						"alt": [
+							{
+								"name": "CF_Token",
+								"title": "API Token",
+								"optional": false
+							},
+							{
+								"name": "CF_Account_ID",
+								"title": "Account ID",
+								"optional": false
+							},
+							{
+								"name": "CF_Zone_ID",
+								"title": "Zone ID. Optional.",
+								"optional": true
+							}
+						]
+					},
+					{
+						"id": "dns_czechia",
+						"name": "czechia",
+						"site": null,
+						"options": [
+							{
+								"name": "CZ_AuthorizationToken",
+								"title": "Your API token from CZECHIA.COM/Zoner administration.",
+								"optional": false
+							},
+							{
+								"name": "CZ_Zones",
+								"title": "Managed zones separated by comma or space (e.g. \"example.com\").",
+								"optional": false
+							},
+							{
+								"name": "CZ_API_BASE",
+								"title": "Defaults to https://api.czechia.com",
+								"optional": true
+							}
+						],
+						"alt": []
+					},
+					{
+						"id": "dns_duckdns",
+						"name": "DuckDNS.org",
+						"site": "www.DuckDNS.org",
+						"options": [
+							{
+								"name": "DuckDNS_Token",
+								"title": "API Token",
+								"optional": false
+							}
+						],
+						"alt": []
+					},
+					{
+						"id": "dns_freedns",
+						"name": "FreeDNS",
+						"site": "FreeDNS.afraid.org",
+						"options": [
+							{
+								"name": "FREEDNS_User",
+								"title": "Username",
+								"optional": false
+							},
+							{
+								"name": "FREEDNS_Password",
+								"title": "Password",
+								"optional": false
+							}
+						],
+						"alt": []
+					}
+				]
+			},
+			"$comment": "Trimmed to 6 of 176 providers (acme-acmesh-dnsapi 3.1.3); the real reply lists all of them."
+		}
+	]
+}

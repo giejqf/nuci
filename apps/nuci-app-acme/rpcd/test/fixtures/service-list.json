@@ -1,0 +1,35 @@
+{
+	"acme": {
+		"instances": {
+			"t1": {
+				"running": false,
+				"command": [
+					"/usr/lib/acme/hook",
+					"get"
+				],
+				"term_timeout": 5,
+				"exit_code": 0,
+				"env": {
+					"CERT_DIR": "/etc/ssl/acme",
+					"CHALLENGE_DIR": "/var/run/acme/challenge",
+					"account_email": "admin@nuci-e2e.example",
+					"acme_server": "",
+					"calias": "",
+					"cert_profile": "",
+					"dalias": "",
+					"days": "",
+					"debug": "0",
+					"dns": "",
+					"dns_wait": "",
+					"domains": "router.nuci-e2e.example",
+					"key_type": "ec256",
+					"listen_port": "80",
+					"main_domain": "router.nuci-e2e.example",
+					"staging": "1",
+					"state_dir": "/etc/acme",
+					"validation_method": "standalone"
+				}
+			}
+		}
+	}
+}

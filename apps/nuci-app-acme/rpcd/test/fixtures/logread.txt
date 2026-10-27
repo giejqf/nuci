@@ -1,0 +1,60 @@
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_FILE 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_CREAT 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_GOPEN 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_TERMIOS 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_PIPE 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_STALL 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_TEXT 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SOCKETPAIR 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_UNIX 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_ABSTRACT_UNIXSOCKET 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_IP4 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_IP6 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_RAWIP 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_GENERICSOCKET 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_INTERFACE 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_TCP 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_UDP 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SCTP 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_DCCP 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_UDPLITE 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_LISTEN 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_POSIXMQ 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SOCKS4 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SOCKS4A 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SOCKS5 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_VSOCK 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_NAMESPACES 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_PROXY 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SYSTEM 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SHELL 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_EXEC 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #undef WITH_READLINE
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_TUN 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_PTY 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #undef WITH_OPENSSL
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #undef WITH_FIPS
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #undef WITH_LIBWRAP
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_SYCLS 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_FILAN 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_RETRY 1
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #undef WITH_DEVTESTS
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_MSGLEVEL 0 /*debug*/
+Tue Oct 27 02:32:16 2026 daemon.err hook[6206]:   #define WITH_DEFAULT_IPV 4
+Tue Oct 27 02:32:16 2026 daemon.debug acme-acmesh: Deleted nftables rule with handle 248
+Tue Oct 27 02:32:16 2026 daemon.err acme-acmesh: State moved to /etc/acme/router.nuci-e2e.example_ecc.failed-1793068336
+Tue Oct 27 02:32:59 2026 daemon.info acme-acmesh: Running ACME for router.nuci-e2e.example with validation_method standalone
+Tue Oct 27 02:32:59 2026 daemon.info hook[6692]: handle 249
+Tue Oct 27 02:32:59 2026 daemon.info acme-acmesh: /usr/lib/acme/client/acme.sh --ecc -d router.nuci-e2e.example --keylength ec-256 --accountemail admin@nuci-e2e.example --server letsencrypt_test --standalone --listen-v6 --httpport 80 --issue --home /etc/acme
+Tue Oct 27 02:33:00 2026 daemon.info hook[6692]: Using CA: https://acme-staging-v02.api.letsencrypt.org/directory
+Tue Oct 27 02:33:00 2026 daemon.info hook[6692]: Running pre hook:'/usr/lib/acme/notify prepare'
+Tue Oct 27 02:33:01 2026 daemon.info hook[6692]: Standalone mode.
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      4368/uhttpd
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: tcp        0      0 :::80                   :::*                    LISTEN      4368/uhttpd
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: tcp port 80 is already used by
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: 80
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: Please stop it first
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: _on_before_issue.
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: Please add '--debug' or '--log' to see more information.
+Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: See: https://github.com/acmesh-official/acme.sh/wiki/How-to-debug-acme.sh
+Tue Oct 27 02:33:01 2026 daemon.err acme-acmesh: State moved to /etc/acme/router.nuci-e2e.example_ecc.failed-1793068381

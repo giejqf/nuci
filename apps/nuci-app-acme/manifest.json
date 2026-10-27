@@ -1,0 +1,12 @@
+{
+	"id": "acme",
+	"title": "Certificates",
+	"icon": "ShieldCheck",
+	"entry": "apps/acme/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 36
+	},
+	"acls": ["nuci-app-acme"]
+}
