@@ -1,0 +1,13 @@
+{
+	"nuci-app-banip": {
+		"description": "NuCI app: IP blocking (banIP)",
+		"read": {
+			"ubus": { "nuci.banip": ["status", "feeds", "countries", "lists", "report", "log"] },
+			"uci": ["banip"]
+		},
+		"write": {
+			"ubus": { "nuci.banip": ["run", "set_list", "search", "content"] },
+			"uci": ["banip"]
+		}
+	}
+}

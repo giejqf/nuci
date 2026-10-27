@@ -1,0 +1,27 @@
+Tue Oct 27 00:42:34 2026 user.err banIP-1.9.1-r2[5669]: banIP is disabled
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: start banIP processing (reload, 1.9.1-r2)
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: add IPv4 interface 'wan' to config
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: add IPv6 interface 'wan6' to config
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: add device 'eth1' to config
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: add uplink '10.0.2.15/24' to local allowlist
+Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: add uplink 'fec0::5054:ff:fe12:3457/64' to local allowlist
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: initialize banIP nftables namespace
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: start banIP download processes
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: banIP default feed file loaded successfully
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: start banIP domain lookup
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: finish banIP processing
+Tue Oct 27 00:44:23 2026 user.info banIP-1.9.1-r2[6253]: start detached banIP log service (/sbin/logread)
+Tue Oct 27 00:45:08 2026 user.info banIP-1.9.1-r2[7600]: start banIP processing (reload, 1.9.1-r2)
+Tue Oct 27 00:45:08 2026 user.info banIP-1.9.1-r2[7600]: start banIP download processes
+Tue Oct 27 00:45:08 2026 user.info banIP-1.9.1-r2[7600]: banIP default feed file loaded successfully
+Tue Oct 27 00:45:09 2026 user.info banIP-1.9.1-r2[7600]: start banIP domain lookup
+Tue Oct 27 00:45:09 2026 user.info banIP-1.9.1-r2[7600]: finish banIP processing
+Tue Oct 27 00:45:09 2026 user.info banIP-1.9.1-r2[7600]: start detached banIP log service (/sbin/logread)
+Tue Oct 27 00:45:57 2026 user.err banIP-1.9.1-r2[9466]: banIP is disabled
+Tue Oct 27 00:49:03 2026 user.info banIP-1.9.1-r2[10409]: start banIP processing (reload, 1.9.1-r2)
+Tue Oct 27 00:49:03 2026 user.info banIP-1.9.1-r2[10409]: initialize banIP nftables namespace
+Tue Oct 27 00:49:03 2026 user.info banIP-1.9.1-r2[10409]: start banIP download processes
+Tue Oct 27 00:49:03 2026 user.info banIP-1.9.1-r2[10409]: banIP default feed file loaded successfully
+Tue Oct 27 00:49:04 2026 user.info banIP-1.9.1-r2[10409]: start banIP domain lookup
+Tue Oct 27 00:49:04 2026 user.info banIP-1.9.1-r2[10409]: finish banIP processing
+Tue Oct 27 00:49:04 2026 user.info banIP-1.9.1-r2[10409]: start detached banIP log service (/sbin/logread)
