@@ -55,6 +55,11 @@ if [ "$APPS" = 1 ]; then
 		[ ! -d "$dir/rpcd/acl.d" ] || lab_put /usr/share/rpcd/acl.d "$dir"/rpcd/acl.d/*.json
 		if [ -d "$dir/root" ]; then
 			tar --owner=0 --group=0 -C "$dir/root" -cf - . | lab_ssh 'tar -C / -xf -'
+			# Match default_postinst: setup hooks run before enabling controllers.
+			for s in "$dir"/root/etc/uci-defaults/*; do
+				[ -f "$s" ] || continue
+				lab_ssh "cd /etc/uci-defaults && sh './$(basename "$s")' && rm './$(basename "$s")'"
+			done
 			# Like default_postinst: enable and start the app's init scripts.
 			for s in "$dir"/root/etc/init.d/*; do
 				[ -f "$s" ] && lab_ssh "/etc/init.d/$(basename "$s") enable; /etc/init.d/$(basename "$s") start"

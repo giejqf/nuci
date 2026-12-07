@@ -1,0 +1,29 @@
+{
+	"object": "nuci.omcproxy",
+	"package": "nuci-app-omcproxy",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "number|null",
+				"active_proxies": "string[]",
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

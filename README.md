@@ -16,6 +16,11 @@ Apps: WireGuard, Dynamic DNS, UPnP, SQM, firmware upgrade (ASU), traffic usage
 (nlbwmon), Adblock, DNS over HTTPS, Wake on LAN, frp client, media server
 (miniDLNA) and web server (uHTTPd).
 
+Sequential application coverage is tracked in [docs/app-ports.json](docs/app-ports.json).
+The first new port is `nuci-app-frps` (Services → frp server), with staged server
+configuration and service controls. The inventory distinguishes existing
+implementations from reviewed parity; third-party feeds are not yet inventoried.
+
 ## Layout
 
 | Path | What |

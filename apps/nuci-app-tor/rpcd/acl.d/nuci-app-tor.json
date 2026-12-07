@@ -1,0 +1,17 @@
+{
+	"nuci-app-tor": {
+		"description": "Tor onion router and hidden services configuration, /etc/tor/torrc_custom editor, and service controls",
+		"read": {
+			"uci": ["tor", "tor-hs"],
+			"ubus": {
+				"nuci.tor": ["status", "get_custom"]
+			}
+		},
+		"write": {
+			"uci": ["tor", "tor-hs"],
+			"ubus": {
+				"nuci.tor": ["write_custom", "service"]
+			}
+		}
+	}
+}

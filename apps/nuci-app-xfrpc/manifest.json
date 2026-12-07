@@ -1,0 +1,9 @@
+{
+	"id": "xfrpc",
+	"title": "xfrpc",
+	"icon": "ArrowLeftRight",
+	"entry": "apps/xfrpc/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 85 },
+	"acls": ["nuci-app-xfrpc"]
+}

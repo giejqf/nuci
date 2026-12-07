@@ -1,0 +1,17 @@
+{
+	"nuci-app-smartdns": {
+		"description": "NuCI SmartDNS local DNS server",
+		"read": {
+			"ubus": {
+				"nuci.smartdns": ["status", "get_file"]
+			},
+			"uci": ["smartdns"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.smartdns": ["write_file", "service"]
+			},
+			"uci": ["smartdns"]
+		}
+	}
+}

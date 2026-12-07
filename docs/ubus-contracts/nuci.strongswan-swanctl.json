@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.strongswan-swanctl",
+	"description": "strongSwan swanctl procd state, live swanmon VICI status/SAs, and detached service controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"version": "{ daemon: string, version: string } | null",
+				"stats": "{ uptime_running: string, uptime_since: string, ikesas_total: integer, ikesas_half_open: integer } | null",
+				"sas": "array<object>",
+				"swanmon_errors": "array<string>",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

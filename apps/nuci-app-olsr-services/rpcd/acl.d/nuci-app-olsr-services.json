@@ -1,0 +1,12 @@
+{
+	"nuci-app-olsr-services": {
+		"description": "NuCI app: OLSR nameservice announced services viewer",
+		"read": {
+			"ubus": {
+				"nuci.olsr-services": [
+					"list"
+				]
+			}
+		}
+	}
+}

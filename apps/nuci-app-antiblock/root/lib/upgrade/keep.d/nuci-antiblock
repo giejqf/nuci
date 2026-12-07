@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: Apache-2.0
+# Personal domain lists managed by nuci-app-antiblock.
+/etc/antiblock/

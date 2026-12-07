@@ -1,0 +1,64 @@
+{
+	"object": "nuci.coovachilli",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {
+			"id": "String"
+		},
+		"service": {
+			"action": "String"
+		},
+		"client": {
+			"id": "String",
+			"mac": "String",
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {
+				"id": ""
+			},
+			"status": 0,
+			"result": {
+				"running": false,
+				"boot": false,
+				"config_valid": true,
+				"instances": [
+					{
+						"id": "cfg011cfa",
+						"running": false,
+						"disabled": true,
+						"clients": [],
+						"truncated": false
+					}
+				],
+				"job": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "client",
+			"args": {
+				"id": "missing",
+				"mac": "02:00:00:CC:41:02",
+				"action": "authorize"
+			},
+			"status": 4
+		}
+	]
+}

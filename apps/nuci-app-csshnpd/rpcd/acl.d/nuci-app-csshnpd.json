@@ -1,0 +1,26 @@
+{
+  "nuci-app-csshnpd": {
+    "description": "NoPorts SSH access and enrollment",
+    "read": {
+      "ubus": {
+        "nuci.csshnpd": [
+          "status"
+        ]
+      },
+      "uci": [
+        "sshnpd"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.csshnpd": [
+          "service",
+          "enroll"
+        ]
+      },
+      "uci": [
+        "sshnpd"
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+	"id": "filemanager",
+	"title": "File manager",
+	"icon": "FolderOpen",
+	"entry": "apps/filemanager/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 106
+	},
+	"acls": ["nuci-app-filemanager"]
+}

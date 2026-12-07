@@ -1,0 +1,17 @@
+{
+	"nuci-app-v2raya": {
+		"description": "v2rayA transparent proxy UCI configuration, log viewer, and service lifecycle",
+		"read": {
+			"uci": ["v2raya"],
+			"ubus": {
+				"nuci.v2raya": ["status", "log"]
+			}
+		},
+		"write": {
+			"uci": ["v2raya"],
+			"ubus": {
+				"nuci.v2raya": ["service"]
+			}
+		}
+	}
+}

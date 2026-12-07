@@ -1,0 +1,13 @@
+{
+	"id": "bmx7",
+	"title": "BMX7",
+	"icon": "Network",
+	"entry": "apps/bmx7/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 89
+	},
+	"acls": ["nuci-app-bmx7"],
+	"connectivityConfigs": ["bmx7"]
+}

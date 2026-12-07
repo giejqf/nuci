@@ -1,0 +1,197 @@
+{
+	"object": "nuci.usb-leds",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "native kernel usbport trigger; QEMU xHCI and userspace LED fixture"
+	},
+	"signature": {
+		"status": {},
+		"apply": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"leds": [
+					{
+						"name": "nuci-usb-led",
+						"active": "none",
+						"available": true,
+						"brightness": 0,
+						"ports": {}
+					}
+				],
+				"ports": [
+					{
+						"name": "usb1-port1",
+						"hub": "usb1",
+						"port": 1,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port2",
+						"hub": "usb1",
+						"port": 2,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port3",
+						"hub": "usb1",
+						"port": 3,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port4",
+						"hub": "usb1",
+						"port": 4,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port1",
+						"hub": "usb2",
+						"port": 1,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port2",
+						"hub": "usb2",
+						"port": 2,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port3",
+						"hub": "usb2",
+						"port": 3,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port4",
+						"hub": "usb2",
+						"port": 4,
+						"connected": false,
+						"product": ""
+					}
+				],
+				"profiles": [],
+				"issues": [],
+				"job": {
+					"name": "usbled",
+					"running": false,
+					"command": "/usr/libexec/nuci/usb-leds",
+					"started": 1794566115,
+					"log": "{ \"applied\": 1, \"skipped\": 0, \"missing\": [ { \"id\": \"nuci_usb_fixture\", \"port\": \"usb9-port1\" } ], \"failed\": [ ] }\n",
+					"finished": 1794566116,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "apply",
+			"args": {},
+			"status": 0,
+			"result": {
+				"name": "usbled",
+				"running": true,
+				"command": "/usr/libexec/nuci/usb-leds",
+				"started": 1794566340,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"leds": [
+					{
+						"name": "nuci-usb-led",
+						"active": "none",
+						"available": true,
+						"brightness": 0,
+						"ports": {}
+					}
+				],
+				"ports": [
+					{
+						"name": "usb1-port1",
+						"hub": "usb1",
+						"port": 1,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port2",
+						"hub": "usb1",
+						"port": 2,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port3",
+						"hub": "usb1",
+						"port": 3,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb1-port4",
+						"hub": "usb1",
+						"port": 4,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port1",
+						"hub": "usb2",
+						"port": 1,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port2",
+						"hub": "usb2",
+						"port": 2,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port3",
+						"hub": "usb2",
+						"port": 3,
+						"connected": false,
+						"product": ""
+					},
+					{
+						"name": "usb2-port4",
+						"hub": "usb2",
+						"port": 4,
+						"connected": false,
+						"product": ""
+					}
+				],
+				"profiles": [],
+				"issues": [],
+				"job": {
+					"name": "usbled",
+					"running": false,
+					"command": "/usr/libexec/nuci/usb-leds",
+					"started": 1794566340,
+					"log": "{ \"applied\": 0, \"skipped\": 0, \"missing\": [ ], \"failed\": [ ] }\n",
+					"finished": 1794566340,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

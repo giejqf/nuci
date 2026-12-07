@@ -1,0 +1,28 @@
+{
+	"nuci-app-olsr": {
+		"description": "NuCI app: OLSR mesh routing (olsrd/olsrd6) status, jsoninfo telemetry and service control",
+		"read": {
+			"ubus": {
+				"nuci.olsr": [
+					"status",
+					"info"
+				]
+			},
+			"uci": [
+				"olsrd",
+				"olsrd6"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.olsr": [
+					"service"
+				]
+			},
+			"uci": [
+				"olsrd",
+				"olsrd6"
+			]
+		}
+	}
+}

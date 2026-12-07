@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.v2raya",
+	"description": "v2rayA transparent proxy procd status, symlink-safe log tail, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"job": "object"
+			}
+		},
+		"log": {
+			"args": {},
+			"result": { "exists": "boolean", "content": "string" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

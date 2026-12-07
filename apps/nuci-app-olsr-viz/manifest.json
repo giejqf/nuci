@@ -1,0 +1,12 @@
+{
+	"id": "olsr-viz",
+	"title": "OLSR Topology",
+	"icon": "Share2",
+	"entry": "apps/olsr-viz/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 143
+	},
+	"acls": ["nuci-app-olsr-viz"]
+}

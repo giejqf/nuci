@@ -1,0 +1,18 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {cursor} from 'uci';
+import {open,lstat,unlink} from 'fs';
+import {build_update} from 'nuci.app.clamav';
+let value=build_update({uci:cursor()});
+if(!value)exit(2);
+let path='/tmp/nuci-jobs/clamav-update/freshclam.conf';
+let existing=lstat(path);if(existing&&existing.type!='file')exit(2);
+let f=open(path,'w',384);
+if(!f)exit(9);
+f.write(value.text);f.close();
+let argv=['/usr/sbin/freshclam','-F','--config-file='+path,'--stdout','--no-warnings'];
+if(value.custom){push(argv,'--update-db=custom');push(argv,'--no-dns');}
+let rc=system(argv);
+unlink(path);
+exit(rc);

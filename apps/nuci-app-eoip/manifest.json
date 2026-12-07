@@ -1,0 +1,13 @@
+{
+	"id": "eoip",
+	"title": "EoIP",
+	"icon": "Network",
+	"entry": "apps/eoip/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 102
+	},
+	"acls": ["nuci-app-eoip"],
+	"connectivityConfigs": ["eoip"]
+}

@@ -1,0 +1,21 @@
+{
+	"frps": {
+		"instances": {
+			"instance1": {
+				"running": true,
+				"pid": 4027,
+				"command": [
+					"/usr/bin/frps",
+					"-c",
+					"/var/etc/frps.ini"
+				],
+				"term_timeout": 5,
+				"respawn": {
+					"threshold": 3600,
+					"timeout": 5,
+					"retry": 5
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"object": "nuci.openwisp",
+	"package": "nuci-app-openwisp",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "number|null",
+				"exit_code": "number|null",
+				"devices": "string[]",
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

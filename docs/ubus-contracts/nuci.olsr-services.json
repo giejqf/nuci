@@ -1,0 +1,15 @@
+{
+	"object": "nuci.olsr-services",
+	"package": "nuci-app-olsr-services",
+	"methods": {
+		"list": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"v4_configured": "boolean",
+				"v6_configured": "boolean",
+				"services": "object[]"
+			}
+		}
+	}
+}

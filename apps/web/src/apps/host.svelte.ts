@@ -74,6 +74,8 @@ class AppHost {
 			if (!app || this.#manifests.has(app.id)) continue;
 			if (app.acls?.length && !app.acls.every((g) => session.canRead(g))) continue;
 			this.#manifests.set(app.id, app);
+			for (const config of app.connectivityConfigs ?? [])
+				uci.appConnectivityConfigs.add(config);
 			try {
 				await import(/* @vite-ignore */ new URL(app.entry, document.baseURI).href);
 			} catch (e) {

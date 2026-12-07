@@ -1,0 +1,12 @@
+{
+	"id": "ledtrig-rssi",
+	"title": "RSSI LEDs",
+	"icon": "Signal",
+	"entry": "apps/ledtrig-rssi/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 75
+	},
+	"acls": ["nuci-app-ledtrig-rssi"]
+}

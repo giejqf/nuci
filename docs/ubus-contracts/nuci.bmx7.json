@@ -1,0 +1,188 @@
+{
+	"object": "nuci.bmx7",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"info": {},
+				"interfaces": [],
+				"links": [],
+				"originators": [],
+				"routes": [],
+				"truncated": false,
+				"sampled": null,
+				"running": false,
+				"available": false,
+				"boot": false,
+				"json_configured": false,
+				"runtime": "/var/run/bmx7",
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"sit0"
+				],
+				"config_valid": true,
+				"job": {
+					"name": "bmx7",
+					"running": false,
+					"command": "/etc/init.d/bmx7 disable",
+					"started": 1794383856,
+					"log": "",
+					"finished": 1794383856,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"scenario": "Installed SDK APK: isolated authenticated BMX7 peer, native IPv6 route and packet delivery; public fields only.",
+			"result": {
+				"info": {
+					"shortId": "E727740E",
+					"nodeId": "E727740E3DBEA4B7EF437BC9C63421F5CDA7E7D80BF51B81AA9EB79E",
+					"name": "NuCI-main",
+					"nodeKey": "RSA2048",
+					"linkKeys": "RSA1024,DH2048M112",
+					"version": "BMX7-0.2",
+					"cv": 21,
+					"primaryIp": "fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634",
+					"uptime": "0:00:00:10",
+					"cpu": 17.4,
+					"mem": "2400K",
+					"nbs": 1,
+					"rts": 1,
+					"nodes": "2/2"
+				},
+				"interfaces": [
+					{
+						"dev": "nmxe2e0",
+						"state": "UP",
+						"type": "ethernet",
+						"channel": 0,
+						"rateMax": "100M",
+						"localIp": "fe80::f0e9:65ff:feff:4641/64",
+						"globalIp": "fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634/16",
+						"rts": 1,
+						"rxBpP": "248/1.6",
+						"txBpP": "253/1.5",
+						"linkKey": "DH2048M112"
+					}
+				],
+				"links": [
+					{
+						"shortId": "E7B6819C",
+						"name": "NuCI-peer",
+						"nbLocalIp": "fe80::e8ea:54ff:fe71:2fd8",
+						"dev": "nmxe2e0",
+						"rts": 1,
+						"rq": 18,
+						"tq": 16,
+						"rxRate": "18431K",
+						"txRate": "3529K",
+						"linkKey": "DH2048M112"
+					}
+				],
+				"originators": [
+					{
+						"shortId": "E727740E",
+						"name": "NuCI-main",
+						"primaryIp": "fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634",
+						"dev": "---",
+						"nbShortId": "---",
+						"nbName": "---",
+						"metric": "257G",
+						"hops": 0,
+						"lastRef": 1,
+						"lastDesc": 9
+					},
+					{
+						"shortId": "E7B6819C",
+						"name": "NuCI-peer",
+						"primaryIp": "fd70:e7b6:819c:59d1:c314:bd78:df81:a679",
+						"dev": "nmxe2e0",
+						"nbShortId": "E7B6819C",
+						"nbName": "NuCI-peer",
+						"metric": "1960K",
+						"hops": 1,
+						"lastRef": 0,
+						"lastDesc": 8
+					}
+				],
+				"routes": [
+					{
+						"destination": "fd70:e7b6:819c:59d1:c314:bd78:df81:a679",
+						"destination_label": "NuCI-peer.E7B6819C",
+						"next": "fe80::e8ea:54ff:fe71:2fd8",
+						"next_label": "NuCI-peer.E7B6819C",
+						"cost_text": "1/1960Kb/s",
+						"hops": 1,
+						"device": "nmxe2e0"
+					}
+				],
+				"truncated": false,
+				"sampled": 1794383797,
+				"running": true,
+				"available": true,
+				"boot": false,
+				"json_configured": true,
+				"runtime": "/var/run/bmx7",
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"nmxe2e0",
+					"sit0"
+				],
+				"config_valid": true,
+				"job": {
+					"name": "bmx7",
+					"running": false,
+					"command": "/etc/init.d/bmx7 start",
+					"started": 1794383787,
+					"log": "",
+					"finished": 1794383787,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "Wed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  opt_key_path(): key=/tmp/nuci-e2e-bmx7-1794383761417/peer/rsa.der does not exist! Creating RSA2048 private key. This can take a while...\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: INFO  opt_key_path(): Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/peer/rsa.der !\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  newDescriptionSqn(): Created new descSqnPath=/tmp/nuci-e2e-bmx7-1794383761417/peer/descSqn starting with descSqn=10\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: INFO  dev_if_fix(): Autoconfiguring dev=nmxe2e1 idx=71 ip=fd70:e7b6:819c:59d1:c314:bd78:df81:a679\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: ERROR dev_if_fix(): No global IP for dev=nmxe2e1 ! DEACTIVATING !!!\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  dev_check(): not using interface nmxe2e1 (retrying later): DOWN CHANGED ila=0 iln=0\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  dev_check(): detected valid but disabled dev=nmxe2e1 ! Activating now...\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  dev_activate(): dev=nmxe2e1 phy=nmxe2e1\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: ERROR dev_init_sockets(): can't bind unicast socket to IP=fe80::e8ea:54ff:fe71:2fd8 : Address not available (retrying later...)\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: ERROR dev_activate(): error intitializing dev=nmxe2e1\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  dev_deactivate(): deactivating dev=nmxe2e1 llocal= global=\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: ERROR dev_deactivate(): no address or idx given to remove in dev_ip_tree!\nWed Nov 11 07:56:02 2026 daemon.err bmx7[10887]: WARN  dev_check(): not using interface nmxe2e1 (retrying later): UP CHANGED ila=1 iln=1\nWed Nov 11 07:56:03 2026 daemon.err bmx7[10887]: INFO  check_proc_sys_net():  CHANGING /proc/sys/net/ipv6/conf/all/forwarding from 0 to 1! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:03 2026 daemon.err bmx7[10887]: WARN  dev_check(): detected valid but disabled dev=nmxe2e1 ! Activating now...\nWed Nov 11 07:56:03 2026 daemon.err bmx7[10887]: WARN  dev_activate(): dev=nmxe2e1 phy=nmxe2e1\nWed Nov 11 07:56:03 2026 daemon.err bmx7[10887]: INFO  dev_reconfigure_soft(): nmxe2e1 soft interface configuration changed\nWed Nov 11 07:56:04 2026 daemon.err bmx7[10887]: INFO  check_proc_sys_net():  CHANGING /proc/sys/net/ipv4/conf/nmxe2e1/rp_filter from 0 to 2! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:04 2026 daemon.err bmx7[10887]: INFO  check_proc_sys_net():  CHANGING /proc/sys/net/ipv4/conf/nmxe2e1/send_redirects from 1 to 0! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:27 2026 daemon.err bmx7[10996]: WARN  opt_key_path(): key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der does not exist! Creating RSA2048 private key. This can take a while...\nWed Nov 11 07:56:27 2026 daemon.info bmx7[10996]: [10996        1     3] WARN  opt_key_path: key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der does not exist! Creating RSA2048 private key. This can take a while...\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: INFO  opt_key_path(): Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der !\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996        1     4] INFO  opt_key_path: Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der !\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: WARN  newDescriptionSqn(): Created new descSqnPath=/tmp/nuci-e2e-bmx7-1794383761417/main/descSqn starting with descSqn=10\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996        1     5] WARN  newDescriptionSqn: Created new descSqnPath=/tmp/nuci-e2e-bmx7-1794383761417/main/descSqn starting with descSqn=10\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: INFO  dev_if_fix(): Autoconfiguring dev=nmxe2e0 idx=72 ip=fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996        1    19] INFO  dev_if_fix: Autoconfiguring dev=nmxe2e0 idx=72 ip=fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: ERROR dev_if_fix(): No global IP for dev=nmxe2e0 ! DEACTIVATING !!!\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996        1    20] ERROR dev_if_fix: No global IP for dev=nmxe2e0 ! DEACTIVATING !!!\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: WARN  dev_check(): not using interface nmxe2e0 (retrying later): DOWN CHANGED ila=0 iln=0\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996        1    21] WARN  dev_check: not using interface nmxe2e0 (retrying later): DOWN CHANGED ila=0 iln=0\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: WARN  dev_check(): detected valid but disabled dev=nmxe2e0 ! Activating now...\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996      957    22] WARN  dev_check: detected valid but disabled dev=nmxe2e0 ! Activating now...\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: WARN  dev_activate(): dev=nmxe2e0 phy=nmxe2e0\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996      957    23] WARN  dev_activate: dev=nmxe2e0 phy=nmxe2e0\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: INFO  dev_reconfigure_soft(): nmxe2e0 soft interface configuration changed\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996      957    24] INFO  dev_reconfigure_soft: nmxe2e0 soft interface configuration changed\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: INFO  check_proc_sys_net():  CHANGING /proc/sys/net/ipv4/conf/nmxe2e0/rp_filter from 0 to 2! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996     1057    25] INFO  check_proc_sys_net:  CHANGING /proc/sys/net/ipv4/conf/nmxe2e0/rp_filter from 0 to 2! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:28 2026 daemon.err bmx7[10996]: INFO  check_proc_sys_net():  CHANGING /proc/sys/net/ipv4/conf/nmxe2e0/send_redirects from 1 to 0! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:28 2026 daemon.info bmx7[10996]: [10996     1057    26] INFO  check_proc_sys_net:  CHANGING /proc/sys/net/ipv4/conf/nmxe2e0/send_redirects from 1 to 0! Set --autoSysctl or --autoTunSysctl to 0 for manual configuration\nWed Nov 11 07:56:40 2026 daemon.err bmx7[11086]: INFO  opt_key_path: Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der !\nWed Nov 11 07:57:00 2026 daemon.err bmx7[11168]: INFO  opt_key_path: Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der !\nWed Nov 11 07:57:20 2026 daemon.err bmx7[11258]: INFO  opt_key_path: Successfully initialized RSA2048 key=/tmp/nuci-e2e-bmx7-1794383761417/main/rsa.der !\nWed Nov 11 07:57:36 2026 daemon.err bmx7[10996]: ERROR handler(): called with signal 15\nWed Nov 11 07:57:36 2026 daemon.info bmx7[10996]: [10996    68326    30] ERROR handler: called with signal 15\nWed Nov 11 07:57:36 2026 daemon.info bmx7[10996]:\nWed Nov 11 07:57:36 2026 daemon.err bmx7[10996]: WARN  dev_deactivate(): deactivating dev=nmxe2e0 llocal=fe80::f0e9:65ff:feff:4641 global=fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634\nWed Nov 11 07:57:36 2026 daemon.info bmx7[10996]: [10996    68430    31] WARN  dev_deactivate: deactivating dev=nmxe2e0 llocal=fe80::f0e9:65ff:feff:4641 global=fd70:e727:740e:3dbe:a4b7:ef43:7bc9:c634\nWed Nov 11 07:57:36 2026 daemon.err bmx7[10887]: ERROR handler(): called with signal 15\nWed Nov 11 07:57:36 2026 daemon.err bmx7[10887]: WARN  dev_deactivate(): deactivating dev=nmxe2e1 llocal=fe80::e8ea:54ff:fe71:2fd8 global=fd70:e7b6:819c:59d1:c314:bd78:df81:a679\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

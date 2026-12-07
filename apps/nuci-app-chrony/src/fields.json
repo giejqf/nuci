@@ -1,0 +1,359 @@
+{
+	"server": [
+		{
+			"key": "hostname",
+			"kind": "host",
+			"label": "Server address"
+		},
+		{
+			"key": "disabled",
+			"kind": "enum",
+			"label": "Disabled",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "iburst",
+			"kind": "enum",
+			"label": "Initial request burst",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "prefer",
+			"kind": "enum",
+			"label": "Prefer this source",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "xleave",
+			"kind": "enum",
+			"label": "Interleaved mode",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "nts",
+			"kind": "enum",
+			"label": "Network Time Security",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "minpoll",
+			"kind": "int",
+			"label": "Minimum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxpoll",
+			"kind": "int",
+			"label": "Maximum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxdelay",
+			"kind": "float",
+			"label": "Maximum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "mindelay",
+			"kind": "float",
+			"label": "Minimum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "maxsamples",
+			"kind": "samples",
+			"label": "Maximum retained samples"
+		},
+		{
+			"key": "minsamples",
+			"kind": "int",
+			"label": "Minimum retained samples",
+			"min": 4,
+			"max": 64
+		},
+		{
+			"key": "port",
+			"kind": "int",
+			"label": "NTP port",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "ntsport",
+			"kind": "int",
+			"label": "NTS key exchange port",
+			"min": 1,
+			"max": 65535
+		}
+	],
+	"pool": [
+		{
+			"key": "hostname",
+			"kind": "host",
+			"label": "Server address"
+		},
+		{
+			"key": "disabled",
+			"kind": "enum",
+			"label": "Disabled",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "iburst",
+			"kind": "enum",
+			"label": "Initial request burst",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "prefer",
+			"kind": "enum",
+			"label": "Prefer this source",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "xleave",
+			"kind": "enum",
+			"label": "Interleaved mode",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "nts",
+			"kind": "enum",
+			"label": "Network Time Security",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "minpoll",
+			"kind": "int",
+			"label": "Minimum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxpoll",
+			"kind": "int",
+			"label": "Maximum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxdelay",
+			"kind": "float",
+			"label": "Maximum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "mindelay",
+			"kind": "float",
+			"label": "Minimum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "maxsamples",
+			"kind": "samples",
+			"label": "Maximum retained samples"
+		},
+		{
+			"key": "minsamples",
+			"kind": "int",
+			"label": "Minimum retained samples",
+			"min": 4,
+			"max": 64
+		},
+		{
+			"key": "port",
+			"kind": "int",
+			"label": "NTP port",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "ntsport",
+			"kind": "int",
+			"label": "NTS key exchange port",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "maxsources",
+			"kind": "int",
+			"label": "Maximum pool sources",
+			"min": 1,
+			"max": 16
+		}
+	],
+	"peer": [
+		{
+			"key": "hostname",
+			"kind": "host",
+			"label": "Server address"
+		},
+		{
+			"key": "disabled",
+			"kind": "enum",
+			"label": "Disabled",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "prefer",
+			"kind": "enum",
+			"label": "Prefer this source",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "xleave",
+			"kind": "enum",
+			"label": "Interleaved mode",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "minpoll",
+			"kind": "int",
+			"label": "Minimum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxpoll",
+			"kind": "int",
+			"label": "Maximum polling exponent",
+			"min": -7,
+			"max": 24
+		},
+		{
+			"key": "maxdelay",
+			"kind": "float",
+			"label": "Maximum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "mindelay",
+			"kind": "float",
+			"label": "Minimum round-trip delay (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "maxsamples",
+			"kind": "samples",
+			"label": "Maximum retained samples"
+		},
+		{
+			"key": "minsamples",
+			"kind": "int",
+			"label": "Minimum retained samples",
+			"min": 4,
+			"max": 64
+		},
+		{
+			"key": "port",
+			"kind": "int",
+			"label": "NTP port",
+			"min": 1,
+			"max": 65535
+		}
+	],
+	"dhcp_ntp_server": [
+		{
+			"key": "disabled",
+			"kind": "enum",
+			"label": "Ignore DHCP time servers",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "iburst",
+			"kind": "enum",
+			"label": "Initial request burst",
+			"choices": ["", "0", "1"]
+		}
+	],
+	"allow": [
+		{
+			"key": "interface",
+			"kind": "interfaces",
+			"label": "Allowed logical interfaces"
+		}
+	],
+	"makestep": [
+		{
+			"key": "threshold",
+			"kind": "float",
+			"label": "Step threshold (s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "limit",
+			"kind": "int",
+			"label": "Step update limit (-1: unlimited)",
+			"min": -1,
+			"max": 2147483647
+		}
+	],
+	"nts": [
+		{
+			"key": "rtccheck",
+			"kind": "enum",
+			"label": "Skip first certificate time check without RTC",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "systemcerts",
+			"kind": "enum",
+			"label": "Use system certificate authorities",
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "trustedcerts",
+			"kind": "path",
+			"label": "Additional trusted certificates"
+		}
+	],
+	"smoothtime": [
+		{
+			"key": "maxppm",
+			"kind": "float",
+			"label": "Maximum smoothing frequency (ppm)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "maxwander",
+			"kind": "float",
+			"label": "Maximum smoothing wander (ppm/s)",
+			"min": 0,
+			"max": 1000000
+		},
+		{
+			"key": "leaponly",
+			"kind": "enum",
+			"label": "Smooth only leap seconds",
+			"choices": ["", "0", "1"]
+		}
+	],
+	"systemclock": [
+		{
+			"key": "precision",
+			"kind": "float",
+			"label": "Clock precision (s)",
+			"min": 0,
+			"max": 1
+		}
+	],
+	"logging": [
+		{
+			"key": "logchange",
+			"kind": "float",
+			"label": "Log clock corrections larger than (s)",
+			"min": 0,
+			"max": 1000000
+		}
+	]
+}

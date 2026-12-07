@@ -1,0 +1,77 @@
+{
+  "nuci-app-dockerman": {
+    "description": "View Docker workload inventory",
+    "read": {
+      "ubus": {
+        "nuci.docker": [
+          "status",
+          "refresh"
+        ]
+      }
+    }
+  },
+  "nuci-dockerman-manage": {
+    "description": "Manage Docker workloads, including privileged containers and host mounts",
+    "read": {
+      "ubus": {
+        "nuci.docker": [
+          "status",
+          "refresh"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "nuci.docker": [
+          "request",
+          "job",
+          "cancel",
+          "upload_begin",
+          "upload_chunk",
+          "transfer_read",
+          "transfer_remove",
+          "job_remove",
+          "console_begin",
+          "console_status",
+          "console_write",
+          "console_close"
+        ]
+      }
+    }
+  },
+  "nuci-dockerman-config": {
+    "description": "Configure the Docker daemon and registry credentials",
+    "read": {
+      "uci": [
+        "dockerd",
+        "nuci_docker"
+      ]
+    },
+    "write": {
+      "uci": [
+        "dockerd",
+        "nuci_docker"
+      ],
+      "ubus": {
+        "nuci.docker": [
+          "service"
+        ]
+      }
+    }
+  },
+  "nuci-dockerman-network": {
+    "description": "Stage Docker network and firewall integration",
+    "read": {
+      "uci": [
+        "network",
+        "firewall"
+      ]
+    },
+    "write": {
+      "uci": [
+        "network",
+        "firewall"
+      ]
+    }
+  }
+}

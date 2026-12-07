@@ -1,0 +1,17 @@
+{
+	"nuci-app-usteer": {
+		"description": "Usteer Wi-Fi band steering & roaming status, hearing map, and UCI configuration",
+		"read": {
+			"uci": ["usteer"],
+			"ubus": {
+				"nuci.usteer": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["usteer"],
+			"ubus": {
+				"nuci.usteer": ["service"]
+			}
+		}
+	}
+}

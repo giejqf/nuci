@@ -1,0 +1,17 @@
+{
+	"nuci-app-tailscale-community": {
+		"description": "Tailscale VPN status, preferences, daemon UCI settings, and service controls",
+		"read": {
+			"uci": ["tailscale"],
+			"ubus": {
+				"nuci.tailscale-community": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["tailscale"],
+			"ubus": {
+				"nuci.tailscale-community": ["apply_prefs", "action", "service"]
+			}
+		}
+	}
+}

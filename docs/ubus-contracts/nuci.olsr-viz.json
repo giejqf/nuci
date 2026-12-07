@@ -1,0 +1,16 @@
+{
+	"object": "nuci.olsr-viz",
+	"package": "nuci-app-olsr-viz",
+	"methods": {
+		"graph": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"running": "boolean",
+				"port": "number",
+				"nodes": "object[]",
+				"edges": "object[]"
+			}
+		}
+	}
+}

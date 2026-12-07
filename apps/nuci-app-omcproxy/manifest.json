@@ -1,0 +1,12 @@
+{
+	"id": "omcproxy",
+	"title": "omcproxy",
+	"icon": "Radio",
+	"entry": "apps/omcproxy/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 144
+	},
+	"acls": ["nuci-app-omcproxy"]
+}

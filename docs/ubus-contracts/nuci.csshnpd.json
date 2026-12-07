@@ -1,0 +1,62 @@
+{
+	"object": "nuci.csshnpd",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "csshnpd 1.1.1-r1"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"enroll": {
+			"section": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"instances": [
+					{
+						"name": "cfg013135",
+						"atsign": "@nucitest",
+						"device": "nucitest2",
+						"enabled": true,
+						"running": true,
+						"has_keys": true,
+						"enroll_ready": false
+					}
+				],
+				"boot": false,
+				"config_valid": true,
+				"job": {
+					"running": false,
+					"rc": 0
+				},
+				"enrollment": {
+					"running": false,
+					"rc": null
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "enroll",
+			"args": {
+				"section": "../invalid"
+			},
+			"status": 2
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "qos",
+	"title": "QoS",
+	"icon": "Gauge",
+	"entry": "apps/qos/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 149
+	},
+	"acls": ["nuci-app-qos"]
+}

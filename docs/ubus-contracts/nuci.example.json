@@ -1,0 +1,81 @@
+{
+	"object": "nuci.example",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "independent NuCI SDK demonstration; no backend daemon"
+	},
+	"signature": {
+		"sample": {},
+		"dataset": {},
+		"echo": {
+			"text": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "sample",
+			"args": {},
+			"status": 0,
+			"result": {
+				"counts": {
+					"cats": 1,
+					"dogs": 2,
+					"parakeets": 4
+				},
+				"synthetic": true,
+				"missing": null
+			}
+		},
+		{
+			"method": "dataset",
+			"args": {},
+			"status": 0,
+			"result": {
+				"entries": [
+					{
+						"id": "text",
+						"value": "NuCI",
+						"items": [
+							"router",
+							"network"
+						]
+					},
+					{
+						"id": "numbers",
+						"value": 42,
+						"items": [
+							1,
+							2,
+							3
+						]
+					}
+				]
+			}
+		},
+		{
+			"method": "echo",
+			"args": {
+				"text": "NuCI"
+			},
+			"status": 0,
+			"result": {
+				"text": "NuCI",
+				"bytes": 4
+			}
+		},
+		{
+			"method": "echo",
+			"args": {
+				"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+			},
+			"status": 2
+		}
+	],
+	"notes": [
+		"Only the isolated nuci_example UCI configuration is used. Public RPC projects selected bounded counters and omits arbitrary options/passwords.",
+		"The echo read method accepts at most 160 UTF-8 bytes, preserving markup as literal text and rejecting NUL/CR/LF; invalid input returns UBUS_STATUS_INVALID_ARGUMENT.",
+		"The demo configuration is a declared package conffile. Its UCI read ACL permits direct reading of demonstration plaintext values; use synthetic data."
+	]
+}

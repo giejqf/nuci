@@ -1,0 +1,17 @@
+{
+	"nuci-app-tinyproxy": {
+		"description": "Tinyproxy HTTP proxy UCI configuration, loopback statistics, and service lifecycle",
+		"read": {
+			"uci": ["tinyproxy"],
+			"ubus": {
+				"nuci.tinyproxy": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["tinyproxy"],
+			"ubus": {
+				"nuci.tinyproxy": ["service"]
+			}
+		}
+	}
+}

@@ -1,0 +1,42 @@
+{
+	"object": "nuci.radicale3",
+	"app": "nuci-app-radicale3",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"custom_config": "boolean",
+				"capabilities": {
+					"ssl": "boolean",
+					"libpass": "boolean",
+					"bcrypt": "boolean",
+					"argon2": "boolean"
+				},
+				"job": "object"
+			}
+		},
+		"encrypt": {
+			"args": {
+				"method": "plain | md5 | sha256 | sha512 | bcrypt | argon2",
+				"password": "string (1..1024, no control newlines/NUL)"
+			},
+			"returns": {
+				"method": "string",
+				"encrypted_password": "string"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"id": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

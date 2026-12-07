@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# Retain the native configuration generator without its boot-time UCI commits.
+. /etc/init.d/dockerd
+umask 077
+STOP=01
+boot() { rc_procd start_service; }
+# procd terminates this controller's instances; never use native pidof-based stop.
+stop_service() { :; }
+reload_service() {
+ running || return 0
+ stop
+ start
+}

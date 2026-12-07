@@ -7,7 +7,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nuci-base
 PKG_VERSION:=0.5.0
-PKG_RELEASE:=1
+PKG_RELEASE:=3
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=LICENSE
 
@@ -19,6 +19,7 @@ define Package/nuci-base
   SECTION:=nuci
   CATEGORY:=NuCI
   TITLE:=NuCI web interface (core)
+  EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.5.0-r2)
   URL:=https://github.com/nuci/nuci
   DEPENDS:=+uhttpd +uhttpd-mod-ubus +uhttpd-mod-ucode +rpcd +rpcd-mod-ucode \
 	+rpcd-mod-file +rpcd-mod-rpcsys +rpcd-mod-iwinfo \

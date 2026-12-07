@@ -1,0 +1,9 @@
+{
+	"id": "ttyd",
+	"title": "Terminal (ttyd)",
+	"icon": "Terminal",
+	"entry": "apps/ttyd/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 78 },
+	"acls": ["nuci-app-ttyd"]
+}

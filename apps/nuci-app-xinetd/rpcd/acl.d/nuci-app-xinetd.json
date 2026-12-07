@@ -1,0 +1,17 @@
+{
+	"nuci-app-xinetd": {
+		"description": "Xinetd super-server UCI service definitions and lifecycle",
+		"read": {
+			"uci": ["xinetd"],
+			"ubus": {
+				"nuci.xinetd": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["xinetd"],
+			"ubus": {
+				"nuci.xinetd": ["service"]
+			}
+		}
+	}
+}

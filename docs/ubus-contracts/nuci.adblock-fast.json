@@ -1,0 +1,62 @@
+{
+	"object": "nuci.adblock-fast",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String",
+			"timeout": "Integer"
+		},
+		"check": {
+			"domain": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"state": null,
+				"message": "",
+				"entries": null,
+				"backend": null,
+				"errors": [],
+				"warnings": [],
+				"version": null,
+				"enabled": false,
+				"job": {
+					"name": "adblock-fast",
+					"running": false,
+					"command": "/etc/init.d/adblock-fast disable",
+					"started": 1794356526,
+					"log": "",
+					"finished": 1794356526,
+					"rc": 0
+				},
+				"check": {
+					"name": "adblock-fast-check",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "check",
+			"args": {
+				"domain": "bad..example"
+			},
+			"status": 2
+		}
+	]
+}

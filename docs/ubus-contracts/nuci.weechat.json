@@ -1,0 +1,39 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.weechat",
+	"description": "WeeChat headless IRC relay procd status, version, TLS certificate status/generation (without key disclosure), and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"version": "string",
+				"has_generator": "boolean",
+				"cert": "object",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"job": "object"
+			}
+		},
+		"cert_status": {
+			"args": { "path": "string" },
+			"result": {
+				"path": "string",
+				"managed": "boolean",
+				"exists": "boolean",
+				"has_cert": "boolean",
+				"has_key": "boolean",
+				"has_generator": "boolean"
+			}
+		},
+		"generate_cert": {
+			"args": { "cn": "string", "san": "string", "path": "string" },
+			"result": { "ok": "boolean", "path": "string", "cert": "object" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

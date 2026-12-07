@@ -1,0 +1,12 @@
+{
+	"id": "dump1090",
+	"title": "ADS-B receiver",
+	"icon": "Radio",
+	"entry": "apps/dump1090/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 101
+	},
+	"acls": ["nuci-app-dump1090"]
+}

@@ -46,3 +46,5 @@ export { toasts, type Toast, type ToastKind } from './toast.svelte';
 export type { LogLine, SelectOption } from './types';
 export * as validators from './validators';
 export type { Validator } from './validators';
+export { default as ResizePanel } from './ResizePanel.svelte';
+export { default as ResizeHeader } from './ResizeHeader.svelte';

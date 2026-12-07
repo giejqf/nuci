@@ -1,0 +1,17 @@
+{
+	"nuci-app-ustreamer": {
+		"description": "uStreamer MJPEG-HTTP video streamer UCI configuration and service lifecycle",
+		"read": {
+			"uci": ["ustreamer"],
+			"ubus": {
+				"nuci.ustreamer": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["ustreamer"],
+			"ubus": {
+				"nuci.ustreamer": ["service"]
+			}
+		}
+	}
+}

@@ -1,0 +1,54 @@
+{
+	"object": "nuci.nextdns",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"log": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": false,
+				"running": false,
+				"pid": null,
+				"job": {
+					"name": "nextdns",
+					"running": false,
+					"command": "/etc/init.d/nextdns stop",
+					"started": 1796594220,
+					"finished": 1796594220,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "log",
+			"args": {},
+			"status": 0,
+			"result": {
+				"lines": [
+					"Sun Dec  6 21:56:54 2026 daemon.notice nextdns[29881]: Starting NextDNS 1.50.2/linux on :53",
+					"Sun Dec  6 21:56:55 2026 daemon.notice nextdns[29881]: Query 127.0.0.1:38353 UDP/53 127.0.0.1 A probe.nuci.example. none (qry=36/res=52) 7ms UDP"
+				],
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

@@ -1,0 +1,26 @@
+{
+	"nuci-app-openlist": {
+		"description": "NuCI app: OpenList service settings and logs",
+		"read": {
+			"ubus": {
+				"nuci.openlist": [
+					"status",
+					"log"
+				]
+			},
+			"uci": [
+				"openlist"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.openlist": [
+					"service"
+				]
+			},
+			"uci": [
+				"openlist"
+			]
+		}
+	}
+}

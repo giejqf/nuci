@@ -1,0 +1,79 @@
+{
+	"object": "nuci.rssi",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "rssileds release 4; generated procd controller"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"boot": false,
+				"managed": true,
+				"instances": [],
+				"legacy": [],
+				"leds": [
+					{
+						"name": "nuci-rssi-led",
+						"brightness": 0,
+						"max": 255
+					}
+				],
+				"wireless": [
+					"nuci-rssi-ap",
+					"nuci-rssi-sta"
+				],
+				"eligible": 0,
+				"issues": [],
+				"job": {
+					"name": "rssi",
+					"running": false,
+					"command": "/etc/init.d/nuci-rssi disable",
+					"started": 1794563997,
+					"log": "",
+					"finished": 1794563999,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "constructor"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"status": 8
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "rssi",
+				"running": true,
+				"command": "/etc/init.d/nuci-rssi stop",
+				"started": 1794564158,
+				"log": ""
+			}
+		}
+	]
+}

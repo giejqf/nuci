@@ -1,0 +1,9 @@
+{
+	"id": "udpxy",
+	"title": "udpxy",
+	"icon": "Radio",
+	"entry": "apps/udpxy/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 79 },
+	"acls": ["nuci-app-udpxy"]
+}

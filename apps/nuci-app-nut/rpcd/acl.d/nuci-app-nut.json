@@ -1,0 +1,29 @@
+{
+	"nuci-app-nut": {
+		"description": "NuCI app: Network UPS Tools (UCI stores NUT passwords and monitor shutdown/notify commands; administrators only)",
+		"read": {
+			"ubus": {
+				"nuci.nut": [
+					"status"
+				]
+			},
+			"uci": [
+				"nut_server",
+				"nut_monitor",
+				"nut_cgi"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.nut": [
+					"service"
+				]
+			},
+			"uci": [
+				"nut_server",
+				"nut_monitor",
+				"nut_cgi"
+			]
+		}
+	}
+}

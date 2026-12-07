@@ -1,0 +1,17 @@
+{
+	"nuci-app-rustdesk-server": {
+		"description": "NuCI RustDesk Server (hbbs/hbbr)",
+		"read": {
+			"ubus": {
+				"nuci.rustdesk-server": ["status", "log"]
+			},
+			"uci": ["rustdesk-server"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.rustdesk-server": ["service", "regenerate_key"]
+			},
+			"uci": ["rustdesk-server"]
+		}
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"nuci-app-keepalived": {
+		"description": "Keepalived configuration, bounded reports, native controls and scoped files",
+		"read": {
+			"uci": [
+				"keepalived"
+			],
+			"ubus": {
+				"nuci.keepalived": [
+					"status",
+					"snapshot",
+					"notification_get"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"keepalived"
+			],
+			"ubus": {
+				"nuci.keepalived": [
+					"service",
+					"file_get",
+					"file_set"
+				]
+			}
+		}
+	}
+}

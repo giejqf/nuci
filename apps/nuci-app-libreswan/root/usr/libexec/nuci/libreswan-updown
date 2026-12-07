@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+ucode /usr/share/nuci/libreswan/logging.uc event || exit 1
+exec /sbin/hotplug-call libreswan

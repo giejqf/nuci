@@ -1,0 +1,12 @@
+{
+	"id": "dawn",
+	"title": "DAWN",
+	"icon": "Radio",
+	"entry": "apps/dawn/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 95
+	},
+	"acls": ["nuci-app-dawn"]
+}

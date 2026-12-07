@@ -1,0 +1,13 @@
+{
+	"id": "crowdsec-firewall-bouncer",
+	"title": "CrowdSec firewall bouncer",
+	"icon": "ShieldBan",
+	"entry": "apps/crowdsec-firewall-bouncer/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 92
+	},
+	"acls": ["nuci-app-crowdsec-firewall-bouncer"],
+	"connectivityConfigs": ["crowdsec"]
+}

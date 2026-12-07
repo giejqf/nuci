@@ -1,0 +1,13 @@
+{
+	"id": "bcp38",
+	"title": "BCP38",
+	"icon": "ShieldCheck",
+	"entry": "apps/bcp38/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 88
+	},
+	"acls": ["nuci-app-bcp38"],
+	"connectivityConfigs": ["bcp38"]
+}

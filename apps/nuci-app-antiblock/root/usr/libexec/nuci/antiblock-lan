@@ -1,0 +1,8 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import { cursor } from 'uci';
+import { lan_address } from 'nuci.app.antiblock';
+let address=lan_address({uci:cursor()});
+if(address==null)exit(2);
+print(address+'\n');

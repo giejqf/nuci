@@ -1,0 +1,4 @@
+config main 'main'
+	option socket '/var/run/docker.sock'
+	option api_version 'auto'
+	option ps_flags 'w'

@@ -1,0 +1,12 @@
+{
+	"id": "adblock-fast",
+	"title": "Adblock Fast",
+	"icon": "ShieldCheck",
+	"entry": "apps/adblock-fast/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 45
+	},
+	"acls": ["nuci-app-adblock-fast"]
+}

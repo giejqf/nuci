@@ -1,0 +1,9 @@
+{
+	"id": "tor",
+	"title": "Tor",
+	"icon": "ShieldAlert",
+	"entry": "apps/tor/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 70 },
+	"acls": ["nuci-app-tor"]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "ser2net",
+	"title": "ser2net",
+	"icon": "Cable",
+	"entry": "apps/ser2net/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 168
+	},
+	"acls": ["nuci-app-ser2net"]
+}

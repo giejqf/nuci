@@ -1,0 +1,17 @@
+{
+	"nuci-app-wifischedule": {
+		"description": "Wi-Fi Schedule UCI configuration, cron sync, and manual Wi-Fi actions",
+		"read": {
+			"uci": ["wifi_schedule"],
+			"ubus": {
+				"nuci.wifischedule": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["wifi_schedule"],
+			"ubus": {
+				"nuci.wifischedule": ["action"]
+			}
+		}
+	}
+}

@@ -1,0 +1,74 @@
+{
+	"object": "nuci.dawn",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "dawn 2026.11.09~fbe90b8b-r1"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"aps": [
+					{
+						"ssid": "NuCI DAWN lab",
+						"bssid": "02:11:22:33:44:55",
+						"hostname": "lab-peer",
+						"iface": "wlan-test",
+						"channel": 36,
+						"freq": 5180,
+						"utilization": 64,
+						"stations": 1,
+						"local": false
+					}
+				],
+				"clients": [
+					{
+						"ssid": "NuCI DAWN lab",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:dd:ee",
+						"signal": -57,
+						"rrm": ".TAP...."
+					}
+				],
+				"probes": [
+					{
+						"ssid": "NuCI DAWN lab",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:dd:ee",
+						"signal": -57,
+						"score": 125,
+						"freq": 5180,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					}
+				],
+				"truncated": false,
+				"running": true,
+				"boot": false,
+				"config_valid": true,
+				"job": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

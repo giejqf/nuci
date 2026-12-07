@@ -1,0 +1,26 @@
+{
+	"nuci-app-dump1090": {
+		"description": "Configure and inspect the ADS-B receiver",
+		"read": {
+			"ubus": {
+				"nuci.dump1090": [
+					"status",
+					"report"
+				]
+			},
+			"uci": [
+				"dump1090"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.dump1090": [
+					"service"
+				]
+			},
+			"uci": [
+				"dump1090"
+			]
+		}
+	}
+}

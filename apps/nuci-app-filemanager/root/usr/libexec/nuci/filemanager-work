@@ -1,0 +1,5 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {worker,finalize} from 'nuci.app.filemanager';
+exit(ARGV[1]=='finalize'?(finalize({},ARGV[0],+ARGV[2])?0:1):(worker({},ARGV[0],ARGV[1])?0:1));

@@ -1,0 +1,12 @@
+{
+	"id": "openwisp",
+	"title": "OpenWISP",
+	"icon": "CloudCog",
+	"entry": "apps/openwisp/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 145
+	},
+	"acls": ["nuci-app-openwisp"]
+}

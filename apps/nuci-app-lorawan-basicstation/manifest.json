@@ -1,0 +1,12 @@
+{
+	"id": "lorawan-basicstation",
+	"title": "LoRaWAN Basic Station",
+	"icon": "Radio",
+	"entry": "apps/lorawan-basicstation/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 132
+	},
+	"acls": ["nuci-app-lorawan-basicstation"]
+}

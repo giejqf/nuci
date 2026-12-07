@@ -1,0 +1,12 @@
+{
+	"id": "irqbalance",
+	"title": "IRQ balance",
+	"icon": "Cpu",
+	"entry": "apps/irqbalance/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 125
+	},
+	"acls": ["nuci-app-irqbalance"]
+}

@@ -7,6 +7,14 @@ that registers pages, and rpcd ACLs for whatever the pages call.
 This guide uses the test-only app in `e2e/fixtures/nuci-app-hello/` as the
 running example; the e2e suite installs it and checks that it works.
 
+The installable reference in [`apps/nuci-app-example`](../apps/nuci-app-example/)
+adds host-staged forms, committed read-only views, typed RPC/error handling and
+mixed-data table/section renderings. Its isolated demo configuration and narrow
+ACLs make it suitable for experimentation. See its
+[integration guide](../apps/nuci-app-example/INTEGRATION.md) for source entry points,
+validation limits and verification evidence. Use synthetic password values:
+masking a UCI field does not encrypt its stored value or remove UCI read access.
+
 ## How it fits together
 
 1. The package installs a **manifest** to `/usr/share/nuci/apps/<id>.json`
@@ -161,6 +169,27 @@ registerPage('hello', {
 
 The host rejects paths outside the group and duplicate paths.
 
+## Configuration that affects connectivity
+
+Since SDK 0.5.0 (ADR-0009), a firewall or routing app can declare its own UCI
+configs in the manifest, for example `"connectivityConfigs": ["bcp38"]`.
+The optional array accepts up to 32 config names, each 1–64 letters, digits,
+underscores or hyphens, starting with a letter, digit or underscore. Invalid
+metadata rejects the manifest. Duplicate names are normalized. Omitted metadata
+preserves older manifest behavior.
+
+The host records declarations before importing the app. When one of those
+configs changes, Apply uses the existing ten-second connectivity settle window,
+with rollback, probe and confirm. This metadata grants no UCI permission and
+cannot shorten the core's checks. App pages still use `host.uci` and the host's
+Apply bar. Declare a package dependency on `nuci-base >= 0.5.0-r3` and
+`rpcd-mod-nuci >= 0.5.0-r2`; older hosts do not understand this field.
+
+First-party feed packages can set
+`NUCI_APP_EXTRA_DEPENDS:=nuci-base (>=0.5.0-r3), rpcd-mod-nuci (>=0.5.0-r2)`
+before including `nuci-app.mk`. Keep the normal backend dependencies in
+`NUCI_APP_DEPENDS`.
+
 ## HostContext
 
 | Member | Use |
@@ -224,6 +253,13 @@ service that reacts to network config changes.
 
 ## Packaging
 
+Packages built with `feed/nuci-app.mk` require `rpcd-mod-nuci >= 0.5.0-r5`.
+Their install/removal hooks use `/usr/libexec/nuci/reload`, which waits for a
+fresh registration and completed plugin initialization before returning. Sending
+SIGHUP alone is asynchronous and can race a following package operation
+(ADR-0012). App hooks preserve sessions and saved UCI deltas; a core-package
+upgrade performs a clean restart and invalidates prior sessions.
+
 An OpenWrt package Makefile for an app (architecture independent):
 
 ```make
@@ -275,5 +311,5 @@ integer (apk version rules).
 members are minor releases; removals or behavior changes are major releases.
 Check `host.sdkVersion` if you depend on newer members: 0.2.0 added `uci`,
 `notify` and `locale`; 0.3.0 added draft sections (`uci.add` option `draft`,
-`uci.confirmDraft`); 0.4.0 added the page field `titles`. An app that needs them should declare a dependency
+`uci.confirmDraft`); 0.4.0 added the page field `titles`; 0.5.0 added manifest `connectivityConfigs`. An app that needs them should declare a dependency
 on `nuci-base (>= 0.2.0)` in its package.

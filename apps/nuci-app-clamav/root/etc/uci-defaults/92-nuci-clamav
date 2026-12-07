@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Adopt only once; upgrades retain the user's adapter start and boot choices.
+[ ! -L /etc/nuci-clamav ] || exit 1
+umask 077
+mkdir -p /etc/nuci-clamav
+for name in clamav freshclam; do
+ state="/etc/nuci-clamav/$name.enabled"
+ first=0
+ active=0
+ if [ ! -f "$state" ]; then
+  first=1
+  if "/etc/init.d/$name" enabled; then echo 1 > "$state"; else echo 0 > "$state"; fi
+  if [ "$name" = clamav ]; then
+   pidof clamd >/dev/null && active=1
+  else
+   pidof freshclam >/dev/null && active=1
+  fi
+  "/etc/init.d/$name" stop
+  "/etc/init.d/$name" disable
+ fi
+ cp "/usr/share/nuci/clamav/nuci-$name" "/etc/init.d/nuci-$name"
+ chmod 755 "/etc/init.d/nuci-$name"
+ if [ "$first" = 1 ]; then
+  if [ "$(cat "$state")" = 1 ]; then "/etc/init.d/nuci-$name" enable; else "/etc/init.d/nuci-$name" disable; fi
+  [ "$active" = 0 ] || "/etc/init.d/nuci-$name" start
+ fi
+done
+exit 0

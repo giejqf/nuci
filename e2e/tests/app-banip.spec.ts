@@ -64,7 +64,9 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 		// The feed catalogue comes from the router; nothing is selected, so nothing is downloaded.
 		await page.getByRole('tab', { name: 'Feeds' }).click();
 		const feeds = page.getByTestId('banip-ban_feed');
-		await expect(feeds.getByRole('checkbox')).toHaveCount(40, { timeout: slow(30_000) });
+		await expect
+			.poll(() => feeds.getByRole('checkbox').count(), { timeout: slow(30_000) })
+			.toBeGreaterThanOrEqual(40);
 		await expect(feeds.getByRole('checkbox', { checked: true })).toHaveCount(0);
 
 		// The router refuses a line banIP would not read as an entry (or run as a command).

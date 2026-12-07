@@ -1,0 +1,9 @@
+{
+	"id": "xinetd",
+	"title": "Xinetd",
+	"icon": "Server",
+	"entry": "apps/xinetd/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 86 },
+	"acls": ["nuci-app-xinetd"]
+}

@@ -6,8 +6,12 @@ import type { createRpc } from '../../packages/rpc/src/index.ts';
 import { slow } from './timing';
 
 /** nslookup on the router; the finished job's output. */
-export async function lookup(rpc: ReturnType<typeof createRpc>, host: string): Promise<string> {
-	await rpc.nuci.diag.nslookup(host);
+export async function lookup(
+	rpc: ReturnType<typeof createRpc>,
+	host: string,
+	server?: string,
+): Promise<string> {
+	await rpc.nuci.diag.nslookup(host, server);
 	await expect
 		.poll(async () => (await rpc.nuci.diag.status()).running, { timeout: slow(60_000) })
 		.toBe(false);

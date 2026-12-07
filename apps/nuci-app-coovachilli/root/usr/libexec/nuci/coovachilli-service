@@ -1,0 +1,20 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {connect} from 'ubus';
+import {cursor} from 'uci';
+import {context} from 'nuci.util';
+import {owned_tables} from 'nuci.app.coovachilli_guard';
+const action=ARGV[0];
+if(index(['start','stop','restart','reload','enable','disable','remove'],action)<0)exit(2);
+function clean(){for(let name in owned_tables(context().run(['/usr/sbin/nft','-j','list','tables'])))system(['/usr/sbin/nft','delete','table','inet',name]);}
+if(action=='remove'){
+ let c=cursor(),managed=[];c.foreach('chilli','chilli',s=>{if(s.ipup=='/usr/libexec/nuci/coovachilli-up'||s.ipdown=='/usr/libexec/nuci/coovachilli-down')push(managed,s);});
+ if(!length(managed)&&!length(owned_tables(context().run(['/usr/sbin/nft','-j','list','tables']))))exit(0);
+ let b=connect(),svc=b?.call('service','list',{name:'chilli'})?.chilli,running=false;b?.disconnect();for(let k,v in svc?.instances??{})if(v.running)running=true;
+ system(['/etc/init.d/chilli','stop']);clean();
+ for(let s in managed){c.set('chilli',s['.name'],'disabled','1');if(s.ipup=='/usr/libexec/nuci/coovachilli-up')c.set('chilli',s['.name'],'ipup','/etc/chilli/up.sh');if(s.ipdown=='/usr/libexec/nuci/coovachilli-down')c.set('chilli',s['.name'],'ipdown','/etc/chilli/down.sh');}
+ c.commit('chilli');if(running)system(['/etc/init.d/chilli','start']);exit(0);
+}
+if(action=='restart'){let rc=system(['/etc/init.d/chilli','stop']);clean();if(rc)exit(rc);exit(system(['/etc/init.d/chilli','start']));}
+let rc=system(['/etc/init.d/chilli',action]);if(action=='stop')clean();exit(rc);

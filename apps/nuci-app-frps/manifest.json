@@ -1,0 +1,12 @@
+{
+	"id": "frps",
+	"title": "frp server",
+	"icon": "Server",
+	"entry": "apps/frps/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 65
+	},
+	"acls": ["nuci-app-frps"]
+}

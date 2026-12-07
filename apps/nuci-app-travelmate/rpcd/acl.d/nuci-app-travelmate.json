@@ -1,0 +1,17 @@
+{
+	"nuci-app-travelmate": {
+		"description": "Travelmate Wi-Fi uplink manager UCI settings, runtime status, logs, interface setup, and service controls",
+		"read": {
+			"uci": ["travelmate"],
+			"ubus": {
+				"nuci.travelmate": ["status", "log"]
+			}
+		},
+		"write": {
+			"uci": ["travelmate"],
+			"ubus": {
+				"nuci.travelmate": ["setup", "service"]
+			}
+		}
+	}
+}

@@ -1,0 +1,51 @@
+{
+	"object": "nuci.qosify",
+	"package": "nuci-app-qosify",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "number|null",
+				"qosify_status": "object|null",
+				"stats": "object|null",
+				"entries": "object[]",
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"rules": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"path": "string",
+				"content": "string",
+				"size": "number",
+				"truncated": "boolean"
+			}
+		},
+		"write_rules": {
+			"access": "write",
+			"args": {
+				"content": "string"
+			},
+			"returns": {
+				"ok": "boolean",
+				"size": "number"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

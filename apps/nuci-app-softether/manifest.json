@@ -1,0 +1,9 @@
+{
+	"id": "softether",
+	"title": "SoftEther VPN",
+	"icon": "Shield",
+	"entry": "apps/softether/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "status", "order": 95 },
+	"acls": ["nuci-app-softether"]
+}

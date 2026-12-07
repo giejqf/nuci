@@ -1,0 +1,12 @@
+{
+	"id": "lldpd",
+	"title": "LLDP discovery",
+	"icon": "Network",
+	"entry": "apps/lldpd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 105
+	},
+	"acls": ["nuci-app-lldpd"]
+}

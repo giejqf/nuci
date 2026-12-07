@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# SIGHUP self-exec is asynchronous. Wait for plugin discovery, not just kill(2).
+set -eu
+[ "$#" -le 1 ] || exit 2
+case "${1:-}" in ''|--wait) ;; *) exit 2 ;; esac
+object_id() {
+ ubus -t 2 -v list nuci.apps 2>/dev/null | sed -n '1p'
+}
+# The first probe may wait while rpcd loads every installed app plugin.
+ready() {
+ ubus -t 30 call nuci.apps list >/dev/null 2>&1
+}
+before=''
+if [ "${1:-}" != --wait ]; then
+ # Finish any earlier package's initialization before sending another HUP.
+ ready || true
+ before="$(object_id)"
+ /etc/init.d/rpcd reload || exit 1
+fi
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+ after="$(object_id)"
+ if [ -n "$after" ] && { [ "${1:-}" = --wait ] || [ "$after" != "$before" ]; } && ready; then
+  exit 0
+ fi
+ sleep 1
+done
+echo 'NuCI rpcd reload did not become ready' >&2
+exit 1

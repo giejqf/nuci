@@ -1,0 +1,12 @@
+{
+	"id": "snmpd",
+	"title": "SNMP",
+	"icon": "Activity",
+	"entry": "apps/snmpd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 172
+	},
+	"acls": ["nuci-app-snmpd"]
+}

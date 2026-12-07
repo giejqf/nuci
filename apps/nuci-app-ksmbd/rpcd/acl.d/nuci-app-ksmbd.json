@@ -1,0 +1,28 @@
+{
+	"nuci-app-ksmbd": {
+		"description": "Native KSMBD configuration, shares, template and service controls",
+		"read": {
+			"uci": [
+				"ksmbd"
+			],
+			"ubus": {
+				"nuci.ksmbd": [
+					"status",
+					"info",
+					"template_get"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"ksmbd"
+			],
+			"ubus": {
+				"nuci.ksmbd": [
+					"service",
+					"template_set"
+				]
+			}
+		}
+	}
+}

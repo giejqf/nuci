@@ -1,0 +1,135 @@
+{
+	"object": "nuci.bcp38",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"active": false,
+				"match": [],
+				"nomatch": [],
+				"devices": [],
+				"priority": null,
+				"counters": {
+					"dhcp": {
+						"packets": 0,
+						"bytes": 0
+					},
+					"outgoing": {
+						"packets": 0,
+						"bytes": 0
+					},
+					"incoming": {
+						"packets": 0,
+						"bytes": 0
+					}
+				},
+				"truncated": false,
+				"boot": true,
+				"devices_available": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"sit0"
+				],
+				"configured": false,
+				"sections": 1,
+				"config_valid": true,
+				"job": {
+					"name": "bcp38",
+					"running": false,
+					"command": "/etc/init.d/bcp38 enable",
+					"started": 1794381309,
+					"log": "",
+					"finished": 1794381309,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"scenario": "Installed SDK APK browser test: isolated veth/namespace, distinct baseline and filtered source addresses; actual incoming/outgoing counters.",
+			"result": {
+				"active": true,
+				"match": [
+					"10.0.0.0/8",
+					"100.64.0.0/10",
+					"127.0.0.0/8",
+					"169.254.0.0/16",
+					"172.16.0.0/12",
+					"192.0.2.0/24",
+					"192.168.0.0/16",
+					"198.51.100.0/24",
+					"203.0.113.0/24"
+				],
+				"nomatch": [],
+				"devices": [
+					"nucibc0"
+				],
+				"priority": 2,
+				"counters": {
+					"dhcp": {
+						"packets": 0,
+						"bytes": 0
+					},
+					"outgoing": {
+						"packets": 1,
+						"bytes": 84
+					},
+					"incoming": {
+						"packets": 1,
+						"bytes": 84
+					}
+				},
+				"truncated": false,
+				"boot": true,
+				"devices_available": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"nucibc0",
+					"sit0"
+				],
+				"configured": true,
+				"sections": 1,
+				"config_valid": true,
+				"job": {
+					"name": "bcp38",
+					"running": false,
+					"command": "/etc/init.d/bcp38 enable",
+					"started": 1794380896,
+					"log": "",
+					"finished": 1794380896,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

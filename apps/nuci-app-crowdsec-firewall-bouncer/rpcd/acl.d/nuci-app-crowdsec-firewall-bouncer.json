@@ -1,0 +1,25 @@
+{
+  "nuci-app-crowdsec-firewall-bouncer": {
+    "description": "Configure CrowdSec firewall bouncer and read kernel counters",
+    "read": {
+      "ubus": {
+        "nuci.crowdsec-bouncer": [
+          "status"
+        ]
+      },
+      "uci": [
+        "crowdsec"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.crowdsec-bouncer": [
+          "service"
+        ]
+      },
+      "uci": [
+        "crowdsec"
+      ]
+    }
+  }
+}

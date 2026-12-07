@@ -1,0 +1,17 @@
+{
+	"nuci-app-udpxy": {
+		"description": "udpxy IPTV multicast relay UCI configuration and service lifecycle",
+		"read": {
+			"uci": ["udpxy"],
+			"ubus": {
+				"nuci.udpxy": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["udpxy"],
+			"ubus": {
+				"nuci.udpxy": ["service"]
+			}
+		}
+	}
+}

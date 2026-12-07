@@ -1,0 +1,12 @@
+{
+	"nuci-app-olsr-viz": {
+		"description": "NuCI app: OLSR mesh topology visualizer (txtinfo graph reader)",
+		"read": {
+			"ubus": {
+				"nuci.olsr-viz": [
+					"graph"
+				]
+			}
+		}
+	}
+}

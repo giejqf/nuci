@@ -105,3 +105,8 @@ probe at once and is rolled back.
 - The rollback e2e test changes the LAN address under QEMU (which breaks the
   host port forward), does not confirm, and expects the old address back after
   the timeout.
+
+Amendment (sequential apps, `nuci-app-babeld`): dynamic routing configuration
+also joins the existing 10 s settle set. Learned route changes can affect the
+browser connection after a service reload. It uses the existing rollback,
+probe and confirm protocol; no new apply transport or app SDK API is needed.

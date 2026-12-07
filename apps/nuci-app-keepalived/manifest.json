@@ -1,0 +1,13 @@
+{
+	"id": "keepalived",
+	"title": "Keepalived",
+	"icon": "HeartPulse",
+	"entry": "apps/keepalived/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 126
+	},
+	"acls": ["nuci-app-keepalived"],
+	"connectivityConfigs": ["keepalived"]
+}

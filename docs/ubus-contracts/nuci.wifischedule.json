@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.wifischedule",
+	"description": "Wi-Fi Schedule status, active cron entries, detected wireless kernel modules, and manual/cron actions.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"has_wifi": "boolean",
+				"has_iwinfo": "boolean",
+				"enabled": "boolean",
+				"detected_modules": "string",
+				"cron_entries": "array<string>",
+				"job": "object"
+			}
+		},
+		"action": {
+			"args": { "op": "start | stop | forcestop | cron | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Preserve the stock controller's boot flag before adopting the NuCI adapter.
+[ ! -L /etc/antiblock ] || exit 1
+umask 077
+mkdir -p /etc/antiblock
+state=/etc/antiblock/.nuci-stock-enabled
+if [ ! -f "$state" ]; then
+	if /etc/init.d/antiblock enabled; then printf '1\n' > "$state"; else printf '0\n' > "$state"; fi
+fi
+/etc/init.d/antiblock stop
+/etc/init.d/antiblock disable
+exit 0

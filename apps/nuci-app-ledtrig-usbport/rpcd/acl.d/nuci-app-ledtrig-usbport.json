@@ -1,0 +1,25 @@
+{
+	"nuci-app-ledtrig-usbport": {
+		"description": "USB-port LED capabilities, profiles and narrow apply control",
+		"read": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.usb-leds": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.usb-leds": [
+					"apply"
+				]
+			}
+		}
+	}
+}

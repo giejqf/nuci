@@ -140,6 +140,9 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 
 		// --- the graphs ---
 		await page.getByTestId('stat-range').selectOption('600');
+		const cpuTab = page.getByRole('tab', { name: 'CPU' });
+		await expect(cpuTab).toBeVisible({ timeout: slow(120_000) });
+		await cpuTab.click();
 		const cpu = page.getByTestId('stat-chart-cpu-0');
 		await expect(cpu).toBeVisible({ timeout: slow(120_000) });
 		// a drawn line (at least two points) and a real value, not the "—" of no data

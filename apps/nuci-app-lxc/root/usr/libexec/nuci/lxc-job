@@ -1,0 +1,70 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+
+import { lstat } from 'fs';
+import { cursor } from 'uci';
+import { ACTION_STATES, name_ok, image_part, settings, state, storage } from 'nuci.app.lxc';
+import { default_run } from 'nuci.util';
+
+let ctx = { uci: cursor() };
+let verb = ARGV[0], name = ARGV[1], distribution = ARGV[2], release = ARGV[3], variant = ARGV[4];
+let machine = trim(default_run(['/bin/uname', '-m']) ?? '');
+let arch = ({
+	x86_64: 'amd64', aarch64: 'arm64', armv7l: 'armhf',
+	i686: 'i386', riscv64: 'riscv64', ppc64le: 'ppc64el',
+})[machine];
+if ((verb == 'catalog' || verb == 'create') && !arch) {
+	warn('No image architecture is known for this router.\n');
+	exit(8);
+}
+
+function invoke(argv, seconds) {
+	exit(system(['/usr/bin/timeout', '-k', '5', '' + seconds, ...argv]));
+}
+
+function available(dir) {
+	let text = default_run(['/bin/df', '-kP', dir]);
+	let line = split(trim(text ?? ''), '\n')[-1];
+	let cols = split(trim(line ?? ''), /[[:space:]]+/);
+	return match(cols[3] ?? '', /^[0-9]+$/) ? +cols[3] : 0;
+}
+
+if (verb == 'catalog') {
+	let cfg = settings(ctx);
+	if (!cfg.valid) exit(2);
+	invoke(['/usr/share/lxc/templates/lxc-download', '--list', '--arch', arch, '--variant', '', '--server', cfg.url], 60);
+}
+if (!name_ok(name)) exit(2);
+if (verb == 'create') {
+	let cfg = settings(ctx);
+	if (!cfg.valid || !image_part(distribution) || !image_part(release) || !image_part(variant))
+		exit(2);
+	let path = storage(ctx, 'create');
+	if (!path) exit(2);
+	if (lstat(path + '/' + name)) {
+		warn('A file or container already uses this name.\n');
+		exit(2);
+	}
+	if (available(path) < cfg.min_space || available('/tmp') < cfg.min_temp) {
+		warn('Insufficient free container or temporary storage.\n');
+		exit(2);
+	}
+	invoke(['/usr/bin/lxc-create', '-n', name, '-t', 'download', '--',
+		'--dist', distribution, '--release', release, '--variant', variant, '--arch', arch, '--server', cfg.url], 900);
+}
+let path = storage(ctx);
+if (!path) exit(2);
+if (index(keys(ACTION_STATES), verb) < 0 ||
+    lstat(path + '/' + name)?.type != 'directory' ||
+    lstat(path + '/' + name + '/config')?.type != 'file' ||
+    index(ACTION_STATES[verb], state(ctx, name)) < 0) exit(2);
+
+if (verb == 'start') invoke(['/usr/bin/lxc-start', '-n', name, '-d'], 60);
+if (verb == 'stop') {
+	if (state(ctx, name) == 'FROZEN' && system(['/usr/bin/lxc-unfreeze', '-n', name]) != 0)
+		exit(9);
+	invoke(['/usr/bin/lxc-stop', '-n', name, '-t', '30'], 45);
+}
+if (verb == 'reboot') invoke(['/usr/bin/lxc-stop', '-n', name, '-r', '-t', '30'], 45);
+invoke(['/usr/bin/lxc-' + verb, '-n', name], verb == 'destroy' ? 900 : 30);

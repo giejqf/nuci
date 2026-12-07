@@ -1,0 +1,41 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.squid",
+	"description": "Squid proxy procd state, compile-time capabilities, symlink-safe /etc/squid/* file editors, and detached service controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"version": "string | null",
+				"has_icmp": "boolean",
+				"has_ssl_crtd": "boolean",
+				"compile_options": "array<string>",
+				"config_file": "string",
+				"mime_table": "string",
+				"job": "object"
+			}
+		},
+		"get_file": {
+			"args": { "target": "config_file | mime_table" },
+			"result": {
+				"target": "string",
+				"path": "string",
+				"content": "string",
+				"size": "integer",
+				"truncated": "boolean"
+			}
+		},
+		"write_file": {
+			"args": { "target": "config_file | mime_table", "content": "string" },
+			"result": { "ok": "boolean", "target": "string", "path": "string", "bytes": "integer" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

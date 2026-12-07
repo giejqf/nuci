@@ -1,0 +1,12 @@
+{
+	"id": "pagekitec",
+	"title": "PageKite",
+	"icon": "Send",
+	"entry": "apps/pagekitec/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 147
+	},
+	"acls": ["nuci-app-pagekitec"]
+}

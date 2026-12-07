@@ -1,0 +1,62 @@
+{
+	"object": "nuci.nut",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"target": "String",
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"server": {
+					"running": false,
+					"enabled": true,
+					"instances": {
+						"upsd": {
+							"running": false,
+							"pid": null
+						}
+					}
+				},
+				"monitor": {
+					"running": false,
+					"enabled": true,
+					"pid": null
+				},
+				"cgi": {
+					"enabled": true
+				},
+				"drivers": [
+					"dummy-ups"
+				],
+				"ssl": {
+					"upsd": false,
+					"upsmon": false
+				},
+				"ups": [],
+				"job": {
+					"name": "nut",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"target": "server",
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

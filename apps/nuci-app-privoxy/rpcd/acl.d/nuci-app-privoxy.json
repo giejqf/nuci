@@ -1,0 +1,26 @@
+{
+	"nuci-app-privoxy": {
+		"description": "NuCI app: Privoxy web proxy status, bounded log viewer and service control",
+		"read": {
+			"ubus": {
+				"nuci.privoxy": [
+					"status",
+					"log"
+				]
+			},
+			"uci": [
+				"privoxy"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.privoxy": [
+					"service"
+				]
+			},
+			"uci": [
+				"privoxy"
+			]
+		}
+	}
+}

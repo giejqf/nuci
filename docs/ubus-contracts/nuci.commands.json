@@ -1,0 +1,51 @@
+{
+	"object": "nuci.commands",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {
+			"id": "String"
+		},
+		"run": {
+			"id": "String",
+			"args": "Array"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {
+				"id": "missing"
+			},
+			"status": 0,
+			"result": {
+				"id": "missing",
+				"running": false,
+				"started": null,
+				"finished": null,
+				"rc": null,
+				"output": "",
+				"truncated": false
+			}
+		},
+		{
+			"method": "run",
+			"args": {
+				"id": "missing",
+				"args": []
+			},
+			"status": 2
+		},
+		{
+			"method": "run",
+			"args": {
+				"id": "../invalid",
+				"args": []
+			},
+			"status": 2
+		}
+	]
+}

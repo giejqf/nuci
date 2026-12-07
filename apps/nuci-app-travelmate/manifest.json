@@ -1,0 +1,9 @@
+{
+	"id": "travelmate",
+	"title": "Travelmate",
+	"icon": "Wifi",
+	"entry": "apps/travelmate/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 75 },
+	"acls": ["nuci-app-travelmate"]
+}

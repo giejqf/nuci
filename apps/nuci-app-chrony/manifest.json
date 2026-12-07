@@ -1,0 +1,12 @@
+{
+	"id": "chrony",
+	"title": "Chrony",
+	"icon": "Clock",
+	"entry": "apps/chrony/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 85
+	},
+	"acls": ["nuci-app-chrony"]
+}

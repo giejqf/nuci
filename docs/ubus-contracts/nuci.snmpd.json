@@ -1,0 +1,38 @@
+{
+	"object": "nuci.snmpd",
+	"app": "nuci-app-snmpd",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"has_ssl_v3": "boolean",
+				"mibs": "string[]",
+				"job": "object"
+			}
+		},
+		"mib": {
+			"args": {
+				"name": "string matching *MIB.(mib|my|txt)"
+			},
+			"returns": {
+				"name": "string",
+				"content": "string",
+				"size": "integer",
+				"truncated": "boolean"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

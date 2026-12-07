@@ -1,0 +1,12 @@
+{
+	"id": "clamav",
+	"title": "ClamAV",
+	"icon": "ShieldCheck",
+	"entry": "apps/clamav/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 91
+	},
+	"acls": ["nuci-app-clamav"]
+}

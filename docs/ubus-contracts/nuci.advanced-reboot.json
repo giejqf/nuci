@@ -1,0 +1,84 @@
+{
+	"object": "nuci.advanced-reboot",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"select": {
+			"bank": "Integer",
+			"expected": "Integer",
+			"confirm": "Boolean",
+			"acknowledge": "Boolean"
+		},
+		"inspect": {
+			"bank": "Integer"
+		},
+		"reboot": {
+			"confirm": "Boolean"
+		},
+		"poweroff": {
+			"confirm": "Boolean"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"board": "qemu-kvm-virtual-machine",
+				"name": "qemu-kvm-virtual-machine",
+				"supported": false,
+				"reason": "unknown_board",
+				"active": null,
+				"selected": null,
+				"slots": [],
+				"one_way": null,
+				"poweroff": true,
+				"reboot": true,
+				"job": {
+					"name": "advanced-reboot",
+					"running": false
+				},
+				"inspection": {
+					"name": "advanced-reboot-inspect",
+					"running": false
+				},
+				"details": []
+			}
+		},
+		{
+			"method": "inspect",
+			"args": {
+				"bank": 0
+			},
+			"status": 2
+		},
+		{
+			"method": "select",
+			"args": {
+				"bank": 2,
+				"expected": 1,
+				"confirm": false
+			},
+			"status": 2
+		},
+		{
+			"method": "reboot",
+			"args": {
+				"confirm": false
+			},
+			"status": 2
+		},
+		{
+			"method": "poweroff",
+			"args": {
+				"confirm": false
+			},
+			"status": 2
+		}
+	]
+}

@@ -1,0 +1,41 @@
+{
+	"object": "nuci.olsr",
+	"package": "nuci-app-olsr",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"v4": "object",
+				"v6": "object",
+				"has_ipip": "boolean",
+				"plugins": "string[]",
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"info": {
+			"access": "read",
+			"args": {
+				"table": "string"
+			},
+			"returns": {
+				"table": "string",
+				"v4": "object|null",
+				"v6": "object|null",
+				"hosts": "object"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"target": "olsrd|olsrd6",
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

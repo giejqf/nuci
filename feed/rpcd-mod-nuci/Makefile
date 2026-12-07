@@ -6,7 +6,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=rpcd-mod-nuci
 PKG_VERSION:=0.5.0
-PKG_RELEASE:=1
+PKG_RELEASE:=7
 PKG_LICENSE:=Apache-2.0
 
 NUCI_SRC ?= $(CURDIR)/../..
@@ -17,7 +17,7 @@ define Package/rpcd-mod-nuci
   SECTION:=nuci
   CATEGORY:=NuCI
   TITLE:=NuCI rpcd ucode plugins
-  DEPENDS:=+rpcd +rpcd-mod-ucode +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci
+  DEPENDS:=+rpcd +rpcd-mod-ucode +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop
   PKGARCH:=all
 endef
 
@@ -40,11 +40,15 @@ define Package/rpcd-mod-nuci/install
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/lib/nuci/*.uc $(1)/usr/share/ucode/nuci/
 	$(INSTALL_DIR) $(1)/usr/libexec/nuci
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/libexec/run-job $(1)/usr/libexec/nuci/run-job
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/libexec/reload $(1)/usr/libexec/nuci/reload
 endef
 
 define Package/rpcd-mod-nuci/postinst
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || /etc/init.d/rpcd reload
+if [ -z "$${IPKG_INSTROOT}" ]; then
+ /etc/init.d/rpcd restart || exit 1
+ /usr/libexec/nuci/reload --wait || exit 1
+fi
 exit 0
 endef
 

@@ -1,0 +1,26 @@
+{
+	"nuci-app-adblock-fast": {
+		"description": "NuCI app: Adblock Fast",
+		"read": {
+			"ubus": {
+				"nuci.adblock-fast": [
+					"status"
+				]
+			},
+			"uci": [
+				"adblock-fast"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.adblock-fast": [
+					"service",
+					"check"
+				]
+			},
+			"uci": [
+				"adblock-fast"
+			]
+		}
+	}
+}

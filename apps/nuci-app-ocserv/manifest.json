@@ -1,0 +1,12 @@
+{
+	"id": "ocserv",
+	"title": "OpenConnect VPN",
+	"icon": "Shield",
+	"entry": "apps/ocserv/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 140
+	},
+	"acls": ["nuci-app-ocserv"]
+}

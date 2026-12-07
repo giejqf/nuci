@@ -1,0 +1,30 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.wifihistory",
+	"description": "Wi-Fi station history collector status, station history list, one-shot poll, clear, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"history": "array<object>",
+				"job": "object"
+			}
+		},
+		"poll": {
+			"args": {},
+			"result": { "ok": "boolean", "history": "array<object>" }
+		},
+		"clear": {
+			"args": {},
+			"result": { "ok": "boolean" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

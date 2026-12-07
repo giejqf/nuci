@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.ustreamer",
+	"description": "uStreamer MJPEG-HTTP streamer version, V4L2 device discovery, procd instance status, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"version": "string",
+				"devices": "array<string>",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

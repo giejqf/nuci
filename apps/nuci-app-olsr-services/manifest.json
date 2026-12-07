@@ -1,0 +1,12 @@
+{
+	"id": "olsr-services",
+	"title": "OLSR Services",
+	"icon": "Globe",
+	"entry": "apps/olsr-services/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 142
+	},
+	"acls": ["nuci-app-olsr-services"]
+}

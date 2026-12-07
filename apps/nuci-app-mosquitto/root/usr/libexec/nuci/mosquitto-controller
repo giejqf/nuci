@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+umask 077
+exec ucode /usr/share/nuci/mosquitto/controller.uc "$@"

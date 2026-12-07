@@ -1,0 +1,9 @@
+{
+	"id": "ustreamer",
+	"title": "µStreamer",
+	"icon": "Video",
+	"entry": "apps/ustreamer/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 81 },
+	"acls": ["nuci-app-ustreamer"]
+}

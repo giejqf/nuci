@@ -1,0 +1,9 @@
+{
+	"id": "wifihistory",
+	"title": "Wi-Fi Station History",
+	"icon": "History",
+	"entry": "apps/wifihistory/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "status", "order": 69 },
+	"acls": ["nuci-app-wifihistory"]
+}

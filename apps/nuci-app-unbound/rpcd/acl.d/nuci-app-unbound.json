@@ -1,0 +1,17 @@
+{
+	"nuci-app-unbound": {
+		"description": "Unbound recursive DNS resolver UCI, config files, and status",
+		"read": {
+			"uci": ["unbound"],
+			"ubus": {
+				"nuci.unbound": ["status", "stats", "read_file"]
+			}
+		},
+		"write": {
+			"uci": ["unbound"],
+			"ubus": {
+				"nuci.unbound": ["service", "write_file"]
+			}
+		}
+	}
+}

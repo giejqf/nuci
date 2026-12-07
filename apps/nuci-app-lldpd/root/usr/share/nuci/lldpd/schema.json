@@ -1,0 +1,289 @@
+[
+	{
+		"group": "general",
+		"key": "lldp_description",
+		"kind": "text",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "lldp_hostname",
+		"kind": "text",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "lldp_platform",
+		"kind": "text",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "interface",
+		"kind": "patterns",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "cid_interface",
+		"kind": "patterns",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "lldp_mgmt_ip",
+		"kind": "csv",
+		"default": ""
+	},
+	{
+		"group": "general",
+		"key": "readonly_mode",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "general",
+		"key": "lldp_tx_interval",
+		"kind": "interval",
+		"default": "30"
+	},
+	{
+		"group": "general",
+		"key": "lldp_tx_hold",
+		"kind": "uint",
+		"default": "4",
+		"min": 1,
+		"max": 100
+	},
+	{
+		"group": "general",
+		"key": "lldp_capability_advertisements",
+		"kind": "flag",
+		"default": "1"
+	},
+	{
+		"group": "general",
+		"key": "lldp_syscapabilities",
+		"kind": "capabilities",
+		"default": "",
+		"options": [
+			"bridge",
+			"docsis",
+			"other",
+			"repeater",
+			"router",
+			"station",
+			"telephone",
+			"wlan"
+		]
+	},
+	{
+		"group": "general",
+		"key": "lldp_mgmt_addr_advertisements",
+		"kind": "flag",
+		"default": "1"
+	},
+	{
+		"group": "advanced",
+		"key": "agentxsocket",
+		"kind": "socket",
+		"default": ""
+	},
+	{
+		"group": "advanced",
+		"key": "filter",
+		"kind": "uint",
+		"default": "15",
+		"min": 0,
+		"max": 19
+	},
+	{
+		"group": "advanced",
+		"key": "lldp_portidsubtype",
+		"kind": "enum",
+		"default": "macaddress",
+		"options": [
+			"macaddress",
+			"ifname"
+		]
+	},
+	{
+		"group": "advanced",
+		"key": "lldp_agenttype",
+		"kind": "enum",
+		"default": "nearest-bridge",
+		"options": [
+			"nearest-bridge",
+			"nearest-nontpmr-bridge",
+			"nearest-customer-bridge"
+		]
+	},
+	{
+		"group": "advanced",
+		"key": "lldp_no_version",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "med",
+		"key": "lldp_class",
+		"kind": "enum",
+		"default": "4",
+		"options": [
+			"1",
+			"2",
+			"3",
+			"4"
+		]
+	},
+	{
+		"group": "med",
+		"key": "lldp_location",
+		"kind": "grammar",
+		"default": ""
+	},
+	{
+		"group": "med",
+		"key": "lldp_policy",
+		"kind": "grammar",
+		"default": ""
+	},
+	{
+		"group": "med",
+		"key": "lldpmed_fast_start",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "med",
+		"key": "lldpmed_fast_start_tx_interval",
+		"kind": "uint",
+		"default": "1",
+		"min": 1,
+		"max": 3600
+	},
+	{
+		"group": "med",
+		"key": "lldpmed_no_inventory",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_hardware_revision",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_firmware_revision",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_software_revision",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_serial_number",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_manufacturer_name",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_model_name",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "inventory",
+		"key": "lldp_med_inv_asset_id",
+		"kind": "inventory",
+		"default": ""
+	},
+	{
+		"group": "protocols",
+		"key": "enable_lldp",
+		"kind": "flag",
+		"default": "1"
+	},
+	{
+		"group": "protocols",
+		"key": "force_lldp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "enable_cdp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "force_cdp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "enable_fdp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "force_fdp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "enable_edp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "force_edp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "enable_sonmp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "force_sonmp",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "protocols",
+		"key": "cdp_version",
+		"kind": "enum",
+		"default": "cdpv1v2",
+		"options": [
+			"cdpv1v2",
+			"cdpv2"
+		]
+	},
+	{
+		"group": "protocols",
+		"key": "force_cdpv2",
+		"kind": "flag",
+		"default": "0"
+	}
+]

@@ -1,0 +1,12 @@
+{
+	"id": "advanced-reboot",
+	"title": "Advanced reboot",
+	"icon": "Power",
+	"entry": "apps/advanced-reboot/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 99
+	},
+	"acls": ["nuci-app-advanced-reboot"]
+}

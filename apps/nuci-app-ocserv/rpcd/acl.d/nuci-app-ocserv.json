@@ -1,0 +1,29 @@
+{
+	"nuci-app-ocserv": {
+		"description": "NuCI app: OpenConnect VPN server (ocserv) status, users, CA certificate, template and service control",
+		"read": {
+			"ubus": {
+				"nuci.ocserv": [
+					"status",
+					"template"
+				]
+			},
+			"uci": [
+				"ocserv"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.ocserv": [
+					"service",
+					"disconnect",
+					"hash_password",
+					"write_template"
+				]
+			},
+			"uci": [
+				"ocserv"
+			]
+		}
+	}
+}

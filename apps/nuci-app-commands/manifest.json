@@ -1,0 +1,12 @@
+{
+	"id": "commands",
+	"title": "Custom commands",
+	"icon": "Terminal",
+	"entry": "apps/commands/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 86
+	},
+	"acls": ["nuci-app-commands"]
+}

@@ -1,0 +1,1 @@
+{"nuci-app-eoip":{"description":"Configure and inspect EoIP Ethernet tunnels","read":{"uci":["eoip"],"ubus":{"nuci.eoip":["status","report"]}},"write":{"uci":["eoip"],"ubus":{"nuci.eoip":["service"]}}}}

@@ -405,7 +405,7 @@ test.describe('uhttpd', () => {
 		await expect(page.getByText('Configuration applied.')).toBeVisible({
 			timeout: slow(120_000),
 		});
-		await expect(page.getByTestId('uhttpd-listeners')).toContainText('0.0.0.0:8088', {
+		await expect(page.getByTestId('uhttpd-listeners').first()).toContainText('0.0.0.0:8088', {
 			timeout: slow(30_000),
 		});
 		const rpc = await api();

@@ -1,0 +1,25 @@
+{
+	"nuci-app-ledtrig-switch": {
+		"description": "Legacy switch LED masks, capabilities and narrow apply control",
+		"read": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.switch-leds": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.switch-leds": [
+					"apply"
+				]
+			}
+		}
+	}
+}

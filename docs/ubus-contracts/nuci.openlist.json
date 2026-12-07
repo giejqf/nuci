@@ -1,0 +1,57 @@
+{
+	"object": "nuci.openlist",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"log": {},
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"listener": {
+					"http": "5244",
+					"https": "-1",
+					"force_https": false
+				},
+				"enabled": false,
+				"running": false,
+				"job": {
+					"name": "openlist",
+					"running": false,
+					"command": "/etc/init.d/openlist disable",
+					"started": 1794364915,
+					"log": "",
+					"finished": 1794364915,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "log",
+			"args": {},
+			"status": 0,
+			"result": {
+				"exists": false,
+				"text": "",
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

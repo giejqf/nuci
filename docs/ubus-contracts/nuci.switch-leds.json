@@ -1,0 +1,85 @@
+{
+	"object": "nuci.switch-leds",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "kernel LED trigger interface; no legacy swconfig hardware on this target"
+	},
+	"signature": {
+		"status": {},
+		"apply": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"leds": [
+					{
+						"name": "nuci-rssi-led",
+						"active": "none",
+						"triggers": [],
+						"brightness": 0,
+						"port_mask": null,
+						"speed_mask": null,
+						"mode": null
+					}
+				],
+				"profiles": [],
+				"issues": [],
+				"job": {
+					"name": "switchled",
+					"running": false,
+					"command": "/usr/libexec/nuci/switch-leds",
+					"started": 1794564219,
+					"log": "{ \"applied\": 0, \"skipped\": 1, \"failed\": [ ] }\n",
+					"finished": 1794564220,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "apply",
+			"args": {},
+			"status": 0,
+			"result": {
+				"name": "switchled",
+				"running": true,
+				"command": "/usr/libexec/nuci/switch-leds",
+				"started": 1794564357,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"leds": [
+					{
+						"name": "nuci-rssi-led",
+						"active": "none",
+						"triggers": [],
+						"brightness": 0,
+						"port_mask": null,
+						"speed_mask": null,
+						"mode": null
+					}
+				],
+				"profiles": [],
+				"issues": [],
+				"job": {
+					"name": "switchled",
+					"running": false,
+					"command": "/usr/libexec/nuci/switch-leds",
+					"started": 1794564357,
+					"log": "{ \"applied\": 0, \"skipped\": 0, \"failed\": [ ] }\n",
+					"finished": 1794564358,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

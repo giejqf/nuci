@@ -1,0 +1,157 @@
+{
+	"object": "librespeed",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "native librespeed-common 1.0.0-r2 and librespeed-cli 1.0.14-r1; loopback librespeed-go 1.1.5-r5 fixture"
+	},
+	"signature": {
+		"start": {},
+		"stop": {},
+		"status": {},
+		"result": {},
+		"history": {
+			"from": "Integer",
+			"to": "Integer",
+			"limit": "Integer"
+		},
+		"config": {}
+	},
+	"calls": [
+		{
+			"method": "config",
+			"args": {},
+			"status": 0,
+			"result": {
+				"interface": "loopback",
+				"server": "1",
+				"scheme": "http",
+				"server_list": "http://127.0.0.1/nuci-librespeed-record.json",
+				"schedule": {
+					"enabled": false,
+					"interval": "1d",
+					"days": "*",
+					"hours": "2-5",
+					"cron": "",
+					"next_runs": []
+				},
+				"history": {
+					"enabled": true,
+					"path": "/tmp/nuci-librespeed-record/history.jsonl",
+					"retention": "30d"
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"last_error": ""
+			}
+		},
+		{
+			"method": "start",
+			"args": {},
+			"status": 0,
+			"result": {
+				"started": true
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"phase": "",
+				"pid": 17692,
+				"started": 1794568181,
+				"elapsed": 0
+			}
+		},
+		{
+			"method": "stop",
+			"args": {},
+			"status": 0,
+			"result": {
+				"stopped": true
+			}
+		},
+		{
+			"method": "start",
+			"args": {},
+			"status": 0,
+			"result": {
+				"started": true
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"last_error": "",
+				"last_finished": 1794568213
+			}
+		},
+		{
+			"method": "result",
+			"args": {},
+			"status": 0,
+			"result": {
+				"timestamp": "2026-11-13T11:10:13.237829062Z",
+				"started": 1794568181,
+				"finished": 1794568213,
+				"interface": "loopback",
+				"server": {
+					"name": "NuCI Local LibreSpeed",
+					"url": "http://127.0.0.1:8989/"
+				},
+				"client": {
+					"ip": "",
+					"org": ""
+				},
+				"proto": "http",
+				"download_mbps": 7943.25,
+				"upload_mbps": 2424.38,
+				"ping_ms": 0.39,
+				"jitter_ms": 0.09,
+				"bytes_sent": 4729503744,
+				"bytes_received": 15539844796,
+				"share": ""
+			}
+		},
+		{
+			"method": "history",
+			"args": {
+				"from": 0,
+				"to": 0,
+				"limit": 10
+			},
+			"status": 0,
+			"result": {
+				"resolution": "raw",
+				"entries": [
+					{
+						"timestamp": "2026-11-13T11:10:13.237829062Z",
+						"epoch": 1794568213,
+						"interface": "loopback",
+						"server": {
+							"name": "NuCI Local LibreSpeed",
+							"url": "http://127.0.0.1:8989/"
+						},
+						"proto": "http",
+						"download_mbps": 7943.25,
+						"upload_mbps": 2424.38,
+						"ping_ms": 0.39,
+						"jitter_ms": 0.09
+					}
+				]
+			}
+		}
+	]
+}

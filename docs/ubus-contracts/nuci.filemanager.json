@@ -1,0 +1,556 @@
+{
+	"object": "nuci.filemanager",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "Shared protected transfer engine; independent editor, metadata and bounded copy methods"
+	},
+	"signature": {
+		"accounts": {},
+		"edit_begin": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"revision": "String",
+			"size": "Integer"
+		},
+		"properties": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"revision": "String",
+			"mode": "String",
+			"uid": "Integer",
+			"gid": "Integer"
+		},
+		"duplicate": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"to": "String",
+			"revision": "String"
+		},
+		"copy_status": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"copy_cancel": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"list": {
+			"path": "String",
+			"cursor": "String"
+		},
+		"stat": {
+			"path": "String"
+		},
+		"read": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"offset": "Integer",
+			"length": "Integer",
+			"revision": "String"
+		},
+		"upload_begin": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"size": "Integer",
+			"replace": "Boolean",
+			"mode": "String"
+		},
+		"upload_chunk": {
+			"ubus_rpc_session": "String",
+			"id": "String",
+			"offset": "Integer",
+			"data": "String"
+		},
+		"upload_finish": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"upload_abort": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"remove": {
+			"path": "String",
+			"revision": "String"
+		},
+		"mkdir": {
+			"path": "String"
+		},
+		"rename": {
+			"path": "String",
+			"to": "String",
+			"revision": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "list",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract",
+				"cursor": ""
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract",
+				"parent": "/tmp",
+				"entries": [
+					{
+						"name": "tree",
+						"type": "directory",
+						"size": 80,
+						"mtime": 1794545958,
+						"mode": 493,
+						"uid": 0,
+						"gid": 0,
+						"version": "0:25:19688:80:1794545958:1794545958",
+						"directory": true,
+						"writable": true,
+						"readable": true
+					},
+					{
+						"name": "edit",
+						"type": "file",
+						"size": 13,
+						"mtime": 1794545958,
+						"mode": 420,
+						"uid": 0,
+						"gid": 0,
+						"version": "0:25:19687:13:1794545958:1794545958",
+						"directory": false,
+						"writable": true,
+						"readable": true
+					}
+				],
+				"truncated": false,
+				"next": null,
+				"writable": true
+			}
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/edit"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"type": "file",
+				"size": 13,
+				"mtime": 1794545958,
+				"mode": 420,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19687:13:1794545958:1794545958",
+				"writable": true
+			}
+		},
+		{
+			"method": "read",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"offset": 0,
+				"length": 32768,
+				"revision": "0:25:19687:13:1794545958:1794545958"
+			},
+			"status": 0,
+			"result": {
+				"data": "ZWRpdG9yIGNhbmFyeQ==",
+				"offset": 13,
+				"size": 13,
+				"done": true
+			}
+		},
+		{
+			"method": "edit_begin",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"revision": "0:25:19687:13:1794545958:1794545958",
+				"size": 6
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-IkfmOG",
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"offset": 0,
+				"size": 6
+			}
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "transfer-IkfmOG",
+				"offset": 0,
+				"data": "AAECf4D/"
+			},
+			"status": 0,
+			"result": {
+				"offset": 6
+			}
+		},
+		{
+			"method": "upload_finish",
+			"args": {
+				"id": "transfer-IkfmOG"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"size": 6
+			}
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/edit"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"type": "file",
+				"size": 6,
+				"mtime": 1794545958,
+				"mode": 420,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19698:6:1794545958:1794545958",
+				"writable": true
+			}
+		},
+		{
+			"method": "properties",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/edit",
+				"revision": "0:25:19698:6:1794545958:1794545958",
+				"mode": "640",
+				"uid": 0,
+				"gid": 1
+			},
+			"status": 0
+		},
+		{
+			"method": "upload_begin",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/abort",
+				"size": 10,
+				"replace": false,
+				"mode": "600"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-OJFbkJ",
+				"path": "/tmp/nuci-filemanager-contract/abort",
+				"offset": 0,
+				"size": 10
+			}
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "transfer-OJFbkJ",
+				"offset": 0,
+				"data": "cGFydA=="
+			},
+			"status": 0,
+			"result": {
+				"offset": 4
+			}
+		},
+		{
+			"method": "upload_abort",
+			"args": {
+				"id": "transfer-OJFbkJ"
+			},
+			"status": 0
+		},
+		{
+			"method": "mkdir",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/empty"
+			},
+			"status": 0
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/empty"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/empty",
+				"type": "directory",
+				"size": 40,
+				"mtime": 1794545958,
+				"mode": 448,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19717:40:1794545958:1794545958",
+				"writable": true
+			}
+		},
+		{
+			"method": "rename",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/empty",
+				"to": "/tmp/nuci-filemanager-contract/renamed",
+				"revision": "0:25:19717:40:1794545958:1794545958"
+			},
+			"status": 0
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/renamed"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/renamed",
+				"type": "directory",
+				"size": 40,
+				"mtime": 1794545958,
+				"mode": 448,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19717:40:1794545958:1794545958",
+				"writable": true
+			}
+		},
+		{
+			"method": "remove",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/renamed",
+				"revision": "0:25:19717:40:1794545958:1794545958"
+			},
+			"status": 0
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/tree"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filemanager-contract/tree",
+				"type": "directory",
+				"size": 80,
+				"mtime": 1794545958,
+				"mode": 493,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19688:80:1794545958:1794545958",
+				"writable": true
+			}
+		},
+		{
+			"method": "duplicate",
+			"args": {
+				"path": "/tmp/nuci-filemanager-contract/tree",
+				"to": "/tmp/nuci-filemanager-contract/tree-copy",
+				"revision": "0:25:19688:80:1794545958:1794545958"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-OmbiLN"
+			}
+		},
+		{
+			"method": "copy_status",
+			"args": {
+				"id": "transfer-OmbiLN"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-OmbiLN",
+				"finished": true,
+				"ok": true,
+				"cancelled": false,
+				"nodes": 3,
+				"bytes": 6
+			}
+		},
+		{
+			"method": "copy_cancel",
+			"args": {
+				"id": "transfer-OmbiLN"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-OmbiLN",
+				"finished": true,
+				"ok": true,
+				"cancelled": false,
+				"nodes": 3,
+				"bytes": 6
+			}
+		},
+		{
+			"method": "accounts",
+			"args": {},
+			"status": 0,
+			"result": {
+				"users": [
+					{
+						"name": "root",
+						"id": 0
+					},
+					{
+						"name": "daemon",
+						"id": 1
+					},
+					{
+						"name": "ftp",
+						"id": 55
+					},
+					{
+						"name": "network",
+						"id": 101
+					},
+					{
+						"name": "nobody",
+						"id": 65534
+					},
+					{
+						"name": "adguardhome",
+						"id": 853
+					},
+					{
+						"name": "ntp",
+						"id": 123
+					},
+					{
+						"name": "dnsmasq",
+						"id": 453
+					},
+					{
+						"name": "logd",
+						"id": 514
+					},
+					{
+						"name": "minidlna",
+						"id": 32768
+					},
+					{
+						"name": "ubus",
+						"id": 81
+					},
+					{
+						"name": "aria2",
+						"id": 6800
+					},
+					{
+						"name": "chrony",
+						"id": 323
+					}
+				],
+				"groups": [
+					{
+						"name": "root",
+						"id": 0
+					},
+					{
+						"name": "daemon",
+						"id": 1
+					},
+					{
+						"name": "adm",
+						"id": 4
+					},
+					{
+						"name": "mail",
+						"id": 8
+					},
+					{
+						"name": "dialout",
+						"id": 20
+					},
+					{
+						"name": "audio",
+						"id": 29
+					},
+					{
+						"name": "www-data",
+						"id": 33
+					},
+					{
+						"name": "ftp",
+						"id": 55
+					},
+					{
+						"name": "users",
+						"id": 100
+					},
+					{
+						"name": "network",
+						"id": 101
+					},
+					{
+						"name": "nogroup",
+						"id": 65534
+					},
+					{
+						"name": "adguardhome",
+						"id": 853
+					},
+					{
+						"name": "ntp",
+						"id": 123
+					},
+					{
+						"name": "dnsmasq",
+						"id": 453
+					},
+					{
+						"name": "logd",
+						"id": 514
+					},
+					{
+						"name": "minidlna",
+						"id": 32768
+					},
+					{
+						"name": "ubus",
+						"id": 81
+					},
+					{
+						"name": "aria2",
+						"id": 6800
+					},
+					{
+						"name": "chrony",
+						"id": 323
+					}
+				]
+			}
+		},
+		{
+			"method": "edit_begin",
+			"args": {
+				"path": "/etc/config/network",
+				"revision": "",
+				"size": 0
+			},
+			"status": 6
+		},
+		{
+			"method": "properties",
+			"args": {
+				"path": "/etc/config/network",
+				"revision": "",
+				"mode": "600",
+				"uid": 0,
+				"gid": 0
+			},
+			"status": 6
+		},
+		{
+			"method": "duplicate",
+			"args": {
+				"path": "/etc",
+				"to": "/tmp/nuci-filemanager-contract/protected",
+				"revision": ""
+			},
+			"status": 6
+		}
+	]
+}

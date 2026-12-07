@@ -1,0 +1,28 @@
+{
+	"object": "nuci.qos",
+	"package": "nuci-app-qos",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"active_qdiscs": "string[]",
+				"networks": "string[]",
+				"hosts": "object[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.tor",
+	"description": "Tor daemon and tor-hs procd state, onion hostname discovery, symlink-safe /etc/tor/torrc_custom editor, and detached service controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"onion_services": "array<{ name: string, hostname: string }>",
+				"job": "object"
+			}
+		},
+		"get_custom": {
+			"args": {},
+			"result": { "path": "string", "content": "string", "exists": "boolean" }
+		},
+		"write_custom": {
+			"args": { "content": "string" },
+			"result": { "ok": "boolean", "path": "string", "bytes": "integer" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable", "target": "tor | tor-hs" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

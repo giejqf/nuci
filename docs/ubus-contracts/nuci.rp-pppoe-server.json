@@ -1,0 +1,37 @@
+{
+	"object": "nuci.rp-pppoe-server",
+	"app": "nuci-app-rp-pppoe-server",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"server": {
+					"installed": "boolean",
+					"enabled": "boolean",
+					"running": "boolean",
+					"instances": "integer",
+					"pids": "integer[]"
+				},
+				"relay": {
+					"installed": "boolean",
+					"enabled": "boolean",
+					"running": "boolean",
+					"instances": "integer",
+					"pids": "integer[]"
+				},
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": {
+				"target": "server | relay",
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

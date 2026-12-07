@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# A bounded asynchronous JSON dump of the native foreground parent's VRRP child.
+set -eu
+nuci_pid="$(ubus call service list '{"name":"keepalived"}' | jsonfilter -e '@["keepalived"].instances.*.pid' || true)"
+case "$nuci_pid" in ''|*[!0-9]*) exit 1 ;; esac
+[ "$(readlink /proc/"$nuci_pid"/exe)" = /usr/sbin/keepalived ]
+nuci_signal="$(/usr/sbin/keepalived --signum=JSON)"
+case "$nuci_signal" in ''|*[!0-9]*) exit 1 ;; esac
+[ "$nuci_signal" -ge 34 ] && [ "$nuci_signal" -le 64 ]
+kill -"$nuci_signal" "$nuci_pid"
+sleep 1

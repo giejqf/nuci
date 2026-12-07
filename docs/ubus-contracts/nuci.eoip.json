@@ -1,0 +1,75 @@
+{
+	"object": "nuci.eoip",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "eoip 0.5-r2; raw IPv4/GRE plus TAP and built-in 802.1Q"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"controller_running": false,
+				"boot": false,
+				"tun_available": true,
+				"config_valid": true,
+				"tunnels": [
+					{
+						"name": "cfg0157f2",
+						"enabled": false,
+						"valid": true,
+						"id": "123",
+						"destination": "192.168.99.100",
+						"dynamic": true,
+						"device": {
+							"name": "zeoip0",
+							"present": false,
+							"state": "",
+							"rx": null,
+							"tx": null,
+							"rx_bytes": null,
+							"tx_bytes": null
+						},
+						"vlans": []
+					}
+				],
+				"job": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "Fri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: RX thread set to cpu 0\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Affinity error 22\nFri Nov 13 03:00:55 2026 daemon.info eoip-run[10904]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: RX thread set to cpu 0\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: Affinity error 22\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Creating tunnel: zeoip992 num 1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Destination for zeoip992: 127.0.0.1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: RX thread set to cpu 0\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Affinity error 22\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Affinity error 22\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: RX thread set to cpu 0\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Affinity error 22\n",
+				"truncated": false
+			}
+		}
+	],
+	"notes": [
+		"Native CLI always forks and writes /var/run/eoip-<config-basename>. Exact executable/config argv and kernel start time identify the owned daemon.",
+		"The native init writes a shell script and may mutate duplicate UCI sections; this app generates a separate private INI and uses validated ip argv.",
+		"Native tunnel IDs are 16-bit little-endian on wire. IDs 1-65535 are accepted; IPv6 is unsupported. The native kernel config has CONFIG_VLAN_8021Q=y, with no separate kmod-8021q package."
+	]
+}

@@ -12,6 +12,7 @@ ucode
 ucode-mod-fs
 ucode-mod-ubus
 ucode-mod-uci
+ucode-mod-uloop
 # Test-only: tunnel protocols and veth pairs (bridge VLAN tests) used by the e2e suite
 # (netifd picks up new protocol handlers on restart; provision restarts it).
 6in4

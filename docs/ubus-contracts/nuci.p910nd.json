@@ -1,0 +1,29 @@
+{
+	"object": "nuci.p910nd",
+	"package": "nuci-app-p910nd",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"instances": "object[]",
+				"devices": "string[]",
+				"addresses": "object[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

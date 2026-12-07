@@ -1,0 +1,7 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+. /etc/init.d/freshclam
+PROG=/usr/libexec/nuci/freshclam-foreground
+stop_service() { rm -f /tmp/freshclam.pid; }
+# Native start refuses an existing pid file, so a reload must stop before start.
+reload_service() { restart; }

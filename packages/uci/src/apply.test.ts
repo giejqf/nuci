@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyChanges, clampTimeout, type ApplyPhase } from './apply';
 import { UciModel } from './model';
+import { UciStore } from './store.svelte';
 import { FakeRpcdUci, fixtureConfigs } from './test/fake-rpcd';
 
 /** Virtual clock: sleep() advances time instantly. */
@@ -166,6 +167,52 @@ describe('applyChanges', () => {
 		const s2 = c.now();
 		await applyChanges(model, { ...c, holdoffMs: 0, settleMs: 0, probe: async () => true });
 		expect(confirmedAt - s2).toBeLessThan(1000);
+	});
+
+	it('waits for routing service reloads before confirming Babel changes', async () => {
+		const backend = new FakeRpcdUci({
+			babeld: {
+				general: {
+					'.name': 'general',
+					'.type': 'general',
+					'.anonymous': false,
+					debug: '0',
+				},
+			},
+		});
+		const routing = new UciModel(backend);
+		await routing.load('babeld');
+		routing.set('babeld', 'general', 'debug', '1');
+		const c = clock(),
+			began = c.now();
+		const state = await applyChanges(routing, { ...c, holdoffMs: 0, probe: async () => true });
+		expect(state.phase).toBe('confirmed');
+		expect(c.now() - began).toBeGreaterThanOrEqual(10_000);
+		expect(backend.log).toContainEqual(['apply', true, 90]);
+	});
+
+	it('uses app declarations from the host store for configurations outside the core set', async () => {
+		const backend = new FakeRpcdUci({
+			thirdparty_routes: {
+				settings: {
+					'.name': 'settings',
+					'.type': 'settings',
+					'.anonymous': false,
+					enabled: '0',
+				},
+			},
+		});
+		const model = new UciModel(backend);
+		await model.load('thirdparty_routes');
+		const store = new UciStore(model);
+		store.appConnectivityConfigs.add('thirdparty_routes');
+		store.set('thirdparty_routes', 'settings', 'enabled', '1');
+		const c = clock(),
+			began = c.now();
+		const state = await store.applyAll({ ...c, holdoffMs: 0, probe: async () => true });
+		expect(state.phase).toBe('confirmed');
+		expect(c.now() - began).toBeGreaterThanOrEqual(10_000);
+		expect(backend.log).toContainEqual(['apply', true, 90]);
 	});
 
 	it('clamps the timeout', () => {

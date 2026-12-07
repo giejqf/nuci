@@ -1,0 +1,1161 @@
+{
+	"format": 1,
+	"provenance": {
+		"note": "Hardware identity, partition coordinates and selector facts; no upstream executable implementation bundled.",
+		"coverageReference": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-advanced-reboot/root/usr/share/advanced-reboot/devices",
+		"protocolReferences": [
+			"https://github.com/openwrt/openwrt/blob/openwrt-25.12/target/linux/mvebu/cortexa9/base-files/lib/upgrade/linksys.sh",
+			"https://github.com/openwrt/openwrt/blob/openwrt-25.12/target/linux/ipq806x/base-files/lib/upgrade/zyxel.sh",
+			"https://github.com/openwrt/openwrt/blob/openwrt-25.12/target/linux/ramips/mt7621/base-files/lib/upgrade/zyxel.sh",
+			"https://github.com/openwrt/openwrt/blob/openwrt-25.12/target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh",
+			"https://github.com/openwrt/openwrt/tree/openwrt-25.12/package/boot/uboot-tools/uboot-envtools/files"
+		]
+	},
+	"profiles": [
+		{
+			"boards": ["d-link,dgs-1210-28"],
+			"name": "D-Link DGS-1210-28",
+			"selector": "uboot-env",
+			"variables": ["bootcmd", "image"],
+			"slots": [
+				{
+					"id": 1,
+					"values": [null, null],
+					"kernel": null,
+					"root": "mtd6",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["run addargs; bootm 0xb4e80000", "/dev/mtdblock7"],
+					"kernel": null,
+					"root": "mtd10",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-viper", "linksys,viper"],
+			"name": "Linksys E4200v2/EA4500",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-e4200v2", "linksys,e4200-v2"],
+			"name": "Linksys E4200v2",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,e7350"],
+			"name": "Linksys E7350",
+			"selector": "uboot-env",
+			"variables": ["bootimage"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd6",
+					"root": "mtd7",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-audi", "linksys,audi", "linksys-ea3500", "linksys,ea3500"],
+			"name": "Linksys EA3500",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-ea4500", "linksys,ea4500"],
+			"name": "Linksys EA4500",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-ea6350v3", "linksys,ea6350v3"],
+			"name": "Linksys EA6350v3",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd10",
+					"root": "mtd11",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea6350-v4"],
+			"name": "Linksys EA6350v4",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea7300-v1"],
+			"name": "Linksys EA7300v1",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea7300-v2"],
+			"name": "Linksys EA7300v2",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea7500-v1"],
+			"name": "Linksys EA7500v1",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd13",
+					"root": "mtd14",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd15",
+					"root": "mtd16",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea7500-v2"],
+			"name": "Linksys EA7500v2",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea7500-v3"],
+			"name": "Linksys EA7500v3",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootimage"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "1"],
+					"kernel": "mtd3",
+					"root": "mtd4",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "2"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea8100-v1"],
+			"name": "Linksys EA8100v1",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,ea8100-v2"],
+			"name": "Linksys EA8100v2",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-ea8300", "linksys,ea8300"],
+			"name": "Linksys EA8300",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd10",
+					"root": "mtd11",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-ea8500", "linksys,ea8500"],
+			"name": "Linksys EA8500",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd13",
+					"root": "mtd14",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd15",
+					"root": "mtd16",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mr5500"],
+			"name": "Linksys MR5500",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd14",
+					"root": "mtd15",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mr7350"],
+			"name": "Linksys MR7350",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd14",
+					"root": "mtd15",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd16",
+					"root": "mtd17",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mr7500"],
+			"name": "Linksys MR7500",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd13",
+					"root": "mtd14",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd15",
+					"root": "mtd16",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-mr8300", "linksys,mr8300"],
+			"name": "Linksys MR8300",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd10",
+					"root": "mtd11",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mr9000"],
+			"name": "Linksys MR9000 (Dallas)",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd10",
+					"root": "mtd11",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx2000"],
+			"name": "Linksys MX2000",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd14",
+					"root": "mtd15",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx4200v1"],
+			"name": "Linksys MX4200v1",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd21",
+					"root": "mtd22",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd23",
+					"root": "mtd24",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx4200v2"],
+			"name": "Linksys MX4200v2",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd21",
+					"root": "mtd22",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd23",
+					"root": "mtd24",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx4300"],
+			"name": "Linksys MX4300",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd21",
+					"root": "mtd22",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd23",
+					"root": "mtd24",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx5300"],
+			"name": "Linksys MX5300",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd21",
+					"root": "mtd22",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd23",
+					"root": "mtd24",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx5500"],
+			"name": "Linksys MX5500",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd14",
+					"root": "mtd15",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx6200"],
+			"name": "Linksys MX6200",
+			"selector": "bootconfig",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": null,
+					"root": "mtd19",
+					"labelOffset": null,
+					"volume": 1,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": null,
+					"root": "mtd19",
+					"labelOffset": null,
+					"volume": 1,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,mx8500"],
+			"name": "Linksys MX8500",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd21",
+					"root": "mtd22",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd23",
+					"root": "mtd24",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,spnmx56"],
+			"name": "Linksys SPNMX56",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd12",
+					"root": "mtd13",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd14",
+					"root": "mtd15",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,whw01"],
+			"name": "Linksys WHW01 V1 (Velop)",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd9",
+					"root": "mtd10",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd11",
+					"root": "mtd12",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys,whw03"],
+			"name": "Linksys WHW03 (Velop)",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mmcblk0p14",
+					"root": null,
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mmcblk0p16",
+					"root": null,
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-whw03v2", "linksys,whw03v2"],
+			"name": "Linksys WHW03 V2 (Velop)",
+			"selector": "uboot-env",
+			"variables": ["boot_part"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1"],
+					"kernel": "mtd9",
+					"root": "mtd10",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2"],
+					"kernel": "mtd11",
+					"root": "mtd12",
+					"labelOffset": 192,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-caiman", "linksys,caiman", "linksys,wrt1200ac"],
+			"name": "Linksys WRT1200AC",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd4",
+					"root": "mtd5",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd6",
+					"root": "mtd7",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-mamba", "linksys,mamba", "linksys,wrt1900ac-v1"],
+			"name": "Linksys WRT1900ACv1",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd4",
+					"root": "mtd5",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd6",
+					"root": "mtd7",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-shelby", "linksys,shelby", "linksys,wrt1900acs"],
+			"name": "Linksys WRT1900ACS",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd4",
+					"root": "mtd5",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd6",
+					"root": "mtd7",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-cobra", "linksys,cobra", "linksys,wrt1900ac-v2"],
+			"name": "Linksys WRT1900ACv2",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd4",
+					"root": "mtd5",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd6",
+					"root": "mtd7",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-rango", "linksys,rango", "linksys,wrt3200acm"],
+			"name": "Linksys WRT3200ACM",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": "mtd5",
+					"root": "mtd6",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": "mtd7",
+					"root": "mtd8",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["linksys-venom", "linksys,venom", "linksys,wrt32x"],
+			"name": "Linksys WRT32X",
+			"selector": "uboot-env",
+			"variables": ["boot_part", "bootcmd"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["1", "run nandboot"],
+					"kernel": null,
+					"root": "mtd6",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["2", "run altnandboot"],
+					"kernel": null,
+					"root": "mtd8",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["mercusys,mr90x-v1"],
+			"name": "MERCUSYS MR90X v1",
+			"selector": "uboot-env",
+			"variables": ["tp_boot_idx"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["0"],
+					"kernel": null,
+					"root": "mtd2",
+					"labelOffset": null,
+					"volume": 2,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["1"],
+					"kernel": null,
+					"root": "mtd3",
+					"labelOffset": null,
+					"volume": 2,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["netgear,gs308t-v1"],
+			"name": "Netgear GS308T v1",
+			"selector": "system-env",
+			"variables": ["bootpartition"],
+			"slots": [
+				{
+					"id": 1,
+					"values": ["0"],
+					"kernel": null,
+					"root": "mtd7",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				},
+				{
+					"id": 2,
+					"values": ["1"],
+					"kernel": null,
+					"root": "mtd10",
+					"labelOffset": null,
+					"volume": 0,
+					"flag": null
+				}
+			]
+		},
+		{
+			"boards": ["nbg6817", "zyxel,nbg6817"],
+			"name": "ZyXEL NBG6817",
+			"selector": "dual-flag",
+			"variables": [],
+			"slots": [
+				{
+					"id": 1,
+					"values": [],
+					"kernel": "mmcblk0p4",
+					"root": null,
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": 255
+				},
+				{
+					"id": 2,
+					"values": [],
+					"kernel": "mmcblk0p7",
+					"root": null,
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": 1
+				}
+			]
+		},
+		{
+			"boards": ["zyxel,wsm20"],
+			"name": "ZyXEL WSM20",
+			"selector": "persist-byte",
+			"variables": [],
+			"slots": [
+				{
+					"id": 1,
+					"values": [],
+					"kernel": "mtd4",
+					"root": "mtd5",
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": 1
+				},
+				{
+					"id": 2,
+					"values": [],
+					"kernel": "mtd6",
+					"root": null,
+					"labelOffset": 32,
+					"volume": 0,
+					"flag": 2
+				}
+			],
+			"oneWay": 2
+		}
+	]
+}

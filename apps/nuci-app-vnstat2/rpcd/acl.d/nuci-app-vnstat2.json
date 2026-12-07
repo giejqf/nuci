@@ -1,0 +1,17 @@
+{
+	"nuci-app-vnstat2": {
+		"description": "vnStat 2 network traffic monitor database, graphs, UCI config, and service lifecycle",
+		"read": {
+			"uci": ["vnstat"],
+			"ubus": {
+				"nuci.vnstat2": ["status", "graph"]
+			}
+		},
+		"write": {
+			"uci": ["vnstat"],
+			"ubus": {
+				"nuci.vnstat2": ["service", "remove_iface", "reset_iface"]
+			}
+		}
+	}
+}

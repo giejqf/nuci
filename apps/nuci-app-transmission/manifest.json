@@ -1,0 +1,9 @@
+{
+	"id": "transmission",
+	"title": "Transmission",
+	"icon": "Download",
+	"entry": "apps/transmission/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 72 },
+	"acls": ["nuci-app-transmission"]
+}

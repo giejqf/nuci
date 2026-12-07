@@ -1,0 +1,7 @@
+{
+ "nuci-app-lorawan-basicstation": {
+  "description": "LoRaWAN Basic Station configuration, redacted logs and native control",
+  "read": {"uci":["basicstation"],"ubus":{"nuci.basicstation":["status","log","certificate_get"]}},
+  "write": {"uci":["basicstation"],"ubus":{"nuci.basicstation":["service","certificate_set"]}}
+ }
+}

@@ -1,0 +1,198 @@
+{
+	"object": "nuci.irqbalance",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "irqbalance 1.9.5-r1; isolated two-CPU ARM QEMU"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "           CPU0       CPU1       \n 10:     170520     165581 GIC-0  27 Level     arch_timer\n 12:          0          0 GIC-0  33 Level     uart-pl011\n 46:       8408         13 GIC-0  36 Level     virtio0\n 47:        619          0 GIC-0  37 Level     virtio1\n 49:          0          0 GIC-0  41 Edge      ACPI:Ged\n 50:          0          0  GICv2m-PCI-MSIX-0000:00:04.0   0 Edge      virtio3-config\n 51:       1090          0  GICv2m-PCI-MSIX-0000:00:04.0   1 Edge      virtio3-req.0\n 52:          0        949  GICv2m-PCI-MSIX-0000:00:04.0   2 Edge      virtio3-req.1\n 53:          0          0  GICv2m-PCI-MSIX-0000:00:03.0   0 Edge      virtio2-config\n 54:          0          0  GICv2m-PCI-MSIX-0000:00:03.0   1 Edge      virtio2-control\n 55:          0          0  GICv2m-PCI-MSIX-0000:00:03.0   2 Edge      virtio2-event\n 56:        297          0  GICv2m-PCI-MSIX-0000:00:03.0   3 Edge      virtio2-request\n 57:          0          4  GICv2m-PCI-MSIX-0000:00:03.0   4 Edge      virtio2-request\nIPI0:      6958       7373       Rescheduling interrupts\nIPI1:     37876      41562       Function call interrupts\nIPI2:         0          0       CPU stop interrupts\nIPI3:         0          0       CPU stop NMIs\nIPI4:         0          0       Timer broadcast interrupts\nIPI5:         0          0       IRQ work interrupts\nIPI6:         0          0       CPU backtrace interrupts\nIPI7:         0          0       KGDB roundup interrupts\nErr:          0\n",
+				"cpus": [
+					0,
+					1
+				],
+				"rows": [
+					{
+						"id": 10,
+						"counts": [
+							"170520",
+							"165581"
+						],
+						"name": "GIC-0 27 Level arch_timer",
+						"affinity": "0-1",
+						"effective": ""
+					},
+					{
+						"id": 12,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GIC-0 33 Level uart-pl011",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 46,
+						"counts": [
+							"8408",
+							"13"
+						],
+						"name": "GIC-0 36 Level virtio0",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 47,
+						"counts": [
+							"619",
+							"0"
+						],
+						"name": "GIC-0 37 Level virtio1",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 49,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GIC-0 41 Edge ACPI:Ged",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 50,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:04.0 0 Edge virtio3-config",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 51,
+						"counts": [
+							"1090",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:04.0 1 Edge virtio3-req.0",
+						"affinity": "0",
+						"effective": "0"
+					},
+					{
+						"id": 52,
+						"counts": [
+							"0",
+							"949"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:04.0 2 Edge virtio3-req.1",
+						"affinity": "1",
+						"effective": "1"
+					},
+					{
+						"id": 53,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:03.0 0 Edge virtio2-config",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 54,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:03.0 1 Edge virtio2-control",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 55,
+						"counts": [
+							"0",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:03.0 2 Edge virtio2-event",
+						"affinity": "0-1",
+						"effective": "0"
+					},
+					{
+						"id": 56,
+						"counts": [
+							"297",
+							"0"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:03.0 3 Edge virtio2-request",
+						"affinity": "0",
+						"effective": "0"
+					},
+					{
+						"id": 57,
+						"counts": [
+							"0",
+							"4"
+						],
+						"name": "GICv2m-PCI-MSIX-0000:00:03.0 4 Edge virtio2-request",
+						"affinity": "1",
+						"effective": "1"
+					}
+				],
+				"truncated": false,
+				"enabled": false,
+				"errors": [],
+				"ignored": [],
+				"running": false,
+				"pid": null,
+				"boot": false,
+				"job": {
+					"name": "irqbalance",
+					"running": false,
+					"command": "/etc/init.d/irqbalance disable",
+					"started": 1794554915,
+					"log": "",
+					"finished": 1794554915,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "constructor"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "irqbalance",
+				"running": true,
+				"command": "/etc/init.d/irqbalance stop",
+				"started": 1794554995,
+				"log": ""
+			}
+		}
+	]
+}

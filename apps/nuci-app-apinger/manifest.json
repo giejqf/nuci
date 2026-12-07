@@ -1,0 +1,12 @@
+{
+	"id": "apinger",
+	"title": "Apinger",
+	"icon": "Activity",
+	"entry": "apps/apinger/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 86
+	},
+	"acls": ["nuci-app-apinger"]
+}

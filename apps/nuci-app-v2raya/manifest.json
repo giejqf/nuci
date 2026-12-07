@@ -1,0 +1,9 @@
+{
+	"id": "v2raya",
+	"title": "v2rayA",
+	"icon": "Network",
+	"entry": "apps/v2raya/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 82 },
+	"acls": ["nuci-app-v2raya"]
+}

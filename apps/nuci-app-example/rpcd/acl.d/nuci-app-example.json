@@ -1,0 +1,1 @@
+{"nuci-app-example":{"description":"Read NuCI SDK examples and edit isolated demo configuration","read":{"uci":["nuci_example"],"ubus":{"nuci.example":["sample","dataset","echo"]}},"write":{"uci":["nuci_example"]}}}

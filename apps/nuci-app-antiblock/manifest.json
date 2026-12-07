@@ -1,0 +1,12 @@
+{
+	"id": "antiblock",
+	"title": "AntiBlock",
+	"icon": "Route",
+	"entry": "apps/antiblock/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 85
+	},
+	"acls": ["nuci-app-antiblock"]
+}

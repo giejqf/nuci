@@ -1,0 +1,25 @@
+{
+	"nuci-app-qos": {
+		"description": "NuCI app: Quality of Service (qos-scripts) status and service control",
+		"read": {
+			"ubus": {
+				"nuci.qos": [
+					"status"
+				]
+			},
+			"uci": [
+				"qos"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.qos": [
+					"service"
+				]
+			},
+			"uci": [
+				"qos"
+			]
+		}
+	}
+}

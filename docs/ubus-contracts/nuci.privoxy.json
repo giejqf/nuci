@@ -1,0 +1,37 @@
+{
+	"object": "nuci.privoxy",
+	"package": "nuci-app-privoxy",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "number|null",
+				"log_file": "string",
+				"job": "object"
+			}
+		},
+		"log": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"path": "string",
+				"lines": "string[]",
+				"truncated": "boolean"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

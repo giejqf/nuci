@@ -1,0 +1,21 @@
+{
+	"olsr_services.nav": "OLSR 服务",
+	"olsr_services.help": "通过 olsrd_nameservice 插件在 OLSR 网状网络中通告的服务列表。",
+	"olsr_services.v4_on": "IPv4 nameservice 已配置",
+	"olsr_services.v4_off": "IPv4 nameservice 未配置",
+	"olsr_services.v6_on": "IPv6 nameservice 已配置",
+	"olsr_services.v6_off": "IPv6 nameservice 未配置",
+	"olsr_services.refresh": "刷新",
+	"olsr_services.filter": "筛选服务",
+	"olsr_services.filter_placeholder": "搜索描述、URL 或来源…",
+	"olsr_services.show_v4": "显示 IPv4",
+	"olsr_services.show_v6": "显示 IPv6",
+	"olsr_services.list_title": "已通告服务",
+	"olsr_services.unconfigured": "olsrd_nameservice 插件配置中尚未设置 services_file。",
+	"olsr_services.empty": "未发现已通告的服务。",
+	"olsr_services.col_service": "服务",
+	"olsr_services.col_url": "URL",
+	"olsr_services.col_protocol": "协议",
+	"olsr_services.col_source": "来源",
+	"olsr_services.col_ip_proto": "IP"
+}

@@ -1,0 +1,17 @@
+{
+	"nuci-app-weechat": {
+		"description": "WeeChat headless IRC relay UCI configuration, TLS certificate helper, and service lifecycle",
+		"read": {
+			"uci": ["weechat"],
+			"ubus": {
+				"nuci.weechat": ["status", "cert_status"]
+			}
+		},
+		"write": {
+			"uci": ["weechat"],
+			"ubus": {
+				"nuci.weechat": ["service", "generate_cert"]
+			}
+		}
+	}
+}

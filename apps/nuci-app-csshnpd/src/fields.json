@@ -1,0 +1,38 @@
+[
+	{
+		"key": "atsign",
+		"kind": "atsign"
+	},
+	{
+		"key": "manager",
+		"kind": "managers"
+	},
+	{
+		"key": "device",
+		"kind": "device"
+	},
+	{
+		"key": "args",
+		"kind": "args"
+	},
+	{
+		"key": "otp",
+		"kind": "otp"
+	},
+	{
+		"key": "enabled",
+		"kind": "bool"
+	},
+	{
+		"key": "user",
+		"kind": "user"
+	},
+	{
+		"key": "home",
+		"kind": "path"
+	},
+	{
+		"key": "pidfile",
+		"kind": "path"
+	}
+]

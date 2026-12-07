@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+@import '@nuci/app-kit/app.css';
+@source '.';
+@source '../../../packages/ui/src';

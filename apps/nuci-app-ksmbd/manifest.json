@@ -1,0 +1,13 @@
+{
+	"id": "ksmbd",
+	"title": "Network shares",
+	"icon": "FolderOpen",
+	"entry": "apps/ksmbd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 127
+	},
+	"acls": ["nuci-app-ksmbd"],
+	"connectivityConfigs": ["ksmbd"]
+}

@@ -1,0 +1,14 @@
+{
+	"nuci-app-lxc": {
+		"description": "Display native LXC container status",
+		"read": { "uci": ["lxc"], "ubus": { "nuci.lxc": ["status"] } }
+	},
+	"nuci-app-lxc-admin": {
+		"description": "Trusted administration of LXC image settings. Lifecycle and native configuration require root.",
+		"read": { "ubus": { "nuci.lxc": ["details", "config_get"] } },
+		"write": {
+			"uci": ["lxc"],
+			"ubus": { "nuci.lxc": ["catalog", "action", "create", "config_set"] }
+		}
+	}
+}

@@ -1,0 +1,30 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {glob,lstat,mkdir,readfile,writefile,chmod,unlink} from 'fs';
+import {connect} from 'ubus';
+import {cursor} from 'uci';
+import {config_valid,prepare} from 'nuci.app.email';
+const native='/etc/init.d/emailrelay',adapter='/etc/init.d/nuci-emailrelay',dir='/etc/nuci-emailrelay',state=dir+'/enabled';
+if(ARGV[0]=='prepare')exit(prepare({uci:cursor()})?0:2);
+if(index(['adopt','remove'],ARGV[0])<0)exit(2);
+if(lstat(dir)?.type=='link'||lstat(state)?.type=='link'||lstat(adapter)?.type=='link')exit(2);
+function active(name){let b=connect(),s=b?.call('service','list',{name})?.[name],out=false;b?.disconnect();for(let k,v in s?.instances??{})if(v.running)out=true;return out;}
+if(ARGV[0]=='remove'){
+ if(lstat(state)==null)exit(0);
+ system([adapter,'stop']);system([adapter,'disable']);
+ system([native,trim(readfile(state)??'')=='1'?'enable':'disable']);unlink(adapter);unlink(state);exit(0);
+}
+function pids(name){let b=connect(),s=b?.call('service','list',{name})?.[name],out=[];b?.disconnect();for(let k,v in s?.instances??{})if(v.running&&type(v.pid)=='int'&&v.pid>1)push(out,v.pid);return out;}
+let first=lstat(state)==null,running=active(first?'emailrelay':'nuci-emailrelay');
+if(first){
+ if(lstat(dir)==null&&!mkdir(dir,448))exit(9);
+ if(!writefile(state,length(glob('/etc/rc.d/S[0-9][0-9]emailrelay')??[])>0?'1\n':'0\n'))exit(9);
+ // Transfer process ownership directly; preserve the former boot choice.
+ let former=pids('emailrelay');system([native,'disable']);let bus=connect();bus?.call('service','delete',{name:'emailrelay'});bus?.disconnect();
+ for(let i=0;i<10&&length(filter(former,p=>lstat('/proc/'+p)!=null));i++)system(['/bin/sleep','1']);
+ if(length(filter(former,p=>lstat('/proc/'+p)!=null)))exit(9);
+}
+let text=readfile('/usr/share/nuci/email/controller');if(!text||!writefile(adapter,text))exit(9);chmod(adapter,493);
+if(first&&system([adapter,trim(readfile(state)??'')=='1'?'enable':'disable']))exit(9);
+if(running&&system([adapter,first?'start':'restart']))exit(9);exit(0);

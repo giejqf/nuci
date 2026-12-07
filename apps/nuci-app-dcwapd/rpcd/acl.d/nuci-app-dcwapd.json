@@ -1,0 +1,45 @@
+{
+  "nuci-app-dcwapd": {
+    "description": "Dual-channel Wi-Fi daemon and filters",
+    "read": {
+      "ubus": {
+        "nuci.dcwapd": [
+          "status"
+        ]
+      },
+      "uci": [
+        "dcwapd"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.dcwapd": [
+          "service"
+        ]
+      },
+      "uci": [
+        "dcwapd"
+      ]
+    }
+  },
+  "nuci-dcwapd-network": {
+    "description": "Stage DCWAPD bridges and wireless membership through NuCI apply",
+    "read": {
+      "uci": [
+        "network",
+        "wireless"
+      ],
+      "ubus": {
+        "nuci.wifi": [
+          "status"
+        ]
+      }
+    },
+    "write": {
+      "uci": [
+        "network",
+        "wireless"
+      ]
+    }
+  }
+}

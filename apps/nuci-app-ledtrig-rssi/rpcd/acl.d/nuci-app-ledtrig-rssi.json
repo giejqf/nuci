@@ -1,0 +1,28 @@
+{
+	"nuci-app-ledtrig-rssi": {
+		"description": "RSSI monitor and LED profiles with native engine controls",
+		"read": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.rssi": [
+					"status"
+				],
+				"iwinfo": [
+					"info"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"system"
+			],
+			"ubus": {
+				"nuci.rssi": [
+					"service"
+				]
+			}
+		}
+	}
+}

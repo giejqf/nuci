@@ -1,0 +1,208 @@
+{
+	"object": "nuci.lxc",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "LXC 7.0.0-r1 CLI"
+	},
+	"signature": {
+		"status": {},
+		"details": {
+			"ubus_rpc_session": "String"
+		},
+		"catalog": {
+			"ubus_rpc_session": "String"
+		},
+		"action": {
+			"ubus_rpc_session": "String",
+			"name": "String",
+			"action": "String"
+		},
+		"create": {
+			"ubus_rpc_session": "String",
+			"name": "String",
+			"distribution": "String",
+			"release": "String",
+			"variant": "String"
+		},
+		"config_get": {
+			"ubus_rpc_session": "String",
+			"name": "String"
+		},
+		"config_set": {
+			"ubus_rpc_session": "String",
+			"name": "String",
+			"text": "String",
+			"revision": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"containers": [],
+				"storage": "/srv/lxc",
+				"settings_valid": true,
+				"job": {
+					"name": "lxc",
+					"running": false,
+					"started": 1795862325,
+					"finished": 1795862328,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "action",
+			"args": {
+				"name": "../bad",
+				"action": "start"
+			},
+			"status": 2
+		},
+		{
+			"method": "catalog",
+			"args": {},
+			"status": 0,
+			"result": {
+				"name": "lxc-catalog",
+				"running": true,
+				"command": "/usr/libexec/nuci/lxc-job catalog",
+				"started": 1795862379,
+				"log": ""
+			}
+		},
+		{
+			"method": "create",
+			"args": {
+				"name": "nuci-lxc-download-test",
+				"distribution": "alpine",
+				"release": "3.21",
+				"variant": "default"
+			},
+			"status": 0,
+			"result": {
+				"name": "lxc",
+				"running": true,
+				"command": "/usr/libexec/nuci/lxc-job create nuci-lxc-download-test alpine 3.21 default",
+				"started": 1795862394,
+				"log": ""
+			}
+		},
+		{
+			"method": "config_get",
+			"args": {
+				"name": "nuci-lxc-download-test"
+			},
+			"status": 0,
+			"result": {
+				"text": "# Template used to create this container: /usr/share/lxc/templates/lxc-download\n# Parameters passed to the template: --dist alpine --release 3.21 --variant default --arch arm64 --server images.linuxcontainers.org\n# Template script checksum (SHA-1): 53f2af4713464f76743531c246ef7bec3586bde5\n# For additional config options, please look at lxc.container.conf(5)\n\n# Uncomment the following line to support nesting containers:\n#lxc.include = /usr/share/lxc/config/nesting.conf\n# (Be aware this has security implications)\n\n\n# Distribution configuration\nlxc.include = /usr/share/lxc/config/common.conf\nlxc.arch = linux64\n\n# Container specific configuration\nlxc.rootfs.path = dir:/srv/lxc/nuci-lxc-download-test/rootfs\nlxc.uts.name = nuci-lxc-download-test\n\n# Network configuration\nlxc.net.0.type = veth\nlxc.net.0.link = lxcbr0\nlxc.net.0.flags = up\nlxc.net.0.hwaddr = 10:66:6a:b5:a7:ac\n",
+				"revision": "IyBUZW1wbGF0ZSB1c2VkIHRvIGNyZWF0ZSB0aGlzIGNvbnRhaW5lcjogL3Vzci9zaGFyZS9seGMvdGVtcGxhdGVzL2x4Yy1kb3dubG9hZAojIFBhcmFtZXRlcnMgcGFzc2VkIHRvIHRoZSB0ZW1wbGF0ZTogLS1kaXN0IGFscGluZSAtLXJlbGVhc2UgMy4yMSAtLXZhcmlhbnQgZGVmYXVsdCAtLWFyY2ggYXJtNjQgLS1zZXJ2ZXIgaW1hZ2VzLmxpbnV4Y29udGFpbmVycy5vcmcKIyBUZW1wbGF0ZSBzY3JpcHQgY2hlY2tzdW0gKFNIQS0xKTogNTNmMmFmNDcxMzQ2NGY3Njc0MzUzMWMyNDZlZjdiZWMzNTg2YmRlNQojIEZvciBhZGRpdGlvbmFsIGNvbmZpZyBvcHRpb25zLCBwbGVhc2UgbG9vayBhdCBseGMuY29udGFpbmVyLmNvbmYoNSkKCiMgVW5jb21tZW50IHRoZSBmb2xsb3dpbmcgbGluZSB0byBzdXBwb3J0IG5lc3RpbmcgY29udGFpbmVyczoKI2x4Yy5pbmNsdWRlID0gL3Vzci9zaGFyZS9seGMvY29uZmlnL25lc3RpbmcuY29uZgojIChCZSBhd2FyZSB0aGlzIGhhcyBzZWN1cml0eSBpbXBsaWNhdGlvbnMpCgoKIyBEaXN0cmlidXRpb24gY29uZmlndXJhdGlvbgpseGMuaW5jbHVkZSA9IC91c3Ivc2hhcmUvbHhjL2NvbmZpZy9jb21tb24uY29uZgpseGMuYXJjaCA9IGxpbnV4NjQKCiMgQ29udGFpbmVyIHNwZWNpZmljIGNvbmZpZ3VyYXRpb24KbHhjLnJvb3Rmcy5wYXRoID0gZGlyOi9zcnYvbHhjL251Y2ktbHhjLWRvd25sb2FkLXRlc3Qvcm9vdGZzCmx4Yy51dHMubmFtZSA9IG51Y2ktbHhjLWRvd25sb2FkLXRlc3QKCiMgTmV0d29yayBjb25maWd1cmF0aW9uCmx4Yy5uZXQuMC50eXBlID0gdmV0aApseGMubmV0LjAubGluayA9IGx4Y2JyMApseGMubmV0LjAuZmxhZ3MgPSB1cApseGMubmV0LjAuaHdhZGRyID0gMTA6NjY6NmE6YjU6YTc6YWMK"
+			}
+		},
+		{
+			"method": "config_set",
+			"args": {
+				"name": "nuci-lxc-download-test",
+				"text": "# Template used to create this container: /usr/share/lxc/templates/lxc-download\n# Parameters passed to the template: --dist alpine --release 3.21 --variant default --arch arm64 --server images.linuxcontainers.org\n# Template script checksum (SHA-1): 53f2af4713464f76743531c246ef7bec3586bde5\n# For additional config options, please look at lxc.container.conf(5)\n\n# Uncomment the following line to support nesting containers:\n#lxc.include = /usr/share/lxc/config/nesting.conf\n# (Be aware this has security implications)\n\n\n# Distribution configuration\nlxc.include = /usr/share/lxc/config/common.conf\nlxc.arch = linux64\n\n# Container specific configuration\nlxc.rootfs.path = dir:/srv/lxc/nuci-lxc-download-test/rootfs\nlxc.uts.name = nuci-lxc-download-test\n\n# Network configuration\nlxc.net.0.type = veth\nlxc.net.0.link = lxcbr0\nlxc.net.0.flags = up\nlxc.net.0.hwaddr = 10:66:6a:b5:a7:ac\n\n# NuCI recorded fixture\n",
+				"revision": "stale"
+			},
+			"status": 2
+		},
+		{
+			"method": "config_set",
+			"args": {
+				"name": "nuci-lxc-download-test",
+				"text": "# Template used to create this container: /usr/share/lxc/templates/lxc-download\n# Parameters passed to the template: --dist alpine --release 3.21 --variant default --arch arm64 --server images.linuxcontainers.org\n# Template script checksum (SHA-1): 53f2af4713464f76743531c246ef7bec3586bde5\n# For additional config options, please look at lxc.container.conf(5)\n\n# Uncomment the following line to support nesting containers:\n#lxc.include = /usr/share/lxc/config/nesting.conf\n# (Be aware this has security implications)\n\n\n# Distribution configuration\nlxc.include = /usr/share/lxc/config/common.conf\nlxc.arch = linux64\n\n# Container specific configuration\nlxc.rootfs.path = dir:/srv/lxc/nuci-lxc-download-test/rootfs\nlxc.uts.name = nuci-lxc-download-test\n\n# Network configuration\nlxc.net.0.type = veth\nlxc.net.0.link = lxcbr0\nlxc.net.0.flags = up\nlxc.net.0.hwaddr = 10:66:6a:b5:a7:ac\n\n# NuCI recorded fixture\n",
+				"revision": "IyBUZW1wbGF0ZSB1c2VkIHRvIGNyZWF0ZSB0aGlzIGNvbnRhaW5lcjogL3Vzci9zaGFyZS9seGMvdGVtcGxhdGVzL2x4Yy1kb3dubG9hZAojIFBhcmFtZXRlcnMgcGFzc2VkIHRvIHRoZSB0ZW1wbGF0ZTogLS1kaXN0IGFscGluZSAtLXJlbGVhc2UgMy4yMSAtLXZhcmlhbnQgZGVmYXVsdCAtLWFyY2ggYXJtNjQgLS1zZXJ2ZXIgaW1hZ2VzLmxpbnV4Y29udGFpbmVycy5vcmcKIyBUZW1wbGF0ZSBzY3JpcHQgY2hlY2tzdW0gKFNIQS0xKTogNTNmMmFmNDcxMzQ2NGY3Njc0MzUzMWMyNDZlZjdiZWMzNTg2YmRlNQojIEZvciBhZGRpdGlvbmFsIGNvbmZpZyBvcHRpb25zLCBwbGVhc2UgbG9vayBhdCBseGMuY29udGFpbmVyLmNvbmYoNSkKCiMgVW5jb21tZW50IHRoZSBmb2xsb3dpbmcgbGluZSB0byBzdXBwb3J0IG5lc3RpbmcgY29udGFpbmVyczoKI2x4Yy5pbmNsdWRlID0gL3Vzci9zaGFyZS9seGMvY29uZmlnL25lc3RpbmcuY29uZgojIChCZSBhd2FyZSB0aGlzIGhhcyBzZWN1cml0eSBpbXBsaWNhdGlvbnMpCgoKIyBEaXN0cmlidXRpb24gY29uZmlndXJhdGlvbgpseGMuaW5jbHVkZSA9IC91c3Ivc2hhcmUvbHhjL2NvbmZpZy9jb21tb24uY29uZgpseGMuYXJjaCA9IGxpbnV4NjQKCiMgQ29udGFpbmVyIHNwZWNpZmljIGNvbmZpZ3VyYXRpb24KbHhjLnJvb3Rmcy5wYXRoID0gZGlyOi9zcnYvbHhjL251Y2ktbHhjLWRvd25sb2FkLXRlc3Qvcm9vdGZzCmx4Yy51dHMubmFtZSA9IG51Y2ktbHhjLWRvd25sb2FkLXRlc3QKCiMgTmV0d29yayBjb25maWd1cmF0aW9uCmx4Yy5uZXQuMC50eXBlID0gdmV0aApseGMubmV0LjAubGluayA9IGx4Y2JyMApseGMubmV0LjAuZmxhZ3MgPSB1cApseGMubmV0LjAuaHdhZGRyID0gMTA6NjY6NmE6YjU6YTc6YWMK"
+			},
+			"status": 0,
+			"result": {
+				"text": "# Template used to create this container: /usr/share/lxc/templates/lxc-download\n# Parameters passed to the template: --dist alpine --release 3.21 --variant default --arch arm64 --server images.linuxcontainers.org\n# Template script checksum (SHA-1): 53f2af4713464f76743531c246ef7bec3586bde5\n# For additional config options, please look at lxc.container.conf(5)\n\n# Uncomment the following line to support nesting containers:\n#lxc.include = /usr/share/lxc/config/nesting.conf\n# (Be aware this has security implications)\n\n\n# Distribution configuration\nlxc.include = /usr/share/lxc/config/common.conf\nlxc.arch = linux64\n\n# Container specific configuration\nlxc.rootfs.path = dir:/srv/lxc/nuci-lxc-download-test/rootfs\nlxc.uts.name = nuci-lxc-download-test\n\n# Network configuration\nlxc.net.0.type = veth\nlxc.net.0.link = lxcbr0\nlxc.net.0.flags = up\nlxc.net.0.hwaddr = 10:66:6a:b5:a7:ac\n\n# NuCI recorded fixture\n",
+				"revision": "IyBUZW1wbGF0ZSB1c2VkIHRvIGNyZWF0ZSB0aGlzIGNvbnRhaW5lcjogL3Vzci9zaGFyZS9seGMvdGVtcGxhdGVzL2x4Yy1kb3dubG9hZAojIFBhcmFtZXRlcnMgcGFzc2VkIHRvIHRoZSB0ZW1wbGF0ZTogLS1kaXN0IGFscGluZSAtLXJlbGVhc2UgMy4yMSAtLXZhcmlhbnQgZGVmYXVsdCAtLWFyY2ggYXJtNjQgLS1zZXJ2ZXIgaW1hZ2VzLmxpbnV4Y29udGFpbmVycy5vcmcKIyBUZW1wbGF0ZSBzY3JpcHQgY2hlY2tzdW0gKFNIQS0xKTogNTNmMmFmNDcxMzQ2NGY3Njc0MzUzMWMyNDZlZjdiZWMzNTg2YmRlNQojIEZvciBhZGRpdGlvbmFsIGNvbmZpZyBvcHRpb25zLCBwbGVhc2UgbG9vayBhdCBseGMuY29udGFpbmVyLmNvbmYoNSkKCiMgVW5jb21tZW50IHRoZSBmb2xsb3dpbmcgbGluZSB0byBzdXBwb3J0IG5lc3RpbmcgY29udGFpbmVyczoKI2x4Yy5pbmNsdWRlID0gL3Vzci9zaGFyZS9seGMvY29uZmlnL25lc3RpbmcuY29uZgojIChCZSBhd2FyZSB0aGlzIGhhcyBzZWN1cml0eSBpbXBsaWNhdGlvbnMpCgoKIyBEaXN0cmlidXRpb24gY29uZmlndXJhdGlvbgpseGMuaW5jbHVkZSA9IC91c3Ivc2hhcmUvbHhjL2NvbmZpZy9jb21tb24uY29uZgpseGMuYXJjaCA9IGxpbnV4NjQKCiMgQ29udGFpbmVyIHNwZWNpZmljIGNvbmZpZ3VyYXRpb24KbHhjLnJvb3Rmcy5wYXRoID0gZGlyOi9zcnYvbHhjL251Y2ktbHhjLWRvd25sb2FkLXRlc3Qvcm9vdGZzCmx4Yy51dHMubmFtZSA9IG51Y2ktbHhjLWRvd25sb2FkLXRlc3QKCiMgTmV0d29yayBjb25maWd1cmF0aW9uCmx4Yy5uZXQuMC50eXBlID0gdmV0aApseGMubmV0LjAubGluayA9IGx4Y2JyMApseGMubmV0LjAuZmxhZ3MgPSB1cApseGMubmV0LjAuaHdhZGRyID0gMTA6NjY6NmE6YjU6YTc6YWMKCiMgTnVDSSByZWNvcmRlZCBmaXh0dXJlCg=="
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"containers": [
+					{
+						"name": "nuci-lxc-download-test",
+						"state": "STOPPED"
+					}
+				],
+				"storage": "/srv/lxc",
+				"settings_valid": true,
+				"job": {
+					"name": "lxc",
+					"running": false,
+					"started": 1795862394,
+					"finished": 1795862418,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "details",
+			"args": {},
+			"status": 0,
+			"result": {
+				"job": {
+					"name": "lxc",
+					"running": false,
+					"command": "/usr/libexec/nuci/lxc-job create nuci-lxc-download-test alpine 3.21 default",
+					"started": 1795862394,
+					"log": "/usr/share/lxc/templates/lxc-download: line 209: mountpoint: not found\nDownloading the image index\nDownloading the rootfs\nDownloading the metadata\nThe image cache is now ready\nUnpacking the rootfs\n\n---\nYou just created an Alpinelinux 3.21 aarch64 (20261109_13:01) container.\n",
+					"finished": 1795862418,
+					"rc": 0
+				},
+				"catalog": {
+					"name": "lxc-catalog",
+					"running": false,
+					"command": "/usr/libexec/nuci/lxc-job catalog",
+					"started": 1795862379,
+					"log": "/usr/share/lxc/templates/lxc-download: line 209: mountpoint: not found\nDownloading the image index\n\n---\nDIST             RELEASE     ARCH   VARIANT  BUILD         \n---\nalmalinux        10          arm64  cloud    20261117_23:08\nalmalinux        10          arm64  default  20261117_23:08\nalmalinux        8           arm64  cloud    20261117_23:08\nalmalinux        8           arm64  default  20261117_23:08\nalmalinux        9           arm64  cloud    20261117_23:08\nalmalinux        9           arm64  default  20261117_23:08\nalpine           3.21        arm64  cloud    20261109_13:02\nalpine           3.21        arm64  default  20261109_13:01\nalpine           3.21        arm64  tinycloud  20261109_13:00\nalpine           3.22        arm64  cloud    20261117_13:00\nalpine           3.22        arm64  default  20261117_13:01\nalpine           3.22        arm64  tinycloud  20261117_13:00\nalpine           3.23        arm64  cloud    20261117_13:00\nalpine           3.23        arm64  default  20261117_13:02\nalpine           3.23        arm64  tinycloud  20261117_13:00\nalpine           3.24        arm64  cloud    20261117_13:00\nalpine           3.24        arm64  default  20261117_13:01\nalpine           3.24        arm64  tinycloud  20261117_13:01\nalpine           edge        arm64  cloud    20261117_13:00\nalpine           edge        arm64  default  20261117_13:00\nalpine           edge        arm64  tinycloud  20261117_13:00\nalt              Sisyphus    arm64  default  20261118_01:17\nalt              p11         arm64  default  20261118_01:17\narchlinux        current     arm64  default  20261118_04:18\nbusybox          1.38.0      arm64  default  20261128_06:00\ncentos           10-Stream   arm64  cloud    20261117_07:36\ncentos           10-Stream   arm64  default  20261117_07:36\ncentos           9-Stream    arm64  cloud    20261117_07:36\ncentos           9-Stream    arm64  default  20261117_07:36\ndebian           bookworm    arm64  cloud    20261118_05:24\ndebian           bookworm    arm64  default  20261118_05:24\ndebian           forky       arm64  cloud    20261118_05:24\ndebian           forky       arm64  default  20261118_05:24\ndebian           trixie      arm64  cloud    20261118_05:24\ndebian           trixie      arm64  default  20261118_05:24\ndevuan           daedalus    arm64  cloud    20261127_11:50\ndevuan           daedalus    arm64  default  20261127_11:50\ndevuan           excalibur   arm64  default  20261127_11:50\nfedora           43          arm64  cloud    20261117_20:33\nfedora           43          arm64  default  20261117_20:33\nfedora           44          arm64  cloud    20261117_20:33\nfedora           44          arm64  default  20261117_21:56\nfedora           45          arm64  cloud    20261117_20:33\nfedora           45          arm64  default  20261117_20:33\ngentoo           current     arm64  openrc   20261117_16:07\ngentoo           current     arm64  systemd  20261117_16:07\nkali             current     arm64  cloud    20261127_17:14\nkali             current     arm64  default  20261127_17:14\nnixos            26.05       arm64  default  20261128_04:38\nnixos            26.11       arm64  default  20261128_04:45\nnixos            unstable    arm64  default  20261128_04:47\nopeneuler        24.03       arm64  cloud    20261117_15:48\nopeneuler        24.03       arm64  default  20261117_15:48\nopensuse         16.0        arm64  cloud    20261118_04:20\nopensuse         16.0        arm64  default  20261118_04:20\nopensuse         16.1        arm64  cloud    20261118_04:20\nopensuse         16.1        arm64  default  20261118_04:20\nopensuse         tumbleweed  arm64  cloud    20261118_04:20\nopensuse         tumbleweed  arm64  default  20261118_04:20\nopenwrt          25.12       arm64  default  20261117_11:57\nopenwrt          snapshot    arm64  default  20261117_11:57\noracle           10          arm64  cloud    20261112_09:02\noracle           10          arm64  default  20261112_09:02\noracle           8           arm64  cloud    20261112_09:02\noracle           8           arm64  default  20261112_09:02\noracle           9           arm64  cloud    20261112_09:02\noracle           9           arm64  default  20261112_09:02\nrockylinux       10          arm64  cloud    20261118_02:06\nrockylinux       10          arm64  default  20261118_02:06\nrockylinux       8           arm64  cloud    20261118_02:06\nrockylinux       8           arm64  default  20261118_02:06\nrockylinux       9           arm64  cloud    20261118_02:06\nrockylinux       9           arm64  default  20261118_02:06\nubuntu           jammy       arm64  cloud    20261118_07:42\nubuntu           jammy       arm64  default  20261118_07:42\nubuntu           noble       arm64  cloud    20261118_07:42\nubuntu           noble       arm64  default  20261118_07:42\nubuntu           resolute    arm64  cloud    20261118_07:42\nubuntu           resolute    arm64  default  20261118_07:42\nubuntu           stonking    arm64  cloud    20261118_07:42\nubuntu           stonking    arm64  default  20261118_07:42\nvoidlinux        current     arm64  default  20261127_17:10\nvoidlinux        current     arm64  musl     20261127_17:10\n---\n",
+					"finished": 1795862392,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "action",
+			"args": {
+				"name": "nuci-lxc-download-test",
+				"action": "destroy"
+			},
+			"status": 0,
+			"result": {
+				"name": "lxc",
+				"running": true,
+				"command": "/usr/libexec/nuci/lxc-job destroy nuci-lxc-download-test",
+				"started": 1795862427,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"containers": [],
+				"storage": "/srv/lxc",
+				"settings_valid": true,
+				"job": {
+					"name": "lxc",
+					"running": false,
+					"started": 1795862427,
+					"finished": 1795862430,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

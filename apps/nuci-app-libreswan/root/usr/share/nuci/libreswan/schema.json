@@ -1,0 +1,250 @@
+[
+	{
+		"group": "globals",
+		"key": "debug",
+		"kind": "enum",
+		"default": "none",
+		"options": ["none", "base", "cpu-usage", "crypto", "tmi", "private", "all"]
+	},
+	{
+		"group": "globals",
+		"key": "uniqueids",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "globals",
+		"key": "listen_interface",
+		"kind": "interface",
+		"default": ""
+	},
+	{
+		"group": "globals",
+		"key": "listen",
+		"kind": "ipv4",
+		"default": ""
+	},
+	{
+		"group": "globals",
+		"key": "nflog_all",
+		"kind": "uint",
+		"default": "0",
+		"max": 65535
+	},
+	{
+		"group": "globals",
+		"key": "virtual_private",
+		"kind": "private",
+		"default": [
+			"10.0.0.0/8",
+			"192.168.0.0/16",
+			"172.16.0.0/12",
+			"25.0.0.0/8",
+			"100.64.0.0/10",
+			"!100.64.0.0/24"
+		]
+	},
+	{
+		"group": "crypto_proposal",
+		"key": "encryption_algorithm",
+		"kind": "choices",
+		"default": ["aes128"],
+		"options": [
+			"3des",
+			"aes",
+			"aes_ctr",
+			"aes_cbc",
+			"aes128",
+			"aes192",
+			"aes256",
+			"camellia_cbc"
+		],
+		"required": true
+	},
+	{
+		"group": "crypto_proposal",
+		"key": "hash_algorithm",
+		"kind": "choices",
+		"default": ["sha256"],
+		"options": ["md5", "sha1", "sha256", "sha384", "sha512"],
+		"required": true
+	},
+	{
+		"group": "crypto_proposal",
+		"key": "dh_group",
+		"kind": "choices",
+		"default": ["modp2048"],
+		"options": [
+			"modp1536",
+			"modp2048",
+			"modp3072",
+			"modp4096",
+			"modp6144",
+			"modp8192",
+			"dh19",
+			"dh20",
+			"dh21",
+			"dh22",
+			"dh31"
+		],
+		"required": true
+	},
+	{
+		"group": "tunnel",
+		"key": "auto",
+		"kind": "enum",
+		"default": "add",
+		"options": ["ignore", "add", "start"]
+	},
+	{
+		"group": "tunnel",
+		"key": "left_interface",
+		"kind": "interface",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "left",
+		"kind": "endpoint",
+		"default": "%defaultroute"
+	},
+	{
+		"group": "tunnel",
+		"key": "leftid",
+		"kind": "identity",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "right",
+		"kind": "endpoint",
+		"default": "%any",
+		"required": true
+	},
+	{
+		"group": "tunnel",
+		"key": "rightid",
+		"kind": "identity",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "leftsourceip",
+		"kind": "ip",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "rightsourceip",
+		"kind": "ip",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "leftsubnets",
+		"kind": "subnets",
+		"default": []
+	},
+	{
+		"group": "tunnel",
+		"key": "rightsubnets",
+		"kind": "subnets",
+		"default": []
+	},
+	{
+		"group": "tunnel",
+		"key": "authby",
+		"kind": "enum",
+		"default": "secret",
+		"options": ["secret", "rsasig", "null"]
+	},
+	{
+		"group": "tunnel",
+		"key": "psk",
+		"kind": "secret",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "ikev2",
+		"kind": "flag",
+		"default": "1"
+	},
+	{
+		"group": "tunnel",
+		"key": "ike",
+		"kind": "references",
+		"default": []
+	},
+	{
+		"group": "tunnel",
+		"key": "ikelifetime",
+		"kind": "duration",
+		"default": "8h"
+	},
+	{
+		"group": "tunnel",
+		"key": "rekey",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "tunnel",
+		"key": "rekeymargin",
+		"kind": "duration",
+		"default": "9m"
+	},
+	{
+		"group": "tunnel",
+		"key": "dpdaction",
+		"kind": "enum",
+		"default": "clear",
+		"options": ["clear", "hold", "restart"]
+	},
+	{
+		"group": "tunnel",
+		"key": "dpddelay",
+		"kind": "uint",
+		"default": "0",
+		"max": 86400
+	},
+	{
+		"group": "tunnel",
+		"key": "dpdtimeout",
+		"kind": "uint",
+		"default": "150",
+		"max": 86400
+	},
+	{
+		"group": "tunnel",
+		"key": "phase2",
+		"kind": "enum",
+		"default": "esp",
+		"options": ["esp", "ah"]
+	},
+	{
+		"group": "tunnel",
+		"key": "phase2alg",
+		"kind": "references",
+		"default": []
+	},
+	{
+		"group": "tunnel",
+		"key": "nflog",
+		"kind": "uint",
+		"default": "0",
+		"max": 65535
+	},
+	{
+		"group": "tunnel",
+		"key": "interface",
+		"kind": "binding",
+		"default": ""
+	},
+	{
+		"group": "tunnel",
+		"key": "update_peeraddr",
+		"kind": "flag",
+		"default": "0"
+	}
+]

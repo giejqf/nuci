@@ -26,9 +26,21 @@ function parse_manifest(text) {
 	    !match(m.entry, ENTRY_RE) || index(m.entry, '..') >= 0)
 		return null;
 
+	let declared = 'connectivityConfigs' in m;
+	let configs = [];
+	if (declared) {
+		if (type(m.connectivityConfigs) != 'array' || length(m.connectivityConfigs) > 32)
+			return null;
+		for (let config in m.connectivityConfigs) {
+			if (type(config) != 'string' || !match(config, /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/))
+				return null;
+			if (index(configs, config) < 0) push(configs, config);
+		}
+	}
 	let menu = (type(m.menu) == 'object') ? m.menu : {};
 
 	return {
+		...(declared ? { connectivityConfigs: configs } : {}),
 		id: m.id,
 		title: m.title,
 		icon: (type(m.icon) == 'string') ? m.icon : null,

@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.softether",
+	"description": "SoftEther VPN Client status, virtual NIC management, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"nics": "array<{ name: string, status: string, mac: string, version: string }>",
+				"accounts": "array<{ name: string, status: string, server: string, hub: string, nic: string, details: array<{ key: string, value: string }> }>",
+				"job": "object"
+			}
+		},
+		"nic_create": {
+			"args": { "name": "string" },
+			"result": { "ok": "boolean", "name": "string", "error": "string?" }
+		},
+		"nic_delete": {
+			"args": { "name": "string" },
+			"result": { "ok": "boolean", "name": "string", "error": "string?" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

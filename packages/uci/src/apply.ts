@@ -29,9 +29,11 @@ export interface ApplyOptions {
 	/**
 	 * How long the probe must keep succeeding before we confirm. Any failure
 	 * restarts the window. Default: 10 s when network/wireless/firewall/dhcp
-	 * or uhttpd changed (their reload can take seconds to start), else 2 s.
+	 * or uhttpd/babeld changed (their reload can take seconds to start), else 2 s.
 	 */
 	settleMs?: number;
+	/** App-declared configs whose reload may change connectivity (ADR-0009). */
+	connectivityConfigs?: ReadonlySet<string>;
 	/** How long to wait for the router after a rollback (default 60 000 ms). */
 	recoveryMs?: number;
 	/** Resolves true when the router answers at the address in use. */
@@ -49,7 +51,14 @@ export interface ApplyOptions {
 const NO_DATA = 5;
 
 /** Configs whose reload can cut connectivity (uhttpd: the listeners the UI is served on). */
-export const NETWORK_CONFIGS = new Set(['network', 'wireless', 'firewall', 'dhcp', 'uhttpd']);
+export const NETWORK_CONFIGS = new Set([
+	'network',
+	'wireless',
+	'firewall',
+	'dhcp',
+	'uhttpd',
+	'babeld',
+]);
 
 function ubusCode(e: unknown): number | undefined {
 	return e instanceof RpcError && e.kind === 'ubus' ? e.code : undefined;
@@ -96,7 +105,9 @@ export async function applyChanges(model: UciModel, opts: ApplyOptions): Promise
 	// Confirm only once the probe has kept succeeding for the settle window:
 	// a reload that has not started yet must not be mistaken for success.
 	// model.pending still lists what was just applied (refreshed only after the outcome).
-	const risky = Object.keys(model.pending).some((c) => NETWORK_CONFIGS.has(c));
+	const risky = Object.keys(model.pending).some(
+		(c) => NETWORK_CONFIGS.has(c) || opts.connectivityConfigs?.has(c),
+	);
 	const settleMs = opts.settleMs ?? (risky ? 10_000 : 2_000);
 	let okSince: number | null = null;
 	while (now() < deadline) {

@@ -1,0 +1,92 @@
+{
+	"object": "nuci.aria2",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {
+			"instance": "String",
+			"kind": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"instances": [
+					{
+						"name": "main",
+						"running": false,
+						"configured_enabled": false,
+						"directory_exists": false,
+						"rpc_port": "6800",
+						"rpc_secure": false
+					}
+				],
+				"truncated": false,
+				"enabled": false,
+				"config_valid": true,
+				"job": {
+					"name": "aria2",
+					"running": false,
+					"command": "/etc/init.d/aria2 disable",
+					"started": 1794375457,
+					"log": "",
+					"finished": 1794375457,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"instance": "main",
+				"kind": "config"
+			},
+			"status": 0,
+			"result": {
+				"exists": false,
+				"text": "",
+				"truncated": false,
+				"redacted": true
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"instance": "main",
+				"kind": "system"
+			},
+			"status": 0,
+			"result": {
+				"exists": true,
+				"text": "Wed Nov 11 04:16:41 2026 daemon.info aria2: Instance \"main\" disabled.\nWed Nov 11 04:20:01 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:20:01 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:20:01 2026 daemon.info aria2c[26087]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:20:05 2026 daemon.info aria2c[26087]: jail: jail (26097) exited with exit: 0\nWed Nov 11 04:21:16 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:21:16 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:21:16 2026 daemon.info aria2c[26417]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:21:19 2026 daemon.info aria2c[26417]: jail: jail (26432) exited with exit: 0\nWed Nov 11 04:23:02 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:23:02 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:23:02 2026 daemon.info aria2c[26802]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:23:05 2026 daemon.info aria2c[26802]: jail: jail (26819) exited with exit: 0\nWed Nov 11 04:23:26 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:23:26 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:23:26 2026 daemon.info aria2c[27020]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:23:31 2026 daemon.info aria2c[27020]: jail: jail (27037) exited with exit: 0\nWed Nov 11 04:43:02 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:43:02 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372166693/downloads\nWed Nov 11 04:43:02 2026 daemon.info aria2c[29680]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:43:05 2026 daemon.info aria2c[29680]: jail: jail (29686) exited with exit: 0\nWed Nov 11 04:43:05 2026 daemon.info aria2: Instance \"main\" disabled.\nWed Nov 11 04:47:01 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:47:01 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372412602/downloads\nWed Nov 11 04:47:01 2026 daemon.info aria2c[30471]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:47:08 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:47:08 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372412602/downloads\nWed Nov 11 04:47:08 2026 daemon.info aria2c[30471]: jail: jail (30476) exited with exit: 0\nWed Nov 11 04:47:08 2026 daemon.info aria2c[30667]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:48:08 2026 daemon.info aria2c[30667]: jail: jail (30681) exited with exit: 0\nWed Nov 11 04:48:08 2026 daemon.info aria2: Instance \"main\" disabled.\nWed Nov 11 04:49:21 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:49:21 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:49:21 2026 daemon.info aria2c[31231]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:49:24 2026 daemon.info aria2c[31231]: jail: jail (31246) exited with exit: 0\nWed Nov 11 04:50:28 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:50:28 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-download\nWed Nov 11 04:50:28 2026 daemon.info aria2c[31542]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:50:33 2026 daemon.info aria2c[31542]: jail: jail (31552) exited with exit: 0\nWed Nov 11 04:53:00 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:53:00 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372766392/downloads\nWed Nov 11 04:53:00 2026 daemon.info aria2c[32023]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:53:05 2026 daemon.info aria2c[32023]: jail: jail (32037) exited with exit: 0\nWed Nov 11 04:53:05 2026 daemon.info aria2: Instance \"main\" disabled.\nWed Nov 11 04:56:02 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:56:02 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372955344/downloads\nWed Nov 11 04:56:02 2026 daemon.info aria2c[32695]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:56:08 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 04:56:08 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794372955344/downloads\nWed Nov 11 04:56:09 2026 daemon.info aria2c[32695]: jail: jail (32709) exited with exit: 0\nWed Nov 11 04:56:09 2026 daemon.info aria2c[426]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 04:56:19 2026 daemon.info aria2c[426]: jail: jail (441) exited with exit: 0\nWed Nov 11 05:00:26 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:00:26 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373212024/downloads\nWed Nov 11 05:00:26 2026 daemon.info aria2c[1243]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:00:32 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:00:32 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373212024/downloads\nWed Nov 11 05:00:32 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:00:32 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373212024/downloads\nWed Nov 11 05:00:33 2026 daemon.info aria2c[1477]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:00:39 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:00:39 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373212024/downloads\nWed Nov 11 05:00:39 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:00:39 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373212024/downloads\nWed Nov 11 05:00:39 2026 daemon.info aria2c[1477]: jail: jail (1490) exited with exit: 0\nWed Nov 11 05:00:39 2026 daemon.info aria2c[1742]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:00:40 2026 daemon.info aria2c[1243]: jail: jail (1250) exited with exit: 0\nWed Nov 11 05:00:40 2026 daemon.info aria2c[1795]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:00:45 2026 daemon.info aria2c[1795]: jail: jail (1809) exited with exit: 0\nWed Nov 11 05:00:45 2026 daemon.info aria2c[1742]: jail: jail (1759) exited with exit: 0\nWed Nov 11 05:03:20 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:03:20 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-multi-probe/downloads\nWed Nov 11 05:03:20 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:03:20 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-aria2-multi-probe/downloads\nWed Nov 11 05:03:20 2026 daemon.info aria2c[2482]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:03:20 2026 daemon.info aria2c[2483]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:03:23 2026 daemon.info aria2c[2482]: jail: jail (2498) exited with exit: 0\nWed Nov 11 05:03:23 2026 daemon.info aria2c[2483]: jail: jail (2499) exited with exit: 0\nWed Nov 11 05:10:40 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:10:40 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373823824/downloads\nWed Nov 11 05:10:40 2026 daemon.info aria2c[3631]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:10:46 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:10:46 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373823824/downloads\nWed Nov 11 05:10:46 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:10:46 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373823824/downloads\nWed Nov 11 05:10:46 2026 daemon.info aria2c[3853]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:10:52 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:10:52 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373823824/downloads\nWed Nov 11 05:10:52 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:10:52 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794373823824/downloads\nWed Nov 11 05:10:53 2026 daemon.info aria2c[3853]: jail: jail (3867) exited with exit: 0\nWed Nov 11 05:10:53 2026 daemon.info aria2c[4112]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:10:54 2026 daemon.info aria2c[3631]: jail: jail (3646) exited with exit: 0\nWed Nov 11 05:10:54 2026 daemon.info aria2: Instance \"main\" disabled.\nWed Nov 11 05:13:57 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:13:57 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:13:58 2026 daemon.info aria2c[4809]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:14:04 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:14:04 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:14:04 2026 daemon.info aria2c[4809]: jail: jail (4812) exited with exit: 0\nWed Nov 11 05:14:04 2026 daemon.info aria2c[4994]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:14:10 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:14:10 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:14:10 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:14:10 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:14:10 2026 daemon.info aria2c[5213]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:14:16 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:14:16 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:14:16 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:14:16 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794374028609/downloads\nWed Nov 11 05:14:17 2026 daemon.info aria2c[5213]: jail: jail (5227) exited with exit: 0\nWed Nov 11 05:14:17 2026 daemon.info aria2c[5472]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:14:17 2026 daemon.info aria2c[4994]: jail: jail (5002) exited with exit: 0\nWed Nov 11 05:14:17 2026 daemon.info aria2c[5525]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:14:19 2026 daemon.info aria2c[5472]: jail: jail (5486) exited with exit: 0\nWed Nov 11 05:14:19 2026 daemon.info aria2c[5525]: jail: jail (5534) exited with exit: 0\nWed Nov 11 05:37:11 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:37:11 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794375409367/downloads\nWed Nov 11 05:37:12 2026 daemon.info aria2c[8834]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:37:22 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:37:22 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794375409367/downloads\nWed Nov 11 05:37:22 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:37:22 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794375409367/downloads\nWed Nov 11 05:37:22 2026 daemon.info aria2c[9064]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:37:28 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:37:28 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794375409367/downloads\nWed Nov 11 05:37:29 2026 daemon.info aria2: Aria2 will run with user 'aria2'.\nWed Nov 11 05:37:29 2026 daemon.info aria2: Please make sure user 'aria2' has write access to download dir: /tmp/nuci-e2e-aria2-1794375409367/downloads\nWed Nov 11 05:37:29 2026 daemon.info aria2c[9064]: jail: jail (9070) exited with exit: 0\nWed Nov 11 05:37:29 2026 daemon.info aria2c[9324]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:37:29 2026 daemon.info aria2c[8834]: jail: jail (8838) exited with exit: 0\nWed Nov 11 05:37:29 2026 daemon.info aria2c[9335]: jail: exec-ing /usr/bin/aria2c\nWed Nov 11 05:37:35 2026 daemon.info aria2c[9324]: jail: jail (9330) exited with exit: 0\nWed Nov 11 05:37:35 2026 daemon.info aria2c[9335]: jail: jail (9338) exited with exit: 0\n",
+				"truncated": false,
+				"redacted": true
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"instance": "../main",
+				"kind": "config"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

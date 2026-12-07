@@ -3,7 +3,7 @@
 	"recorded": {
 		"release": "25.12.0",
 		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"list": {}
@@ -44,17 +44,185 @@
 						]
 					},
 					{
-						"id": "hello",
-						"title": "Hello",
-						"icon": "Smile",
-						"entry": "apps/hello/index.js",
-						"version": "0.0.1",
+						"id": "uhttpd",
+						"title": "Web server",
+						"icon": "Server",
+						"entry": "apps/uhttpd/index.js",
+						"version": "0.5.0",
+						"menu": {
+							"group": "system",
+							"order": 35
+						},
+						"acls": [
+							"nuci-app-uhttpd"
+						]
+					},
+					{
+						"id": "adblock",
+						"title": "Adblock",
+						"icon": "ShieldBan",
+						"entry": "apps/adblock/index.js",
+						"version": "0.4.0",
+						"menu": {
+							"group": "services",
+							"order": 40
+						},
+						"acls": [
+							"nuci-app-adblock"
+						]
+					},
+					{
+						"id": "adblock-fast",
+						"title": "Adblock Fast",
+						"icon": "ShieldCheck",
+						"entry": "apps/adblock-fast/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 45
+						},
+						"acls": [
+							"nuci-app-adblock-fast"
+						]
+					},
+					{
+						"id": "aria2",
+						"title": "Aria2",
+						"icon": "Download",
+						"entry": "apps/aria2/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 45
+						},
+						"acls": [
+							"nuci-app-aria2"
+						]
+					},
+					{
+						"id": "https-dns-proxy",
+						"title": "DNS over HTTPS",
+						"icon": "ShieldCheck",
+						"entry": "apps/https-dns-proxy/index.js",
+						"version": "0.5.0",
+						"menu": {
+							"group": "services",
+							"order": 45
+						},
+						"acls": [
+							"nuci-app-https-dns-proxy"
+						]
+					},
+					{
+						"id": "adguardhome",
+						"title": "AdGuard Home",
+						"icon": "ShieldCheck",
+						"entry": "apps/adguardhome/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 46
+						},
+						"acls": [
+							"nuci-app-adguardhome"
+						]
+					},
+					{
+						"id": "openlist",
+						"title": "OpenList",
+						"icon": "FolderOpen",
+						"entry": "apps/openlist/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 48
+						},
+						"acls": [
+							"nuci-app-openlist"
+						]
+					},
+					{
+						"id": "wol",
+						"title": "Wake on LAN",
+						"icon": "Power",
+						"entry": "apps/wol/index.js",
+						"version": "0.5.0",
 						"menu": {
 							"group": "services",
 							"order": 50
 						},
 						"acls": [
-							"nuci-base"
+							"nuci-app-wol"
+						]
+					},
+					{
+						"id": "frpc",
+						"title": "frp client",
+						"icon": "Waypoints",
+						"entry": "apps/frpc/index.js",
+						"version": "0.5.0",
+						"menu": {
+							"group": "services",
+							"order": 60
+						},
+						"acls": [
+							"nuci-app-frpc"
+						]
+					},
+					{
+						"id": "nlbwmon",
+						"title": "Traffic usage",
+						"icon": "ChartPie",
+						"entry": "apps/nlbwmon/index.js",
+						"version": "0.4.0",
+						"menu": {
+							"group": "status",
+							"order": 60
+						},
+						"acls": [
+							"nuci-app-nlbwmon"
+						]
+					},
+					{
+						"id": "frps",
+						"title": "frp server",
+						"icon": "Server",
+						"entry": "apps/frps/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 65
+						},
+						"acls": [
+							"nuci-app-frps"
+						]
+					},
+					{
+						"id": "minidlna",
+						"title": "Media server",
+						"icon": "Tv",
+						"entry": "apps/minidlna/index.js",
+						"version": "0.5.0",
+						"menu": {
+							"group": "services",
+							"order": 70
+						},
+						"acls": [
+							"nuci-app-minidlna"
+						]
+					},
+					{
+						"id": "asu",
+						"title": "Firmware upgrade",
+						"icon": "CloudDownload",
+						"entry": "apps/asu/index.js",
+						"version": "0.4.0",
+						"menu": {
+							"group": "system",
+							"order": 75
+						},
+						"acls": [
+							"nuci-app-asu"
 						]
 					},
 					{
@@ -72,6 +240,34 @@
 						]
 					},
 					{
+						"id": "antiblock",
+						"title": "AntiBlock",
+						"icon": "Route",
+						"entry": "apps/antiblock/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "network",
+							"order": 85
+						},
+						"acls": [
+							"nuci-app-antiblock"
+						]
+					},
+					{
+						"id": "chrony",
+						"title": "Chrony",
+						"icon": "Clock",
+						"entry": "apps/chrony/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "system",
+							"order": 85
+						},
+						"acls": [
+							"nuci-app-chrony"
+						]
+					},
+					{
 						"id": "sqm",
 						"title": "SQM QoS",
 						"icon": "Gauge",
@@ -83,6 +279,96 @@
 						},
 						"acls": [
 							"nuci-app-sqm"
+						]
+					},
+					{
+						"id": "apinger",
+						"title": "Apinger",
+						"icon": "Activity",
+						"entry": "apps/apinger/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "network",
+							"order": 86
+						},
+						"acls": [
+							"nuci-app-apinger"
+						]
+					},
+					{
+						"id": "babeld",
+						"title": "Babeld",
+						"icon": "Network",
+						"entry": "apps/babeld/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "network",
+							"order": 87
+						},
+						"acls": [
+							"nuci-app-babeld"
+						]
+					},
+					{
+						"connectivityConfigs": [
+							"bcp38"
+						],
+						"id": "bcp38",
+						"title": "BCP38",
+						"icon": "ShieldCheck",
+						"entry": "apps/bcp38/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "network",
+							"order": 88
+						},
+						"acls": [
+							"nuci-app-bcp38"
+						]
+					},
+					{
+						"connectivityConfigs": [
+							"bmx7"
+						],
+						"id": "bmx7",
+						"title": "BMX7",
+						"icon": "Network",
+						"entry": "apps/bmx7/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "network",
+							"order": 89
+						},
+						"acls": [
+							"nuci-app-bmx7"
+						]
+					},
+					{
+						"id": "clamav",
+						"title": "ClamAV",
+						"icon": "ShieldCheck",
+						"entry": "apps/clamav/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "services",
+							"order": 91
+						},
+						"acls": [
+							"nuci-app-clamav"
+						]
+					},
+					{
+						"id": "advanced-reboot",
+						"title": "Advanced reboot",
+						"icon": "Power",
+						"entry": "apps/advanced-reboot/index.js",
+						"version": "0.6.0",
+						"menu": {
+							"group": "system",
+							"order": 99
+						},
+						"acls": [
+							"nuci-app-advanced-reboot"
 						]
 					}
 				]

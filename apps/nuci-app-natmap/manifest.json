@@ -1,0 +1,12 @@
+{
+	"id": "natmap",
+	"title": "NATMap",
+	"icon": "ArrowLeftRight",
+	"entry": "apps/natmap/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 137
+	},
+	"acls": ["nuci-app-natmap"]
+}

@@ -1,0 +1,26 @@
+{
+  "nuci-app-babeld": {
+    "description": "Monitor and configure Babel routing",
+    "read": {
+      "ubus": {
+        "nuci.babeld": [
+          "status",
+          "report"
+        ]
+      },
+      "uci": [
+        "babeld"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.babeld": [
+          "service"
+        ]
+      },
+      "uci": [
+        "babeld"
+      ]
+    }
+  }
+}

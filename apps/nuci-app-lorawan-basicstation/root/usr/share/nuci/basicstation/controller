@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+umask 077
+case "$action" in start|boot|restart|reload)
+ /usr/libexec/nuci/basicstation-controller prepare || exit 1
+esac
+. /etc/init.d/basicstation
+START=86

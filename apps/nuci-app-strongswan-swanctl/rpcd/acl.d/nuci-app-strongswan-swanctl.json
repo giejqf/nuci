@@ -1,0 +1,17 @@
+{
+	"nuci-app-strongswan-swanctl": {
+		"description": "strongSwan IPsec (swanctl) configuration, live swanmon status, and service controls",
+		"read": {
+			"uci": ["ipsec"],
+			"ubus": {
+				"nuci.strongswan-swanctl": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["ipsec"],
+			"ubus": {
+				"nuci.strongswan-swanctl": ["service"]
+			}
+		}
+	}
+}

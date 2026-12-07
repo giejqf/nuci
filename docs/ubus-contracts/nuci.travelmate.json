@@ -1,0 +1,30 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.travelmate",
+	"description": "Travelmate procd state, runtime JSON status, bounded syslog viewer, uplink setup wizard, and detached service controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"runtime": "object | null",
+				"job": "object"
+			}
+		},
+		"log": {
+			"args": {},
+			"result": { "lines": "array<string>" }
+		},
+		"setup": {
+			"args": { "iface": "string", "zone": "string", "metric": "string" },
+			"result": { "name": "string", "running": "boolean" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

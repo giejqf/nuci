@@ -1,0 +1,48 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.unbound",
+	"description": "Unbound recursive DNS resolver procd status, unbound-control stats, symlink-safe config file editor, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"has_control": "boolean",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		},
+		"stats": {
+			"args": {},
+			"result": {
+				"has_control": "boolean",
+				"running": "boolean",
+				"stats": "string",
+				"local_zones": "string",
+				"local_data": "string",
+				"log": "string"
+			}
+		},
+		"read_file": {
+			"args": { "name": "srv | ext | manual | generated" },
+			"result": {
+				"name": "string",
+				"path": "string",
+				"writable": "boolean",
+				"exists": "boolean",
+				"truncated": "boolean",
+				"content": "string"
+			}
+		},
+		"write_file": {
+			"args": { "name": "srv | ext | manual", "content": "string" },
+			"result": { "saved": "boolean", "path": "string", "bytes": "integer" }
+		}
+	}
+}

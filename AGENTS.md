@@ -103,7 +103,7 @@ semantics is fine; copying code is not.
 | D16 | `/` takeover | **Yes.** `nuci-base` installs `/www/index.html` redirecting to `/nuci/` when no LuCI is detected, guarded by `uci nuci.main.root_redirect` (default `1`) | |
 | D17 | Users | **Root plus optional limited users** (amended by ADR-0006 for 0.2): System → Users manages NuCI logins (system account without shell + rpcd login with ACL groups) through `nuci.users`; root is never modified there. 0.1 was root only | |
 | D18 | Realtime transport | **Server-Sent Events** from a ucode handler at `/nuci/events` (`uhttpd-mod-ucode`), with automatic fallback to ubus polling when `EventSource` fails | Live graphs/logs without per-request overhead; polling stays as the safety net. Viability confirmed by ADR-0001 (bounded streams) |
-| D19 | Target packages (25.12) | `uhttpd-mod-ubus`, `uhttpd-mod-ucode`, `rpcd-mod-ucode`, `rpcd-mod-file`, `rpcd-mod-iwinfo`, `rpcd-mod-rpcsys`, `ucode-mod-{fs,ubus,uci}`, pinned in `tools/qemu/packages.txt` | Verified on 25.12.0 in Phase 0. The stock release image ships LuCI; the lab removes it after installing these |
+| D19 | Target packages (25.12) | `uhttpd-mod-ubus`, `uhttpd-mod-ucode`, `rpcd-mod-ucode`, `rpcd-mod-file`, `rpcd-mod-iwinfo`, `rpcd-mod-rpcsys`, `ucode-mod-{fs,ubus,uci,uloop}`, pinned in `tools/qemu/packages.txt` | Verified on 25.12.0 in Phase 0. The stock release image ships LuCI; the lab removes it after installing these |
 
 Open questions are listed in §11; everything above is settled unless an ADR
 changes it.
@@ -194,12 +194,78 @@ First-party apps ship their own objects (plugin + lib + ACL inside
 | `nuci.sqm` (sqm) | `status` (root qdiscs egress/ingress) | `tc -s qdisc` on the device and `ifb4<dev>` |
 | `nuci.asu` (asu) | `status` (job + summary of the last check), `check`, `download`, `install` (jobs) | `owut dump`/`check`/`download`/`install` via `/usr/libexec/nuci/asu` (ADR-0007) |
 | `nuci.nlbwmon` (nlbwmon) | `periods`, `data` (per client by MAC with host names, per protocol; optional `period`) | `nlbw -c list`, `nlbw -c json -g mac,ip,layer7`, `nuci.dhcp` hosts |
+| `nuci.crowdsec-bouncer` (crowdsec-firewall-bouncer) | `status` (procd, boot, bounded terse kernel counters/sets), `service` | native bouncer and nftables; app-owned generated controller preserves native jail, quotes YAML, verifies TLS by default and honors per-hook switches |
+| `nuci.coovachilli` (coovachilli) | `status` (instances and bounded clients), `service`, `client` (authorize/logout jobs) | native chilli init and command socket; optional NuCI up/down hooks own early nft guest-device guards; TUN zone policy stays explicit |
+| `nuci.commands` (commands) | `status`, `run` (committed command ID and optional argv) | `/etc/config/nuci_commands`, root-owned executables, bounded detached jobs; separate manage/run ACLs (ADR-0011), authenticated only |
+| `nuci.cloudflared` (cloudflared) | `status` (process, boot, validation and job completion), `service` (jobs) | native cloudflared init, procd, UCI; credentials and logs omitted |
+| `nuci.clamav` (clamav) | `status` (scanner/updater/milter, database files and jobs), `service`, `scan`, `update`, `report` | native ClamAV tools, procd, UCI |
+| `nuci.chrony` (chrony) | `status` (tracking, sources and statistics), `service` (jobs), `report` (generated config or log) | native chronyc CSV reports, procd, `/etc/config/chrony` |
+| `nuci.bmx7` (bmx7) | `status` (node, interfaces, links and originators), `service` (jobs), `report` (bounded log) | native BMX7 JSON plugin, procd, `/etc/config/bmx7` |
+| `nuci.bcp38` (bcp38) | `status` (active nftables sets, hooks and counters), `service` (fixed rebuild/stop/boot jobs) | native `/usr/lib/bcp38/run.sh`, nftables JSON, `/etc/config/bcp38` |
+| `nuci.babeld` (babeld) | `status` (daemon, neighbors, routes and redistributed prefixes), `service` (job), `report` (bounded service log) | native Babeld ubus methods and procd |
+| `nuci.aria2` (aria2) | `status` (instances, directories, settings validity), `service` (job), `report` (bounded, redacted generated config/session and service/download logs) | aria2 procd instances, generated files under each configuration directory, dedicated aria2 log files, logread |
+| `nuci.apinger` (apinger) | `status` (instances, ICMP reports, settings validity), `service` (job), `history` (bounded RRD samples for a configured target) | Apinger, procd, `/var/run/apinger-*.status`, `/apinger/rrd`, `rrdtool1` |
+| `nuci.antiblock` (antiblock) | `status` (listener, devices, service/job state, statistics, host routes), `service` (job), `report` (bounded log/statistics), `domains`, `write_domains` (dedicated managed lists) | AntiBlock, procd, `/proc/net/route`, `/etc/antiblock`, `/tmp/antiblock` |
+| `nuci.advanced-reboot` (advanced-reboot) | `status` (device, banks, image labels, jobs), `inspect` (bounded image metadata job), `select` (confirmed, guarded bank switch), `reboot`, `poweroff` (confirmed jobs) | known device facts, `/proc/mtd`, U-Boot/system environments, bootconfig/selector bytes, stock flash tools, SquashFS reader |
+| `nuci.adguardhome` (adguardhome) | `status` (procd state and job), `service` (job) | `service list`, `/etc/init.d/adguardhome` |
+| `nuci.adblock-fast` (adblock-fast) | `status` (procd data, jobs), `service` (job, including bounded pause), `check` (validated domain, job) | `service list`, `/etc/init.d/adblock-fast` |
 | `nuci.adblock` (adblock) | `status`, `feeds`, `lists`, `set_list` (allow/block list, then reload), `run` (reload/restart/suspend/resume), `search` (jobs) | `/var/run/adblock/adblock.runtime.json`, `/etc/adblock/*`, `/etc/init.d/adblock` |
 | `nuci.https-dns-proxy` (https-dns-proxy) | `status` (instances from procd, dnsmasq servers), `service` (start/stop/restart/enable/disable, job) | `service list`, uci `dhcp`, `/etc/init.d/https-dns-proxy` |
 | `nuci.wol` (wol) | `interfaces` (Ethernet-type devices), `wake` (MAC, interface, broadcast, SecureOn password) | `/sys/class/net`, `etherwake` |
+| `nuci.frps` (frps) | `status` (procd state and job), `service` (start/stop/restart/enable/disable, job) | `service list`, `/etc/rc.d`, `/etc/init.d/frps` |
 | `nuci.frpc` (frpc) | `status` (procd, proxies from frpc's admin API, log), `service` (job) | `service list`, `http://127.0.0.1:<admin_port>/api/status`, `logread`, `/etc/init.d/frpc` |
 | `nuci.minidlna` (minidlna) | `status` (library counts, players), `rescan` (job: stop, drop the database, start) | minidlna's status page, `/etc/init.d/minidlna` |
 | `nuci.uhttpd` (uhttpd) | `status` (listeners from procd, certificate details, generator), `regenerate` (job) | `service list`, X.509 reader over `/etc/uhttpd.crt`, `/etc/init.d/uhttpd` |
+| `nuci.filebrowser` (filebrowser) | `list`, `stat`, `read`, `upload_begin/chunk/finish/abort`, `mkdir`, `rename`, `remove` | bounded privileged filesystem access and session-owned atomic binary transfers (ADR-0013) |
+| `nuci.filemanager` (filemanager) | shared browser/transfer methods, `accounts`, `edit_begin`, `properties`, `duplicate`, `copy_status`, `copy_cancel` | shared File Browser policy, timed descriptor-checked metadata writes and detached recursive copies (ADR-0014) |
+| `nuci.fwknopd` (fwknopd) | `status`, `service`, `genkey`, `custom`, `qr` | native fwknopd procd/UCI, bounded access-file projection and private timed qrencode SVG output; marker makes applied key changes effective |
+| `nuci.hd-idle` (hd-idle) | `status`, `service` | native foreground hd-idle/UCI/procd, bounded sysfs device metadata and /proc/diskstats sector counters without power queries |
+| `nuci.lxc` (lxc) | `status`, `details`, `catalog`, `create`, `action`, `config_get`, `config_set` | native LXC tools, detached catalog and lifecycle jobs, root-only native configuration edits |
+| `nuci.mosquitto` (mosquitto) | `status`, `service` | native Mosquitto 2.0 via thin umask-077 rc.common adapter (ADR-0017 pattern), key-free status and detached service jobs |
+| `nuci.natmap` (natmap) | `status`, `service` | native natmap procd instances, bounded per-PID `/var/run/natmap` JSON mapping reads and detached service jobs |
+| `nuci.nextdns` (nextdns) | `status`, `log`, `service` | native NextDNS procd state, bounded `logread -e nextdns` lines and detached service jobs |
+| `nuci.nut` (nut) | `status`, `service` | native NUT 2.8.4 procd state, `/lib/nut` drivers, live `upsc` telemetry and detached server/monitor/cgi jobs |
+| `nuci.ocserv` (ocserv) | `status`, `template`, `write_template`, `service`, `disconnect`, `hash_password` | native ocserv 1.4.1 procd/occtl/ocpasswd, public CA PEM, bounded mode-0600 template editor and detached service jobs |
+| `nuci.olsr` (olsr) | `status`, `info`, `service` | native olsrd/olsrd6 procd state, jsoninfo loopback queries, nameservice hosts lookup and detached per-daemon jobs |
+| `nuci.olsr-services` (olsr-services) | `list` | read-only parser for olsrd/olsrd6 nameservice `services_file` with symlink refusal |
+| `nuci.olsr-viz` (olsr-viz) | `graph` | read-only structured parser over loopback `olsrd_txtinfo` `/all` for SVG mesh topology |
+| `nuci.omcproxy` (omcproxy) | `status`, `service` | native omcproxy procd state, active proxy command rules, logical network list and detached service jobs |
+| `nuci.openwisp` (openwisp) | `status`, `service` | native openwisp-config procd state (command-line secrets omitted), network/device lists and detached service jobs |
+| `nuci.p910nd` (p910nd) | `status`, `service` | native p910nd procd instances, `/dev/lp*` + `/dev/usb/lp*` discovery, interface addresses and detached service jobs |
+| `nuci.pagekitec` (pagekitec) | `status`, `service` | native pagekitec procd state (command-line secrets omitted), sanitized `/tmp/pagekite.status.json` summary and detached service jobs |
+| `nuci.privoxy` (privoxy) | `status`, `log`, `service` | native privoxy 4.0.0 pidfile+`/proc` check, bounded symlink-safe log tail reader and detached service jobs |
+| `nuci.qos` (qos) | `status`, `service` | native qos-scripts `/usr/bin/qos-start`/`qos-stop`, DHCP host hints, active `tc qdisc` summary and detached jobs |
+| `nuci.qosify` (qosify) | `status`, `rules`, `write_rules`, `service` | native qosify procd/ubus status/stats/dump (2s timeout, skipped while job runs), symlink-safe `/etc/qosify/00-defaults.conf` editor and detached jobs |
+| `nuci.radicale3` (radicale3) | `status`, `encrypt`, `service` | native radicale3 procd state, `/lib/apk/db/installed` capability detection, direct `/usr/libexec/rpcd/rad3-enc` pipe (no rpcd re-entrancy) and detached jobs |
+| `nuci.rp-pppoe-server` (rp-pppoe-server) | `status`, `service` | native pppoe-server/pppoe-relay procd state, logical network enumeration and detached per-daemon jobs |
+| `nuci.rustdesk-server` (rustdesk-server) | `status`, `log`, `service`, `regenerate_key` | app-owned procd init/wrappers for hbbs/hbbr, public-key-only reader, symlink-safe keypair rotation, bounded `logread` and detached jobs |
+| `nuci.samba4` (samba4) | `status`, `template`, `write_template`, `service` | native samba4-server procd/`smbd -V`, symlink-safe `/etc/samba/smb.conf.template` editor and detached jobs |
+| `nuci.ser2net` (ser2net) | `status`, `service` | native ser2net procd state, `/dev/tty*` and `/sys/class/leds` discovery and detached jobs |
+| `nuci.sfp-info` (sfp-info) | `list` | read-only `ethtool --json -m` scanner over physical `/sys/class/net/*/device` interfaces with SFP/QSFP DOM telemetry |
+| `nuci.smartdns` (smartdns) | `status`, `get_file`, `write_file`, `service` | native smartdns procd/dnsmasq-forward state, allowlisted symlink-safe `/etc/smartdns/*` editors and detached service/updatefiles jobs |
+| `nuci.snmpd` (snmpd) | `status`, `mib`, `service` | native snmpd procd/SSL-variant state, symlink-safe `/usr/share/snmp/mibs` reader and detached service jobs |
+| `nuci.softether` (softether) | `status`, `nic_create`, `nic_delete`, `service` | native `softethervpn5-client` procd state, live `vpncmd` CSV account/session/NIC management and detached service jobs |
+| `nuci.squid` (squid) | `status`, `get_file`, `write_file`, `service` | native squid procd/`squid -v` capability detection, symlink-safe `/etc/squid/*` editors and detached service jobs |
+| `nuci.sshtunnel` (sshtunnel) | `status`, `generate_key`, `service` | native sshtunnel procd instances, public-key-only `/root/.ssh` discovery, safe ED25519 keygen, `known_hosts` and detached service jobs |
+| `nuci.strongswan-swanctl` (strongswan-swanctl) | `status`, `service` | native swanctl/charon procd state, live `swanmon` VICI JSON telemetry (`version`, `stats`, `list-sas`) and detached service jobs |
+| `nuci.tailscale-community` (tailscale-community) | `status`, `apply_prefs`, `action`, `service` | native tailscaled procd state, `tailscale status --json`/`debug prefs`, validated `tailscale set`/up/down/logout and detached service jobs |
+| `nuci.tinyproxy` (tinyproxy) | `status`, `service` | native tinyproxy procd state, structured loopback statistics parser (no raw HTML) and detached service jobs |
+| `nuci.tor` (tor) | `status`, `get_custom`, `write_custom`, `service` | native tor/tor-hs procd state, `.onion` hostname discovery, symlink-safe `/etc/tor/torrc_custom` editor and detached jobs |
+| `nuci.transmission` (transmission) | `status`, `service` | native transmission-daemon procd state, web UI/RPC port detection and detached service jobs |
+| `nuci.travelmate` (travelmate) | `status`, `log`, `setup`, `service` | native travelmate procd state, `/tmp/trm_runtime.json`, bounded `logread`, validated uplink setup wizard and detached jobs |
+| `nuci.ttyd` (ttyd) | `status`, `service` | native ttyd procd multi-instance state and detached service jobs |
+| `nuci.udpxy` (udpxy) | `status`, `service` | native udpxy procd multi-instance state and detached service jobs |
+| `nuci.unbound` (unbound) | `status`, `service`, `stats`, `read_file`, `write_file` | native unbound procd state, bounded unbound-control stats/logs, symlink-safe config file editor and detached jobs |
+| `nuci.usteer` (usteer) | `status`, `service` | live usteer ubus local/remote/client/config snapshot, procd state and detached service jobs |
+| `nuci.ustreamer` (ustreamer) | `status`, `service` | native ustreamer version, V4L2 device discovery, procd state and detached service jobs |
+| `nuci.v2raya` (v2raya) | `status`, `log`, `service` | native v2raya procd state, symlink-safe bounded log tail and detached service jobs |
+| `nuci.vnstat2` (vnstat2) | `status`, `graph`, `remove_iface`, `reset_iface`, `service` | native vnstat2 JSON statistics, vnstati base64 PNG graph renderer, DB maintenance and detached jobs |
+| `nuci.watchcat` (watchcat) | `status`, `service` | native watchcat procd multi-instance state and detached service jobs |
+| `nuci.weechat` (weechat) | `status`, `cert_status`, `generate_cert`, `service` | native weechat-headless procd state, version, key-free TLS cert inspection/EC P-256 generation and detached jobs |
+| `nuci.wifihistory` (wifihistory) | `status`, `poll`, `clear`, `service` | app-owned procd collector (`/etc/init.d/nuci-wifihistory`, `/usr/libexec/nuci/wifihistory-poll`) via `iwinfo` + `/tmp/dhcp.leases`, bounded JSON history store and detached jobs |
+| `nuci.wifischedule` (wifischedule) | `status`, `service` | native `wifischedule` (`/usr/bin/wifi_schedule.sh`), `/etc/crontabs/root` entries, bounded `/var/log/wifi_schedule.log` tail and detached jobs |
+| `nuci.xfrpc` (xfrpc) | `status`, `service` | native `xfrpc` procd state, version, redacted `/var/etc/xfrpc.ini` preview and detached jobs |
+| `nuci.xinetd` (xinetd) | `status`, `service` | native `xinetd` procd state, `/etc/xinetd.d/*` drop-in inspection and detached jobs |
 
 Findings that shape the apps (25.12.0): netifd loads protocol handlers
 (`/lib/netifd/proto/*.sh`) only at start, so a protocol installed later is
@@ -272,7 +338,7 @@ apps/nuci-app-<id>            first-party apps (UI, manifest, optional rpcd plug
   (ADR-0002): *Save* pushes staged edits into the session's uci delta
   (`uci.set/add/delete/...`), then `uci.apply {rollback: true, timeout: 90}`
   (which snapshots and commits that delta) → hold-off → probe until it has
-  stayed good for a settle window (10 s for network/wireless/firewall/dhcp/uhttpd) →
+  stayed good for a settle window (10 s for network/wireless/firewall/dhcp/uhttpd/babeld and app-declared connectivity configs) →
   `uci.confirm`; without a confirm the router rolls back automatically. Never
   call `uci.commit` first: it would leave nothing to roll back. Svelte 5 stores
   (`$state`) wrap this for the UI.
@@ -289,7 +355,10 @@ apps/nuci-app-<id>            first-party apps (UI, manifest, optional rpcd plug
   entry ES module under `/www/nuci/apps/<id>/`, required ACLs),
   `registerPage()` and `HostContext`. The core loads manifests from
   `nuci.apps list` after login and mounts app pages into the router. Keep its
-  surface small; semver-public since 0.1. 0.2.0 added `HostContext.uci` (the
+  surface small; semver-public since 0.1. SDK 0.5.0 adds optional manifest
+  `connectivityConfigs` (up to 32 UCI config names, ADR-0009), so app-owned
+  routing/firewall settings use the existing 10 s apply settle window.
+  0.2.0 added `HostContext.uci` (the
   host's staging model), `notify` and `locale` (ADR-0004).
 - `@nuci/app-kit` — how first-party apps are built: Svelte 5 + `@nuci/ui`
   bundled into the app (pages stay islands), fields bound to `host.uci`
@@ -900,6 +969,432 @@ next phase's pages before the previous phase's exit criteria are met.
   served and 22 `nuci.*` ubus objects appear. This also closes the Phase 19
   install check.
 
+### Phase 24 — Sequential application coverage
+- Inventory: `docs/app-ports.json`, a dated snapshot of official OpenWrt LuCI
+  applications. Core equivalents are recorded separately; applications outside
+  that upstream tree may be added explicitly. No directory is proof of full parity.
+- First port: `nuci-app-frps` (Services → frp server), backed by `frps`.
+  Edit the 25.12 INI-backed `frps.common` options through host staging; narrow
+  `nuci.frps status` and `service` (detached job), translated UI and feed package.
+- frps verified 2026-11-10: real frpc forwarding HTTP, service/boot controls,
+  read-only rpcd user, German/Chinese, light/dark accessibility; contract in
+  `docs/ubus-contracts/nuci.frps.json`. SDK APK installation and the four
+  browser tests against the installed artifact also pass.
+- adblock-fast verified 2026-11-10: local list download, DNS block/allow round
+  trip, read-only user and translated accessibility checks. Its Reload lists
+  action uses `dl`: 1.2.4 `reload` can retain the successful old output.
+  SDK APK installation and the four browser tests against it also pass.
+- adguardhome verified 2026-11-10: service settings stage only on Done, cancelled
+  edits disappear, apply/service round trip, read-only user and translated dialog
+  accessibility. The installed init passes bare `GOMEMLIMIT`, so `memlimit` is
+  labelled in bytes (the upstream config comment calls it MB). DNS filters and
+  clients remain in the backend YAML configuration.
+  SDK APK installation and all four browser tests against it also pass.
+- advanced-reboot verified 2026-11-10: 44 enabled stable device profiles;
+  independently implemented environment, selector-byte and mirrored bootconfig
+  protocols, confirmed controls and bounded image inspection. Eight host tests
+  exercise every profile in both directions; five QEMU browser tests cover
+  unsupported hardware, acknowledgements, cancellation, translations and ACLs.
+  Real target environment-tool and SquashFS-reader checks use private fixtures.
+  Physical dual-bank hardware remains untested.
+  SDK APK installation (helper, registry and tools) and all five browser tests
+  against the installed package also pass.
+- AList is retired in the target feed; OpenList provides and migrates it.
+  `nuci-app-alist` is a compatibility package for `nuci-app-openlist`,
+  preserving the upstream replacement rather than depending on a missing backend.
+- OpenList verified 2026-11-10: staged service/listener/TLS/database/log settings,
+  bounded logs and controls; four browser tests pass against installed APKs on
+  the enlarged ARM lab, including a real API response and generated settings.
+  Empty listener options retain the backend defaults. The AList compatibility
+  APK also installs. Database providers and files stay in OpenList's web UI;
+  non-SQLite databases, TLS listeners and legacy migration remain untested.
+- AntiBlock integration: its stock 2.1.2 init passes CIDR notation from
+  `network.lan.ipaddr` to a program requiring a plain IPv4 address. The app
+  supplies a thin `nuci-antiblock` procd adapter sourcing the installed backend
+  init, with a ucode helper normalizing that one address query. Its controller
+  replaces the stock controller while installed; the previous stock boot flag
+  is recorded and restored on removal. Backend executable code is unchanged.
+- AntiBlock verified 2026-11-10: eight host and two frontend validation tests;
+  four browser tests pass against its installed APK, including actual DNS-induced
+  host routing on an isolated veth, excluded subnets, statistics, stop cleanup,
+  translated accessibility and read-only permissions. Package removal restores
+  both former stock boot states and preserves domain files. The development sync
+  path runs app setup hooks before enabling controllers, matching installation.
+- Apinger verified 2026-11-10: independently staged interface, target and all
+  three alarm editors; live reports and bounded RRD history through own RPC,
+  without the native CGI graph generator. Seven host tests and two frontend
+  validation tests pass. Four browser tests pass against the installed SDK APK:
+  real down alarm and ICMP recovery after an applied address change, RRD updates
+  and both chart components, translated accessibility and read-only permissions.
+  Native RRD buckets are five minutes; fresh history can contain missing samples.
+- Aria2 integration: the stock 25.12 init omits `enable-dht=false` instead of
+  writing it, while aria2 defaults IPv4 DHT to true. On explicit settings Done,
+  NuCI normalizes the two DHT controls and stages corresponding disabled flags
+  in the backend-supported `extra_settings` list. The effective value of legacy
+  extra DHT flags is preserved when opening the editor. This uses the existing
+  staging/apply protocol and changes no backend executable or init script.
+  Its native init recursively resets file modes in each config directory; two
+  instances sharing a directory leave the first credential file mode 0644.
+  NuCI requires non-overlapping config directories for enabled instances.
+- Aria2 verified 2026-11-10: 72 native settings, twelve backend tests and three
+  frontend tests. Its installed SDK APK passes four browser tests, including
+  generated credentials, actual DHT settings, an authenticated byte-accurate
+  download, redacted reports, two concurrent instances with private credential
+  files, translated accessibility and read-only permissions. The SDK wrapper
+  retains forced feed reindexing for newly added packages and checks selected
+  package links before building. TLS, proxy and live BitTorrent remain untested.
+- Babeld verified 2026-11-10: 55 staged global, interface/default and ordered
+  filter fields, native neighbor/route status and bounded logs. Seven host and
+  two frontend tests pass; four installed-APK browser tests cover an actual
+  veth/namespace neighbor, a kernel route in isolated table 241, filter-order
+  withdrawal/recovery, translations, accessibility and read-only permissions.
+  Enabling removes `ignore`: the native init emits an invalid daemon option for
+  false values. Table IDs are limited to 1–255: native Linux netlink silently
+  truncated 16113 to 241. Babeld joins ADR-0002's 10 s settle set; the package
+  requires `nuci-base >= 0.5.0-r2` through the app template's optional versioned
+  extra dependencies. The old-core install is rejected; both new APKs install
+  with source-matching files. All three apply/rollback browser regressions pass.
+  Authentication keys, wireless/tunnel tuning and source-specific IPv6 remain
+  untested. Full repository tests: 174 unit/component and 238 ucode pass.
+- BCP38 verified 2026-11-10: all six native settings use local drafts, with
+  IPv4 canonicalization and redundant overlap removal. Five host and two
+  frontend tests pass. Four final installed-APK browser tests verify real
+  incoming/outgoing filtering, manual and detected subnet exceptions, counters,
+  staged apply, translated accessibility and read-only permissions. Packet
+  baselines use distinct source addresses from filtered probes: the native
+  backend filters new connections only. Its first section is the only one
+  processed, and nftables cannot merge narrower manual exemptions with a
+  containing detected subnet; both constraints are explained in the UI.
+- ADR-0009: SDK 0.5.0 optional manifest `connectivityConfigs` lets apps select
+  the host's existing 10 s apply settle window for their own UCI configs.
+  Both parsers validate bounded declarations. The host records them before
+  importing an authorized app and snapshots them for apply. BCP38's installed
+  manifest and apply timing pass the browser test; old core/rpcd versions are
+  rejected by its package constraints. Core/rpcd APK files match source.
+  All three core rollback browser regressions pass; full repository tests:
+  178 unit/component and 244 ucode tests pass. DHCP exemption packets, routed
+  forwarding and physical BCP38 hardware remain untested.
+- BMX7 verified 2026-11-10: 30 staged native settings, public JSON status and
+  detached controls. Six backend and two frontend tests pass. All four installed
+  APK browser tests cover authenticated peering, IPv6 HNA routing in private
+  table 171, real packets, dynamic hostname reload with stable identity, peer
+  announcement addition/withdrawal, translations, accessibility and read-only
+  permissions. Native rate configuration accepts only numeric bit/s (72 through
+  257698037760), despite suffixes in formatted status. Originators are individual
+  public-ID JSON files. The test peer runs as a detached job because its daemon
+  can retain file.exec output pipes past the RPC timeout. Entry is 34.2 KiB gzip;
+  full tests pass: 180 unit/component and 250 ucode. Physical wireless meshes,
+  optional tunnel/plugins and trust/identity administration remain untested.
+- Chrony verified 2026-11-11: 53 staged settings across ten native section
+  types, fixed local-socket CSV reports and detached controls. Six backend and
+  two frontend tests pass. Four installed-APK browser tests cover native pool
+  normalization, real NTP source selection and local client response, applied
+  source replacement/recovery, explicit sysntpd conflict handling, translations,
+  accessibility and read-only permissions. A minimal procd trigger restarts
+  a running Chrony after apply; stopped services remain stopped. The native
+  generator emits maxsources only for section name pool; it emits an invalid
+  clockleapsecmode for the UCI leap-mode option, which this editor preserves but
+  does not expose. Entry is 35.8 KiB gzip. NTS, symmetric peers, clock steps,
+  smoothing convergence and physical hardware remain untested.
+- ClamAV integration finding: stock clamd 1.4.3 forks away from procd, which
+  then reports it stopped while a live scanner answers PONG and detects a
+  custom signature. The app sources the native clamd/freshclam init scripts
+  through thin adapters whose helpers add only the supported foreground flag;
+  native configuration generation is retained. Original controller boot flags
+  are recorded and restored on removal, as for AntiBlock. The native milter
+  remains its own controller with foreground operation required. Adapter init
+  templates are installed outside /etc/init.d; their setup hook creates the
+  controllers and preserves existing start/boot state, avoiding OpenWrt
+  default_postinst unconditionally starting newly packaged init scripts.
+- ClamAV verified 2026-11-11: 84 staged scanner/updater/milter fields, fixed
+  jobs, bounded reports and native custom-only updates. Seven backend and two
+  frontend tests pass. All four installed-APK browser tests exercise real
+  harmless signature detection, clean files, an update under nobody, signature
+  reload changing detection, scanner PID replacement on apply, updater/milter
+  startup, translations/accessibility and read-only permissions. All four
+  stock boot-flag combinations survive removal with config/signatures intact
+  and no unsolicited starts; running legacy daemons are adopted under procd
+  with disabled boot flags retained and PONG afterward. Nine installed files
+  match source; entry 35.8 KiB gzip. Test inputs need explicit readable modes
+  because rpcd file.write creates 0600 files despite requested 0644. Full public
+  databases, mail policies and on-access scanning remain untested.
+- Runtime reload finding (ClamAV lifecycle verification): stock rpcd SIGHUP
+  self-exec retains ucode source descriptors. The lab grows from 178 to 349
+  descriptors after one reload and eventually cannot compile any NuCI object
+  at its 1024 limit. ADR-0010 adds a startup pass marking trusted read-only
+  ucode source descriptors close-on-exec, pinning wrappers until process exit.
+  A one-shot callback in rpcd's existing uloop marks sources loaded later;
+  the early pass also bounds rapid reloads before that callback.
+  rpcd-mod-nuci r4 installs this fix with one clean restart; app hooks retain
+  session-preserving reload afterward.
+- ADR-0010 verified with rpcd-mod-nuci 0.5.0-r4: stock musl fdopen(re)
+  marks compiler source descriptors close-on-exec without architecture-specific
+  ioctl numbers. An early pass and one-shot existing-loop timer cover startup;
+  wrappers stay pinned until exec. Twenty reloads plus 500 manifest calls retain
+  the original session and saved UCI delta at 179 descriptors. Real APK cycles
+  stay at 173–179 with objects available. The final installed core/app pass eight
+  browser checks (ClamAV, reload regression and all three apply/rollback cases).
+  Full tests pass: 184 unit/component, 266 ucode. ClamAV requires r4.
+- Application reload ordering (ADR-0012): app install/removal hooks wait for a
+  fresh rpcd registration and a completed nuci.apps call. SIGHUP returns before
+  self-exec and plugin discovery finish; overlapping remove/install reloads can
+  otherwise leave a newly installed object absent. rpcd-mod-nuci 0.5.0-r5 ships
+  the bounded readiness helper; newly built app packages require r5. Core
+  installation still performs a clean restart, then waits for readiness.
+
+- Cloudflared verified 2026-11-11: all 15 native UCI settings, narrow process
+  status and fixed detached controls. Four backend and two frontend tests pass.
+  All four installed-APK browser tests pass: real daemon metrics with synthetic
+  credentials and a loopback edge override, staged apply/reload, boot controls,
+  translations, accessibility and read-only permissions. Native YAML validation
+  passes. No public tunnel is created; authenticated edge connections require
+  operator credentials and remain untested. Tokens, process arguments, logs and
+  credential files are omitted from status. Entry is 31.2 KiB gzip; full tests
+  pass: 186 unit/component and 270 ucode.
+- Custom Commands verified 2026-11-11 (ADR-0011): independent staged
+  definitions, root-owned executable allowlist, literal argv and opt-in extra
+  arguments, separate inspect/manage/run ACLs and bounded detached execution.
+  Four backend and two frontend tests pass. All four installed-APK browser
+  checks pass: cancellation, apply, exact output/download, no shell evaluation,
+  timeout (exit 137), 64 KiB output cap (exit 153), run-only permissions, anonymous
+  denial, translations, accessibility and read-only restrictions. Entry is
+  26.2 KiB gzip. No LuCI configuration import, shell command-line parser, binary
+  output or anonymous links are provided; configured actions execute as root
+  and can have lasting effects outside UCI rollback.
+- CoovaChilli verified 2026-11-11: 104 native settings, selected-instance
+  bounded client status, detached controls and native authorization/logout.
+  Six backend and two frontend tests pass. Eight final installed-package browser
+  checks pass: real DHCP, HTTP redirection, authorized HTTP delivery, logout and
+  portal reload, translations, accessibility, read-only ACLs, mixed native/helper
+  reloads with preserved SID/UCI delta and all three apply/rollback regressions.
+  Native scalar-only init output requires comma-separated collections; correct
+  keys include adminpasswd, dhcpgateway and uamuiport. New instances and edited
+  stock hooks use isolated nft input/forward guest-device guards at priority -10;
+  custom hooks and explicit TUN zone policy are retained. Three APK removal/
+  reinstallation cycles verify managed-instance disablement, hook restoration,
+  guard cleanup, unchanged boot state and RPC readiness with ADR-0012. Final
+  descriptor count is 196, within the regression bound. All ten app files plus
+  the new core helper match source. Entry is 35.6 KiB gzip; full tests pass:
+  190 unit/component and 280 ucode. External RADIUS, IPv6/VLAN and physical
+  wireless remain untested.
+- CrowdSec Firewall Bouncer verified 2026-11-11: 21 staged settings, private
+  JSON-quoted YAML, TLS verification on by default, functional per-hook switches
+  and a generated controller retaining the native nft engine/jail. Six backend
+  and two frontend tests pass. Four installed-APK browser checks plus an extra
+  read-only UCI-denial check pass: real authenticated local API decisions, ICMP
+  bans/removal, interface exemptions, input-hook disabling, applied reload, TLS
+  rejection/explicit override, translations and accessibility. All four boot/run
+  adoption/removal combinations preserve config and original boot choices and
+  clean up the generated controller and tables. Native daemonize is ignored;
+  no foreground wrapper is needed. The native backend strips CIDR prefixes and
+  exempts established connections; both limits are stated in the UI. Entry is
+  33.1 KiB gzip. Live CrowdSec, CA-signed remote APIs, IPv6/forwarded packets
+  and physical WAN devices remain untested.
+  Full repository verification passes: 192 unit/component and 286 ucode tests.
+- Each port must pass checks, host tests, build/size and an app-specific QEMU
+  round trip before the next app starts. Preserve blocked entries with evidence.
+
+- DAWN verified 2026-11-11: 74 native settings, bounded network/client/hearing
+  reports, six ucode and two frontend tests. Four final installed-APK browser
+  tests pass with real loopback DAWN TCP announcements, signed signal values,
+  an applied score change from 125 to 165, report expiry, service/boot controls,
+  German/Chinese, accessibility and read-only ACL denial. Networking, encryption,
+  logging and managed SSIDs need an explicit Restart after apply; native Reload
+  updates metrics/timers/socket directory and distributes configuration to peers.
+  Physical radios/client steering, mDNS, multicast/broadcast and encrypted peer
+  sessions remain untested. All six immutable payload files match source; daemon
+  stopped/boot disabled and configuration values restored. Entry: 37.5 KiB gzip.
+  Full repository: 194 unit/component and 292 ucode tests pass.
+
+- Dockerman integration: use the local Docker Engine HTTP API
+  over its Unix socket from bounded detached jobs, keeping rpcd responsive.
+  Inventory/status must exclude environment, registry/proxy credentials and
+  command output; management/configuration and transfer RPCs have separate ACLs.
+  The stock dockerd boot helper commits network/firewall configuration directly;
+  ongoing app boot/restart integration must avoid that helper and stage optional
+  bridge/firewall preparation through the host apply protocol instead. Large
+  image/container archives use bounded chunk RPCs over `/ubus`, with named private
+  transfer files; no browser access to the Docker socket or new HTTP endpoint.
+- DCWAPD integration: the stock init commits network/wireless
+  configuration outside the rollback protocol and Stop tears down even disabled
+  channel sets. The app must use its own procd controller to run the unchanged
+  daemon against preconfigured bridges, without invoking those stock network
+  mutation functions. Any bridge preparation is staged through the host UCI
+  model and applied with ADR-0002. Native boot state is adopted/restored, while
+  removing the UI/controller never deletes network or wireless configuration.
+- DCWAPD verified 2026-11-11: all 16 native settings, six ucode and four
+  frontend tests; four final installed-APK browser checks pass with host-staged
+  netifd bridge creation, real native VAP/kernel profiles, actual UDP destination
+  MAC/interface remapping and filter-mismatch recovery after apply. Stop retains
+  committed network configuration. German/Chinese, accessibility and real limited
+  users pass, including denial of unrelated network/wireless reads. Bridge writes
+  use the optional `nuci-dcwapd-network` ACL; the main ACL only reads its own config
+  and status. Four native boot/run combinations pass actual final-APK adoption and
+  removal without any byte change to network/wireless/DCWAPD configs or the native
+  init; original boot flags are restored and controllers/filter state removed.
+  Repeat with `tools/qemu/test-dcwapd-lifecycle.sh`. All eight immutable files and
+  the generated controller match source. Owned test bridges/namespaces are removed;
+  daemon and boot are off. Physical client negotiation/reassociation/radios remain
+  untested. Entry: 30.8 KiB gzip. Full repository: 200 unit/component and 304 ucode
+  tests pass. Generated filter files/records are tracked, private and root-owned;
+  symlinks, writable files and unknown filter files are refused.
+- NoPorts (csshnpd) verified 2026-11-11: all nine native UCI settings across
+  staged instances, narrow status/service/enrollment RPC, six ucode and two
+  frontend tests. Four installed-APK browser checks pass: synthetic RSA atKeys
+  load in the real daemon and reach a private directory endpoint; explicit
+  restart after staged changes; native enrollment failure without keys/OTP leaks;
+  boot controls, German/Chinese, accessibility and read-only ACL denial. Native
+  UCI metadata is ignored by option validation. Enrollment uses fixed argv,
+  a private umask, 0600 keys, existing-file refusal and a three-minute bound.
+  All seven payload files match source; jobs are private, native daemon is
+  stopped/boot disabled and temporary key homes/sockets are cleaned up.
+  Account enrollment/approval, authenticated tunnels and non-root SSH identities
+  remain untested. Native init has no apply reload trigger; the page directs
+  Restart after apply. Entry: 28.6 KiB gzip. Full repository: 196 unit/component
+  and 298 ucode tests pass.
+
+
+- Dockerman verified 2026-11-12: local Docker Engine 29.6.1/API 1.55,
+  bounded detached jobs, sanitized public inventory, separately authorized
+  management/configuration, chunked disk-backed archives and a bidirectional
+  80×24 text TTY. Eight ucode and four frontend tests pass. Five final installed
+  APK browser tests pass: real containers and console cleanup, limits/lifecycle,
+  persistent volumes, network attach/detach, archive and image build/load/save,
+  staged daemon apply/restore, private authenticated registry push/pull, German/
+  Chinese accessibility and read-only ACL denial. BusyBox ps requires `w` on
+  this target, now the configurable default. Apply restarts a running daemon;
+  stopped daemons stay stopped. Four native boot/run adoption/removal combinations
+  preserve daemon/network/firewall configuration and native init bytes, restore
+  boot choice and remove generated controllers. Repeat with
+  `tools/qemu/test-dockerman-lifecycle.sh`. All 16 checked payload files match
+  source. Original daemon config restored, test Docker data/resources removed,
+  native and adapter boot disabled/daemon off. Native dockerd package install/
+  removal scripts retain their own network/firewall side effects; lifecycle
+  tests explicitly retain that backend. Transfers cap at 256 MiB, individual
+  responses 512 KiB, output 64 KiB and TTY sessions five minutes. TLS registries,
+  GPU/rootless/plugin storage and physical hardware remain untested. Entry:
+  42.3 KiB gzip; full tests: 204 unit/component and 312 ucode. Repository-wide
+  type/syntax, lint, license, i18n and all size budgets pass.
+
+
+- Dump1090 integration: the native 10.2 init passes obsolete
+  `--html-dir` by default and the actual binary rejects it. Use an app-owned
+  generated controller that retains native argument/configuration handling while
+  omitting that unsupported HTTP argument; backend HTML serving remains a separate
+  uhttpd instance. Preserve and identify obsolete/no-op options instead of claiming
+  they work. Decode and report native JSON through narrow RPCs, with local network
+  test frames and no browser CDN/tile/API dependency. Adopt/restore native boot
+  state and keep stopped receivers stopped on apply/removal.
+
+
+- Dump1090 verified 2026-11-12: 41 active settings and 12 preserved legacy
+  options, bounded native aircraft/statistics, multiple instances and fixed
+  service/log RPCs. Six ucode and two frontend tests pass. Four final installed
+  APK browser tests pass: real loopback ADS-B decoding/CPR and raw TCP output,
+  applied input-port/PID change, two isolated receivers, last-receiver removal,
+  boot controls, diagnostics, German/Chinese accessibility and read-only ACLs.
+  Standard test aircraft 40621d decodes to 38,000 ft near 52.266 N/3.939 E;
+  realistic replay timing avoids native speed-plausibility rejection. Four boot/
+  running adoption/removal combinations preserve receiver/network/firewall/
+  uhttpd config and native init bytes, restore boot state and remove generated
+  controllers. Repeat with `tools/qemu/test-dump1090-lifecycle.sh`; its native
+  running fixture clears the rejected HTML argument. All eight immutable files
+  and the generated controller match source. Original receiver config restored,
+  both controllers stopped/boot disabled and test reports removed. Native HTML
+  serving stays separate in uhttpd; no browser map/CDN dependencies are used.
+  Physical SDR, tuner/IQ playback, Mode A/C and real Beast/MLAT/external feeds
+  remain untested. Entry: 35.1 KiB gzip. Full repository tests: 206 unit/component
+  and 318 ucode. Strict types, lint, licenses, translations, syntax and size pass.
+
+
+- Email verified 2026-11-12: luci-app-email configures E-MailRelay 2.6,
+  not an SMTP command-line client. Its native init opens procd instances before
+  checking enabled; a disabled first section prevents a later enabled instance
+  from starting (verified on target). Use an app-owned named-instance controller
+  and validated literal argv for the unchanged native daemon, preserving its
+  default daemon effective user and foreground operation. Authentication/TLS
+  uploads create new versioned files; their option paths are staged via
+  the host before use. Authentication and private keys stay owner-only; public
+  CA files are group-readable by the native daemon for TLS trust loading. New
+  spool directories need explicit group permissions after mkdir because rpcd
+  runs with umask 077; POP reads message bodies as the daemon user. Status exposes metadata/counts, never credential file
+  contents or stored messages. Only isolated local SMTP/POP fixtures are used
+  for integration tests. Native boot state is adopted/restored. Eight ucode and
+  two frontend tests, four final installed-APK browser tests and all four former
+  boot/running lifecycle combinations pass. Actual STARTTLS/authentication,
+  verified TLS forwarding, POP STLS/retrieval, staged versioned uploads and live
+  port replacement pass. German/Chinese accessibility and read-only UCI/service/
+  upload/cleanup denials pass. Ten immutable files plus generated controller
+  match source. Original config restored, both controllers stopped/boot disabled,
+  synthetic queues/uploads removed. Entry: 34.7 KiB gzip. Full repository tests:
+  208 frontend and 326 ucode. Mutual TLS, remote providers, per-user POP, external
+  filters/DNSBL and one-shot client delivery remain untested on target.
+
+
+- EOIP verified 2026-11-12: native eoip 0.5-r2 accepts IPv4 only and uses
+  16-bit tunnel IDs. Its init writes an interpolated after-start shell script,
+  may delete duplicate UCI sections, and loses the daemon when it forks away.
+  An independent app controller generates a private INI file, supervises the
+  unchanged native daemon through its verified PID/start time and command path,
+  and creates validated VLAN devices with literal argv. Adopt/stop only the
+  owned native process; never use the native killall stop path. Preserve native
+  config/boot choices and reject interface collisions and duplicate enabled IDs.
+  Seven ucode and two frontend tests, four installed-APK browser tests and all
+  four boot/running lifecycle combinations pass. Real Ethernet/GRE loopback
+  capture, VLAN replacement, dynamic mode, multiple tunnels, last-tunnel removal,
+  supervisor SIGKILL recovery and unrelated-process preservation pass. German/
+  Chinese accessibility and read-only UCI/service denials pass. Eight immutable
+  files plus generated controller match source; original native config restored,
+  both controllers off/boot disabled, owned packet/device fixtures removed.
+  802.1Q is built into the target kernel; depend on ip-tiny, not a nonexistent
+  kmod-8021q. Declare `eoip` in manifest connectivityConfigs; the installed APK
+  verifies the longer apply settle window. Browser and lifecycle tests pass
+  again after that correction. Entry: 27.6 KiB gzip. Repository tests: 214
+  frontend and 346 ucode.
+  Physical MikroTik peers, WAN MTU/fragmentation, bridge integration and backend
+  binary replacement while running remain untested.
+
+
+- Example verified 2026-11-12: provide an independent SDK teaching app,
+  rather than LuCI framework code. Five views demonstrate host-staged forms,
+  committed public fields, typed RPC, a read-only table and grouped sections.
+  Use isolated `nuci_example` UCI with a declared conffile. `nuci.example`
+  exposes a selected counter projection, a mixed-type dataset and a bounded
+  literal echo with invalid-argument handling; no daemon or shell execution.
+  Demo password values stay masked in the form and are excluded from RPC/public
+  projections. The demo config's read ACL still permits reading its plaintext
+  values; use synthetic data, never production credentials. Three ucode and two
+  frontend tests, four installed-APK browser tests and a real package preservation
+  cycle pass. All five views, staged/apply round trip, custom values, zero values,
+  RPC refresh, literal markup escaping, handled errors and each view's accessibility
+  pass. German/Chinese and read-only UCI denials pass. Six installed files match
+  source after restoring defaults, and production config hashes are unchanged.
+  Custom config survives package removal/reinstallation byte-for-byte. Repeat with
+  tools/qemu/test-example-package.sh; the authoring guide links this reference.
+  Entry: 34.8 KiB gzip. Repository tests: 212 frontend and 336 ucode. YAML loading
+  is not included; this example demonstrates typed JSON.
+
+
+- File Browser verified 2026-11-12 (ADR-0013): the upstream app browses the
+  router filesystem, rather than managing a separate File Browser daemon.
+  Implement narrow `nuci.filebrowser` methods with explicit privileged read/write
+  groups, bounded binary chunks, session-owned upload state and atomic replacement.
+  Keep `/etc/config` writes in host-staged settings pages; reject protected virtual
+  paths, backing overlay writes and internal transfer state. File operations are
+  immediate, not UCI changes; deletion is confirmed and nonrecursive. No cgi-io,
+  broad file.exec grant or new HTTP transport is introduced. Ten ucode and two
+  frontend tests, four installed-APK browser tests and real removal/reinstallation
+  pass. A 1 MiB+17-byte binary round trip, Unicode/hidden/symlink paths, all 1105
+  paged entries, session isolation, cancellation, atomic replacement and confirmed
+  removal pass. Native bind aliases and relocated UCI roots are protected.
+  Content I/O uses a fixed 3-second helper with 1-second force-kill grace.
+  German/Chinese accessibility, contrast and read-only UI/seven-method denials
+  pass. Removal cleans unfinished staging while preserving committed files.
+  Ten installed files match source; core configs are unchanged and owned fixtures
+  are removed. Entry: 32.5 KiB gzip. Repository tests: 214 frontend and 346 ucode.
+  Files cap at 256 MiB; Blob downloads use client memory and are not snapshots.
+  External parent moves can require manual reserved-stage cleanup.
+
 ---
 
 ## 10. Rules for agents working in this repo
@@ -936,8 +1431,536 @@ next phase's pages before the previous phase's exit criteria are met.
 
 ## 11. Open questions (answer and move to §2)
 
-- **After 0.5** (not scheduled): further apps (frps, banip, mwan3, acme,
+- **After 0.5**: sequential LuCI application coverage is authorized (2026-11-10);
+  track the official upstream inventory and each port in `docs/app-ports.json`.
+  Implement apps independently through the SDK, without LuCI code or runtime dependencies.
+  Existing app directories indicate implementation, not verified feature parity.
+  Start with frps, then pending entries in inventory order. Further work includes (banip, mwan3, acme,
   statistics/collectd); native arm64 builds via the buildroot; UI changes
   from the design request.
 - (Non-root users: decided in ADR-0006, D17.)
 
+
+File Manager implementation (ADR-0014): depend on File Browser's protected
+path/transfer libraries rather than fork them. Expose separate nuci.filemanager
+ACLs. Limit the text/hex editor to 1 MiB and guard saves by the opened revision.
+Keep layout preferences in browser storage. Metadata changes use numeric IDs,
+ordinary permission bits and a timed descriptor-checked helper. Duplicate with
+bounded detached jobs, preserving links without following them, staging inside
+a private destination-side directory and publishing only a complete copy.
+Cancellation and package removal must clean owned partial copies without
+removing committed destination files.
+
+
+- File Manager verified 2026-11-12: shared File Browser paths/transfers with
+  independent read/write ACLs; text/hex editor (1 MiB), bounded worker search,
+  numeric ownership/ordinary permissions and staged recursive duplication.
+  Eight ucode and three frontend tests, four installed-APK browser tests and
+  package removal/reinstall preservation pass. Real text/BOM/binary changes,
+  stale-save rejection, malformed hex, pathological-regexp termination, UID/GID,
+  recursive copy/cancel, batch removal and persisted keyboard-resizable layout
+  are verified. Refresh browser metadata after an editor save. German/dark,
+  Chinese/light accessibility and all 12 read-only write denials pass. All eight
+  payload files match source; 24 recorded calls cover 16 RPC methods. Removal
+  preserves published files and unrelated File Browser transfers. Core config
+  hashes unchanged, owned fixtures removed. Entry: 56.1 KiB gzip. Repository:
+  217 frontend and 354 ucode tests. No NFS or hostile-root concurrency claim.
+
+Fwknopd implementation: retain the native foreground procd service. A target
+browser test demonstrates that its UCI reload rewrites configuration without
+reloading keys when argv is unchanged: old keys still authorize after apply.
+Add a small procd marker whose reload trigger restarts only a running native
+service. A stopped native service stays stopped; its boot choice is untouched.
+The target backend is fwknopd 2.6.11-r1 and uses nft-backed iptables. Keep UCI
+configuration staged, declare fwknopd as connectivity-affecting, validate the
+native global-first section order, and distinguish raw-file mode from UCI
+configuration. Key generation and QR export must use fixed argv, bounded data
+and private temporary files; never put keys in process arguments or status.
+Custom access-file includes stay canonically within /etc/fwknop and are bounded
+by file/depth/byte limits. Test real authenticated SPA and temporary firewall
+rules with synthetic loopback-only keys, leaving the original configuration,
+boot choice and firewall intact.
+
+Fwknopd target finding: qrencode 4.1.1 advertises PNG in its help but is built
+without PNG support. Use its compact inline SVG output as a base64 SVG image,
+with no DOM markup insertion or external document references. The native client
+requires an explicit `-E` args path with `--no-home-dir`, even when
+`--no-save-args` is also supplied. uHTTPd requires the synthetic HTTP canary to
+be world-readable (keys/config files remain private). A real loopback SPA opens
+and expires a three-second native iptables rule.
+
+
+- Fwknopd verified 2026-11-12: seven ucode and two frontend tests, four
+  installed-APK browser tests and four native boot/running package combinations
+  pass. Real loopback encrypted/HMAC SPA grants and expires HTTP access, rejects
+  wrong keys/ports, and applied key rotation revokes old keys. SVG QR, raw/key
+  includes, connectivity settle timing, translated accessibility and read-only
+  UCI/service/key-generation denials pass. Keep the native foreground service;
+  a small procd marker is necessary because native reload keeps old keys when
+  argv is unchanged. Hold its native init lock across running-check/restart;
+  stopped services stay stopped and native boot choice is untouched. Match boot
+  status to S[0-9][0-9]fwknopd so the marker is excluded. Package operations
+  preserve PID/config/init/rules and remove the marker. All six files match
+  source; seven recorded calls cover five methods. Original configs restored,
+  native off/boot disabled and owned listeners/chains/keys/includes removed.
+  Entry: 38.0 KiB gzip; repository tests: 219 frontend and 361 ucode. No WAN,
+  NAT/forwarding, GPG, command-execution or physical Android validation claimed.
+
+HD Idle implementation: the native 1.05 C backend processes only whole disks
+named sd[a-z]+ and already runs in the foreground under procd (-d). Keep its
+native service/configuration generator. All known changes are reflected in its
+argv. Read sysfs and /proc/diskstats without issuing disk power queries. Convert
+seconds/minutes/hours/days with an INT_MAX bound; zero disables automatic
+spindown. Preserve ordering: later enabled entries for the same disk win.
+The primary ARM lab cannot hot-plug a controller. tools/qemu/storage-lab.py
+syncs and briefly pauses it for an isolated disk copy, resumes it in finally,
+and boots a separate two-CPU VM with a disposable rotational SCSI disk. Use the
+storage VM's own ports and SCSI-command trace for hd-idle verification; never
+issue spindown commands against the router's root disk or host disks.
+
+
+- HD Idle verified 2026-11-12: five ucode and two frontend tests, four installed
+  APK browser tests and four native boot/running package cases pass. An isolated
+  ARM copy with a disposable 16 MiB rotational SCSI disk proves successful
+  STOP UNIT ioctl delivery, idle timing, I/O reset, ordering precedence and
+  zero-delay suppression. Keep the native foreground service; no adapter needed.
+  Staging/overflow, apply while stopped, boot actions, German/dark, Chinese/light
+  accessibility and read-only UCI/service denials pass. All five files match
+  source; three recorded calls cover two methods. Original config restored,
+  native off/boot disabled, owned files removed. Primary resumed after a
+  1.15-second copy pause; isolated two-CPU VM remains for subsequent tests.
+  Entry: 35.2 KiB gzip. Repository: 221 frontend and 366 ucode tests. No physical
+  power/spindle, bridge, hot-unplug or real-failure claims. Functional e2e needs
+  the explicit storage fixture; other targets skip only that hardware case.
+
+IRQ Balance implementation: retain native irqbalance 1.9.5 foreground procd and
+its reload trigger; settings are reflected in argv/environment. The native
+parser rejects zero cache level and zero interval despite LuCI's uinteger
+validator. Configure only the named irqbalance section (the native init reads
+that name), preserve other sections, validate excluded CPU IDs against the
+snapshot and bound IRQ lists. Status reads a bounded /proc/interrupts snapshot
+and per-IRQ requested/effective affinity lists; no manual affinity-write RPC.
+Use the isolated two-CPU storage VM for real native balancing tests, snapshot
+and restore its existing affinity masks, and leave the primary VM untouched.
+
+- IRQ Balance verified 2026-11-12: six ucode and two frontend tests, four final
+  installed-APK browser tests and four native boot/running package cases pass.
+  Actual two-CPU QEMU balancing respects CPU/IRQ exclusions, moves eligible IRQs
+  and reloads applied changes. Keep native foreground procd; no adapter needed.
+  Staging/validation, boot controls, apply while stopped, German/dark and
+  Chinese/light accessibility and real read-only UCI/service denials pass.
+  Five installed files match source; three recorded calls cover both methods.
+  Original config and requested affinity masks restored, native off/boot disabled.
+  Package operations preserve PID/boot/config/init and core configuration. Entry:
+  32.9 KiB gzip; repository totals: 223 frontend and 372 ucode. Functional e2e
+  requires the isolated SMP fixture; no physical hardware/hotplug/throughput claims.
+
+Keepalived implementation: retain native 2.3.3 foreground procd, generated
+/tmp/keepalived.conf and SIGHUP reload. Host-staged schema lives once under the
+app's root/usr/share/nuci and is also imported into the frontend. Native flag
+options are presence-based: store null for off, not the string 0. Use the native
+nb_get_retry spelling; upstream UI retry and virtual-server rise/fall are ignored
+by the target generator and are not presented as working controls. Peer sync
+settings require the optional native keepalived-sync package; no LuCI dependency.
+Status projects notification state and bounded JSON counters without keys.
+Snapshots run asynchronously, using keepalived --signum=JSON and the verified
+procd parent PID. Direct file saves are limited to 16 KiB and scoped directories,
+with atomic replacement and stale-content guards. Private file reads need write
+ACL; notification text alone may be read with read ACL. Native VRRP probes use
+an owned veth/network namespace and restore configuration, never LAN/WAN paths.
+
+- Keepalived verified 2026-11-13: 14 staged section types and 113 field
+  definitions, seven ucode/two frontend tests, six final installed-APK browser
+  cases and four native boot/running package cases pass. Native foreground
+  procd and SIGHUP need no adapter. Actual unicast VRRP priority failover and
+  reclaim retain the parent PID; counters, notifications, static routes,
+  alternative-file/script MASTER/FAULT/recovery and native IPVS TCP health
+  membership work. Staging, connectivity settling, boot actions, apply while
+  stopped, private imports/modes/stale guards, German/dark, Chinese/light
+  accessibility and read-only UCI/service/private-file denials pass. Package
+  operations preserve PID/boot/config/init, user files and core configuration.
+  Seven installed files match source; eight recorded calls cover six methods.
+  Native off/boot disabled, original configs restored, owned processes, links,
+  namespaces, VIP/routes/IPVS and files removed. Entry: 45.3 KiB gzip. Repository
+  totals: 225 frontend and 379 ucode. The stock binary lacks BFD; do not expose
+  it as functional. Physical/multicast/IPv6 HA, VMAC, SMTP/AH, SSH sync, other
+  health modes and forwarded client traffic/throughput remain untested.
+
+KSMBD implementation: retain native ksmbd.mountd --n foreground procd and its
+hard reset on global changes; applying settings disconnects clients. Native
+config_get_sane does not actually sanitize its destination variable. Reject
+sed replacement delimiters/ampersands/backslashes in global descriptions and
+INI section/line injection in shares. Use explicit forbidden-character tests
+rather than JavaScript-style bracket regexes in ucode. Logical UCI networks
+are space-separated; empty means native lan. A regular /etc/ksmbd/ksmbd.conf
+intentionally overrides generated settings and must be preserved/reported.
+Template edits are scoped, atomic, stale-content guarded, bounded to 16 KiB,
+and retain all four native placeholders; direct saves require an explicit
+native Restart. Account reports expose only names, never password hashes.
+The target BusyBox modinfo has no -F option: parse normal vermagic output.
+Guest SMB upload/download already works with native 3.5.6 and kernel 6.12.71;
+use samba4-client with an owned temporary directory for package/browser tests.
+
+- KSMBD verified 2026-11-13: five global and eleven share settings, six ucode
+  and two frontend tests, four installed-APK browsers and four native boot/run
+  package cases pass. Real guest/authenticated SMB transfers, read-only/guest
+  restrictions, 0640 creation masks, hard-reset apply, template regeneration,
+  cancellation/validation, connectivity settle, boot actions and apply while
+  stopped pass. German/dark, Chinese/light accessibility and real read-only
+  UCI/service/template-write denials pass. Keep native foreground/kernel service;
+  no adapter. Package cycles preserve PID/kernel state, boot/config/init,
+  template, password database and core config. Five payloads match source;
+  seven recorded calls cover five methods. Original state restored, native
+  off/boot disabled, module unloaded and owned user/share fixtures removed.
+  Entry: 32.6 KiB gzip; repository: 227 frontend and 385 ucode tests. Physical
+  storage, legacy/IPv6/discovery, force-root/inherited ownership, unload failures
+  and custom regular configs remain untested. Use NuCI's user API for fixtures:
+  stock BusyBox has no adduser applet. Cached SDK direct rules accept an explicit
+  CONFIG_PACKAGE_nuci-app-<id>=m for a newly linked package. Without a feed index,
+  its noarch APK lands in bin/targets/x86/64/packages, with runtime dependency
+  metadata intact; verify the installed payload and ordinary APK dependencies.
+
+RSSI LED implementation: native led.iface references a system.rssid section,
+whose dev selects the physical wireless netdev. The legacy rssileds init has
+per-device PID files, backgrounding and no reload trigger; changing/removing a
+dev leaves old instances behind under a naive restart. Use a generated procd
+controller with the unchanged foreground native binary, validated argv files,
+a system reload trigger and running-only reconciliation. Adopt verified legacy
+PID-file instances and save its original boot choice. On removal transfer an
+active controller back to the stock service, restore original native boot,
+and leave a stopped controller stopped. Never adopt manually launched processes
+without native PID-file ownership. Document this in ADR-0015 before shipping.
+Keep all non-RSSI system options intact; expose monitors and LED profiles
+independently so references are explicit. Thresholds are quality percentages;
+refresh is microseconds; brightness clamps (quality + offset) * factor to 0..255
+inside the configured inclusive quality range, otherwise zero. Validate signed
+integer arithmetic against native overflow. Use mac80211_hwsim plus uleds for
+real native daemon tests without physical radio/LED claims.
+
+- RSSI LEDs verified 2026-11-13 (ADR-0015): seven ucode/two frontend tests,
+  four installed-APK browsers, extra read-only system-UCI denial and four native
+  boot/running combinations (two cycles each) pass. Real hwsim quality 70/70
+  drives kernel uleds brightness 100, signed scaling 180, range-off 0 and clamp
+  255. Device changes kill old PIDs; stop-to-zero, stopped apply, staging,
+  preview/overflow/reference guards, boot controls and translated accessibility
+  pass. The generated controller adopts verified legacy PID-file processes,
+  reconciles system changes while active and transfers an active engine back
+  to stock on removal. Original boot is restored; stopped LED brightness 77 is
+  untouched by package cycles. Seven persistent APK files plus generated init
+  match source; four calls cover two methods. Original system restored, native/
+  controller off/boot disabled, owned simulated devices/processes/profiles
+  removed and uleds unloaded. Entry: 32.0 KiB; repo: 229 frontend, 391 ucode.
+  Functional e2e requires rssi-lab.sh with hwsim/uleds and NUCI_RSSI_LAB=1.
+  No physical RF/LED, hotplug or real-failure claims. Never write LED state in
+  prepare/adopt while stopped; activation alone takes hardware ownership.
+
+Switch LED implementation: legacy swconfig exposes switch0/switch1 as LED
+kernel triggers only on compatible hardware. The app has no swconfig or LuCI
+runtime dependency; discover capabilities from each LED's trigger list. Port
+masks are u32, speeds are u8 filtered by native low four bits (unknown/10/100/
+1000 Mbps). Accept canonical decimal or 0x hex, not ambiguous leading-zero
+numbers. Stage system.led profiles and preserve unrelated options. A small
+procd marker reconciles only valid supported switch profiles on system apply;
+it never invokes the global legacy LED script or touches unsupported LEDs.
+Kernel triggers keep running when the UI package is removed. Preserve current
+state when already equal; validate before writes and attempt to restore the
+prior trigger/attributes on failure. QEMU lacks a legacy switch: report it
+honestly, test unsupported behavior on target and supported writes in fixtures.
+
+Shared LED ownership amendment to ADR-0015: RSSI stop clears a recorded LED
+only while its current kernel trigger is none (or trigger selection is absent).
+If another manager has selected timer/switch/etc., leave that new owner intact.
+This prevents system-apply ordering from letting RSSI cleanup disable a newly
+selected kernel trigger during conversion between installed LED apps.
+
+Switch LED ownership: keep a bounded private runtime ledger. Removing/converting
+an owned profile clears only its still-active switch trigger and brightness;
+a foreign trigger is preserved. Package removal forgets the ledger without
+changing hardware, so the kernel trigger continues. Unsupported saved profiles
+remain intact and do not acquire ownership.
+
+RSSI ownership fix reverified: rebuilt APK d4965ea77045 passes all four
+browsers and all eight lifecycle cycles. A real timer trigger selected while
+RSSI runs survives Stop. The regression fails against the prior implementation
+and passes after the fix. Installed payload matches source; contract refreshed.
+
+- Switch LEDs verified 2026-11-13: seven ucode/two frontend tests, all four
+  installed-APK browsers and two package cycles pass. Staged conversion preserves
+  unrelated LED options; native u32/u8 bounds, port/speed previews, deletion,
+  unsupported LED brightness 77 preservation, translated accessibility and
+  read-only system-UCI/control denial pass. Supported/idempotent writes, partial
+  failure recovery and owned/foreign trigger release pass in filesystem fixtures.
+  QEMU has no legacy swconfig hardware; no physical link/speed/LED claim. Seven
+  installed files match source; three calls cover both RPC methods. Original
+  system/core/native files restored; owned hwsim/uleds fixtures removed and uleds
+  unloaded. Kernel triggers survive UI removal; ownership ledger is forgotten.
+  APK 5bd7ca4ea746, entry 27.8 KiB; repo 231 frontend/399 ucode. All lint,
+  strict, syntax, build and size checks pass. Next pending app: ledtrig-usbport.
+
+USB-port LED implementation: depend on the stock kmod-usb-ledtrig-usbport and
+use the native usbport trigger. Stage system.led profiles through the host;
+normalize legacy root port IDs (1-2 to usb1-port2), support nested hub ports,
+preserve absent saved ports and all unrelated options. Enumerate hub maxchild
+and LED trigger capabilities from sysfs without LuCI objects. Reconcile selected
+ports with explicit 0/1 values, retain kernel ownership across UI removal and
+release removed profiles only while usbport still owns them. Missing hardware
+is retained/skipped. Test real kernel output with an isolated QEMU xHCI USB
+controller, virtual device attachment and a userspace LED; no physical claims.
+
+USB LED lab: start an isolated copy with storage-lab.py --usb --directory
+/tmp/nuci-usb-lab --ssh-port 2224 --http-port 8082. The ARM stock kernel already
+supports this xHCI controller; install kmod-usb-ledtrig-usbport and
+kmod-leds-uleds there, load both modules, then usb-led-lab.sh start. Run the
+app-ledtrig-usbport browser file with NUCI_SSH_PORT=2224, NUCI_HTTP_PORT=8082
+and NUCI_USB_LAB=1 (NUCI_E2E_TIMEOUT_SCALE=3 on a contended host). The browser
+owns its virtual USB device IDs, including a nested hub; test-usb-led-package.sh
+verifies inactive/active kernel state across two cycles each. Stop the owned LED
+with usb-led-lab.sh stop, unload uleds and terminate only the private VM. Native
+port attribute reads include a trailing NUL byte; the backend strips it before
+validating exact 0/1 values. A regression fixture includes those actual bytes.
+
+- USB-port LEDs verified 2026-11-13: eight ucode/two frontend tests, four
+  installed-APK browsers and four inactive/active kernel package cycles pass.
+  A real kernel usbport trigger drives uleds brightness 255/0 for selected
+  virtual USB devices, ignores unselected ports, handles changed/empty selections
+  and nested hub refresh/hotplug, and releases deleted profiles. Unknown options
+  and missing ports are retained. German/dark, Chinese/light, editor AXE and
+  read-only UCI/apply denial pass. Kernel trigger, observed port bits, brightness
+  77/255 and native/system/core hashes survive UI removal/reinstallation. Seven
+  payload files match source; three calls cover both methods. Owned USB devices,
+  LED, fixtures and isolated VM are removed; primary/storage labs stay running.
+  APK 585f02ccab1d, entry 28.0 KiB; repo 233 frontend/407 ucode. Lint, strict,
+  syntax, build and size pass. Under host contention the initial parallel
+  frontend run had unrelated timeouts; the complete serial rerun passes with
+  a 30-second test scheduling allowance. Browser scale was 3. New hubs require
+  explicit Refresh after their port attributes appear; no physical USB/LED
+  claims. Next pending app: librespeed.
+
+LibreSpeed implementation: use the stock librespeed-common 1.0.0-r2 native
+librespeed ubus object (start/stop/status/result/history/config), its detached
+measurement runner, scheduler and aggregation. It has no LuCI dependency; no
+replacement daemon/controller is needed. Stage all thirteen UCI options through
+the host. Preserve unknown options and disabled schedule/history settings. Show
+actual cron/next runs, raw versus daily history, comparable-period summaries,
+filters and bounded/paged tables. Display native process-group stop and errors.
+Live rates from interface counters include other traffic. Starting a test or
+scheduling one saturates the connection; say so beside those controls. Test with
+a private local librespeed-go server and loopback binding, not public internet
+measurements. App package removal must preserve native jobs, cron, config and
+history. Limit history requests to 5000 entries and state that bound.
+
+- LibreSpeed verified 2026-11-13: eight frontend model tests, five final-APK
+  browsers and four idle/active native package cycles pass. The stock common
+  backend supplies all six methods; nine recorded calls include a completed
+  local measurement and cancellation. Real loopback download/upload, process-
+  group stop/child cleanup, thirteen-setting staging, actual cron/next runs,
+  raw history, filters/pagination/charts, native daily aggregation and disabled
+  schedule/history round trips pass. German/dark, Chinese/light, editor AXE,
+  read-only start/stop/UCI denial and a read-only settings dialog pass. Native
+  runner/client PIDs, cron, history, config/backend/core hashes survive UI
+  package cycles. Three payload files match source. Stop waits for a published
+  native PID because its lock can appear first; lifecycle fixtures also wait
+  for it and retry cancellation during cleanup. Native config/cron/state and
+  the test server's original disabled config are restored; owned fixtures and
+  local server process are removed. APK 429f897d3254, entry 47.6 KiB. Targeted
+  lint/format/strict, license/i18n, model tests, build/size and installed-package
+  checks pass; no shared runtime code changed. No real WAN/TLS/IPv6/Rust-client
+  or large-history performance claim. History requests cap at 5000, tables at
+  50/page; daily archives lose per-server/interface dimensions. Next: libreswan.
+
+Cross-app IP utility dependency: EoIP needs the shared ip capability, rather
+than the ip-tiny implementation. Depend on +ip so it can coexist with native
+backends such as Libreswan that require ip-full. Preserve the EoIP implementation
+and verify its native tunnel/package round trip with ip-full before proceeding.
+
+EoIP provider compatibility verified: APK f4802c96ebd9 depends on ip, allowing
+Libreswan 4.12-r4/ip-full to coexist. All four installed-APK browsers (real
+Ethernet/VLAN traffic) and four boot/running lifecycle combinations pass on the
+isolated ARM router with ip-full. Native config/init and boot restoration
+invariants remain intact; helpers now support an explicit secondary SSH port.
+
+Libreswan implementation (ADR-0016): retain the native foreground 4.12 pluto
+engine, NSS store and standard control socket, but use a bounded independent
+validator/renderer and private config/secrets under an app-owned procd controller.
+The stock generator demonstrably emits 0644 PSK files; do not use its shell RPC
+status parser (eval/temp-file leaks) or reproduce its proposal truncation and
+reload-to-initiate behavior. Validate candidates with native addconn before any
+active restart. Apply while stopped stays stopped; active changes reconnect SAs.
+Respect add/start mode. Adopt only a verified procd-owned native engine, save its
+boot choice and restore/transfer correctly on removal. Preserve native NSS/user
+includes; secure managed credentials. Declare libreswan in connectivityConfigs.
+Use fixed argv jobs and key-free bounded status; never expose raw secrets/logs.
+
+- Libreswan verified 2026-11-13: five frontend and thirteen ucode tests, strict
+  checks, lint/license/i18n, native syntax, build and size pass. All five final
+  installed-APK browser cases pass, including real IKEv2/PSK encrypted IPv4
+  traffic, private 0600 credentials, reference guards, protected staging/apply,
+  stopped/passive state, runtime Up/Down, translations, accessibility and ACLs.
+  Eight install/removal cycles across all native boot/running combinations
+  preserve configuration/NSS/core hashes and restore native boot/runtime state.
+  Thirteen payload files match source; ten target calls cover all three methods.
+  Global and per-tunnel NFLOG rules are verified on the target kernel, with
+  table cleanup on removal. Native libreswan-nftables cannot co-install with
+  libreswan in 25.12 (duplicate versioned openswan provides); NuCI's own bounded
+  inet NFLOG table only logs. Filtering/forwarding stays in the core Firewall UI;
+  native VTI/user hooks remain. See ADR-0016. The final APK is 0575c512065f
+  (37.7 KiB gzip). Physical WAN/NAT, IPv6/IKEv1/RSA, routed VTI/XFRM and rekey/link
+  failure timing remain untested. Owned peer/namespace/link/address/route/files
+  are removed and original app state restored. Next: lldpd.
+
+LLDP port: retain stock lldpd 1.0.22 and its procd/reload/configuration behavior.
+Use independent bounded json0 parsing for native neighbors, local chassis,
+interfaces and statistics; native feature text detects unavailable SNMP builds.
+Expose all 42 native settings and validated custom-TLV records through host
+staging; keep unknown options and extra native include files. Runtime actions
+are fixed-argv jobs. No replacement daemon/controller or LuCI RPC dependency.
+
+- LLDP verified 2026-11-13: five frontend/seven ucode tests, strict checks,
+  lint/license/i18n, native syntax, build/size pass. All five final-APK browsers
+  pass: real isolated native LLDP peer, live receive counters, peer-observed
+  hostname and custom OUI/payload, staging/cancellation/validation, preserved
+  unknown options, search/details/statistics, service/boot controls and TLV
+  removal. English/German/Chinese accessibility and read-only ACL/dialog checks
+  pass. Four idle/active removal/reinstallation cycles preserve the native
+  procd PID/discovery, boot choice and config/include/init/binary/core hashes.
+  Six payload files match source; ten recorded calls cover both app methods.
+  APK 9234c82196d4 is 38.1 KiB gzip. Native foreground lldpd has no PID file:
+  lifecycle checks use procd's instance PID. The fixture owns a separate
+  start-stop-daemon launcher PID and waits for its namespace to empty on cleanup.
+  Physical/proprietary-protocol/PoE peers and SNMP remain untested. Target lldpd
+  lacks SNMP; AgentX is retained read-only with an explanation. Owned peer,
+  namespace, veth/addresses and fixtures are removed; native state is restored.
+  Next: lorawan-basicstation.
+
+Basic Station implementation (ADR-0017): retain native UCI generator/init
+functions and station binary. An app-owned rc.common adapter sets umask 077
+before sourcing the stock init; do not copy/reimplement its generator. Protect
+runtime credential files and UCI, redact key/token-bearing log lines, keep
+status key-free, and provide narrow public-certificate storage only. Preserve
+unknown options and native radio/RSSI/TX LUT references. Adopt verified procd
+ownership, save native boot and restore/transfer on removal. Prove LNS
+protocol interaction independently of unavailable physical USB radio hardware.
+
+- Basic Station verified 2026-11-13 (ADR-0017): five frontend/nine ucode tests,
+  strict checks, lint/license/i18n, syntax and build/size pass. All six final-APK
+  browsers pass: actual LNS WebSocket discovery/version, server TLS, native
+  authorization token, mutual client-certificate TLS and authenticated CUPS
+  no-update interaction without a concentrator. Staged RF/RSSI/gain references
+  generate the expected native JSON; certificate/key/token flows, log redaction,
+  service/boot, translations, accessibility and ACLs pass. Eight install/removal
+  cycles cover four native boot/running combinations, actual active LNS exchange,
+  boot/state restoration and UCI/certificate/init/binary/core hashes. A manual
+  stock station PID survives refused start/adopt actions. Nine payload files
+  match source; twelve calls cover all five methods; full ucode suite: 436 pass.
+  APK 8d189f0ed9cc is 38.2 KiB gzip. Native logs/backups are 0640 but stay private
+  under the root-owned 0700 runtime; generated credentials/UCI/certificates are
+  0600. Physical LoRa/RF/PPS and firmware replacement remain untested. Original
+  inactive config/runtime/boot and certificate state are restored; owned
+  protocol server, synthetic PKI and all test/probe fixtures are removed.
+  Next: lxc.
+
+LXC port uses the native LXC 7 CLI. Container inspection is synchronous with
+bounded calls. Image catalog refresh, download and lifecycle operations run as
+detached jobs so they can outlive the RPC request. Repository and storage
+thresholds use host UCI staging. The first creation initializes missing native
+storage directories and rejects linked path components. Editing a stopped
+container replaces its native config atomically after checking its revision.
+Lifecycle operations and native config access require a root session even if
+the app administration ACL is delegated. The administration ACL can change
+which image repository root uses. Grant it only to administrators trusted to
+choose that repository.
+
+On an OpenWrt test router booted under TCG with the app inventory installed,
+`nuci.apps list` took over 18 seconds after rpcd reload during host contention.
+The shared reload helper allows 30 seconds for the readiness call and checks
+that the object was registered again. Native OpenWrt BusyBox lacks `timeout`,
+so the LXC port depends on `coreutils-timeout`.
+
+- LXC verified 2026-12-06 on OpenWrt 25.12.0 ARM64 with native LXC 7.0.0.
+  Seven installed-APK browser tests pass. They cover stopped configuration
+  edits, start, freeze, resume, stop, confirmed deletion, staged settings,
+  a real Alpine download into fresh storage, translations, accessibility
+  and both delegated and read-only access. Two package cycles retain the
+  explicitly installed backend and preserve native configuration and data.
+  The running container keeps its PID. Six installed app files and the
+  rpcd reload helper match their builds. Eleven target calls cover all
+  seven app methods. Three frontend and five focused ucode tests pass,
+  with 441 ucode tests passing across the repository. The entry is 29.0 KiB
+  gzip. Native reboot, other architectures and custom mirrors remain untested.
+
+- Mosquitto verified 2026-12-06 on OpenWrt 25.12.0 ARM64 with native
+  mosquitto-ssl 2.0.23-r1. Stock `/etc/init.d/mosquitto` generates
+  `/tmp/mosquitto.generated.conf` and leaves `/etc/config/mosquitto` mode 0644;
+  `nuci-app-mosquitto` wraps it with a thin `umask 077` `rc.common` adapter
+  (ADR-0017 pattern) so both files stay 0600 root-only while preserving native
+  generation and reload triggers. Bridge `psk` and `identity` must be paired
+  (Mosquitto 2.0 rejects `bridge_psk` without `bridge_identity`), and musl ERE
+  repetition bounds stay ≤ 255. Four installed-APK browser tests pass, including
+  real loopback MQTT publish/subscribe on primary (1883) and extra (1885)
+  listeners, 0600 file checks, persistence, bridge validation/masking, unknown
+  UCI option preservation, service/boot controls, German/dark and Chinese/light
+  WCAG 2.1 AA accessibility, and read-only ACL denials. All four native
+  boot/running adoption/removal cycles (2× each) plus foreign manual broker
+  refusal pass (`tools/qemu/test-mosquitto-lifecycle.sh`) with intact native
+  init/binary/stock/UCI/core hashes. All nine installed files match source;
+  `nuci-app-mosquitto-0.6.0-r1.apk` (SHA-256 `22b8bec5e669`) entry is 44.7 KiB
+  gzip; two frontend and five focused ucode tests pass (446 ucode tests across
+  the repository). Live WebSockets, remote TLS/PSK bridges, `mosquitto-nossl`
+  and `auth_plugin` remain untested. Next: natmap.
+
+- NATMap verified 2026-12-06 on OpenWrt 25.12.0 ARM64 with native natmap
+  20260214-r1. Stock `/etc/config/natmap` is already 0600 and `/etc/init.d/natmap`
+  cleanly manages procd instances and `/var/run/natmap/<pid>.json` status files,
+  so no adapter is needed. `nuci.natmap status` reads bounded root-owned per-PID
+  mapping JSON and interface names without widening file/service ACLs. Four
+  installed-APK browser tests pass (`e2e/tests/app-natmap.spec.ts`), including a
+  real RFC 5389 UDP STUN responder populating live external IP/port in the UI,
+  real `notify_script` invocation, service/boot controls, German/dark and
+  Chinese/light WCAG 2.1 AA accessibility, and read-only ACL denials. Stopped
+  and running package preservation cycles (`tools/qemu/test-natmap-package.sh`,
+  2× each) keep the running natmap PID and native/UCI/core hashes intact. All
+  five installed files match source; `nuci-app-natmap-0.6.0-r1.apk` (SHA-256
+  `c8410e7bd3df`) entry is 34.4 KiB gzip; two frontend and three focused ucode
+  tests pass (449 ucode tests across the repository). TCP mode, IPv6, random
+  port ranges and live forwarded traffic remain untested. Next: nextdns.
+
+- NextDNS verified 2026-12-06 on OpenWrt 25.12.0 ARM64 with native nextdns
+  1.50.2-r1. Stock `/etc/config/nextdns` is already 0600 and `/etc/init.d/nextdns`
+  manages procd with a UCI reload trigger, so no adapter is needed. `nuci.nextdns`
+  exposes `status`, bounded NextDNS-only `log` (`logread -e nextdns -l 200`,
+  avoiding global `log.read` ACL) and detached `service` controls. Target probes
+  confirmed that `hardened_privacy` in UCI is ignored by `nextdns config` (kept
+  untouched, not exposed) and that setting a non-zero `cache_size` with
+  `setup_router=1` switches NextDNS from `127.0.0.1:5342` behind dnsmasq to `:53`
+  directly and re-commits `/etc/config/dhcp` on start/stop. Four installed-APK
+  browser tests pass (`e2e/tests/app-nextdns.spec.ts`), including real
+  conditional DNS forwarding to a local UDP stub (7 ms), live Logs tab showing
+  startup and logged query lines, unknown UCI option preservation, semantic
+  `dhcp.@dnsmasq[0]` restoration, service/boot controls, German/dark and
+  Chinese/light WCAG 2.1 AA accessibility, and read-only ACL denials. Stopped
+  and running package preservation cycles (`tools/qemu/test-nextdns-package.sh`,
+  2× each) keep the running nextdns PID and native/UCI/core hashes intact. All
+  five installed files match source; `nuci-app-nextdns-0.6.0-r1.apk` (SHA-256
+  `0957fde718ce`) entry is 34.5 KiB gzip; two frontend and three focused ucode
+  tests pass (452 ucode tests across the repository). Public nextdns.io DoH,
+  conditional per-host profiles and captive-portal detection remain untested.
+  Next: nut.
+
+- NUT verified 2026-12-06 on OpenWrt 25.12.0 ARM64 with native NUT 2.8.4-r1
+  (`nut-server`, `nut-upsmon`, `nut-upsc`, `nut-web-cgi`, `nut-upscmd`,
+  `nut-driver-dummy-ups`). Stock `/etc/config/nut_{server,monitor,cgi}` are
+  already 0600 and stock init scripts write 0640 group-owned runtime files with
+  reload triggers, so no adapter is needed. `nuci.nut` exposes `status` (procd
+  state, `/lib/nut` drivers, SSL detection, live `upsc` telemetry without
+  leaking passwords) and detached `service` (`server`/`monitor`/`cgi`). Four
+  installed-APK browser tests pass (`e2e/tests/app-nut.spec.ts`), exercising a
+  real `dummy-ups` driver + `upsd` + `upsmon` + CGI host with live `upsc`
+  telemetry (`Virtual UPS`, `OL`, `98%`) rendered in the Overview tab, password
+  masking, German/dark and Chinese/light WCAG 2.1 AA accessibility, and
+  read-only ACL denials. Stopped and running package preservation cycles
+  (`tools/qemu/test-nut-package.sh`, 2× each) keep the running `upsd` PID and
+  native/UCI/core hashes intact. All five installed files match source;
+  `nuci-app-nut-0.6.0-r1.apk` (SHA-256 `a9402e93ecd8`) entry is 43.9 KiB gzip;
+  two frontend and three focused ucode tests pass (455 ucode tests across the
+  repository). Physical USB/SNMP UPS hardware, `upscmd` and SSL-enabled NUT
+  builds remain untested. Next: ocserv.

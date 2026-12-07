@@ -1,0 +1,41 @@
+{
+	"object": "nuci.adguardhome",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": false,
+				"running": false,
+				"job": {
+					"name": "adguardhome",
+					"running": false,
+					"command": "/etc/init.d/adguardhome stop",
+					"started": 1794357115,
+					"log": "",
+					"finished": 1794357115,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

@@ -1,0 +1,124 @@
+#!/usr/bin/env ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+
+import { lstat, mkdir, open, readfile, rename, unlink, writefile } from 'fs';
+import { connect } from 'ubus';
+
+const HISTORY_DIR = '/var/lib/nuci-wifihistory';
+const HISTORY_FILE = `${HISTORY_DIR}/history.json`;
+const LOCK_FILE = '/var/lock/nuci-wifihistory.lock';
+
+function load_history() {
+	let st = lstat(HISTORY_FILE);
+	if (!st || st.type != 'file')
+		return {};
+	let content = readfile(HISTORY_FILE, 524288);
+	if (content == null)
+		return {};
+	try {
+		let parsed = json(content);
+		return type(parsed) == 'object' ? parsed : {};
+	} catch (e) {
+		return {};
+	}
+}
+
+function save_history(data) {
+	let tmp = `${HISTORY_FILE}.tmp.${time()}`;
+	if (writefile(tmp, sprintf('%J', data)) === null)
+		return;
+	if (!rename(tmp, HISTORY_FILE))
+		unlink(tmp);
+}
+
+function load_lease_hints() {
+	let hints = {};
+	let raw = readfile('/tmp/dhcp.leases', 131072);
+	if (type(raw) != 'string')
+		return hints;
+	for (let line in split(raw, '\n')) {
+		let parts = split(trim(line), ' ');
+		if (length(parts) >= 4) {
+			let mac = uc(parts[1]);
+			let ip = parts[2];
+			let name = parts[3] == '*' ? '' : parts[3];
+			hints[mac] = { ip, name };
+		}
+	}
+	return hints;
+}
+
+function poll_stations() {
+	let bus = connect(null, 2000);
+	if (!bus)
+		return;
+
+	let now = time();
+	let history = load_history();
+	let seen = {};
+	let hints = load_lease_hints();
+
+	let wifi = bus.call('network.wireless', 'status', {});
+	if (type(wifi) == 'object') {
+		for (let _, radio in wifi) {
+			let ifaces = radio?.interfaces;
+			if (type(ifaces) != 'array')
+				continue;
+			for (let iface in ifaces) {
+				let ifname = iface?.ifname;
+				if (type(ifname) != 'string' || !length(ifname))
+					continue;
+
+				let info = bus.call('iwinfo', 'info', { device: ifname });
+				let ssid = type(info?.ssid) == 'string' ? info.ssid : '';
+				let assoc = bus.call('iwinfo', 'assoclist', { device: ifname });
+				if (type(assoc?.results) != 'array')
+					continue;
+
+				for (let sta in assoc.results) {
+					if (type(sta?.mac) != 'string')
+						continue;
+					let mac = uc(sta.mac);
+					seen[mac] = true;
+					let existing = history[mac];
+					let hint = hints[mac];
+					history[mac] = {
+						mac,
+						hostname: hint?.name || existing?.hostname || '',
+						ipv4: hint?.ip || existing?.ipv4 || '',
+						network: ssid,
+						ifname,
+						connected: true,
+						signal: type(sta.signal) == 'int' ? sta.signal : 0,
+						noise: type(sta.noise) == 'int' ? sta.noise : 0,
+						first_seen: type(existing?.first_seen) == 'int' ? existing.first_seen : now,
+						last_seen: now
+					};
+				}
+			}
+		}
+	}
+
+	for (let mac, entry in history) {
+		if (!seen[mac] && type(entry) == 'object')
+			entry.connected = false;
+	}
+
+	bus.disconnect();
+	save_history(history);
+}
+
+mkdir(HISTORY_DIR, 0o755);
+mkdir('/var/lock', 0o755);
+let lock_fd = open(LOCK_FILE, 'w');
+if (!lock_fd)
+	exit(1);
+if (!lock_fd.lock('xn')) {
+	lock_fd.close();
+	exit(0);
+}
+
+poll_stations();
+lock_fd.lock('u');
+lock_fd.close();

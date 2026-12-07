@@ -1,0 +1,62 @@
+[
+	{
+		"key": "enabled",
+		"kind": "bool"
+	},
+	{
+		"key": "token",
+		"kind": "secret"
+	},
+	{
+		"key": "config",
+		"kind": "path"
+	},
+	{
+		"key": "origincert",
+		"kind": "path"
+	},
+	{
+		"key": "interfaces",
+		"kind": "interfaces"
+	},
+	{
+		"key": "edge_bind_address",
+		"kind": "ip"
+	},
+	{
+		"key": "edge_ip_version",
+		"kind": "version"
+	},
+	{
+		"key": "protocol",
+		"kind": "protocol"
+	},
+	{
+		"key": "region",
+		"kind": "region"
+	},
+	{
+		"key": "grace_period",
+		"kind": "duration"
+	},
+	{
+		"key": "retries",
+		"kind": "int"
+	},
+	{
+		"key": "tag",
+		"kind": "tag"
+	},
+	{
+		"key": "metrics",
+		"kind": "metrics"
+	},
+	{
+		"key": "loglevel",
+		"kind": "loglevel"
+	},
+	{
+		"key": "logfile",
+		"kind": "path"
+	}
+]

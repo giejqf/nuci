@@ -1,0 +1,114 @@
+{
+	"object": "nuci.ksmbd",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "ksmbd-tools 3.5.6-r1; kernel module 6.12.71"
+	},
+	"signature": {
+		"status": {},
+		"info": {},
+		"service": {
+			"action": "String"
+		},
+		"template_get": {},
+		"template_set": {
+			"text": "String",
+			"revision": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"boot": false,
+				"module_loaded": false,
+				"custom": false,
+				"errors": [],
+				"networks": [
+					"loopback",
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"accounts": [],
+				"shares": [],
+				"job": {
+					"name": "ksmbd",
+					"running": false,
+					"command": "/etc/init.d/ksmbd disable",
+					"started": 1794559469,
+					"log": "",
+					"finished": 1794559469,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "info",
+			"args": {},
+			"status": 0,
+			"result": {
+				"version": "3.5.6",
+				"kernel": "6.12.71",
+				"module_version": "6.12.71",
+				"mounts": []
+			}
+		},
+		{
+			"method": "template_get",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "[global]\nnetbios name = |NAME|\nserver string = NuCI |DESCRIPTION|\nworkgroup = |WORKGROUP|\ninterfaces = |INTERFACES|\n",
+				"revision": "W2dsb2JhbF0KbmV0YmlvcyBuYW1lID0gfE5BTUV8CnNlcnZlciBzdHJpbmcgPSBOdUNJIHxERVNDUklQVElPTnwKd29ya2dyb3VwID0gfFdPUktHUk9VUHwKaW50ZXJmYWNlcyA9IHxJTlRFUkZBQ0VTfAo="
+			}
+		},
+		{
+			"method": "template_set",
+			"args": {
+				"text": "[global]\nnetbios name = |NAME|\nserver string = NuCI |DESCRIPTION|\nworkgroup = |WORKGROUP|\ninterfaces = |INTERFACES|\n\n# Owned contract fixture\n",
+				"revision": "W2dsb2JhbF0KbmV0YmlvcyBuYW1lID0gfE5BTUV8CnNlcnZlciBzdHJpbmcgPSBOdUNJIHxERVNDUklQVElPTnwKd29ya2dyb3VwID0gfFdPUktHUk9VUHwKaW50ZXJmYWNlcyA9IHxJTlRFUkZBQ0VTfAo="
+			},
+			"status": 0,
+			"result": {
+				"text": "[global]\nnetbios name = |NAME|\nserver string = NuCI |DESCRIPTION|\nworkgroup = |WORKGROUP|\ninterfaces = |INTERFACES|\n\n# Owned contract fixture\n",
+				"revision": "W2dsb2JhbF0KbmV0YmlvcyBuYW1lID0gfE5BTUV8CnNlcnZlciBzdHJpbmcgPSBOdUNJIHxERVNDUklQVElPTnwKd29ya2dyb3VwID0gfFdPUktHUk9VUHwKaW50ZXJmYWNlcyA9IHxJTlRFUkZBQ0VTfAoKIyBPd25lZCBjb250cmFjdCBmaXh0dXJlCg=="
+			}
+		},
+		{
+			"method": "template_set",
+			"args": {
+				"text": "[global]\nnetbios name = |NAME|\nserver string = NuCI |DESCRIPTION|\nworkgroup = |WORKGROUP|\ninterfaces = |INTERFACES|\n",
+				"revision": "W2dsb2JhbF0KbmV0YmlvcyBuYW1lID0gfE5BTUV8CnNlcnZlciBzdHJpbmcgPSBOdUNJIHxERVNDUklQVElPTnwKd29ya2dyb3VwID0gfFdPUktHUk9VUHwKaW50ZXJmYWNlcyA9IHxJTlRFUkZBQ0VTfAo="
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "constructor"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "ksmbd",
+				"running": true,
+				"command": "/etc/init.d/ksmbd stop",
+				"started": 1794559727,
+				"log": ""
+			}
+		}
+	]
+}

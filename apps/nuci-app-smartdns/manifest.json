@@ -1,0 +1,12 @@
+{
+	"id": "smartdns",
+	"title": "SmartDNS",
+	"icon": "Globe",
+	"entry": "apps/smartdns/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 170
+	},
+	"acls": ["nuci-app-smartdns"]
+}

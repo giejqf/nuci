@@ -1,0 +1,17 @@
+{
+	"nuci-app-radicale3": {
+		"description": "NuCI Radicale3 CalDAV/CardDAV server",
+		"read": {
+			"ubus": {
+				"nuci.radicale3": ["status"]
+			},
+			"uci": ["radicale3"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.radicale3": ["encrypt", "service"]
+			},
+			"uci": ["radicale3"]
+		}
+	}
+}

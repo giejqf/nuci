@@ -1,0 +1,9 @@
+{
+	"id": "unbound",
+	"title": "Unbound DNS",
+	"icon": "Globe",
+	"entry": "apps/unbound/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 80 },
+	"acls": ["nuci-app-unbound"]
+}

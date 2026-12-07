@@ -4,6 +4,7 @@
 // dependency on one version signal that bumps whenever the model changes.
 
 import { applyChanges, type ApplyOptions, type ApplyState } from './apply';
+import { SvelteSet } from 'svelte/reactivity';
 import type { Change, Section, UciModel, UciValue } from './model';
 import type { UciView } from './view.svelte';
 
@@ -11,6 +12,8 @@ export class UciStore implements UciView {
 	readonly model: UciModel;
 	#version = $state(0);
 	apply = $state<ApplyState>({ phase: 'idle' });
+	/** Validated declarations from installed app manifests (ADR-0009). */
+	readonly appConnectivityConfigs = new SvelteSet<string>();
 
 	constructor(model: UciModel) {
 		this.model = model;
@@ -128,7 +131,14 @@ export class UciStore implements UciView {
 	}
 
 	async applyAll(opts: Omit<ApplyOptions, 'onState'>): Promise<ApplyState> {
-		return applyChanges(this.model, { ...opts, onState: (s) => (this.apply = s) });
+		return applyChanges(this.model, {
+			...opts,
+			connectivityConfigs: new SvelteSet([
+				...this.appConnectivityConfigs,
+				...(opts.connectivityConfigs ?? []),
+			]),
+			onState: (s) => (this.apply = s),
+		});
 	}
 
 	resetApplyState(): void {

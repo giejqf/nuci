@@ -1,0 +1,12 @@
+{
+	"id": "rp-pppoe-server",
+	"title": "RP PPPoE Server",
+	"icon": "Network",
+	"entry": "apps/rp-pppoe-server/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 162
+	},
+	"acls": ["nuci-app-rp-pppoe-server"]
+}

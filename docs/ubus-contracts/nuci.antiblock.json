@@ -1,0 +1,118 @@
+{
+	"object": "nuci.antiblock",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {
+			"kind": "String"
+		},
+		"domains": {
+			"name": "String"
+		},
+		"write_domains": {
+			"name": "String",
+			"text": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"enabled": false,
+				"job": {
+					"name": "antiblock",
+					"running": false,
+					"command": "/etc/init.d/nuci-antiblock disable",
+					"started": 1794368802,
+					"log": "",
+					"finished": 1794368802,
+					"rc": 0
+				},
+				"listen": "192.168.1.1",
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"sit0"
+				],
+				"log_enabled": false,
+				"stat_enabled": false,
+				"statistics": {
+					"processed": 4,
+					"errors": 0,
+					"routes": [
+						1
+					]
+				},
+				"host_routes": {
+					"rows": [],
+					"truncated": false
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"kind": "log"
+			},
+			"status": 0,
+			"result": {
+				"exists": true,
+				"text": "Reductions:\n    Q(x)-DNS question x type\n    A(x)-DNS answer x type\n    BA(x)-A in x route\n    BC(x)-CNAME in x route\n    BL-IP in blacklist\n    NA-A not in routes\n    NC-CNAME not in routes\n\n03:46:33 Q(1) flow.antiblock.nuci.example\n    BA(1) flow.antiblock.nuci.example 198.18.0.33\n\n03:46:33 Q(28) flow.antiblock.nuci.example\n\n03:46:36 Q(1) excluded.antiblock.nuci.example\n    BL excluded.antiblock.nuci.example 198.19.0.33\n\n03:46:36 Q(28) excluded.antiblock.nuci.example\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"kind": "statistics"
+			},
+			"status": 0,
+			"result": {
+				"exists": true,
+				"text": "Statistics 11.11.2026 03:46:30 - 11.11.2026 03:46:42\nDNS packets processed: 4\nDNS parsing errors   : 0\nIn route table:\n    Route 1          : 1\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "domains",
+			"args": {
+				"name": "nuci-contract-missing.txt"
+			},
+			"status": 0,
+			"result": {
+				"exists": false,
+				"text": "",
+				"count": 0,
+				"truncated": false
+			}
+		},
+		{
+			"method": "write_domains",
+			"args": {
+				"name": "../shadow",
+				"text": "example.net"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

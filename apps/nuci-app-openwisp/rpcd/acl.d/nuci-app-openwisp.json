@@ -1,0 +1,25 @@
+{
+	"nuci-app-openwisp": {
+		"description": "NuCI app: OpenWISP configuration agent status and service control",
+		"read": {
+			"ubus": {
+				"nuci.openwisp": [
+					"status"
+				]
+			},
+			"uci": [
+				"openwisp"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.openwisp": [
+					"service"
+				]
+			},
+			"uci": [
+				"openwisp"
+			]
+		}
+	}
+}

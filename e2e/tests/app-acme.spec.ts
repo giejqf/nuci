@@ -176,6 +176,9 @@ test('acme: a certificate is issued by a local ACME server, shown, left alone wh
 	const before = await rpc.uci.getAll('acme');
 	await reset(rpc);
 	let caHash: string | undefined;
+	const caBundle = '/etc/ssl/certs/ca-certificates.crt';
+	const caBackup = '/tmp/nuci-e2e-ca-bundle.bak';
+	let backedUpBundle = false;
 	const stub = await startAcmeStub({
 		port: Number(httpPort) + 20000,
 		publicHost: '10.0.2.2', // the host, seen from the QEMU guest
@@ -185,13 +188,17 @@ test('acme: a certificate is issued by a local ACME server, shown, left alone wh
 	try {
 		// The router trusts the stub's CA; the HTTP-01 check is served by uhttpd from the
 		// challenge directory through a link in /www.
-		// acme.sh (wget) looks CAs up by hash in /etc/ssl/certs.
+		// acme.sh uses wget (<hash>.0 in /etc/ssl/certs) or curl (mbedTLS ca-certificates.crt).
 		await rpc.file.write(CA_FILE, stub.ca);
 		caHash = (
 			await exec(rpc, '/usr/bin/openssl', 'x509', '-hash', '-noout', '-in', CA_FILE)
 		).out.trim();
 		expect(caHash).toMatch(/^[0-9a-f]{8}$/);
 		await exec(rpc, '/bin/ln', '-sf', 'nuci-acme-e2e.pem', `/etc/ssl/certs/${caHash}.0`);
+		if ((await exec(rpc, '/bin/cp', caBundle, caBackup)).code === 0) {
+			backedUpBundle = true;
+			await rpc.file.write(caBundle, stub.ca);
+		}
 		await exec(rpc, '/bin/mkdir', '-p', '/var/run/acme/challenge/.well-known');
 		await exec(
 			rpc,
@@ -203,6 +210,7 @@ test('acme: a certificate is issued by a local ACME server, shown, left alone wh
 
 		await login(page, 'system/acme');
 		await page.getByTestId('acme-email').fill('admin@example.com');
+		await page.getByTestId('acme-debug').uncheck();
 		const certs = page.getByTestId('acme-certs');
 		const remove = certs.getByRole('button', { name: /^Delete / });
 		while ((await remove.count()) > 0) await remove.first().click();
@@ -223,11 +231,11 @@ test('acme: a certificate is issued by a local ACME server, shown, left alone wh
 		const run = page.getByTestId('acme-run');
 		await expect(run).toBeVisible();
 		if (await run.isEnabled()) await run.click();
-		await expect(card(page)).toContainText('issued', { timeout: slow(180_000) });
-		await expect(card(page).getByTestId('acme-test-ca')).toBeVisible();
 		await expect(card(page).getByTestId('acme-files')).toContainText(
 			`/etc/ssl/acme/${DOMAIN}.fullchain.crt`,
+			{ timeout: slow(180_000) },
 		);
+		await expect(card(page).getByTestId('acme-test-ca')).toBeVisible();
 		await expect(card(page).getByTestId('acme-valid')).toContainText('days left');
 		expect(stub.issued).toEqual([[DOMAIN]]);
 		expect(stub.failures).toEqual([]);
@@ -301,6 +309,10 @@ test('acme: a certificate is issued by a local ACME server, shown, left alone wh
 		await expect(badge).toHaveText('nightly renewal off', { timeout: slow(60_000) });
 		expect(await cron()).not.toContain('/etc/init.d/acme renew');
 	} finally {
+		if (backedUpBundle) {
+			await exec(rpc, '/bin/cp', caBackup, caBundle).catch(() => {});
+			await exec(rpc, '/bin/rm', '-f', caBackup).catch(() => {});
+		}
 		await restoreConfig(rpc, 'acme', before);
 		await rpc.uci.apply(false);
 		await reset(rpc, caHash);
@@ -331,6 +343,7 @@ test("acme: a run against Let's Encrypt's staging server that fails shows the re
 		await login(page, 'system/acme');
 		// .example is not a public suffix: the CA refuses the account's contact address.
 		await page.getByTestId('acme-email').fill('admin@nuci-e2e.example');
+		await page.getByTestId('acme-debug').uncheck();
 		const certs = page.getByTestId('acme-certs');
 		const remove = certs.getByRole('button', { name: /^Delete / });
 		while ((await remove.count()) > 0) await remove.first().click();

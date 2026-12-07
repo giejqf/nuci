@@ -1,0 +1,25 @@
+{
+	"nuci-app-frps": {
+		"description": "NuCI app: frp server (administrators only; frps UCI can reference configuration files)",
+		"read": {
+			"ubus": {
+				"nuci.frps": [
+					"status"
+				]
+			},
+			"uci": [
+				"frps"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.frps": [
+					"service"
+				]
+			},
+			"uci": [
+				"frps"
+			]
+		}
+	}
+}

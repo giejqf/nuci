@@ -1,0 +1,22 @@
+{
+	"nuci-app-advanced-reboot": {
+		"description": "NuCI app: boot-bank selection and power off (administrators only)",
+		"read": {
+			"ubus": {
+				"nuci.advanced-reboot": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"nuci.advanced-reboot": [
+					"select",
+					"poweroff",
+					"reboot",
+					"inspect"
+				]
+			}
+		}
+	}
+}

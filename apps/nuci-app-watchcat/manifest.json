@@ -1,0 +1,9 @@
+{
+	"id": "watchcat",
+	"title": "Watchcat",
+	"icon": "Eye",
+	"entry": "apps/watchcat/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 83 },
+	"acls": ["nuci-app-watchcat"]
+}

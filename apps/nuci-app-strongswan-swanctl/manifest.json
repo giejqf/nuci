@@ -1,0 +1,9 @@
+{
+	"id": "strongswan-swanctl",
+	"title": "strongSwan IPsec",
+	"icon": "ShieldCheck",
+	"entry": "apps/strongswan-swanctl/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "network", "order": 90 },
+	"acls": ["nuci-app-strongswan-swanctl"]
+}

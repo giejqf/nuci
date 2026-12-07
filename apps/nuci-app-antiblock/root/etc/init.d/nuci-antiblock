@@ -1,0 +1,22 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# Reuse the standalone backend's procd integration, normalizing its LAN query.
+. /etc/init.d/antiblock
+config_load() {
+	if [ "$1" = antiblock ] && ! /usr/libexec/nuci/antiblock-check; then
+		# This changes only this init shell's configuration mirror.
+		config_set config enabled 0
+		return 1
+	fi
+	uci_load "$@"
+}
+uci() {
+	if [ "$#" -eq 3 ] && [ "$1" = -q ] && [ "$2" = get ] && [ "$3" = network.lan.ipaddr ]; then
+		/usr/libexec/nuci/antiblock-lan
+	else
+		command uci "$@"
+	fi
+}
+service_triggers() {
+	procd_add_reload_trigger antiblock network
+}

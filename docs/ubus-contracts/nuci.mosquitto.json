@@ -1,0 +1,55 @@
+{
+	"object": "nuci.mosquitto",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"present": false,
+				"native_running": false,
+				"foreign": false,
+				"managed": true,
+				"boot": true,
+				"config_mode": "stock",
+				"config_file": "/etc/mosquitto/mosquitto.conf",
+				"stock_conf_exists": true,
+				"issues": [],
+				"addresses": [
+					"192.168.1.1",
+					"127.0.0.1",
+					"10.0.2.15",
+					"fec0::5054:ff:fe12:3457"
+				],
+				"job": {
+					"name": "mosquitto",
+					"running": false,
+					"command": "/usr/libexec/nuci/mosquitto-controller service stop",
+					"started": 1796591897,
+					"finished": 1796591897,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

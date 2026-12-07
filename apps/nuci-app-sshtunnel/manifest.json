@@ -1,0 +1,9 @@
+{
+	"id": "sshtunnel",
+	"title": "SSH Tunnels",
+	"icon": "KeyRound",
+	"entry": "apps/sshtunnel/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 50 },
+	"acls": ["nuci-app-sshtunnel"]
+}

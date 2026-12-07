@@ -1,0 +1,25 @@
+{
+  "nuci-app-cloudflared": {
+    "description": "Configure Cloudflare Tunnel",
+    "read": {
+      "ubus": {
+        "nuci.cloudflared": [
+          "status"
+        ]
+      },
+      "uci": [
+        "cloudflared"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.cloudflared": [
+          "service"
+        ]
+      },
+      "uci": [
+        "cloudflared"
+      ]
+    }
+  }
+}

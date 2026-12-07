@@ -1,0 +1,375 @@
+{
+	"object": "nuci.docker",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "dockerd 29.6.1-r1; containerd 2.2.5-r1; runc 1.3.6; Engine API 1.55 (minimum 1.40)"
+	},
+	"signature": {
+		"status": {},
+		"refresh": {},
+		"request": {
+			"operation": "String",
+			"payload": "String"
+		},
+		"job": {
+			"id": "String"
+		},
+		"cancel": {
+			"id": "String"
+		},
+		"job_remove": {
+			"id": "String"
+		},
+		"upload_begin": {
+			"size": "Integer"
+		},
+		"upload_chunk": {
+			"id": "String",
+			"offset": "Integer",
+			"data": "String"
+		},
+		"transfer_read": {
+			"id": "String",
+			"offset": "Integer",
+			"length": "Integer"
+		},
+		"transfer_remove": {
+			"id": "String"
+		},
+		"service": {
+			"action": "String"
+		},
+		"console_begin": {
+			"payload": "String"
+		},
+		"console_status": {
+			"id": "String",
+			"offset": "Integer"
+		},
+		"console_write": {
+			"id": "String",
+			"data": "String"
+		},
+		"console_close": {
+			"id": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"connected": true,
+				"updated": 1794531448,
+				"error": null,
+				"info": {
+					"ID": "374adb9e-dfd3-4b49-b942-13bf70cd51fa",
+					"Name": "OpenWrt",
+					"ServerVersion": "29.6.1",
+					"OperatingSystem": "OpenWrt 25.12.0",
+					"OSType": "linux",
+					"Architecture": "aarch64",
+					"KernelVersion": "6.12.71",
+					"DockerRootDir": "/opt/nuci-docker-probe",
+					"Driver": "vfs",
+					"CgroupDriver": "cgroupfs",
+					"CgroupVersion": "2",
+					"NCPU": 1,
+					"MemTotal": 498933760,
+					"Containers": 1,
+					"ContainersRunning": 0,
+					"ContainersPaused": 0,
+					"ContainersStopped": 1,
+					"Images": 2,
+					"NFd": 24,
+					"NGoroutines": 52
+				},
+				"containers": [
+					{
+						"id": "6a40fe430e2946f431799ac2955dc49dca2359c21b61544811aa71cc0db0ecba",
+						"name": "nuci-worker-probe",
+						"image": "nuci-probe:local",
+						"state": "exited",
+						"created": 1794528584,
+						"ports": [],
+						"networks": [
+							"none"
+						]
+					}
+				],
+				"images": [
+					{
+						"id": "sha256:d4f7d45fda53a70f952d84f7c812423908cdce8fe7a728aea3a2eb93e031add0",
+						"tags": [
+							"nuci-probe:local"
+						],
+						"created": 1794527435,
+						"size": 1734701,
+						"shared": -1,
+						"containers": 1
+					},
+					{
+						"id": "sha256:e1fb6e5dd02e4ecba5086973e24d326ca6668f462bf62ce342d5c712601d1c68",
+						"tags": [],
+						"created": 1794527416,
+						"size": 1603613,
+						"shared": -1,
+						"containers": 0
+					}
+				],
+				"networks": [
+					{
+						"id": "b2b0d8af4c1fdc816c61a858c10727493f5e1678bcde409fbe4f011ead09de39",
+						"name": "nuci-worker-network",
+						"driver": "bridge",
+						"scope": "local",
+						"internal": true,
+						"ipv6": false,
+						"subnets": [
+							{
+								"subnet": "172.17.0.0/16",
+								"gateway": "172.17.0.1"
+							}
+						]
+					},
+					{
+						"id": "16009143e4b963a1c25496c7c54e7ad391386f730029653db9448d1deb6d9e18",
+						"name": "none",
+						"driver": "null",
+						"scope": "local",
+						"internal": false,
+						"ipv6": false,
+						"subnets": []
+					},
+					{
+						"id": "17ba11dbe12cb7c7c45c406eaf7137a4a9189ccd2cf725b64537e3fa9d00b52d",
+						"name": "host",
+						"driver": "host",
+						"scope": "local",
+						"internal": false,
+						"ipv6": false,
+						"subnets": []
+					}
+				],
+				"volumes": [
+					{
+						"id": "nuci-worker-volume",
+						"name": "nuci-worker-volume",
+						"driver": "local",
+						"scope": "local",
+						"created": "2026-11-13T00:09:44Z",
+						"mountpoint": "/opt/nuci-docker-probe/volumes/nuci-worker-volume/_data"
+					}
+				],
+				"events": [
+					{
+						"id": "c2a97acd81c6db0a50352be48af27892b8defb3a93e5e367527ae82bdeb8dfee",
+						"type": "container",
+						"action": "destroy",
+						"time": 1794531430,
+						"nano": "1794531430614771720"
+					},
+					{
+						"id": "1f5788738106478afa94193f43ae953743882651f2daa4ae7939978c24f2601b",
+						"type": "network",
+						"action": "destroy",
+						"time": 1794531431,
+						"nano": "1794531431104726668"
+					},
+					{
+						"id": "231d34d9086fffbb58dc79c1bd6877d5ad5017d87c731876ae9c975c2f97be31",
+						"type": "network",
+						"action": "destroy",
+						"time": 1794531431,
+						"nano": "1794531431466904118"
+					},
+					{
+						"id": "nuci-e2e-vol-mwe9mkle",
+						"type": "volume",
+						"action": "destroy",
+						"time": 1794531431,
+						"nano": "1794531431811747209"
+					},
+					{
+						"id": "sha256:3aaf56ba00bb0ed6df875dd205b42a7f169fe928d9bac3e43f98ec6f4ad3ae37",
+						"type": "image",
+						"action": "untag",
+						"time": 1794531431,
+						"nano": "1794531431950342497"
+					},
+					{
+						"id": "sha256:3aaf56ba00bb0ed6df875dd205b42a7f169fe928d9bac3e43f98ec6f4ad3ae37",
+						"type": "image",
+						"action": "untag",
+						"time": 1794531432,
+						"nano": "1794531432081792701"
+					},
+					{
+						"id": "sha256:51cccbcc3c8eadf88120b18fa4526cc0e53b64d65f959285a55a11a06b114950",
+						"type": "image",
+						"action": "untag",
+						"time": 1794531432,
+						"nano": "1794531432241613146"
+					},
+					{
+						"id": "sha256:51cccbcc3c8eadf88120b18fa4526cc0e53b64d65f959285a55a11a06b114950",
+						"type": "image",
+						"action": "delete",
+						"time": 1794531432,
+						"nano": "1794531432250053530"
+					},
+					{
+						"id": "sha256:3aaf56ba00bb0ed6df875dd205b42a7f169fe928d9bac3e43f98ec6f4ad3ae37",
+						"type": "image",
+						"action": "delete",
+						"time": 1794531432,
+						"nano": "1794531432255409526"
+					},
+					{
+						"id": "sha256:fa64c66c7b5e72850e93224feba1528fedd232565bd7d8511e5738cc64a197ac",
+						"type": "image",
+						"action": "untag",
+						"time": 1794531432,
+						"nano": "1794531432405905956"
+					},
+					{
+						"id": "sha256:fa64c66c7b5e72850e93224feba1528fedd232565bd7d8511e5738cc64a197ac",
+						"type": "image",
+						"action": "delete",
+						"time": 1794531432,
+						"nano": "1794531432409416350"
+					}
+				],
+				"auth_profiles": [],
+				"version": "29.6.1",
+				"api": "1.55",
+				"errors": {},
+				"truncated": [],
+				"daemon_running": true,
+				"boot": false,
+				"refresh": {
+					"running": false,
+					"rc": 0
+				},
+				"action": {
+					"running": false,
+					"rc": 0
+				},
+				"service": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "refresh",
+			"args": {},
+			"status": 0,
+			"result": {
+				"id": "job-oBdfEN",
+				"running": true
+			}
+		},
+		{
+			"method": "request",
+			"args": {
+				"operation": "invalid",
+				"payload": "{}"
+			},
+			"status": 2
+		},
+		{
+			"method": "job",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "cancel",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "job_remove",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "upload_begin",
+			"args": {
+				"size": 0
+			},
+			"status": 2
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "invalid",
+				"offset": 0,
+				"data": ""
+			},
+			"status": 2
+		},
+		{
+			"method": "transfer_read",
+			"args": {
+				"id": "invalid",
+				"offset": 0,
+				"length": 1
+			},
+			"status": 2
+		},
+		{
+			"method": "transfer_remove",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "console_begin",
+			"args": {
+				"payload": "{}"
+			},
+			"status": 2
+		},
+		{
+			"method": "console_status",
+			"args": {
+				"id": "invalid",
+				"offset": 0
+			},
+			"status": 2
+		},
+		{
+			"method": "console_write",
+			"args": {
+				"id": "invalid",
+				"data": ""
+			},
+			"status": 2
+		},
+		{
+			"method": "console_close",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

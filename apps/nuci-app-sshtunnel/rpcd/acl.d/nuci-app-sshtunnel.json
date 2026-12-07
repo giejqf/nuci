@@ -1,0 +1,17 @@
+{
+	"nuci-app-sshtunnel": {
+		"description": "SSH Tunnels UCI configuration, public SSH key discovery, ED25519 key generation, and service lifecycle",
+		"read": {
+			"uci": ["sshtunnel"],
+			"ubus": {
+				"nuci.sshtunnel": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["sshtunnel"],
+			"ubus": {
+				"nuci.sshtunnel": ["generate_key", "service"]
+			}
+		}
+	}
+}

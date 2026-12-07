@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The native daemon always forks. Keep procd attached to a verified owner.
+umask 077
+helper=/usr/libexec/nuci/eoip-controller
+pid='' stamp=''
+cleanup() {
+ trap '' TERM INT
+ if [ -z "$pid" ]; then
+  for attempt in 1 2 3 4 5; do
+   identity="$($helper identity)"
+   if [ -n "$identity" ]; then pid="${identity%% *}"; stamp="${identity#* }"; break; fi
+   sleep 1
+  done
+ fi
+ if [ -n "$pid" ] && "$helper" alive "$pid" "$stamp"; then
+  kill -TERM "$pid"
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do "$helper" alive "$pid" "$stamp" || break; sleep 1; done
+  if "$helper" alive "$pid" "$stamp"; then kill -KILL "$pid"; fi
+ fi
+}
+# Recover an owned orphan after a supervisor crash, then refuse foreign TAPs.
+"$helper" stop-owned || exit 1
+"$helper" collision-free || { echo 'eoip: a configured device already exists' >&2; exit 2; }
+trap 'cleanup; exit 0' TERM INT
+/usr/bin/eoip /tmp/nuci-eoip/nuci-eoip.cfg || { cleanup; exit 1; }
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+ identity="$($helper identity)"
+ if [ -n "$identity" ]; then pid="${identity%% *}"; stamp="${identity#* }"; break; fi
+ sleep 1
+done
+if [ -z "$pid" ]; then echo 'eoip: daemon did not publish its identity' >&2; cleanup; exit 1; fi
+if ! "$helper" vlans; then echo 'eoip: VLAN setup failed' >&2; cleanup; exit 1; fi
+while "$helper" alive "$pid" "$stamp"; do sleep 2; done
+cleanup
+exit 1

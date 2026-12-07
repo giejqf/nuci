@@ -1,0 +1,12 @@
+{
+	"id": "ledtrig-usbport",
+	"title": "USB-port LEDs",
+	"icon": "Usb",
+	"entry": "apps/ledtrig-usbport/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 77
+	},
+	"acls": ["nuci-app-ledtrig-usbport"]
+}

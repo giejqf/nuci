@@ -1,0 +1,39 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {lstat,glob,readfile,writefile,mkdir,chmod,unlink,rmdir} from 'fs';
+import {cursor} from 'uci';
+import {connect} from 'ubus';
+import {prepare,activate,clear_leds,legacy} from 'nuci.app.rssi';
+const ctx={uci:cursor()},native='/etc/init.d/rssileds',adapter='/etc/init.d/nuci-rssi',dir='/etc/nuci-rssi',state=dir+'/enabled';
+if(ARGV[0]=='prepare')exit(prepare(ctx)?0:2);
+if(ARGV[0]=='activate')exit(activate(ctx)?0:2);
+if(ARGV[0]=='clear')exit(clear_leds(ctx)?0:2);
+if(index(['adopt','remove'],ARGV[0])<0)exit(2);
+if(lstat(dir)?.type=='link'||lstat(state)?.type=='link'||lstat(adapter)?.type=='link')exit(2);
+function active(){let b=connect(),svc=b?.call('service','list',{name:'nuci-rssi'})?.['nuci-rssi'],found=false;b?.disconnect();for(let n,v in svc?.instances??{})if(v.running&&v.command?.[0]=='/usr/sbin/rssileds')found=true;return found;}
+function clear_runtime(){for(let p in glob('/tmp/nuci-rssi-runtime/*.args')??[])unlink(p);unlink('/tmp/nuci-rssi-runtime/leds');rmdir('/tmp/nuci-rssi-runtime');}
+if(ARGV[0]=='remove'){
+ if(!lstat(state))exit(0);
+ let running=active();system([adapter,'stop']);system([adapter,'disable']);
+ let rc=system([native,trim(readfile(state)??'')=='1'?'enable':'disable']);
+ if(running)rc=system([native,'start'])||rc;
+ if(rc)exit(9);
+ unlink(adapter);unlink(state);rmdir(dir);clear_runtime();exit(0);
+}
+let first=lstat(state)==null,former=first?legacy(ctx):[],running=first?length(former)>0:active();
+if(!prepare(ctx))exit(2);
+if(first){
+ if(lstat(adapter)!=null)exit(2);
+ if(!lstat(dir)&&!mkdir(dir,448))exit(9);
+ if(!writefile(state,length(glob('/etc/rc.d/S[0-9][0-9]rssileds')??[])>0?'1\n':'0\n'))exit(9);chmod(state,384);
+ if(system([native,'disable']))exit(9);
+ if(length(former))system([native,'stop']);
+ for(let p in former){if(length(filter(legacy(ctx),v=>v.pid==p.pid)))system(['/bin/kill','-TERM',''+p.pid]);}
+ for(let i=0;i<10&&length(filter(former,p=>lstat('/proc/'+p.pid)!=null));i++)system(['/bin/sleep','1']);
+ if(length(filter(former,p=>lstat('/proc/'+p.pid)!=null)))exit(9);
+ for(let p in former)unlink(p.file);
+}
+let text=readfile('/usr/share/nuci/rssi/controller');if(!text||!writefile(adapter,text))exit(9);chmod(adapter,493);
+if(first&&system([adapter,trim(readfile(state)??'')=='1'?'enable':'disable']))exit(9);
+if(running&&system([adapter,first?'start':'restart']))exit(9);exit(0);

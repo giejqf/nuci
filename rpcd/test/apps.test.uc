@@ -23,6 +23,19 @@ test('parse_manifest rejects path traversal and bad ids', () => {
 	ok(parse_manifest('{"id":"x","title":"X","entry":"a/b.js"}'));
 });
 
+test('connectivity metadata is bounded, deduplicated and rejected as a whole when invalid', () => {
+	let base = {id:'route-app',title:'Routing',entry:'apps/route-app/index.js'};
+	eq(parse_manifest(sprintf('%J', {...base, connectivityConfigs:['bcp38','custom-routes','bcp38']})).connectivityConfigs, ['bcp38','custom-routes']);
+	eq(parse_manifest(sprintf('%J', {...base, connectivityConfigs:[]})).connectivityConfigs, []);
+	for(let declaration in [null,'bcp38',[1],[''],['../network'],['network.lan'],['a\nb']])
+		eq(parse_manifest(sprintf('%J', {...base, connectivityConfigs:declaration})),null);
+	let too_many=[];for(let i=0;i<33;i++)push(too_many,'x');
+	eq(parse_manifest(sprintf('%J', {...base, connectivityConfigs:too_many})),null);
+	let name='';for(let i=0;i<64;i++)name+='a';
+	ok(parse_manifest(sprintf('%J', {...base, connectivityConfigs:[name]})));
+	eq(parse_manifest(sprintf('%J', {...base, connectivityConfigs:[name+'a']})),null);
+});
+
 test('list_apps on a missing directory is empty', () => {
 	eq(list_apps(FIX + '/nope'), []);
 });

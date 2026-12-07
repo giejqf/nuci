@@ -1,0 +1,25 @@
+{
+	"nuci-app-natmap": {
+		"description": "NuCI app: NATMap port mapping (write access can configure notify_script executed as root; administrators only)",
+		"read": {
+			"ubus": {
+				"nuci.natmap": [
+					"status"
+				]
+			},
+			"uci": [
+				"natmap"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.natmap": [
+					"service"
+				]
+			},
+			"uci": [
+				"natmap"
+			]
+		}
+	}
+}

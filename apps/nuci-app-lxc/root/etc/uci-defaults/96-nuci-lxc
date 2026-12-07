@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+[ ! -e /etc/config/lxc ] || exit 0
+umask 022
+cat > /etc/config/lxc <<'UCI'
+config lxc 'settings'
+	option url 'images.linuxcontainers.org'
+	option min_space '100000'
+	option min_temp '100000'
+UCI

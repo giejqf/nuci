@@ -1,0 +1,41 @@
+{
+	"object": "nuci.frps",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": true,
+				"running": true,
+				"job": {
+					"name": "frps",
+					"running": false,
+					"command": "/etc/init.d/frps start",
+					"started": 1794355260,
+					"log": "",
+					"finished": 1794355260,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

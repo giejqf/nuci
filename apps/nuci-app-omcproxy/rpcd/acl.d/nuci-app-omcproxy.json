@@ -1,0 +1,25 @@
+{
+	"nuci-app-omcproxy": {
+		"description": "NuCI app: omcproxy IGMPv3/MLDv2 multicast proxy status and service control",
+		"read": {
+			"ubus": {
+				"nuci.omcproxy": [
+					"status"
+				]
+			},
+			"uci": [
+				"omcproxy"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.omcproxy": [
+					"service"
+				]
+			},
+			"uci": [
+				"omcproxy"
+			]
+		}
+	}
+}

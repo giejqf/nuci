@@ -1,0 +1,1 @@
+{"nuci-app-antiblock":{"description":"NuCI app: AntiBlock routing configuration, managed domain lists and service control (administrators)","read":{"ubus":{"nuci.antiblock":["status","report","domains"]},"uci":["antiblock"]},"write":{"ubus":{"nuci.antiblock":["service","write_domains"]},"uci":["antiblock"]}}}

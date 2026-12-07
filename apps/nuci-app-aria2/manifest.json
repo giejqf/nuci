@@ -1,0 +1,12 @@
+{
+	"id": "aria2",
+	"title": "Aria2",
+	"icon": "Download",
+	"entry": "apps/aria2/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 45
+	},
+	"acls": ["nuci-app-aria2"]
+}

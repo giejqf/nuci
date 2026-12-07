@@ -1,0 +1,9 @@
+{
+	"id": "vnstat2",
+	"title": "vnStat Traffic",
+	"icon": "BarChart3",
+	"entry": "apps/vnstat2/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "status", "order": 68 },
+	"acls": ["nuci-app-vnstat2"]
+}

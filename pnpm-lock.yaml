@@ -215,7 +215,182 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@24.19.2)(jsdom@30.1.2)(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0))
 
+  apps/nuci-app-acme:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-adblock:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-adblock-fast:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-adguardhome:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-advanced-reboot:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-antiblock:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-apinger:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-aria2:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0
@@ -265,7 +440,507 @@ importers:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
+  apps/nuci-app-babeld:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-banip:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-bcp38:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-bmx7:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-chrony:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-clamav:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-cloudflared:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-commands:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-coovachilli:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-crowdsec-firewall-bouncer:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-csshnpd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-dawn:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-dcwapd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-ddns:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-dockerman:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-dump1090:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-email:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-eoip:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-example:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-filebrowser:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-filemanager:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0
@@ -315,7 +990,357 @@ importers:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
+  apps/nuci-app-frps:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-fwknopd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-hd-idle:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-https-dns-proxy:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-irqbalance:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-keepalived:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ksmbd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ledtrig-rssi:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ledtrig-switch:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ledtrig-usbport:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-librespeed:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-libreswan:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-lldpd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-lorawan-basicstation:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-lxc:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0
@@ -365,7 +1390,707 @@ importers:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
+  apps/nuci-app-mosquitto:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-mwan3:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-natmap:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-nextdns:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-nlbwmon:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-nut:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ocserv:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-olsr:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-olsr-services:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-olsr-viz:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-omcproxy:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-openlist:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-openvpn:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-openwisp:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-p910nd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-pagekitec:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-pbr:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-privoxy:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-qos:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-qosify:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-radicale3:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-rp-pppoe-server:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-rustdesk-server:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-samba4:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ser2net:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-sfp-info:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-smartdns:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-snmpd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-softether:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0
@@ -415,6 +2140,281 @@ importers:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
+  apps/nuci-app-squid:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-sshtunnel:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-statistics:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-strongswan-swanctl:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-tailscale-community:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-tinyproxy:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-tor:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-transmission:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-travelmate:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ttyd:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-udpxy:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-uhttpd:
     dependencies:
       '@lucide/svelte':
@@ -440,7 +2440,232 @@ importers:
         specifier: ^8.3.4
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
+  apps/nuci-app-unbound:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
   apps/nuci-app-upnp:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-usteer:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-ustreamer:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-v2raya:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-vnstat2:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-watchcat:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-weechat:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-wifihistory:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-wifischedule:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0
@@ -494,6 +2719,56 @@ importers:
         version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
 
   apps/nuci-app-wol:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-xfrpc:
+    dependencies:
+      '@lucide/svelte':
+        specifier: ^1.55.0
+        version: 1.55.0(svelte@5.57.2(@typescript-eslint/types@8.71.1))
+      '@nuci/app-kit':
+        specifier: workspace:*
+        version: link:../../packages/app-kit
+      '@nuci/app-sdk':
+        specifier: workspace:*
+        version: link:../../packages/app-sdk
+      '@nuci/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@nuci/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      svelte:
+        specifier: ^5.57.2
+        version: 5.57.2(@typescript-eslint/types@8.71.1)
+    devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.3.4(@types/node@24.19.2)(jiti@2.7.0)
+
+  apps/nuci-app-xinetd:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.55.0

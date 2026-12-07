@@ -1,0 +1,1030 @@
+{
+	"object": "nuci.lldpd",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "lldpd 1.0.22-r1; native isolated LLDP peer, json0 chassis/neighbor/interface/statistics"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"boot": true,
+				"neighbors": [],
+				"interfaces": [],
+				"statistics": [],
+				"chassis": {},
+				"features": "lldpd 1.0.22\n  Built on 2026-11-10T09:58:55Z\n\nAdditional LLDP features:    LLDP-MED, Dot1, Dot3, Custom TLV\nAdditional protocols:        CDP, FDP, EDP, SONMP\nSNMP support:                no\nOld kernel support:          no (Linux 2.6.39+)\nPrivilege separation:        enabled\nPrivilege separation user:   lldp\nPrivilege separation group:  lldp\nPrivilege separation chroot: /var/run/lldp\nConfiguration directory:     /tmp\n\nC compiler command: C compiler command is not available for reproducible builds\nLinker command:     Linker compiler command is not available for reproducible builds\n",
+				"snmp": false,
+				"issues": [],
+				"truncated": false,
+				"job": {
+					"name": "lldpd",
+					"running": false,
+					"command": "/etc/init.d/lldpd stop",
+					"started": 1794575256,
+					"log": "",
+					"finished": 1794575256,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"status": 0,
+			"result": {
+				"name": "lldpd",
+				"running": true,
+				"command": "/etc/init.d/lldpd start",
+				"started": 1794575257,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"pid": 22543,
+				"boot": true,
+				"neighbors": [
+					{
+						"name": "nuci-lld-left",
+						"via": "LLDP",
+						"rid": "1",
+						"age": "0 day, 00:00:01",
+						"chassis": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "5e:3a:88:c7:bf:a0"
+									}
+								],
+								"name": [
+									{
+										"value": "NuCI LLDP Peer"
+									}
+								],
+								"descr": [
+									{
+										"value": "Isolated native LLDP peer"
+									}
+								],
+								"mgmt-ip": [
+									{
+										"value": "198.18.244.2"
+									},
+									{
+										"value": "fe80::5c3a:88ff:fec7:bfa0"
+									}
+								],
+								"mgmt-iface": [
+									{
+										"value": "42"
+									},
+									{
+										"value": "42"
+									}
+								],
+								"capability": [
+									{
+										"type": "Bridge",
+										"enabled": false
+									},
+									{
+										"type": "Router",
+										"enabled": true
+									},
+									{
+										"type": "Wlan",
+										"enabled": false
+									},
+									{
+										"type": "Station",
+										"enabled": false
+									}
+								]
+							}
+						],
+						"port": [
+							{
+								"id": [
+									{
+										"type": "ifname",
+										"value": "nuci-lld-right"
+									}
+								],
+								"descr": [
+									{
+										"value": "nuci-lld-right"
+									}
+								],
+								"ttl": [
+									{
+										"value": "4"
+									}
+								],
+								"auto-negotiation": [
+									{
+										"supported": false,
+										"enabled": false,
+										"current": [
+											{
+												"value": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+											}
+										]
+									}
+								]
+							}
+						],
+						"lldp-med": [
+							{
+								"device-type": [
+									{
+										"value": "Network Connectivity Device"
+									}
+								],
+								"capability": [
+									{
+										"type": "Capabilities",
+										"available": true
+									},
+									{
+										"type": "Policy",
+										"available": true
+									},
+									{
+										"type": "Location",
+										"available": true
+									},
+									{
+										"type": "MDI/PSE",
+										"available": true
+									},
+									{
+										"type": "MDI/PD",
+										"available": true
+									},
+									{
+										"type": "Inventory",
+										"available": true
+									}
+								],
+								"inventory": [
+									{
+										"hardware": [
+											{
+												"value": "virt-8.2"
+											}
+										],
+										"software": [
+											{
+												"value": "6.12.71"
+											}
+										],
+										"firmware": [
+											{
+												"value": "0.0.0"
+											}
+										],
+										"manufacturer": [
+											{
+												"value": "QEMU"
+											}
+										],
+										"model": [
+											{
+												"value": "KVM Virtual Machine"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				"interfaces": [
+					{
+						"name": "nuci-lld-left",
+						"status": [
+							{
+								"value": "RX and TX"
+							}
+						],
+						"chassis": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "52:54:00:12:34:56"
+									}
+								],
+								"name": [
+									{
+										"value": "NuCI LLDP Contract"
+									}
+								],
+								"descr": [
+									{
+										"value": "OpenWrt 25.12.0 @ OpenWrt"
+									}
+								],
+								"mgmt-ip": [
+									{
+										"value": "10.0.2.15"
+									},
+									{
+										"value": "fec0::5054:ff:fe12:3457"
+									}
+								],
+								"mgmt-iface": [
+									{
+										"value": "3"
+									},
+									{
+										"value": "3"
+									}
+								],
+								"capability": [
+									{
+										"type": "Bridge",
+										"enabled": true
+									},
+									{
+										"type": "Router",
+										"enabled": true
+									},
+									{
+										"type": "Wlan",
+										"enabled": false
+									},
+									{
+										"type": "Station",
+										"enabled": false
+									}
+								]
+							}
+						],
+						"port": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "0e:e4:bf:73:d9:22"
+									}
+								],
+								"descr": [
+									{
+										"value": "nuci-lld-left"
+									}
+								],
+								"auto-negotiation": [
+									{
+										"supported": false,
+										"enabled": false,
+										"current": [
+											{
+												"value": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+											}
+										]
+									}
+								]
+							}
+						],
+						"ttl": [
+							{
+								"ttl": "4"
+							}
+						],
+						"lldp-med": [
+							{
+								"device-type": [
+									{
+										"value": "Network Connectivity Device"
+									}
+								],
+								"capability": [
+									{
+										"type": "Capabilities",
+										"available": true
+									},
+									{
+										"type": "Policy",
+										"available": true
+									},
+									{
+										"type": "Location",
+										"available": true
+									},
+									{
+										"type": "MDI/PSE",
+										"available": true
+									},
+									{
+										"type": "MDI/PD",
+										"available": true
+									},
+									{
+										"type": "Inventory",
+										"available": true
+									}
+								],
+								"location": [
+									{
+										"type": "Civic address",
+										"country": [
+											{
+												"value": "EU"
+											}
+										]
+									}
+								],
+								"inventory": [
+									{
+										"hardware": [
+											{
+												"value": "v0"
+											}
+										],
+										"software": [
+											{
+												"value": "r32713-f919e7899d"
+											}
+										],
+										"firmware": [
+											{
+												"value": "OpenWrt 25.12.0"
+											}
+										],
+										"manufacturer": [
+											{
+												"value": "qemu-kvm-virtual-machine"
+											}
+										],
+										"model": [
+											{
+												"value": "QEMU KVM Virtual Machine"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				"statistics": [
+					{
+						"name": "nuci-lld-left",
+						"tx": [
+							{
+								"tx": "2"
+							}
+						],
+						"rx": [
+							{
+								"rx": "1"
+							}
+						],
+						"rx_discarded_cnt": [
+							{
+								"rx_discarded_cnt": "0"
+							}
+						],
+						"rx_unrecognized_cnt": [
+							{
+								"rx_unrecognized_cnt": "0"
+							}
+						],
+						"ageout_cnt": [
+							{
+								"ageout_cnt": "0"
+							}
+						],
+						"insert_cnt": [
+							{
+								"insert_cnt": "1"
+							}
+						],
+						"delete_cnt": [
+							{
+								"delete_cnt": "0"
+							}
+						]
+					}
+				],
+				"chassis": {
+					"id": [
+						{
+							"type": "mac",
+							"value": "52:54:00:12:34:56"
+						}
+					],
+					"name": [
+						{
+							"value": "NuCI LLDP Contract"
+						}
+					],
+					"descr": [
+						{
+							"value": "OpenWrt 25.12.0 @ OpenWrt"
+						}
+					],
+					"mgmt-ip": [
+						{
+							"value": "10.0.2.15"
+						},
+						{
+							"value": "fec0::5054:ff:fe12:3457"
+						}
+					],
+					"mgmt-iface": [
+						{
+							"value": "3"
+						},
+						{
+							"value": "3"
+						}
+					],
+					"capability": [
+						{
+							"type": "Bridge",
+							"enabled": true
+						},
+						{
+							"type": "Router",
+							"enabled": true
+						},
+						{
+							"type": "Wlan",
+							"enabled": false
+						},
+						{
+							"type": "Station",
+							"enabled": false
+						}
+					]
+				},
+				"features": "lldpd 1.0.22\n  Built on 2026-11-10T09:58:55Z\n\nAdditional LLDP features:    LLDP-MED, Dot1, Dot3, Custom TLV\nAdditional protocols:        CDP, FDP, EDP, SONMP\nSNMP support:                no\nOld kernel support:          no (Linux 2.6.39+)\nPrivilege separation:        enabled\nPrivilege separation user:   lldp\nPrivilege separation group:  lldp\nPrivilege separation chroot: /var/run/lldp\nConfiguration directory:     /tmp\n\nC compiler command: C compiler command is not available for reproducible builds\nLinker command:     Linker compiler command is not available for reproducible builds\n",
+				"snmp": false,
+				"issues": [],
+				"truncated": false,
+				"job": {
+					"name": "lldpd",
+					"running": false,
+					"command": "/etc/init.d/lldpd start",
+					"started": 1794575257,
+					"log": "",
+					"finished": 1794575258,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "disable"
+			},
+			"status": 0,
+			"result": {
+				"name": "lldpd",
+				"running": true,
+				"command": "/etc/init.d/lldpd disable",
+				"started": 1794575259,
+				"log": ""
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "enable"
+			},
+			"status": 0,
+			"result": {
+				"name": "lldpd",
+				"running": true,
+				"command": "/etc/init.d/lldpd enable",
+				"started": 1794575259,
+				"log": ""
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "restart"
+			},
+			"status": 0,
+			"result": {
+				"name": "lldpd",
+				"running": true,
+				"command": "/etc/init.d/lldpd restart",
+				"started": 1794575260,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"pid": 22778,
+				"boot": true,
+				"neighbors": [
+					{
+						"name": "nuci-lld-left",
+						"via": "LLDP",
+						"rid": "1",
+						"age": "0 day, 00:00:01",
+						"chassis": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "5e:3a:88:c7:bf:a0"
+									}
+								],
+								"name": [
+									{
+										"value": "NuCI LLDP Peer"
+									}
+								],
+								"descr": [
+									{
+										"value": "Isolated native LLDP peer"
+									}
+								],
+								"mgmt-ip": [
+									{
+										"value": "198.18.244.2"
+									},
+									{
+										"value": "fe80::5c3a:88ff:fec7:bfa0"
+									}
+								],
+								"mgmt-iface": [
+									{
+										"value": "42"
+									},
+									{
+										"value": "42"
+									}
+								],
+								"capability": [
+									{
+										"type": "Bridge",
+										"enabled": false
+									},
+									{
+										"type": "Router",
+										"enabled": true
+									},
+									{
+										"type": "Wlan",
+										"enabled": false
+									},
+									{
+										"type": "Station",
+										"enabled": false
+									}
+								]
+							}
+						],
+						"port": [
+							{
+								"id": [
+									{
+										"type": "ifname",
+										"value": "nuci-lld-right"
+									}
+								],
+								"descr": [
+									{
+										"value": "nuci-lld-right"
+									}
+								],
+								"ttl": [
+									{
+										"value": "4"
+									}
+								],
+								"auto-negotiation": [
+									{
+										"supported": false,
+										"enabled": false,
+										"current": [
+											{
+												"value": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+											}
+										]
+									}
+								]
+							}
+						],
+						"lldp-med": [
+							{
+								"device-type": [
+									{
+										"value": "Network Connectivity Device"
+									}
+								],
+								"capability": [
+									{
+										"type": "Capabilities",
+										"available": true
+									},
+									{
+										"type": "Policy",
+										"available": true
+									},
+									{
+										"type": "Location",
+										"available": true
+									},
+									{
+										"type": "MDI/PSE",
+										"available": true
+									},
+									{
+										"type": "MDI/PD",
+										"available": true
+									},
+									{
+										"type": "Inventory",
+										"available": true
+									}
+								],
+								"inventory": [
+									{
+										"hardware": [
+											{
+												"value": "virt-8.2"
+											}
+										],
+										"software": [
+											{
+												"value": "6.12.71"
+											}
+										],
+										"firmware": [
+											{
+												"value": "0.0.0"
+											}
+										],
+										"manufacturer": [
+											{
+												"value": "QEMU"
+											}
+										],
+										"model": [
+											{
+												"value": "KVM Virtual Machine"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				"interfaces": [
+					{
+						"name": "nuci-lld-left",
+						"status": [
+							{
+								"value": "RX and TX"
+							}
+						],
+						"chassis": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "52:54:00:12:34:56"
+									}
+								],
+								"name": [
+									{
+										"value": "NuCI LLDP Contract"
+									}
+								],
+								"descr": [
+									{
+										"value": "OpenWrt 25.12.0 @ OpenWrt"
+									}
+								],
+								"mgmt-ip": [
+									{
+										"value": "10.0.2.15"
+									},
+									{
+										"value": "fec0::5054:ff:fe12:3457"
+									}
+								],
+								"mgmt-iface": [
+									{
+										"value": "3"
+									},
+									{
+										"value": "3"
+									}
+								],
+								"capability": [
+									{
+										"type": "Bridge",
+										"enabled": true
+									},
+									{
+										"type": "Router",
+										"enabled": true
+									},
+									{
+										"type": "Wlan",
+										"enabled": false
+									},
+									{
+										"type": "Station",
+										"enabled": false
+									}
+								]
+							}
+						],
+						"port": [
+							{
+								"id": [
+									{
+										"type": "mac",
+										"value": "0e:e4:bf:73:d9:22"
+									}
+								],
+								"descr": [
+									{
+										"value": "nuci-lld-left"
+									}
+								],
+								"auto-negotiation": [
+									{
+										"supported": false,
+										"enabled": false,
+										"current": [
+											{
+												"value": "10GbaseT - Four-pair Category 6A or better, full duplex mode only"
+											}
+										]
+									}
+								]
+							}
+						],
+						"ttl": [
+							{
+								"ttl": "4"
+							}
+						],
+						"lldp-med": [
+							{
+								"device-type": [
+									{
+										"value": "Network Connectivity Device"
+									}
+								],
+								"capability": [
+									{
+										"type": "Capabilities",
+										"available": true
+									},
+									{
+										"type": "Policy",
+										"available": true
+									},
+									{
+										"type": "Location",
+										"available": true
+									},
+									{
+										"type": "MDI/PSE",
+										"available": true
+									},
+									{
+										"type": "MDI/PD",
+										"available": true
+									},
+									{
+										"type": "Inventory",
+										"available": true
+									}
+								],
+								"location": [
+									{
+										"type": "Civic address",
+										"country": [
+											{
+												"value": "EU"
+											}
+										]
+									}
+								],
+								"inventory": [
+									{
+										"hardware": [
+											{
+												"value": "v0"
+											}
+										],
+										"software": [
+											{
+												"value": "r32713-f919e7899d"
+											}
+										],
+										"firmware": [
+											{
+												"value": "OpenWrt 25.12.0"
+											}
+										],
+										"manufacturer": [
+											{
+												"value": "qemu-kvm-virtual-machine"
+											}
+										],
+										"model": [
+											{
+												"value": "QEMU KVM Virtual Machine"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				"statistics": [
+					{
+						"name": "nuci-lld-left",
+						"tx": [
+							{
+								"tx": "2"
+							}
+						],
+						"rx": [
+							{
+								"rx": "1"
+							}
+						],
+						"rx_discarded_cnt": [
+							{
+								"rx_discarded_cnt": "0"
+							}
+						],
+						"rx_unrecognized_cnt": [
+							{
+								"rx_unrecognized_cnt": "0"
+							}
+						],
+						"ageout_cnt": [
+							{
+								"ageout_cnt": "0"
+							}
+						],
+						"insert_cnt": [
+							{
+								"insert_cnt": "1"
+							}
+						],
+						"delete_cnt": [
+							{
+								"delete_cnt": "0"
+							}
+						]
+					}
+				],
+				"chassis": {
+					"id": [
+						{
+							"type": "mac",
+							"value": "52:54:00:12:34:56"
+						}
+					],
+					"name": [
+						{
+							"value": "NuCI LLDP Contract"
+						}
+					],
+					"descr": [
+						{
+							"value": "OpenWrt 25.12.0 @ OpenWrt"
+						}
+					],
+					"mgmt-ip": [
+						{
+							"value": "10.0.2.15"
+						},
+						{
+							"value": "fec0::5054:ff:fe12:3457"
+						}
+					],
+					"mgmt-iface": [
+						{
+							"value": "3"
+						},
+						{
+							"value": "3"
+						}
+					],
+					"capability": [
+						{
+							"type": "Bridge",
+							"enabled": true
+						},
+						{
+							"type": "Router",
+							"enabled": true
+						},
+						{
+							"type": "Wlan",
+							"enabled": false
+						},
+						{
+							"type": "Station",
+							"enabled": false
+						}
+					]
+				},
+				"features": "lldpd 1.0.22\n  Built on 2026-11-10T09:58:55Z\n\nAdditional LLDP features:    LLDP-MED, Dot1, Dot3, Custom TLV\nAdditional protocols:        CDP, FDP, EDP, SONMP\nSNMP support:                no\nOld kernel support:          no (Linux 2.6.39+)\nPrivilege separation:        enabled\nPrivilege separation user:   lldp\nPrivilege separation group:  lldp\nPrivilege separation chroot: /var/run/lldp\nConfiguration directory:     /tmp\n\nC compiler command: C compiler command is not available for reproducible builds\nLinker command:     Linker compiler command is not available for reproducible builds\n",
+				"snmp": false,
+				"issues": [],
+				"truncated": false,
+				"job": {
+					"name": "lldpd",
+					"running": false,
+					"command": "/etc/init.d/lldpd restart",
+					"started": 1794575260,
+					"log": "",
+					"finished": 1794575260,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "lldpd",
+				"running": true,
+				"command": "/etc/init.d/lldpd stop",
+				"started": 1794575261,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"boot": true,
+				"neighbors": [],
+				"interfaces": [],
+				"statistics": [],
+				"chassis": {},
+				"features": "lldpd 1.0.22\n  Built on 2026-11-10T09:58:55Z\n\nAdditional LLDP features:    LLDP-MED, Dot1, Dot3, Custom TLV\nAdditional protocols:        CDP, FDP, EDP, SONMP\nSNMP support:                no\nOld kernel support:          no (Linux 2.6.39+)\nPrivilege separation:        enabled\nPrivilege separation user:   lldp\nPrivilege separation group:  lldp\nPrivilege separation chroot: /var/run/lldp\nConfiguration directory:     /tmp\n\nC compiler command: C compiler command is not available for reproducible builds\nLinker command:     Linker compiler command is not available for reproducible builds\n",
+				"snmp": false,
+				"issues": [],
+				"truncated": false,
+				"job": {
+					"name": "lldpd",
+					"running": false,
+					"command": "/etc/init.d/lldpd stop",
+					"started": 1794575261,
+					"log": "",
+					"finished": 1794575261,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

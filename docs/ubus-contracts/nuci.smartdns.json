@@ -1,0 +1,49 @@
+{
+	"object": "nuci.smartdns",
+	"app": "nuci-app-smartdns",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"dnsmasq_forwarded": "boolean | null",
+				"job": "object"
+			}
+		},
+		"get_file": {
+			"args": {
+				"name": "custom | address | blacklist | forwarding | block"
+			},
+			"returns": {
+				"name": "string",
+				"path": "string",
+				"content": "string",
+				"size": "integer",
+				"truncated": "boolean"
+			}
+		},
+		"write_file": {
+			"args": {
+				"name": "custom | address | blacklist | forwarding | block",
+				"content": "string (0..65536, no NUL)"
+			},
+			"returns": {
+				"ok": "boolean",
+				"name": "string",
+				"size": "integer"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable | updatefiles"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

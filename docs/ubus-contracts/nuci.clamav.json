@@ -1,0 +1,209 @@
+{
+	"object": "nuci.clamav",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"service": "String",
+			"action": "String"
+		},
+		"scan": {
+			"path": "String"
+		},
+		"update": {},
+		"report": {
+			"service": "String",
+			"kind": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"services": [
+					{
+						"id": "clamav",
+						"running": false,
+						"pid": null,
+						"boot": false,
+						"valid": true
+					},
+					{
+						"id": "freshclam",
+						"running": false,
+						"pid": null,
+						"boot": false,
+						"valid": true
+					},
+					{
+						"id": "clamav-milter",
+						"running": false,
+						"pid": null,
+						"boot": false,
+						"valid": true
+					}
+				],
+				"databases": {
+					"directory": "/usr/share/clamav",
+					"files": [
+						{
+							"name": "bytecode.cvd",
+							"size": 68662,
+							"mtime": 1750124494
+						}
+					],
+					"truncated": false
+				},
+				"custom_only": false,
+				"job": {
+					"name": "clamav-service",
+					"running": false,
+					"command": "/etc/init.d/clamav-milter disable",
+					"started": 1794390687,
+					"log": "",
+					"finished": 1794390687,
+					"rc": 0
+				},
+				"scan_job": {
+					"name": "clamav-scan",
+					"running": false,
+					"command": "/usr/sbin/clamdscan -c /tmp/clamav/clamd.conf --fdpass --no-summary --stdout /tmp/nuci-e2e-clamav-1794390642922/alpha.dat",
+					"started": 1794390664,
+					"log": "/tmp/nuci-e2e-clamav-1794390642922/alpha.dat: OK\n",
+					"finished": 1794390664,
+					"rc": 0
+				},
+				"update_job": {
+					"name": "clamav-update",
+					"running": false,
+					"command": "/usr/libexec/nuci/clamav-update",
+					"started": 1794390664,
+					"log": "ClamAV update process started at Wed Nov 11 09:51:04 2026\nDownloading nuci.ndb [100%]\nTesting database: '/tmp/nuci-e2e-clamav-1794390642922/db/tmp.7155070303/clamav-0a832820571d929ced668b891bbc59ea.tmp-nuci.ndb' ...\nDatabase test passed.\nnuci.ndb updated (version: custom database, sigs: 1)\nClamd successfully notified about the update.\n",
+					"finished": 1794390664,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"scenario": "Final installed APK with rpcd-mod-nuci r4: scanner and mail filter running, custom signature update and read-only scan jobs exercised.",
+			"result": {
+				"services": [
+					{
+						"id": "clamav",
+						"running": true,
+						"pid": 13551,
+						"boot": false,
+						"valid": true
+					},
+					{
+						"id": "freshclam",
+						"running": false,
+						"pid": null,
+						"boot": false,
+						"valid": true
+					},
+					{
+						"id": "clamav-milter",
+						"running": true,
+						"pid": 13738,
+						"boot": false,
+						"valid": true
+					}
+				],
+				"databases": {
+					"directory": "/tmp/nuci-e2e-clamav-1794390642922/db",
+					"files": [
+						{
+							"name": "nuci.ndb",
+							"size": 79,
+							"mtime": 1794390664
+						}
+					],
+					"truncated": false
+				},
+				"custom_only": true,
+				"job": {
+					"name": "clamav-service",
+					"running": false,
+					"command": "/etc/init.d/clamav-milter start",
+					"started": 1794390680,
+					"log": "",
+					"finished": 1794390680,
+					"rc": 0
+				},
+				"scan_job": {
+					"name": "clamav-scan",
+					"running": false,
+					"command": "/usr/sbin/clamdscan -c /tmp/clamav/clamd.conf --fdpass --no-summary --stdout /tmp/nuci-e2e-clamav-1794390642922/alpha.dat",
+					"started": 1794390664,
+					"log": "/tmp/nuci-e2e-clamav-1794390642922/alpha.dat: OK\n",
+					"finished": 1794390664,
+					"rc": 0
+				},
+				"update_job": {
+					"name": "clamav-update",
+					"running": false,
+					"command": "/usr/libexec/nuci/clamav-update",
+					"started": 1794390664,
+					"log": "ClamAV update process started at Wed Nov 11 09:51:04 2026\nDownloading nuci.ndb [100%]\nTesting database: '/tmp/nuci-e2e-clamav-1794390642922/db/tmp.7155070303/clamav-0a832820571d929ced668b891bbc59ea.tmp-nuci.ndb' ...\nDatabase test passed.\nnuci.ndb updated (version: custom database, sigs: 1)\nClamd successfully notified about the update.\n",
+					"finished": 1794390664,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"service": "clamav",
+				"kind": "config"
+			},
+			"status": 0,
+			"result": {
+				"text": "LogVerbose  no\nLogTime  no\nDebug  no\nLogSyslog  yes\nLogFacility  LOG_LOCAL6\nExtendedDetectionInfo  no\nOfficialDatabaseOnly  no\nStreamMinPort  1024\nStreamMaxPort  2048\nMaxThreads  3\nReadTimeout  30\nCommandReadTimeout  5\nMaxDirectoryRecursion  15\nFollowDirectorySymlinks  no\nFollowFileSymlinks  no\nSelfCheck  0\nDetectPUA  yes\nScanPE  yes\nDisableCertCheck  no\nScanELF  yes\nAlertBrokenExecutables  no\nScanOLE2  yes\nScanPDF  yes\nScanSWF  yes\nScanMail  yes\nScanPartialMessages  no\nScanArchive  yes\nTemporaryDirectory  /tmp\nAlertEncrypted  yes\nMaxFileSize  10M\nUser  nobody\nExitOnOOM  yes\nDatabaseDirectory  /tmp/nuci-e2e-clamav-1794390642922/db\nLocalSocket  /var/run/clamav/nuci-e2e-clamd.sock\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"service": "freshclam",
+				"kind": "log"
+			},
+			"status": 0,
+			"result": {
+				"text": "",
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"service": "clamav",
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "scan",
+			"args": {
+				"path": "/etc/shadow"
+			},
+			"status": 2
+		},
+		{
+			"method": "update",
+			"args": {},
+			"status": 2,
+			"scenario": "Final installed-APK browser: a concurrent one-shot update is rejected while the periodic updater runs; actual RpcError code asserted."
+		}
+	]
+}

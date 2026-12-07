@@ -1,0 +1,12 @@
+{
+	"id": "example",
+	"title": "SDK example",
+	"icon": "Code",
+	"entry": "apps/example/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 104
+	},
+	"acls": ["nuci-app-example"]
+}

@@ -1,0 +1,9 @@
+{
+	"id": "lxc",
+	"title": "LXC containers",
+	"icon": "Box",
+	"entry": "apps/lxc/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 135 },
+	"acls": ["nuci-app-lxc"]
+}

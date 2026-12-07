@@ -1,0 +1,26 @@
+{
+	"nuci-app-chrony": {
+		"description": "Monitor and configure the Chrony time service",
+		"read": {
+			"ubus": {
+				"nuci.chrony": [
+					"status",
+					"report"
+				]
+			},
+			"uci": [
+				"chrony"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.chrony": [
+					"service"
+				]
+			},
+			"uci": [
+				"chrony"
+			]
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"nuci-app-sfp-info": {
+		"description": "NuCI SFP/QSFP optical transceiver diagnostics",
+		"read": {
+			"ubus": {
+				"nuci.sfp-info": ["list"]
+			}
+		}
+	}
+}

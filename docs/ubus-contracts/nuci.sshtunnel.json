@@ -1,0 +1,35 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.sshtunnel",
+	"description": "SSH Tunnels procd state, public-key-only /root/.ssh discovery, safe ED25519 key generation, known_hosts reader, and detached service controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"has_ssh_keygen": "boolean",
+				"has_dropbearkey": "boolean",
+				"keys": "array<{ name: string, path: string, public_key: string }>",
+				"known_hosts": "array<{ host: string, key: string }>",
+				"job": "object"
+			}
+		},
+		"generate_key": {
+			"args": { "name": "string" },
+			"result": {
+				"ok": "boolean",
+				"name": "string",
+				"path": "string",
+				"public_key": "string",
+				"error": "string?"
+			}
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

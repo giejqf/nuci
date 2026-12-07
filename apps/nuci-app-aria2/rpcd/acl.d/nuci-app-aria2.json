@@ -1,0 +1,1 @@
+{"nuci-app-aria2":{"description":"Monitor and administer Aria2 instances","read":{"ubus":{"nuci.aria2":["status","report"]},"uci":["aria2"]},"write":{"ubus":{"nuci.aria2":["service"]},"uci":["aria2"]}}}

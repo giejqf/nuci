@@ -1,0 +1,12 @@
+{
+	"id": "hd-idle",
+	"title": "Disk idle timers",
+	"icon": "HardDrive",
+	"entry": "apps/hd-idle/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 120
+	},
+	"acls": ["nuci-app-hd-idle"]
+}

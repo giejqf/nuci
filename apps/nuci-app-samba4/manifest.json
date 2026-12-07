@@ -1,0 +1,12 @@
+{
+	"id": "samba4",
+	"title": "Network Shares",
+	"icon": "FolderOpen",
+	"entry": "apps/samba4/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 166
+	},
+	"acls": ["nuci-app-samba4"]
+}

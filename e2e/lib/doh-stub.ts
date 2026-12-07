@@ -163,3 +163,6 @@ export async function startDohStub(opts: {
 			}),
 	};
 }
+
+// The UDP stub uses the same DNS wire-format replies as the DoH stub.
+export { answer as dnsAnswer };

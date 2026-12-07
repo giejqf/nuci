@@ -1,0 +1,36 @@
+{
+	"nuci-app-email": {
+		"description": "Configure privileged E-MailRelay routing, file references and daemon-user filters",
+		"read": {
+			"uci": [
+				"emailrelay"
+			],
+			"ubus": {
+				"nuci.email": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"emailrelay"
+			],
+			"ubus": {
+				"nuci.email": [
+					"service"
+				]
+			}
+		}
+	},
+	"nuci-email-files": {
+		"description": "Upload private E-MailRelay authentication and TLS files",
+		"write": {
+			"ubus": {
+				"nuci.email": [
+					"upload",
+					"prune_files"
+				]
+			}
+		}
+	}
+}

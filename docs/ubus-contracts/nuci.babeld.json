@@ -1,0 +1,197 @@
+{
+	"object": "nuci.babeld",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"enabled": false,
+				"available": false,
+				"info": {
+					"version": "",
+					"id": "",
+					"host": ""
+				},
+				"neighbours": [],
+				"routes": [],
+				"xroutes": [],
+				"truncated": false,
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"sit0"
+				],
+				"interfaces": [
+					"lan",
+					"loopback",
+					"wan",
+					"wan6"
+				],
+				"config_valid": true,
+				"job": {
+					"name": "babeld",
+					"running": false,
+					"command": "/etc/init.d/babeld disable",
+					"started": 1794378363,
+					"log": "",
+					"finished": 1794378364,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"scenario": "Source browser test: isolated veth peer, native Babeld process in a separate namespace, export table 241. The same routing scenario also passes against the installed SDK APK.",
+			"result": {
+				"running": true,
+				"enabled": false,
+				"available": true,
+				"info": {
+					"version": "babeld-1.13.1-ubus-mod",
+					"id": "38:12:5a:f7:07:90:51:4b",
+					"host": "OpenWrt"
+				},
+				"neighbours": [
+					{
+						"family": "IPv6",
+						"address": "fe80::22",
+						"device": "nucibb0",
+						"hello_reach": 63488,
+						"uhello_reach": 0,
+						"rxcost": 96,
+						"txcost": 96,
+						"rtt": "0.000",
+						"up": true
+					}
+				],
+				"routes": [
+					{
+						"family": "IPv4",
+						"address": "198.18.113.1/32",
+						"source": "0.0.0.0/0",
+						"metric": 96,
+						"smoothed_metric": 42633,
+						"refmetric": 0,
+						"id": "02:00:00:00:00:00:00:22",
+						"seqno": 57820,
+						"age": 0,
+						"via": "fe80::22",
+						"nexthop": "198.18.112.2",
+						"installed": true,
+						"feasible": true
+					},
+					{
+						"family": "IPv4",
+						"address": "198.18.112.2/32",
+						"source": "0.0.0.0/0",
+						"metric": 96,
+						"smoothed_metric": 39778,
+						"refmetric": 0,
+						"id": "02:00:00:00:00:00:00:22",
+						"seqno": 57820,
+						"age": 0,
+						"via": "fe80::22",
+						"nexthop": "198.18.112.2",
+						"installed": true,
+						"feasible": true
+					}
+				],
+				"xroutes": [
+					{
+						"family": "IPv4",
+						"address": "198.18.112.1/32",
+						"source": "0.0.0.0/0",
+						"metric": 0
+					},
+					{
+						"family": "IPv4",
+						"address": "192.168.1.1/32",
+						"source": "0.0.0.0/0",
+						"metric": 0
+					},
+					{
+						"family": "IPv4",
+						"address": "10.0.2.15/32",
+						"source": "0.0.0.0/0",
+						"metric": 0
+					},
+					{
+						"family": "IPv6",
+						"address": "fec0::5054:ff:fe12:3457/128",
+						"source": "::/0",
+						"metric": 0
+					},
+					{
+						"family": "IPv6",
+						"address": "fd0b:fe30:b4fb::1/128",
+						"source": "::/0",
+						"metric": 0
+					}
+				],
+				"truncated": false,
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"nucibb0",
+					"sit0"
+				],
+				"interfaces": [
+					"lan",
+					"loopback",
+					"wan",
+					"wan6"
+				],
+				"config_valid": true,
+				"job": {
+					"name": "babeld",
+					"running": false,
+					"command": "/etc/init.d/babeld restart",
+					"started": 1794377612,
+					"log": "Command failed: ubus call service delete { \"name\": \"babeld\" } (Not found)\n",
+					"finished": 1794377612,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "Wed Nov 11 06:25:19 2026 daemon.err babeld[22314]: Warning: couldn't find router id -- using random value.\nWed Nov 11 06:25:27 2026 daemon.err babeld[22412]: Warning: couldn't find router id -- using random value.\nWed Nov 11 06:25:42 2026 daemon.err babeld[22548]: Warning: couldn't find router id -- using random value.\nWed Nov 11 06:25:46 2026 daemon.err babeld[22636]: Warning: couldn't find router id -- using random value.\nWed Nov 11 06:26:01 2026 daemon.err babeld[22773]: Warning: couldn't find router id -- using random value.\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

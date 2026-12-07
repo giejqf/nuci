@@ -1,0 +1,25 @@
+{
+	"nuci-app-mosquitto": {
+		"description": "NuCI app: Mosquitto MQTT broker (mosquitto UCI may contain bridge passwords and PSKs; grant read only to trusted administrators)",
+		"read": {
+			"ubus": {
+				"nuci.mosquitto": [
+					"status"
+				]
+			},
+			"uci": [
+				"mosquitto"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.mosquitto": [
+					"service"
+				]
+			},
+			"uci": [
+				"mosquitto"
+			]
+		}
+	}
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+/usr/bin/timeout -k 1 120 /usr/libexec/nuci/filemanager-work "$1" copy
+nuci_copy_rc=$?
+/usr/libexec/nuci/filemanager-work "$1" finalize "$nuci_copy_rc"
+exit "$nuci_copy_rc"

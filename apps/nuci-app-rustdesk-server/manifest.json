@@ -1,0 +1,12 @@
+{
+	"id": "rustdesk-server",
+	"title": "RustDesk Server",
+	"icon": "Monitor",
+	"entry": "apps/rustdesk-server/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 164
+	},
+	"acls": ["nuci-app-rustdesk-server"]
+}

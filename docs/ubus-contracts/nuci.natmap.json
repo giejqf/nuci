@@ -1,0 +1,47 @@
+{
+	"object": "nuci.natmap",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": true,
+				"running": false,
+				"instances": {},
+				"interfaces": [
+					"lan",
+					"loopback",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "natmap",
+					"running": false,
+					"command": "/etc/init.d/natmap stop",
+					"started": 1796592772,
+					"finished": 1796592772,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

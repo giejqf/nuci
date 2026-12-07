@@ -1,0 +1,12 @@
+{
+	"id": "adguardhome",
+	"title": "AdGuard Home",
+	"icon": "ShieldCheck",
+	"entry": "apps/adguardhome/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 46
+	},
+	"acls": ["nuci-app-adguardhome"]
+}

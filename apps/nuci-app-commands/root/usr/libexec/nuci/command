@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# The RPC validates the timeout and argv. Apply limits only to this job.
+ulimit -f 128 || exit 1
+exec /usr/bin/timeout --signal=KILL "$@"

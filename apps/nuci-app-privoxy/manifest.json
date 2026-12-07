@@ -1,0 +1,12 @@
+{
+	"id": "privoxy",
+	"title": "Privoxy",
+	"icon": "ShieldAlert",
+	"entry": "apps/privoxy/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 148
+	},
+	"acls": ["nuci-app-privoxy"]
+}

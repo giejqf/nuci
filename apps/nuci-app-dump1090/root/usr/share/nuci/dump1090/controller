@@ -1,0 +1,24 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+. /etc/init.d/dump1090
+umask 077
+# The native 10.2 generator still emits a removed embedded-HTTP argument.
+# Debug is ignored by the binary; snip is a stdin utility, not a daemon mode.
+append_arg() {
+ local instance="$1" key="$2" flag="$3" fallback="$4" value
+ [ "$key" != device_index ] || procd_set_param stderr 1
+ case "$key" in html_dir|debug|snip) return 0;; esac
+ config_get value "$instance" "$key" "$fallback"
+ [ -z "$value" ] || procd_append_param command "$flag" "$value"
+}
+start_service() {
+ /usr/libexec/nuci/dump1090-controller validate || return 1
+ config_load dump1090
+ config_foreach start_instance dump1090
+}
+reload_service() {
+ running || return 0
+ /usr/libexec/nuci/dump1090-controller validate || return 1
+ stop
+ start
+}

@@ -1,0 +1,26 @@
+{
+	"nuci-app-bmx7": {
+		"description": "Monitor and configure BMX7 mesh routing",
+		"read": {
+			"ubus": {
+				"nuci.bmx7": [
+					"status",
+					"report"
+				]
+			},
+			"uci": [
+				"bmx7"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.bmx7": [
+					"service"
+				]
+			},
+			"uci": [
+				"bmx7"
+			]
+		}
+	}
+}

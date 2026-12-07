@@ -1,0 +1,17 @@
+{
+	"nuci-app-snmpd": {
+		"description": "NuCI Net-SNMP daemon configuration and MIB downloads",
+		"read": {
+			"ubus": {
+				"nuci.snmpd": ["status", "mib"]
+			},
+			"uci": ["snmpd"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.snmpd": ["service"]
+			},
+			"uci": ["snmpd"]
+		}
+	}
+}

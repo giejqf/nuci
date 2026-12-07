@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+case "$(uci -q get freshclam.freshclam.nuci_custom_only)" in
+ yes|true|1) exec /usr/sbin/freshclam -F --update-db=custom --no-dns "$@" ;;
+ *) exec /usr/sbin/freshclam -F "$@" ;;
+esac

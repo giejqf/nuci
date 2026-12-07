@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+umask 077
+case "$action" in start|boot|restart|reload)
+	/usr/libexec/nuci/mosquitto-controller prepare || exit 1
+esac
+. /etc/init.d/mosquitto
+START=80

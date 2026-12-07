@@ -1,0 +1,72 @@
+{
+	"object": "nuci.ocserv",
+	"package": "nuci-app-ocserv",
+	"methods": {
+		"status": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "number|null",
+				"has_ipv6": "boolean",
+				"zones": "string[]",
+				"occtl": "object|null",
+				"users": "object[]",
+				"ca_pem": "string",
+				"job": "object"
+			}
+		},
+		"template": {
+			"access": "read",
+			"args": {},
+			"returns": {
+				"path": "string",
+				"content": "string",
+				"size": "number",
+				"truncated": "boolean"
+			}
+		},
+		"write_template": {
+			"access": "write",
+			"args": {
+				"content": "string"
+			},
+			"returns": {
+				"ok": "boolean",
+				"size": "number"
+			}
+		},
+		"service": {
+			"access": "write",
+			"args": {
+				"action": "start|stop|restart|reload|enable|disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		},
+		"disconnect": {
+			"access": "write",
+			"args": {
+				"id": "number"
+			},
+			"returns": {
+				"ok": "boolean",
+				"id": "number"
+			}
+		},
+		"hash_password": {
+			"access": "write",
+			"args": {
+				"username": "string",
+				"password": "string"
+			},
+			"returns": {
+				"hash": "string"
+			}
+		}
+	}
+}

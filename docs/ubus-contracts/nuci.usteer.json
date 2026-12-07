@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.usteer",
+	"description": "Usteer Wi-Fi roaming & band steering live ubus status, remote hosts, AP info, hearing map, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"ubus_available": "boolean",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"remote_hosts": "object",
+				"local_info": "object",
+				"remote_info": "object",
+				"clients": "object",
+				"active_config": "object",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

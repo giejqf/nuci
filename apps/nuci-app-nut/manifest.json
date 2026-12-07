@@ -1,0 +1,12 @@
+{
+	"id": "nut",
+	"title": "Network UPS Tools",
+	"icon": "BatteryCharging",
+	"entry": "apps/nut/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 139
+	},
+	"acls": ["nuci-app-nut"]
+}

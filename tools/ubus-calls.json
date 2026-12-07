@@ -177,6 +177,68 @@
 		["nuci.wol", "interfaces", {}],
 		["nuci.https-dns-proxy", "status", {}],
 		["nuci.frpc", "status", {}],
+		["nuci.advanced-reboot", "status", {}],
+		[
+			"nuci.advanced-reboot",
+			"inspect",
+			{
+				"bank": 0
+			}
+		],
+		[
+			"nuci.advanced-reboot",
+			"select",
+			{
+				"bank": 2,
+				"expected": 1,
+				"confirm": false
+			}
+		],
+		[
+			"nuci.advanced-reboot",
+			"reboot",
+			{
+				"confirm": false
+			}
+		],
+		[
+			"nuci.advanced-reboot",
+			"poweroff",
+			{
+				"confirm": false
+			}
+		],
+		["nuci.adguardhome", "status", {}],
+		[
+			"nuci.adguardhome",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.adblock-fast", "status", {}],
+		[
+			"nuci.adblock-fast",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.adblock-fast",
+			"check",
+			{
+				"domain": "bad..example"
+			}
+		],
+		["nuci.frps", "status", {}],
+		[
+			"nuci.frps",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
 		["nuci.minidlna", "status", {}],
 		["nuci.uhttpd", "status", {}],
 		[
@@ -186,6 +248,709 @@
 				"skip_running_check": true
 			}
 		],
-		["service", "list", {}]
+		["service", "list", {}],
+		["nuci.openlist", "status", {}],
+		["nuci.openlist", "log", {}],
+		[
+			"nuci.openlist",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.antiblock", "status", {}],
+		[
+			"nuci.antiblock",
+			"report",
+			{
+				"kind": "log"
+			}
+		],
+		[
+			"nuci.antiblock",
+			"report",
+			{
+				"kind": "statistics"
+			}
+		],
+		[
+			"nuci.antiblock",
+			"domains",
+			{
+				"name": "nuci-contract-missing.txt"
+			}
+		],
+		[
+			"nuci.antiblock",
+			"write_domains",
+			{
+				"name": "../shadow",
+				"text": "example.net"
+			}
+		],
+		[
+			"nuci.antiblock",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.apinger", "status", {}],
+		[
+			"nuci.apinger",
+			"history",
+			{
+				"target": "nuci_contract_missing",
+				"span": 3600
+			}
+		],
+		[
+			"nuci.apinger",
+			"history",
+			{
+				"target": "../shadow",
+				"span": 300
+			}
+		],
+		[
+			"nuci.apinger",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.aria2", "status", {}],
+		[
+			"nuci.aria2",
+			"report",
+			{
+				"instance": "main",
+				"kind": "config"
+			}
+		],
+		[
+			"nuci.aria2",
+			"report",
+			{
+				"instance": "main",
+				"kind": "system"
+			}
+		],
+		[
+			"nuci.aria2",
+			"report",
+			{
+				"instance": "../main",
+				"kind": "config"
+			}
+		],
+		[
+			"nuci.aria2",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.babeld", "status", {}],
+		["nuci.babeld", "report", {}],
+		[
+			"nuci.babeld",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.bcp38", "status", {}],
+		[
+			"nuci.bcp38",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.bmx7", "status", {}],
+		["nuci.bmx7", "report", {}],
+		[
+			"nuci.bmx7",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.chrony", "status", {}],
+		[
+			"nuci.chrony",
+			"report",
+			{
+				"kind": "config"
+			}
+		],
+		[
+			"nuci.chrony",
+			"report",
+			{
+				"kind": "log"
+			}
+		],
+		[
+			"nuci.chrony",
+			"report",
+			{
+				"kind": "invalid"
+			}
+		],
+		[
+			"nuci.chrony",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.clamav", "status", {}],
+		[
+			"nuci.clamav",
+			"report",
+			{
+				"service": "clamav",
+				"kind": "config"
+			}
+		],
+		[
+			"nuci.clamav",
+			"report",
+			{
+				"service": "freshclam",
+				"kind": "log"
+			}
+		],
+		[
+			"nuci.clamav",
+			"service",
+			{
+				"service": "clamav",
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.clamav",
+			"scan",
+			{
+				"path": "/etc/shadow"
+			}
+		],
+		["nuci.cloudflared", "status", {}],
+		[
+			"nuci.cloudflared",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.commands",
+			"status",
+			{
+				"id": "missing"
+			}
+		],
+		[
+			"nuci.commands",
+			"run",
+			{
+				"id": "missing",
+				"args": []
+			}
+		],
+		[
+			"nuci.commands",
+			"run",
+			{
+				"id": "../invalid",
+				"args": []
+			}
+		],
+		[
+			"nuci.coovachilli",
+			"status",
+			{
+				"id": ""
+			}
+		],
+		[
+			"nuci.coovachilli",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.coovachilli",
+			"client",
+			{
+				"id": "missing",
+				"mac": "02:00:00:CC:41:02",
+				"action": "authorize"
+			}
+		],
+		["nuci.crowdsec-bouncer", "status", {}],
+		[
+			"nuci.crowdsec-bouncer",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.dawn", "status", {}],
+		[
+			"nuci.dawn",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.csshnpd", "status", {}],
+		[
+			"nuci.csshnpd",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.csshnpd",
+			"enroll",
+			{
+				"section": "../invalid"
+			}
+		],
+		["nuci.dcwapd", "status", {}],
+		[
+			"nuci.dcwapd",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.docker", "status", {}],
+		["nuci.docker", "refresh", {}],
+		[
+			"nuci.docker",
+			"request",
+			{
+				"operation": "invalid",
+				"payload": "{}"
+			}
+		],
+		[
+			"nuci.docker",
+			"job",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.docker",
+			"cancel",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.docker",
+			"job_remove",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.docker",
+			"upload_begin",
+			{
+				"size": 0
+			}
+		],
+		[
+			"nuci.docker",
+			"upload_chunk",
+			{
+				"id": "invalid",
+				"offset": 0,
+				"data": ""
+			}
+		],
+		[
+			"nuci.docker",
+			"transfer_read",
+			{
+				"id": "invalid",
+				"offset": 0,
+				"length": 1
+			}
+		],
+		[
+			"nuci.docker",
+			"transfer_remove",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.docker",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.docker",
+			"console_begin",
+			{
+				"payload": "{}"
+			}
+		],
+		[
+			"nuci.docker",
+			"console_status",
+			{
+				"id": "invalid",
+				"offset": 0
+			}
+		],
+		[
+			"nuci.docker",
+			"console_write",
+			{
+				"id": "invalid",
+				"data": ""
+			}
+		],
+		[
+			"nuci.docker",
+			"console_close",
+			{
+				"id": "invalid"
+			}
+		],
+		["nuci.dump1090", "status", {}],
+		[
+			"nuci.dump1090",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.dump1090", "report", {}],
+		["nuci.email", "status", {}],
+		[
+			"nuci.email",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		[
+			"nuci.email",
+			"upload",
+			{
+				"section": "invalid/section",
+				"role": "server_auth",
+				"data": "eA=="
+			}
+		],
+		["nuci.email", "prune_files", {}],
+		["nuci.eoip", "status", {}],
+		[
+			"nuci.eoip",
+			"service",
+			{
+				"action": "invalid"
+			}
+		],
+		["nuci.eoip", "report", {}],
+		["nuci.example", "sample", {}],
+		["nuci.example", "dataset", {}],
+		[
+			"nuci.example",
+			"echo",
+			{
+				"text": "NuCI"
+			}
+		],
+		[
+			"nuci.example",
+			"echo",
+			{
+				"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"list",
+			{
+				"path": "/tmp/nuci-filebrowser-probe",
+				"cursor": ""
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"stat",
+			{
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"read",
+			{
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin",
+				"offset": 0,
+				"length": 32768,
+				"revision": "caller-must-use-current-revision"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"upload_begin",
+			{
+				"path": "/etc/config/__nuci_guard_fixture",
+				"size": 0,
+				"replace": false,
+				"mode": "600"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"upload_chunk",
+			{
+				"id": "invalid",
+				"offset": 0,
+				"data": ""
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"upload_finish",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"upload_abort",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"remove",
+			{
+				"path": "/etc/config/__nuci_guard_fixture",
+				"revision": ""
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"mkdir",
+			{
+				"path": "/etc/config/__nuci_guard_fixture"
+			}
+		],
+		[
+			"nuci.filebrowser",
+			"rename",
+			{
+				"path": "/etc/config",
+				"to": "/tmp/__nuci_guard_fixture",
+				"revision": ""
+			}
+		],
+		[
+			"nuci.filemanager",
+			"list",
+			{
+				"path": "/tmp",
+				"cursor": ""
+			}
+		],
+		[
+			"nuci.filemanager",
+			"stat",
+			{
+				"path": "/etc/config/network"
+			}
+		],
+		["nuci.filemanager", "accounts", {}],
+		[
+			"nuci.filemanager",
+			"read",
+			{
+				"path": "/tmp",
+				"offset": 0,
+				"length": 32768,
+				"revision": ""
+			}
+		],
+		[
+			"nuci.filemanager",
+			"edit_begin",
+			{
+				"path": "/etc/config/network",
+				"revision": "",
+				"size": 0
+			}
+		],
+		[
+			"nuci.filemanager",
+			"properties",
+			{
+				"path": "/etc/config/network",
+				"revision": "",
+				"mode": "600",
+				"uid": 0,
+				"gid": 0
+			}
+		],
+		[
+			"nuci.filemanager",
+			"duplicate",
+			{
+				"path": "/etc",
+				"to": "/etc/config/forbidden",
+				"revision": ""
+			}
+		],
+		[
+			"nuci.filemanager",
+			"copy_status",
+			{
+				"id": "invalid"
+			}
+		],
+		[
+			"nuci.filemanager",
+			"copy_cancel",
+			{
+				"id": "invalid"
+			}
+		],
+		["nuci.fwknopd", "status", {}],
+		["nuci.fwknopd", "custom", {}],
+		["nuci.hd-idle", "status", {}],
+		["nuci.irqbalance", "status", {}],
+		["nuci.keepalived", "status", {}],
+		["nuci.ksmbd", "status", {}],
+		["nuci.ksmbd", "info", {}],
+		["nuci.rssi", "status", {}],
+		["nuci.mosquitto", "status", {}],
+		["nuci.mosquitto", "service", { "action": "invalid" }],
+		["nuci.natmap", "status", {}],
+		["nuci.natmap", "service", { "action": "invalid" }],
+		["nuci.nextdns", "status", {}],
+		["nuci.nextdns", "log", {}],
+		["nuci.nextdns", "service", { "action": "invalid" }],
+		["nuci.nut", "status", {}],
+		["nuci.nut", "service", { "target": "server", "action": "invalid" }],
+		["nuci.ocserv", "status", {}],
+		["nuci.ocserv", "template", {}],
+		["nuci.ocserv", "service", { "action": "invalid" }],
+		["nuci.ocserv", "disconnect", { "id": 0 }],
+		["nuci.olsr", "status", {}],
+		["nuci.olsr", "info", { "table": "all" }],
+		["nuci.olsr", "service", { "target": "olsrd", "action": "invalid" }],
+		["nuci.olsr-services", "list", {}],
+		["nuci.olsr-viz", "graph", {}],
+		["nuci.omcproxy", "status", {}],
+		["nuci.omcproxy", "service", { "action": "invalid" }],
+		["nuci.openwisp", "status", {}],
+		["nuci.openwisp", "service", { "action": "invalid" }],
+		["nuci.p910nd", "status", {}],
+		["nuci.p910nd", "service", { "action": "invalid" }],
+		["nuci.pagekitec", "status", {}],
+		["nuci.pagekitec", "service", { "action": "invalid" }],
+		["nuci.privoxy", "status", {}],
+		["nuci.privoxy", "log", {}],
+		["nuci.privoxy", "service", { "action": "invalid" }],
+		["nuci.qos", "status", {}],
+		["nuci.qos", "service", { "action": "invalid" }],
+		["nuci.qosify", "status", {}],
+		["nuci.qosify", "rules", {}],
+		["nuci.qosify", "service", { "action": "invalid" }],
+		["nuci.radicale3", "status", {}],
+		["nuci.radicale3", "encrypt", { "method": "invalid", "password": "x" }],
+		["nuci.radicale3", "service", { "action": "invalid" }],
+		["nuci.rp-pppoe-server", "status", {}],
+		["nuci.rp-pppoe-server", "service", { "target": "server", "action": "invalid" }],
+		["nuci.rustdesk-server", "status", {}],
+		["nuci.rustdesk-server", "log", {}],
+		["nuci.rustdesk-server", "service", { "action": "invalid" }],
+		["nuci.samba4", "status", {}],
+		["nuci.samba4", "template", {}],
+		["nuci.samba4", "service", { "action": "invalid" }],
+		["nuci.ser2net", "status", {}],
+		["nuci.ser2net", "service", { "action": "invalid" }],
+		["nuci.sfp-info", "list", {}],
+		["nuci.smartdns", "status", {}],
+		["nuci.smartdns", "get_file", { "name": "custom" }],
+		["nuci.smartdns", "service", { "action": "invalid" }],
+		["nuci.snmpd", "status", {}],
+		["nuci.snmpd", "mib", { "name": "invalid..mib" }],
+		["nuci.snmpd", "service", { "action": "invalid" }],
+		["nuci.softether", "status", {}],
+		["nuci.softether", "nic_create", { "name": "bad/nic" }],
+		["nuci.softether", "service", { "action": "invalid" }],
+		["nuci.squid", "status", {}],
+		["nuci.squid", "get_file", { "target": "config_file" }],
+		["nuci.squid", "service", { "action": "invalid" }],
+		["nuci.sshtunnel", "status", {}],
+		["nuci.sshtunnel", "generate_key", { "name": "../bad" }],
+		["nuci.sshtunnel", "service", { "action": "invalid" }],
+		["nuci.strongswan-swanctl", "status", {}],
+		["nuci.strongswan-swanctl", "service", { "action": "invalid" }],
+		["nuci.tailscale-community", "status", {}],
+		["nuci.tailscale-community", "action", { "op": "invalid" }],
+		["nuci.tailscale-community", "service", { "action": "invalid" }],
+		["nuci.tinyproxy", "status", {}],
+		["nuci.tinyproxy", "service", { "action": "invalid" }],
+		["nuci.tor", "status", {}],
+		["nuci.tor", "get_custom", {}],
+		["nuci.tor", "service", { "action": "invalid", "target": "tor" }],
+		["nuci.transmission", "status", {}],
+		["nuci.transmission", "service", { "action": "invalid" }],
+		["nuci.travelmate", "status", {}],
+		["nuci.travelmate", "log", {}],
+		["nuci.travelmate", "setup", { "iface": "bad/if", "zone": "wan", "metric": "100" }],
+		["nuci.travelmate", "service", { "action": "invalid" }],
+		["nuci.ttyd", "status", {}],
+		["nuci.ttyd", "service", { "action": "invalid" }],
+		["nuci.udpxy", "status", {}],
+		["nuci.udpxy", "service", { "action": "invalid" }],
+		["nuci.unbound", "status", {}],
+		["nuci.unbound", "stats", {}],
+		["nuci.unbound", "read_file", { "name": "srv" }],
+		["nuci.unbound", "service", { "action": "invalid" }],
+		["nuci.usteer", "status", {}],
+		["nuci.usteer", "service", { "action": "invalid" }],
+		["nuci.ustreamer", "status", {}],
+		["nuci.ustreamer", "service", { "action": "invalid" }],
+		["nuci.v2raya", "status", {}],
+		["nuci.v2raya", "log", {}],
+		["nuci.v2raya", "service", { "action": "invalid" }],
+		["nuci.vnstat2", "status", {}],
+		["nuci.vnstat2", "graph", { "iface": "../bad", "mode": "s" }],
+		["nuci.vnstat2", "service", { "action": "invalid" }],
+		["nuci.watchcat", "status", {}],
+		["nuci.watchcat", "service", { "action": "invalid" }],
+		["nuci.weechat", "status", {}],
+		["nuci.weechat", "cert_status", { "path": "/etc/weechat/tls/relay.pem" }],
+		["nuci.weechat", "service", { "action": "invalid" }],
+		["nuci.wifihistory", "status", {}],
+		["nuci.wifihistory", "service", { "action": "invalid" }],
+		["nuci.wifischedule", "status", {}],
+		["nuci.wifischedule", "service", { "action": "invalid" }],
+		["nuci.xfrpc", "status", {}],
+		["nuci.xfrpc", "service", { "action": "invalid" }],
+		["nuci.xinetd", "status", {}],
+		["nuci.xinetd", "service", { "action": "invalid" }]
 	]
 }

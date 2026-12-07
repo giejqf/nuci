@@ -1,0 +1,7 @@
+{
+ "nuci-app-lldpd": {
+  "description": "LLDP native discovery, configuration and service control",
+  "read": {"uci":["lldpd"],"ubus":{"nuci.lldpd":["status"]}},
+  "write": {"uci":["lldpd"],"ubus":{"nuci.lldpd":["service"]}}
+ }
+}

@@ -1,0 +1,12 @@
+{
+	"id": "email",
+	"title": "E-MailRelay",
+	"icon": "Mail",
+	"entry": "apps/email/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 102
+	},
+	"acls": ["nuci-app-email"]
+}

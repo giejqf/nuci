@@ -1,0 +1,15 @@
+{
+	"nuci-app-wifihistory": {
+		"description": "Wi-Fi associated station history collector and viewer",
+		"read": {
+			"ubus": {
+				"nuci.wifihistory": ["status"]
+			}
+		},
+		"write": {
+			"ubus": {
+				"nuci.wifihistory": ["poll", "clear", "service"]
+			}
+		}
+	}
+}

@@ -13,3 +13,6 @@ feed/
 rpcd/
 server/
 *.md
+
+# Local agent worktrees (also ignored by git).
+.claude/

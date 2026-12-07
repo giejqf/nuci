@@ -1,0 +1,6 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import { cursor } from 'uci';
+import { config_valid } from 'nuci.app.antiblock';
+exit(config_valid({uci:cursor()})?0:2);

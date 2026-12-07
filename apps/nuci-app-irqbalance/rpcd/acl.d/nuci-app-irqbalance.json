@@ -1,0 +1,25 @@
+{
+	"nuci-app-irqbalance": {
+		"description": "Configure native IRQ balancing and inspect interrupt/affinity snapshots",
+		"read": {
+			"uci": [
+				"irqbalance"
+			],
+			"ubus": {
+				"nuci.irqbalance": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"irqbalance"
+			],
+			"ubus": {
+				"nuci.irqbalance": [
+					"service"
+				]
+			}
+		}
+	}
+}

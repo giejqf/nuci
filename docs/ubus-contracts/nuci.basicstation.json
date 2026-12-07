@@ -1,0 +1,303 @@
+{
+	"object": "nuci.basicstation",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "Basic Station 2.0.6-r2; stock generator/binary under private native adapter; real isolated WebSocket LNS discovery/version"
+	},
+	"signature": {
+		"status": {},
+		"log": {},
+		"service": {
+			"action": "String"
+		},
+		"certificate_get": {
+			"kind": "String"
+		},
+		"certificate_set": {
+			"kind": "String",
+			"text": "String",
+			"revision": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"present": false,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [
+					{
+						"id": "auth",
+						"field": "addr",
+						"code": "value"
+					},
+					{
+						"id": "auth",
+						"field": "port",
+						"code": "value"
+					}
+				],
+				"station_id": "52:54:00:ff:fe:12:34:56",
+				"devices": [
+					{
+						"name": "br-lan",
+						"mac": "52:54:00:12:34:56",
+						"physical": false
+					},
+					{
+						"name": "eth0",
+						"mac": "52:54:00:12:34:56",
+						"physical": true
+					},
+					{
+						"name": "eth1",
+						"mac": "52:54:00:12:34:57",
+						"physical": true
+					},
+					{
+						"name": "hwsim0",
+						"mac": "12:00:00:00:00:00",
+						"physical": false
+					}
+				],
+				"radio_present": false,
+				"credentials": [
+					{
+						"id": "auth",
+						"cred": "tc",
+						"mode": "no",
+						"key_configured": false,
+						"token_configured": false
+					}
+				],
+				"job": {
+					"name": "basicstation",
+					"running": false,
+					"command": "/usr/libexec/nuci/basicstation-controller service stop",
+					"started": 1794579218,
+					"finished": 1794579218,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "certificate_get",
+			"args": {
+				"kind": "trust"
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/nuci-basicstation/certificates/trust.pem",
+				"text": "",
+				"revision": ""
+			}
+		},
+		{
+			"method": "certificate_set",
+			"args": {
+				"kind": "crt",
+				"text": "not a certificate",
+				"revision": ""
+			},
+			"status": 2
+		},
+		{
+			"method": "certificate_set",
+			"args": {
+				"kind": "trust",
+				"text": "-----BEGIN CERTIFICATE-----\nMIIDKzCCAhOgAwIBAgIUBcQyBqu+Cm/Chgp+lIiwGOeNl+owDQYJKoZIhvcNAQEL\nBQAwJTEjMCEGA1UEAwwaTnVDSSBCYXNpYyBTdGF0aW9uIHRlc3QgQ0EwHhcNMjYx\nMTEzMTM0MzExWhcNMjYxMTE1MTM0MzExWjAlMSMwIQYDVQQDDBpOdUNJIEJhc2lj\nIFN0YXRpb24gdGVzdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\nAMyCIQ8gRnw6asFRODMikQhrVCTrkOD/+cICfO9wArQFyQmrkIdkNWKYZ25xiTGG\n3bWsncu4z64WmvGAyQgU+hrPdadNV00iVhxwVIM5fgoGyv+1cnIo+/ZbnFZ44IrF\nmDMQo9HlFpSlKBMEiCNZkSD6d5uGYIi/c4gVHcP+5Hs2wh0wkuukxHXBnKjbugmY\nCfTouwDnvdtDY4avj5LJsFY90x8FGPFvJAX6ZRY6C40ZPBN6e9fQlm4+wmbCRr3m\n7+eDkXWwsZ/SojbiLmGD23RqfQJkFllyt0efJUf6Qb66n+kUB6lRbm0VdebgRAEA\nLb8E8xfkUky9zf9lQuifIwsCAwEAAaNTMFEwHQYDVR0OBBYEFLeOU5eI/K5EA1z5\nk8iZ/qBZJt+nMB8GA1UdIwQYMBaAFLeOU5eI/K5EA1z5k8iZ/qBZJt+nMA8GA1Ud\nEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAKBXP3YRQYKmJOo51EQ0JKYm\nw4fbMzduNNOfpFGyOXjlCmg7YVAhajKw8yE2FrGKgT1Q742dExetuy6HlTd0XFDX\ns1ms78oDV5LvzSu5b6yk/MbR0+ZZ9fnZfkEVMasDFmQVY3vtpEMlgoWxuW7zoRtY\n1BAcofgYEZN/Xd/iwvQsSDKWQbR7N98YYd3ePrO601aP8W4K+9XBtSETP3kEI/Ld\nvO3AauJeFmovBhoSvJ3XEak/efoZpaBE4RG9cZx8Yx+PlkD7J18HUp10sq3JZGec\ntgtKK5vtGFBqtfcWXleiUwu6lj9ZBX3Ht9Wjpn8ExCcA3PN/j8RO5YwGG2FkZG8=\n-----END CERTIFICATE-----\n",
+				"revision": ""
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/nuci-basicstation/certificates/trust.pem",
+				"text": "-----BEGIN CERTIFICATE-----\nMIIDKzCCAhOgAwIBAgIUBcQyBqu+Cm/Chgp+lIiwGOeNl+owDQYJKoZIhvcNAQEL\nBQAwJTEjMCEGA1UEAwwaTnVDSSBCYXNpYyBTdGF0aW9uIHRlc3QgQ0EwHhcNMjYx\nMTEzMTM0MzExWhcNMjYxMTE1MTM0MzExWjAlMSMwIQYDVQQDDBpOdUNJIEJhc2lj\nIFN0YXRpb24gdGVzdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\nAMyCIQ8gRnw6asFRODMikQhrVCTrkOD/+cICfO9wArQFyQmrkIdkNWKYZ25xiTGG\n3bWsncu4z64WmvGAyQgU+hrPdadNV00iVhxwVIM5fgoGyv+1cnIo+/ZbnFZ44IrF\nmDMQo9HlFpSlKBMEiCNZkSD6d5uGYIi/c4gVHcP+5Hs2wh0wkuukxHXBnKjbugmY\nCfTouwDnvdtDY4avj5LJsFY90x8FGPFvJAX6ZRY6C40ZPBN6e9fQlm4+wmbCRr3m\n7+eDkXWwsZ/SojbiLmGD23RqfQJkFllyt0efJUf6Qb66n+kUB6lRbm0VdebgRAEA\nLb8E8xfkUky9zf9lQuifIwsCAwEAAaNTMFEwHQYDVR0OBBYEFLeOU5eI/K5EA1z5\nk8iZ/qBZJt+nMB8GA1UdIwQYMBaAFLeOU5eI/K5EA1z5k8iZ/qBZJt+nMA8GA1Ud\nEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAKBXP3YRQYKmJOo51EQ0JKYm\nw4fbMzduNNOfpFGyOXjlCmg7YVAhajKw8yE2FrGKgT1Q742dExetuy6HlTd0XFDX\ns1ms78oDV5LvzSu5b6yk/MbR0+ZZ9fnZfkEVMasDFmQVY3vtpEMlgoWxuW7zoRtY\n1BAcofgYEZN/Xd/iwvQsSDKWQbR7N98YYd3ePrO601aP8W4K+9XBtSETP3kEI/Ld\nvO3AauJeFmovBhoSvJ3XEak/efoZpaBE4RG9cZx8Yx+PlkD7J18HUp10sq3JZGec\ntgtKK5vtGFBqtfcWXleiUwu6lj9ZBX3Ht9Wjpn8ExCcA3PN/j8RO5YwGG2FkZG8=\n-----END CERTIFICATE-----\n",
+				"revision": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURLekNDQWhPZ0F3SUJBZ0lVQmNReUJxdStDbS9DaGdwK2xJaXdHT2VObCtvd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0pURWpNQ0VHQTFVRUF3d2FUblZEU1NCQ1lYTnBZeUJUZEdGMGFXOXVJSFJsYzNRZ1EwRXdIaGNOTWpZeApNVEV6TVRNME16RXhXaGNOTWpZeE1URTFNVE0wTXpFeFdqQWxNU013SVFZRFZRUUREQnBPZFVOSklFSmhjMmxqCklGTjBZWFJwYjI0Z2RHVnpkQ0JEUVRDQ0FTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUIKQU15Q0lROGdSbnc2YXNGUk9ETWlrUWhyVkNUcmtPRC8rY0lDZk85d0FyUUZ5UW1ya0lka05XS1laMjV4aVRHRwozYldzbmN1NHo2NFdtdkdBeVFnVStoclBkYWROVjAwaVZoeHdWSU01ZmdvR3l2KzFjbklvKy9aYm5GWjQ0SXJGCm1ETVFvOUhsRnBTbEtCTUVpQ05aa1NENmQ1dUdZSWkvYzRnVkhjUCs1SHMyd2gwd2t1dWt4SFhCbktqYnVnbVkKQ2ZUb3V3RG52ZHREWTRhdmo1TEpzRlk5MHg4RkdQRnZKQVg2WlJZNkM0MFpQQk42ZTlmUWxtNCt3bWJDUnIzbQo3K2VEa1hXd3NaL1NvamJpTG1HRDIzUnFmUUprRmxseXQwZWZKVWY2UWI2Nm4ra1VCNmxSYm0wVmRlYmdSQUVBCkxiOEU4eGZrVWt5OXpmOWxRdWlmSXdzQ0F3RUFBYU5UTUZFd0hRWURWUjBPQkJZRUZMZU9VNWVJL0s1RUExejUKazhpWi9xQlpKdCtuTUI4R0ExVWRJd1FZTUJhQUZMZU9VNWVJL0s1RUExejVrOGlaL3FCWkp0K25NQThHQTFVZApFd0VCL3dRRk1BTUJBZjh3RFFZSktvWklodmNOQVFFTEJRQURnZ0VCQUtCWFAzWVJRWUttSk9vNTFFUTBKS1ltCnc0ZmJNemR1Tk5PZnBGR3lPWGpsQ21nN1lWQWhhakt3OHlFMkZyR0tnVDFRNzQyZEV4ZXR1eTZIbFRkMFhGRFgKczFtczc4b0RWNUx2elN1NWI2eWsvTWJSMCtaWjlmblpma0VWTWFzREZtUVZZM3Z0cEVNbGdvV3h1Vzd6b1J0WQoxQkFjb2ZnWUVaTi9YZC9pd3ZRc1NES1dRYlI3Tjk4WVlkM2VQck82MDFhUDhXNEsrOVhCdFNFVFAza0VJL0xkCnZPM0FhdUplRm1vdkJob1N2SjNYRWFrL2Vmb1pwYUJFNFJHOWNaeDhZeCtQbGtEN0oxOEhVcDEwc3EzSlpHZWMKdGd0S0s1dnRHRkJxdGZjV1hsZWlVd3U2bGo5WkJYM0h0OVdqcG44RXhDY0EzUE4vajhSTzVZd0dHMkZrWkc4PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+			}
+		},
+		{
+			"method": "certificate_set",
+			"args": {
+				"kind": "trust",
+				"text": "-----BEGIN CERTIFICATE-----\nMIIDKzCCAhOgAwIBAgIUBcQyBqu+Cm/Chgp+lIiwGOeNl+owDQYJKoZIhvcNAQEL\nBQAwJTEjMCEGA1UEAwwaTnVDSSBCYXNpYyBTdGF0aW9uIHRlc3QgQ0EwHhcNMjYx\nMTEzMTM0MzExWhcNMjYxMTE1MTM0MzExWjAlMSMwIQYDVQQDDBpOdUNJIEJhc2lj\nIFN0YXRpb24gdGVzdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\nAMyCIQ8gRnw6asFRODMikQhrVCTrkOD/+cICfO9wArQFyQmrkIdkNWKYZ25xiTGG\n3bWsncu4z64WmvGAyQgU+hrPdadNV00iVhxwVIM5fgoGyv+1cnIo+/ZbnFZ44IrF\nmDMQo9HlFpSlKBMEiCNZkSD6d5uGYIi/c4gVHcP+5Hs2wh0wkuukxHXBnKjbugmY\nCfTouwDnvdtDY4avj5LJsFY90x8FGPFvJAX6ZRY6C40ZPBN6e9fQlm4+wmbCRr3m\n7+eDkXWwsZ/SojbiLmGD23RqfQJkFllyt0efJUf6Qb66n+kUB6lRbm0VdebgRAEA\nLb8E8xfkUky9zf9lQuifIwsCAwEAAaNTMFEwHQYDVR0OBBYEFLeOU5eI/K5EA1z5\nk8iZ/qBZJt+nMB8GA1UdIwQYMBaAFLeOU5eI/K5EA1z5k8iZ/qBZJt+nMA8GA1Ud\nEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAKBXP3YRQYKmJOo51EQ0JKYm\nw4fbMzduNNOfpFGyOXjlCmg7YVAhajKw8yE2FrGKgT1Q742dExetuy6HlTd0XFDX\ns1ms78oDV5LvzSu5b6yk/MbR0+ZZ9fnZfkEVMasDFmQVY3vtpEMlgoWxuW7zoRtY\n1BAcofgYEZN/Xd/iwvQsSDKWQbR7N98YYd3ePrO601aP8W4K+9XBtSETP3kEI/Ld\nvO3AauJeFmovBhoSvJ3XEak/efoZpaBE4RG9cZx8Yx+PlkD7J18HUp10sq3JZGec\ntgtKK5vtGFBqtfcWXleiUwu6lj9ZBX3Ht9Wjpn8ExCcA3PN/j8RO5YwGG2FkZG8=\n-----END CERTIFICATE-----\n",
+				"revision": "stale"
+			},
+			"status": 2
+		},
+		{
+			"method": "certificate_get",
+			"args": {
+				"kind": "trust"
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/nuci-basicstation/certificates/trust.pem",
+				"text": "-----BEGIN CERTIFICATE-----\nMIIDKzCCAhOgAwIBAgIUBcQyBqu+Cm/Chgp+lIiwGOeNl+owDQYJKoZIhvcNAQEL\nBQAwJTEjMCEGA1UEAwwaTnVDSSBCYXNpYyBTdGF0aW9uIHRlc3QgQ0EwHhcNMjYx\nMTEzMTM0MzExWhcNMjYxMTE1MTM0MzExWjAlMSMwIQYDVQQDDBpOdUNJIEJhc2lj\nIFN0YXRpb24gdGVzdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEB\nAMyCIQ8gRnw6asFRODMikQhrVCTrkOD/+cICfO9wArQFyQmrkIdkNWKYZ25xiTGG\n3bWsncu4z64WmvGAyQgU+hrPdadNV00iVhxwVIM5fgoGyv+1cnIo+/ZbnFZ44IrF\nmDMQo9HlFpSlKBMEiCNZkSD6d5uGYIi/c4gVHcP+5Hs2wh0wkuukxHXBnKjbugmY\nCfTouwDnvdtDY4avj5LJsFY90x8FGPFvJAX6ZRY6C40ZPBN6e9fQlm4+wmbCRr3m\n7+eDkXWwsZ/SojbiLmGD23RqfQJkFllyt0efJUf6Qb66n+kUB6lRbm0VdebgRAEA\nLb8E8xfkUky9zf9lQuifIwsCAwEAAaNTMFEwHQYDVR0OBBYEFLeOU5eI/K5EA1z5\nk8iZ/qBZJt+nMB8GA1UdIwQYMBaAFLeOU5eI/K5EA1z5k8iZ/qBZJt+nMA8GA1Ud\nEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAKBXP3YRQYKmJOo51EQ0JKYm\nw4fbMzduNNOfpFGyOXjlCmg7YVAhajKw8yE2FrGKgT1Q742dExetuy6HlTd0XFDX\ns1ms78oDV5LvzSu5b6yk/MbR0+ZZ9fnZfkEVMasDFmQVY3vtpEMlgoWxuW7zoRtY\n1BAcofgYEZN/Xd/iwvQsSDKWQbR7N98YYd3ePrO601aP8W4K+9XBtSETP3kEI/Ld\nvO3AauJeFmovBhoSvJ3XEak/efoZpaBE4RG9cZx8Yx+PlkD7J18HUp10sq3JZGec\ntgtKK5vtGFBqtfcWXleiUwu6lj9ZBX3Ht9Wjpn8ExCcA3PN/j8RO5YwGG2FkZG8=\n-----END CERTIFICATE-----\n",
+				"revision": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURLekNDQWhPZ0F3SUJBZ0lVQmNReUJxdStDbS9DaGdwK2xJaXdHT2VObCtvd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0pURWpNQ0VHQTFVRUF3d2FUblZEU1NCQ1lYTnBZeUJUZEdGMGFXOXVJSFJsYzNRZ1EwRXdIaGNOTWpZeApNVEV6TVRNME16RXhXaGNOTWpZeE1URTFNVE0wTXpFeFdqQWxNU013SVFZRFZRUUREQnBPZFVOSklFSmhjMmxqCklGTjBZWFJwYjI0Z2RHVnpkQ0JEUVRDQ0FTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUIKQU15Q0lROGdSbnc2YXNGUk9ETWlrUWhyVkNUcmtPRC8rY0lDZk85d0FyUUZ5UW1ya0lka05XS1laMjV4aVRHRwozYldzbmN1NHo2NFdtdkdBeVFnVStoclBkYWROVjAwaVZoeHdWSU01ZmdvR3l2KzFjbklvKy9aYm5GWjQ0SXJGCm1ETVFvOUhsRnBTbEtCTUVpQ05aa1NENmQ1dUdZSWkvYzRnVkhjUCs1SHMyd2gwd2t1dWt4SFhCbktqYnVnbVkKQ2ZUb3V3RG52ZHREWTRhdmo1TEpzRlk5MHg4RkdQRnZKQVg2WlJZNkM0MFpQQk42ZTlmUWxtNCt3bWJDUnIzbQo3K2VEa1hXd3NaL1NvamJpTG1HRDIzUnFmUUprRmxseXQwZWZKVWY2UWI2Nm4ra1VCNmxSYm0wVmRlYmdSQUVBCkxiOEU4eGZrVWt5OXpmOWxRdWlmSXdzQ0F3RUFBYU5UTUZFd0hRWURWUjBPQkJZRUZMZU9VNWVJL0s1RUExejUKazhpWi9xQlpKdCtuTUI4R0ExVWRJd1FZTUJhQUZMZU9VNWVJL0s1RUExejVrOGlaL3FCWkp0K25NQThHQTFVZApFd0VCL3dRRk1BTUJBZjh3RFFZSktvWklodmNOQVFFTEJRQURnZ0VCQUtCWFAzWVJRWUttSk9vNTFFUTBKS1ltCnc0ZmJNemR1Tk5PZnBGR3lPWGpsQ21nN1lWQWhhakt3OHlFMkZyR0tnVDFRNzQyZEV4ZXR1eTZIbFRkMFhGRFgKczFtczc4b0RWNUx2elN1NWI2eWsvTWJSMCtaWjlmblpma0VWTWFzREZtUVZZM3Z0cEVNbGdvV3h1Vzd6b1J0WQoxQkFjb2ZnWUVaTi9YZC9pd3ZRc1NES1dRYlI3Tjk4WVlkM2VQck82MDFhUDhXNEsrOVhCdFNFVFAza0VJL0xkCnZPM0FhdUplRm1vdkJob1N2SjNYRWFrL2Vmb1pwYUJFNFJHOWNaeDhZeCtQbGtEN0oxOEhVcDEwc3EzSlpHZWMKdGd0S0s1dnRHRkJxdGZjV1hsZWlVd3U2bGo5WkJYM0h0OVdqcG44RXhDY0EzUE4vajhSTzVZd0dHMkZrWkc4PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"status": 0,
+			"result": {
+				"name": "basicstation",
+				"running": true,
+				"command": "/usr/libexec/nuci/basicstation-controller service start",
+				"started": 1794579220,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"pid": 5972,
+				"present": true,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"station_id": "52:54:00:ff:fe:12:34:56",
+				"devices": [
+					{
+						"name": "br-lan",
+						"mac": "52:54:00:12:34:56",
+						"physical": false
+					},
+					{
+						"name": "eth0",
+						"mac": "52:54:00:12:34:56",
+						"physical": true
+					},
+					{
+						"name": "eth1",
+						"mac": "52:54:00:12:34:57",
+						"physical": true
+					},
+					{
+						"name": "hwsim0",
+						"mac": "12:00:00:00:00:00",
+						"physical": false
+					}
+				],
+				"radio_present": false,
+				"credentials": [
+					{
+						"id": "auth",
+						"cred": "tc",
+						"mode": "no",
+						"key_configured": false,
+						"token_configured": true
+					}
+				],
+				"job": {
+					"name": "basicstation",
+					"running": false,
+					"command": "/usr/libexec/nuci/basicstation-controller service start",
+					"started": 1794579220,
+					"finished": 1794579220,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "log",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "2026-11-13 14:13:40.920 [SYS:INFO] Logging     : /tmp/basicstation/log (maxsize=1000000, rotate=1)\n2026-11-13 14:13:40.920 [SYS:INFO] Station Ver : 2.0.6 \n2026-11-13 14:13:40.920 [SYS:INFO] Package Ver : (null)\n2026-11-13 14:13:40.920 [SYS:INFO] mbedTLS Ver : 3.6.7\n2026-11-13 14:13:40.920 [SYS:INFO] proto EUI   : 0:5254:12:3456\t(station.conf file /sys/class/net/eth0/address)\n2026-11-13 14:13:40.920 [SYS:INFO] prefix EUI  : ::1\t(builtin)\n2026-11-13 14:13:40.920 [SYS:INFO] Station EUI : 5254:ff:fe12:3456\n2026-11-13 14:13:40.920 [SYS:INFO] Station home: /tmp/basicstation/\t(--home)\n2026-11-13 14:13:40.920 [SYS:INFO] Station temp: /var/tmp/\t(builtin)\n2026-11-13 14:13:40.920 [SYS:WARN] Station in NO-CUPS mode\n2026-11-13 14:13:41.121 [TCE:INFO] Starting TC engine\n2026-11-13 14:13:41.121 [TCE:INFO] Connecting to INFOS: ws://10.0.2.2:8998\n2026-11-13 14:13:41.126 [TCE:INFO] Infos: 5254:ff:fe12:3456 ::1 ws://10.0.2.2:8998/mux\n2026-11-13 14:13:41.126 [AIO:DEBU] [4] ws_close reason=1000\n2026-11-13 14:13:41.126 [AIO:DEBU] [4|WS] Server sent close: reason=0\n2026-11-13 14:13:41.126 [AIO:DEBU] [4] WS connection shutdown...\n2026-11-13 14:13:41.126 [TCE:VERB] Connecting to MUXS...\n2026-11-13 14:13:41.129 [TCE:VERB] Connected to MUXS.\n…\nsafe contract progress\n",
+				"redacted": 1,
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "basicstation",
+				"running": true,
+				"command": "/usr/libexec/nuci/basicstation-controller service stop",
+				"started": 1794579222,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"present": false,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"station_id": "52:54:00:ff:fe:12:34:56",
+				"devices": [
+					{
+						"name": "br-lan",
+						"mac": "52:54:00:12:34:56",
+						"physical": false
+					},
+					{
+						"name": "eth0",
+						"mac": "52:54:00:12:34:56",
+						"physical": true
+					},
+					{
+						"name": "eth1",
+						"mac": "52:54:00:12:34:57",
+						"physical": true
+					},
+					{
+						"name": "hwsim0",
+						"mac": "12:00:00:00:00:00",
+						"physical": false
+					}
+				],
+				"radio_present": false,
+				"credentials": [
+					{
+						"id": "auth",
+						"cred": "tc",
+						"mode": "no",
+						"key_configured": false,
+						"token_configured": true
+					}
+				],
+				"job": {
+					"name": "basicstation",
+					"running": false,
+					"command": "/usr/libexec/nuci/basicstation-controller service stop",
+					"started": 1794579222,
+					"finished": 1794579222,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

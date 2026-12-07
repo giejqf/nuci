@@ -1,0 +1,394 @@
+{
+  "nftables": [
+    {
+      "metainfo": {
+        "version": "1.1.6",
+        "release_name": "Commodore Bullmoose #7",
+        "json_schema_version": 1
+      }
+    },
+    {
+      "table": {
+        "family": "ip",
+        "name": "bcp38",
+        "handle": 7
+      }
+    },
+    {
+      "chain": {
+        "family": "ip",
+        "table": "bcp38",
+        "name": "bcp38",
+        "handle": 3
+      }
+    },
+    {
+      "chain": {
+        "family": "ip",
+        "table": "bcp38",
+        "name": "input",
+        "handle": 8,
+        "comment": "bcp38 filter",
+        "type": "filter",
+        "hook": "input",
+        "prio": 2,
+        "policy": "accept"
+      }
+    },
+    {
+      "chain": {
+        "family": "ip",
+        "table": "bcp38",
+        "name": "forward",
+        "handle": 9,
+        "comment": "bcp38 filter",
+        "type": "filter",
+        "hook": "forward",
+        "prio": 2,
+        "policy": "accept"
+      }
+    },
+    {
+      "chain": {
+        "family": "ip",
+        "table": "bcp38",
+        "name": "output",
+        "handle": 10,
+        "comment": "bcp38 filter",
+        "type": "filter",
+        "hook": "output",
+        "prio": 2,
+        "policy": "accept"
+      }
+    },
+    {
+      "set": {
+        "family": "ip",
+        "name": "bcp38-match",
+        "table": "bcp38",
+        "type": "ipv4_addr",
+        "handle": 1,
+        "flags": [
+          "interval"
+        ],
+        "elem": [
+          {
+            "prefix": {
+              "addr": "10.0.0.0",
+              "len": 8
+            }
+          },
+          {
+            "prefix": {
+              "addr": "100.64.0.0",
+              "len": 10
+            }
+          },
+          {
+            "prefix": {
+              "addr": "127.0.0.0",
+              "len": 8
+            }
+          },
+          {
+            "prefix": {
+              "addr": "169.254.0.0",
+              "len": 16
+            }
+          },
+          {
+            "prefix": {
+              "addr": "172.16.0.0",
+              "len": 12
+            }
+          },
+          {
+            "prefix": {
+              "addr": "192.0.2.0",
+              "len": 24
+            }
+          },
+          {
+            "prefix": {
+              "addr": "192.168.0.0",
+              "len": 16
+            }
+          },
+          {
+            "prefix": {
+              "addr": "198.51.100.0",
+              "len": 24
+            }
+          },
+          {
+            "prefix": {
+              "addr": "203.0.113.0",
+              "len": 24
+            }
+          }
+        ]
+      }
+    },
+    {
+      "set": {
+        "family": "ip",
+        "name": "bcp38-nomatch",
+        "table": "bcp38",
+        "type": "ipv4_addr",
+        "handle": 2,
+        "flags": [
+          "interval"
+        ],
+        "elem": [
+          "198.51.100.2"
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "bcp38",
+        "handle": 5,
+        "comment": "always accept DHCP traffic",
+        "expr": [
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "concat": [
+                  {
+                    "payload": {
+                      "protocol": "udp",
+                      "field": "sport"
+                    }
+                  },
+                  {
+                    "payload": {
+                      "protocol": "udp",
+                      "field": "dport"
+                    }
+                  }
+                ]
+              },
+              "right": {
+                "set": [
+                  {
+                    "concat": [
+                      68,
+                      67
+                    ]
+                  },
+                  {
+                    "concat": [
+                      67,
+                      68
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "counter": {
+              "packets": 0,
+              "bytes": 0
+            }
+          },
+          {
+            "return": null
+          }
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "bcp38",
+        "handle": 6,
+        "expr": [
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "meta": {
+                  "key": "oifname"
+                }
+              },
+              "right": "nucibcp0"
+            }
+          },
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "daddr"
+                }
+              },
+              "right": "@bcp38-match"
+            }
+          },
+          {
+            "match": {
+              "op": "!=",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "daddr"
+                }
+              },
+              "right": "@bcp38-nomatch"
+            }
+          },
+          {
+            "counter": {
+              "packets": 0,
+              "bytes": 0
+            }
+          },
+          {
+            "reject": {
+              "type": "icmp",
+              "expr": "host-unreachable"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "bcp38",
+        "handle": 7,
+        "expr": [
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "meta": {
+                  "key": "iifname"
+                }
+              },
+              "right": "nucibcp0"
+            }
+          },
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "saddr"
+                }
+              },
+              "right": "@bcp38-match"
+            }
+          },
+          {
+            "match": {
+              "op": "!=",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "saddr"
+                }
+              },
+              "right": "@bcp38-nomatch"
+            }
+          },
+          {
+            "counter": {
+              "packets": 0,
+              "bytes": 0
+            }
+          },
+          {
+            "drop": null
+          }
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "input",
+        "handle": 11,
+        "expr": [
+          {
+            "match": {
+              "op": "in",
+              "left": {
+                "ct": {
+                  "key": "state"
+                }
+              },
+              "right": "new"
+            }
+          },
+          {
+            "jump": {
+              "target": "bcp38"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "forward",
+        "handle": 12,
+        "expr": [
+          {
+            "match": {
+              "op": "in",
+              "left": {
+                "ct": {
+                  "key": "state"
+                }
+              },
+              "right": "new"
+            }
+          },
+          {
+            "jump": {
+              "target": "bcp38"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "rule": {
+        "family": "ip",
+        "table": "bcp38",
+        "chain": "output",
+        "handle": 13,
+        "expr": [
+          {
+            "match": {
+              "op": "in",
+              "left": {
+                "ct": {
+                  "key": "state"
+                }
+              },
+              "right": "new"
+            }
+          },
+          {
+            "jump": {
+              "target": "bcp38"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

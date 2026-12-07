@@ -1,0 +1,26 @@
+{
+	"nuci-app-libreswan": {
+		"description": "Libreswan private configuration and native engine control",
+		"read": {
+			"uci": [
+				"libreswan"
+			],
+			"ubus": {
+				"nuci.libreswan": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"libreswan"
+			],
+			"ubus": {
+				"nuci.libreswan": [
+					"service",
+					"tunnel"
+				]
+			}
+		}
+	}
+}

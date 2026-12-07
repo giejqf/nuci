@@ -1,0 +1,12 @@
+{
+	"id": "mosquitto",
+	"title": "Mosquitto MQTT",
+	"icon": "Waypoints",
+	"entry": "apps/mosquitto/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 136
+	},
+	"acls": ["nuci-app-mosquitto"]
+}

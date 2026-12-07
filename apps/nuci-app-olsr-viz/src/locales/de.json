@@ -1,0 +1,23 @@
+{
+	"olsr_viz.nav": "OLSR-Topologie",
+	"olsr_viz.help": "Interaktive SVG-Visualisierung der OLSR-Mesh-Topologie aus dem Plugin olsrd_txtinfo.",
+	"olsr_viz.running": "olsrd aktiv (Port {port})",
+	"olsr_viz.stopped": "olsrd gestoppt",
+	"olsr_viz.nodes_badge": "Knoten: {count}",
+	"olsr_viz.edges_badge": "Verbindungen: {count}",
+	"olsr_viz.refresh": "Aktualisieren",
+	"olsr_viz.zoom": "Zoom",
+	"olsr_viz.max_metric": "Max. Hops",
+	"olsr_viz.show_hostnames": "Hostnamen anzeigen",
+	"olsr_viz.show_hna": "HNA anzeigen",
+	"olsr_viz.reset": "Zurücksetzen",
+	"olsr_viz.graph_title": "Topologie-Graph",
+	"olsr_viz.graph_aria": "OLSR-Mesh-Topologie-Graph",
+	"olsr_viz.no_data": "Keine Topologieknoten verfügbar. Stellen Sie sicher, dass olsrd mit olsrd_txtinfo läuft.",
+	"olsr_viz.table_title": "Erkannte Knoten",
+	"olsr_viz.col_ip": "IP-Adresse",
+	"olsr_viz.col_host": "Hostname",
+	"olsr_viz.col_metric": "Hops",
+	"olsr_viz.col_hna": "HNA-Subnetze",
+	"olsr_viz.local": "Lokal"
+}

@@ -1,0 +1,7 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {cursor} from 'uci';
+import {apply_profiles,forget} from 'nuci.app.switchled';
+if(ARGV[0]=='forget')exit(forget({})?0:9);
+let out=apply_profiles({uci:cursor()});if(type(out)=='int')exit(out);print(sprintf('%J\n',out));exit(length(out.failed)?9:0);

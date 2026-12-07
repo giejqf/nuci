@@ -1,0 +1,13 @@
+{
+	"id": "fwknopd",
+	"title": "Single packet authorization",
+	"icon": "ShieldCheck",
+	"entry": "apps/fwknopd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 115
+	},
+	"acls": ["nuci-app-fwknopd"],
+	"connectivityConfigs": ["fwknopd"]
+}

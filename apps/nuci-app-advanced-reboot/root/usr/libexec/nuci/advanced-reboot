@@ -1,0 +1,19 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import { execute_select, execute_poweroff, execute_reboot, execute_inspect } from 'nuci.app.advanced_reboot';
+let action = ARGV[0];
+if (action == 'inspect' && length(ARGV) == 2 && match(ARGV[1], /^[12]$/)) exit(execute_inspect(null, +ARGV[1]));
+if (action == 'reboot' && length(ARGV) == 1) {
+	system(['/bin/sleep', '2']);
+	exit(execute_reboot());
+}
+if (action == 'poweroff' && length(ARGV) == 1) {
+	system(['/bin/sleep', '2']);
+	exit(execute_poweroff());
+}
+if (action == 'select' && length(ARGV) == 4 && match(ARGV[1], /^[12]$/) && match(ARGV[2], /^[12]$/) && match(ARGV[3], /^[01]$/)) {
+	system(['/bin/sleep', '2']);
+	exit(execute_select(null, +ARGV[1], +ARGV[2], ARGV[3] == '1'));
+}
+exit(2);

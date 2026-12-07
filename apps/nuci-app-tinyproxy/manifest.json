@@ -1,0 +1,9 @@
+{
+	"id": "tinyproxy",
+	"title": "Tinyproxy",
+	"icon": "Globe",
+	"entry": "apps/tinyproxy/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 65 },
+	"acls": ["nuci-app-tinyproxy"]
+}

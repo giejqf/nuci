@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+nuci_copy_wait=0
+while ! /usr/bin/ucode -e "import {cleanup} from 'nuci.app.filemanager'; exit(cleanup({})?0:1);"; do
+    nuci_copy_wait=$((nuci_copy_wait + 1))
+    [ "$nuci_copy_wait" -le 125 ] || exit 1
+    sleep 1
+done

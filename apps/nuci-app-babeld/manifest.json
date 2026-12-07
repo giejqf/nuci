@@ -1,0 +1,12 @@
+{
+	"id": "babeld",
+	"title": "Babeld",
+	"icon": "Network",
+	"entry": "apps/babeld/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 87
+	},
+	"acls": ["nuci-app-babeld"]
+}

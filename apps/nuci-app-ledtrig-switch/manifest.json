@@ -1,0 +1,12 @@
+{
+	"id": "ledtrig-switch",
+	"title": "Switch LEDs",
+	"icon": "Network",
+	"entry": "apps/ledtrig-switch/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 76
+	},
+	"acls": ["nuci-app-ledtrig-switch"]
+}

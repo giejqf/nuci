@@ -1,0 +1,167 @@
+[
+	{
+		"key": "enabled",
+		"kind": "bool",
+		"group": "main"
+	},
+	{
+		"key": "mode",
+		"kind": "mode",
+		"group": "main"
+	},
+	{
+		"key": "port",
+		"kind": "port",
+		"group": "server"
+	},
+	{
+		"key": "remote_clients",
+		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "server_tls",
+		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "server_tls_required",
+		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "server_tls_key",
+		"kind": "file",
+		"group": "server"
+	},
+	{
+		"key": "server_tls_certificate",
+		"kind": "file",
+		"group": "server"
+	},
+	{
+		"key": "server_tls_verify",
+		"kind": "ca",
+		"group": "server"
+	},
+	{
+		"key": "server_auth",
+		"kind": "file",
+		"group": "server"
+	},
+	{
+		"key": "extra_cmdline",
+		"kind": "argv",
+		"group": "advanced"
+	},
+	{
+		"key": "smarthost",
+		"kind": "endpoint",
+		"group": "client"
+	},
+	{
+		"key": "smtp_client_interface",
+		"kind": "ip",
+		"group": "client"
+	},
+	{
+		"key": "client_tls",
+		"kind": "bool",
+		"group": "client"
+	},
+	{
+		"key": "client_tls_required",
+		"kind": "bool",
+		"group": "client"
+	},
+	{
+		"key": "client_tls_key",
+		"kind": "file",
+		"group": "client"
+	},
+	{
+		"key": "client_tls_certificate",
+		"kind": "file",
+		"group": "client"
+	},
+	{
+		"key": "client_tls_verify",
+		"kind": "ca",
+		"group": "client"
+	},
+	{
+		"key": "client_auth",
+		"kind": "file",
+		"group": "client"
+	},
+	{
+		"key": "address_verifier",
+		"kind": "program",
+		"group": "advanced"
+	},
+	{
+		"key": "domain",
+		"kind": "host",
+		"group": "server"
+	},
+	{
+		"key": "anonymous",
+		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "spool_dir",
+		"kind": "directory",
+		"group": "server"
+	},
+	{
+		"key": "delivery_dir",
+		"kind": "directory",
+		"group": "server"
+	},
+	{
+		"key": "pop",
+		"kind": "bool",
+		"group": "pop"
+	},
+	{
+		"key": "pop_port",
+		"kind": "port",
+		"group": "pop"
+	},
+	{
+		"key": "pop_auth",
+		"kind": "file",
+		"group": "pop"
+	},
+	{
+		"key": "pop_by_name",
+		"kind": "bool",
+		"group": "pop"
+	},
+	{
+		"key": "smtp_server_interface",
+		"kind": "ips",
+		"group": "server"
+	},
+	{
+		"key": "pop_server_interface",
+		"kind": "ips",
+		"group": "pop"
+	},
+	{
+		"key": "dnsbl",
+		"kind": "list",
+		"group": "advanced"
+	},
+	{
+		"key": "filter",
+		"kind": "programs",
+		"group": "advanced"
+	},
+	{
+		"key": "client_filter",
+		"kind": "programs",
+		"group": "advanced"
+	}
+]

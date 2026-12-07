@@ -1,0 +1,25 @@
+{
+	"nuci-app-hd-idle": {
+		"description": "Configure idle timers for attached disks and control hd-idle",
+		"read": {
+			"uci": [
+				"hd-idle"
+			],
+			"ubus": {
+				"nuci.hd-idle": [
+					"status"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"hd-idle"
+			],
+			"ubus": {
+				"nuci.hd-idle": [
+					"service"
+				]
+			}
+		}
+	}
+}

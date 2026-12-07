@@ -1,0 +1,23 @@
+{
+	"olsr_viz.nav": "OLSR Topology",
+	"olsr_viz.help": "Interactive SVG visualization of the OLSR mesh topology parsed from the olsrd_txtinfo plugin.",
+	"olsr_viz.running": "olsrd running (port {port})",
+	"olsr_viz.stopped": "olsrd stopped",
+	"olsr_viz.nodes_badge": "Nodes: {count}",
+	"olsr_viz.edges_badge": "Links: {count}",
+	"olsr_viz.refresh": "Refresh",
+	"olsr_viz.zoom": "Zoom",
+	"olsr_viz.max_metric": "Max hops",
+	"olsr_viz.show_hostnames": "Show hostnames",
+	"olsr_viz.show_hna": "Show HNA",
+	"olsr_viz.reset": "Reset",
+	"olsr_viz.graph_title": "Topology Graph",
+	"olsr_viz.graph_aria": "OLSR mesh topology graph",
+	"olsr_viz.no_data": "No topology nodes available. Ensure olsrd is running with olsrd_txtinfo enabled.",
+	"olsr_viz.table_title": "Discovered Nodes",
+	"olsr_viz.col_ip": "IP Address",
+	"olsr_viz.col_host": "Hostname",
+	"olsr_viz.col_metric": "Hops",
+	"olsr_viz.col_hna": "HNA Subnets",
+	"olsr_viz.local": "Local"
+}

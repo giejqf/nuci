@@ -1,0 +1,17 @@
+{
+	"nuci-app-xfrpc": {
+		"description": "xfrpc fast reverse proxy client UCI configuration and service lifecycle",
+		"read": {
+			"uci": ["xfrpc"],
+			"ubus": {
+				"nuci.xfrpc": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["xfrpc"],
+			"ubus": {
+				"nuci.xfrpc": ["service"]
+			}
+		}
+	}
+}

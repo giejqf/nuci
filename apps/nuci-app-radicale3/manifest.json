@@ -1,0 +1,12 @@
+{
+	"id": "radicale3",
+	"title": "Radicale3",
+	"icon": "Calendar",
+	"entry": "apps/radicale3/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 160
+	},
+	"acls": ["nuci-app-radicale3"]
+}

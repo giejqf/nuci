@@ -1,0 +1,23 @@
+{
+	"olsr_viz.nav": "OLSR 拓扑图",
+	"olsr_viz.help": "基于 olsrd_txtinfo 插件解析的 OLSR 网状网络交互式 SVG 拓扑图。",
+	"olsr_viz.running": "olsrd 运行中（端口 {port}）",
+	"olsr_viz.stopped": "olsrd 已停止",
+	"olsr_viz.nodes_badge": "节点：{count}",
+	"olsr_viz.edges_badge": "链路：{count}",
+	"olsr_viz.refresh": "刷新",
+	"olsr_viz.zoom": "缩放",
+	"olsr_viz.max_metric": "最大跳数",
+	"olsr_viz.show_hostnames": "显示主机名",
+	"olsr_viz.show_hna": "显示 HNA",
+	"olsr_viz.reset": "重置",
+	"olsr_viz.graph_title": "拓扑图",
+	"olsr_viz.graph_aria": "OLSR 网状网络拓扑图",
+	"olsr_viz.no_data": "暂无拓扑节点。请确认 olsrd 正在运行并已启用 olsrd_txtinfo 插件。",
+	"olsr_viz.table_title": "已发现节点",
+	"olsr_viz.col_ip": "IP 地址",
+	"olsr_viz.col_host": "主机名",
+	"olsr_viz.col_metric": "跳数",
+	"olsr_viz.col_hna": "HNA 子网",
+	"olsr_viz.local": "本机"
+}

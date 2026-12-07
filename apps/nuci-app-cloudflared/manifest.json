@@ -1,0 +1,12 @@
+{
+	"id": "cloudflared",
+	"title": "Cloudflared",
+	"icon": "Cloud",
+	"entry": "apps/cloudflared/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 90
+	},
+	"acls": ["nuci-app-cloudflared"]
+}

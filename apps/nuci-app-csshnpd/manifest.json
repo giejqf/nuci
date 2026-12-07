@@ -1,0 +1,12 @@
+{
+	"id": "csshnpd",
+	"title": "NoPorts",
+	"icon": "KeyRound",
+	"entry": "apps/csshnpd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 94
+	},
+	"acls": ["nuci-app-csshnpd"]
+}

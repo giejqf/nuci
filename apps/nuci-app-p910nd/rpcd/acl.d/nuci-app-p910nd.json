@@ -1,0 +1,25 @@
+{
+	"nuci-app-p910nd": {
+		"description": "NuCI app: p910nd printer server status, printer device discovery and service control",
+		"read": {
+			"ubus": {
+				"nuci.p910nd": [
+					"status"
+				]
+			},
+			"uci": [
+				"p910nd"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.p910nd": [
+					"service"
+				]
+			},
+			"uci": [
+				"p910nd"
+			]
+		}
+	}
+}

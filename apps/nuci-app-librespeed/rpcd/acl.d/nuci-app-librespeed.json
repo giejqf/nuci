@@ -1,0 +1,32 @@
+{
+	"nuci-app-librespeed": {
+		"description": "LibreSpeed measurements, history and configuration",
+		"read": {
+			"uci": [
+				"librespeed"
+			],
+			"ubus": {
+				"librespeed": [
+					"status",
+					"result",
+					"history",
+					"config"
+				],
+				"network.interface": [
+					"dump"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"librespeed"
+			],
+			"ubus": {
+				"librespeed": [
+					"start",
+					"stop"
+				]
+			}
+		}
+	}
+}

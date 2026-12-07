@@ -1,0 +1,9 @@
+{
+	"id": "usteer",
+	"title": "Usteer",
+	"icon": "Wifi",
+	"entry": "apps/usteer/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "network", "order": 72 },
+	"acls": ["nuci-app-usteer"]
+}

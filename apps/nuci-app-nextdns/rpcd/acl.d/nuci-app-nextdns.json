@@ -1,0 +1,26 @@
+{
+	"nuci-app-nextdns": {
+		"description": "NuCI app: NextDNS DNS-over-HTTPS proxy configuration, filtered logs and service control",
+		"read": {
+			"ubus": {
+				"nuci.nextdns": [
+					"status",
+					"log"
+				]
+			},
+			"uci": [
+				"nextdns"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.nextdns": [
+					"service"
+				]
+			},
+			"uci": [
+				"nextdns"
+			]
+		}
+	}
+}

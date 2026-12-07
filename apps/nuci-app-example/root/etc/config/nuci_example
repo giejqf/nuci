@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+config first 'first'
+ option first_option 'NuCI example'
+config second 'second'
+ option flag '1'
+ option select 'key1'
+config third 'third'
+ list list_option 'router'
+ list list_option 'network'
+config animals 'animals'
+ option num_cats '1'
+ option num_dogs '2'
+ option num_parakeets '4'

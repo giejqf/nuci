@@ -1,0 +1,25 @@
+{
+	"nuci-app-pagekitec": {
+		"description": "NuCI app: PageKite tunnel client status and service control",
+		"read": {
+			"ubus": {
+				"nuci.pagekitec": [
+					"status"
+				]
+			},
+			"uci": [
+				"pagekitec"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.pagekitec": [
+					"service"
+				]
+			},
+			"uci": [
+				"pagekitec"
+			]
+		}
+	}
+}

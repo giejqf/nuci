@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+umask 077
+# Bound regular output files even if an Engine response omits Content-Length.
+ulimit -f 524288
+if [ "$1" = console ]; then
+ shift
+ exec /usr/bin/ucode /usr/libexec/nuci/docker-console.uc "$@"
+fi
+exec /usr/bin/ucode /usr/libexec/nuci/docker-worker.uc "$@"

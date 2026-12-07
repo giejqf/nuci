@@ -1,0 +1,25 @@
+{
+	"nuci-app-bcp38": {
+		"description": "Configure and inspect BCP38 IPv4 filtering",
+		"read": {
+			"ubus": {
+				"nuci.bcp38": [
+					"status"
+				]
+			},
+			"uci": [
+				"bcp38"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.bcp38": [
+					"service"
+				]
+			},
+			"uci": [
+				"bcp38"
+			]
+		}
+	}
+}

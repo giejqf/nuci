@@ -1,0 +1,82 @@
+[
+	{
+		"group": "general",
+		"key": "enabled",
+		"kind": "bool"
+	},
+	{
+		"group": "general",
+		"key": "tmpdir",
+		"kind": "path"
+	},
+	{
+		"group": "channel-set",
+		"key": "enabled",
+		"kind": "bool"
+	},
+	{
+		"group": "channel-set",
+		"key": "ssid",
+		"kind": "ssid"
+	},
+	{
+		"group": "channel-set",
+		"key": "bridge",
+		"kind": "device"
+	},
+	{
+		"group": "channel-set",
+		"key": "data_channels",
+		"kind": "refs"
+	},
+	{
+		"group": "datachannel",
+		"key": "ssid",
+		"kind": "ssid"
+	},
+	{
+		"group": "datachannel",
+		"key": "bridge",
+		"kind": "device"
+	},
+	{
+		"group": "datachannel",
+		"key": "interfaces",
+		"kind": "devices"
+	},
+	{
+		"group": "filter",
+		"key": "packet_size",
+		"kind": "size"
+	},
+	{
+		"group": "filter",
+		"key": "source_ip",
+		"kind": "ip"
+	},
+	{
+		"group": "filter",
+		"key": "source_port",
+		"kind": "port"
+	},
+	{
+		"group": "filter",
+		"key": "protocol",
+		"kind": "protocol"
+	},
+	{
+		"group": "filter",
+		"key": "dest_port",
+		"kind": "port"
+	},
+	{
+		"group": "filter-set",
+		"key": "mac",
+		"kind": "mac"
+	},
+	{
+		"group": "filter-set",
+		"key": "filters",
+		"kind": "refs"
+	}
+]

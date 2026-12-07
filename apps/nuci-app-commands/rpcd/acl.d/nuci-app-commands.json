@@ -1,0 +1,33 @@
+{
+  "nuci-app-commands": {
+    "description": "Inspect configured commands and their output",
+    "read": {
+      "ubus": {
+        "nuci.commands": [
+          "status"
+        ]
+      },
+      "uci": [
+        "nuci_commands"
+      ]
+    }
+  },
+  "nuci-commands-run": {
+    "description": "Run administrator-defined commands as root",
+    "write": {
+      "ubus": {
+        "nuci.commands": [
+          "run"
+        ]
+      }
+    }
+  },
+  "nuci-commands-manage": {
+    "description": "Manage commands that may execute as root",
+    "write": {
+      "uci": [
+        "nuci_commands"
+      ]
+    }
+  }
+}

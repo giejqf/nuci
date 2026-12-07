@@ -1,0 +1,21 @@
+{
+	"olsr_services.nav": "OLSR-Dienste",
+	"olsr_services.help": "Über das Plugin olsrd_nameservice im OLSR-Mesh angekündigte Dienste.",
+	"olsr_services.v4_on": "IPv4-Nameservice konfiguriert",
+	"olsr_services.v4_off": "IPv4-Nameservice nicht konfiguriert",
+	"olsr_services.v6_on": "IPv6-Nameservice konfiguriert",
+	"olsr_services.v6_off": "IPv6-Nameservice nicht konfiguriert",
+	"olsr_services.refresh": "Aktualisieren",
+	"olsr_services.filter": "Dienste filtern",
+	"olsr_services.filter_placeholder": "Beschreibung, URL oder Quelle suchen…",
+	"olsr_services.show_v4": "IPv4 anzeigen",
+	"olsr_services.show_v6": "IPv6 anzeigen",
+	"olsr_services.list_title": "Angekündigte Dienste",
+	"olsr_services.unconfigured": "In den olsrd_nameservice-Abschnitten ist keine services_file konfiguriert.",
+	"olsr_services.empty": "Keine angekündigten Dienste gefunden.",
+	"olsr_services.col_service": "Dienst",
+	"olsr_services.col_url": "URL",
+	"olsr_services.col_protocol": "Protokoll",
+	"olsr_services.col_source": "Quelle",
+	"olsr_services.col_ip_proto": "IP"
+}

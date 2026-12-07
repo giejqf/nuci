@@ -1,0 +1,264 @@
+[
+	{
+		"group": "station",
+		"key": "idGenIf",
+		"kind": "device",
+		"default": "eth0"
+	},
+	{
+		"group": "station",
+		"key": "logLevel",
+		"kind": "enum",
+		"default": "DEBUG",
+		"options": [
+			"XDEBUG",
+			"DEBUG",
+			"VERBOSE",
+			"INFO",
+			"NOTICE",
+			"WARNING",
+			"ERROR",
+			"CRITICAL"
+		]
+	},
+	{
+		"group": "station",
+		"key": "logSize",
+		"kind": "uint",
+		"default": "1",
+		"min": 1,
+		"max": 10
+	},
+	{
+		"group": "station",
+		"key": "logRotate",
+		"kind": "uint",
+		"default": "1",
+		"min": 0,
+		"max": 10
+	},
+	{
+		"group": "auth",
+		"key": "cred",
+		"kind": "enum",
+		"default": "tc",
+		"options": [
+			"tc",
+			"cups"
+		]
+	},
+	{
+		"group": "auth",
+		"key": "mode",
+		"kind": "enum",
+		"default": "no",
+		"options": [
+			"no",
+			"server",
+			"serverAndClient",
+			"serverAndClientToken"
+		]
+	},
+	{
+		"group": "auth",
+		"key": "addr",
+		"kind": "host",
+		"default": "",
+		"required": true
+	},
+	{
+		"group": "auth",
+		"key": "port",
+		"kind": "uint",
+		"default": "",
+		"min": 1,
+		"max": 65535,
+		"required": true
+	},
+	{
+		"group": "auth",
+		"key": "token",
+		"kind": "token",
+		"default": ""
+	},
+	{
+		"group": "auth",
+		"key": "key",
+		"kind": "key",
+		"default": ""
+	},
+	{
+		"group": "auth",
+		"key": "crt",
+		"kind": "certificate",
+		"default": ""
+	},
+	{
+		"group": "auth",
+		"key": "trust",
+		"kind": "certificate",
+		"default": ""
+	},
+	{
+		"group": "sx130x",
+		"key": "comif",
+		"kind": "enum",
+		"default": "usb",
+		"options": [
+			"usb"
+		]
+	},
+	{
+		"group": "sx130x",
+		"key": "devpath",
+		"kind": "devicepath",
+		"default": "/dev/ttyACM0"
+	},
+	{
+		"group": "sx130x",
+		"key": "pps",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "sx130x",
+		"key": "public",
+		"kind": "flag",
+		"default": "1"
+	},
+	{
+		"group": "sx130x",
+		"key": "clksrc",
+		"kind": "enum",
+		"default": "0",
+		"options": [
+			"0",
+			"1"
+		]
+	},
+	{
+		"group": "sx130x",
+		"key": "radio0",
+		"kind": "rfref",
+		"default": "rfconf0"
+	},
+	{
+		"group": "sx130x",
+		"key": "radio1",
+		"kind": "rfref",
+		"default": "rfconf1"
+	},
+	{
+		"group": "rfconf",
+		"key": "type",
+		"kind": "enum",
+		"default": "SX1250",
+		"options": [
+			"SX1250"
+		]
+	},
+	{
+		"group": "rfconf",
+		"key": "txEnable",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "rfconf",
+		"key": "freq",
+		"kind": "uint",
+		"default": "0",
+		"min": 0,
+		"max": 1000000000
+	},
+	{
+		"group": "rfconf",
+		"key": "antennaGain",
+		"kind": "uint",
+		"default": "0",
+		"min": 0,
+		"max": 127
+	},
+	{
+		"group": "rfconf",
+		"key": "rssiOffset",
+		"kind": "float",
+		"default": "0",
+		"min": -1000,
+		"max": 1000
+	},
+	{
+		"group": "rfconf",
+		"key": "useRssiTcomp",
+		"kind": "rssiref",
+		"default": "std"
+	},
+	{
+		"group": "rssitcomp",
+		"key": "coeff_a",
+		"kind": "float",
+		"default": "0",
+		"min": -1000000000.0,
+		"max": 1000000000.0
+	},
+	{
+		"group": "rssitcomp",
+		"key": "coeff_b",
+		"kind": "float",
+		"default": "0",
+		"min": -1000000000.0,
+		"max": 1000000000.0
+	},
+	{
+		"group": "rssitcomp",
+		"key": "coeff_c",
+		"kind": "float",
+		"default": "20.41",
+		"min": -1000000000.0,
+		"max": 1000000000.0
+	},
+	{
+		"group": "rssitcomp",
+		"key": "coeff_d",
+		"kind": "float",
+		"default": "2162.56",
+		"min": -1000000000.0,
+		"max": 1000000000.0
+	},
+	{
+		"group": "rssitcomp",
+		"key": "coeff_e",
+		"kind": "float",
+		"default": "0",
+		"min": -1000000000.0,
+		"max": 1000000000.0
+	},
+	{
+		"group": "txlut",
+		"key": "rfPower",
+		"kind": "uint",
+		"default": "0",
+		"min": 0,
+		"max": 127
+	},
+	{
+		"group": "txlut",
+		"key": "paGain",
+		"kind": "flag",
+		"default": "0"
+	},
+	{
+		"group": "txlut",
+		"key": "pwrIdx",
+		"kind": "uint",
+		"default": "0",
+		"min": 0,
+		"max": 22
+	},
+	{
+		"group": "txlut",
+		"key": "usedBy",
+		"kind": "rfrefs",
+		"default": ""
+	}
+]

@@ -1,0 +1,13 @@
+{
+	"id": "dockerman",
+	"title": "Docker",
+	"icon": "Container",
+	"entry": "apps/dockerman/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 100
+	},
+	"acls": ["nuci-app-dockerman"],
+	"connectivityConfigs": ["dockerd", "nuci_docker"]
+}

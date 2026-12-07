@@ -1,0 +1,261 @@
+{
+	"bmx7": [
+		{
+			"key": "hostname",
+			"kind": "hostname",
+			"label": "Advertised node name",
+			"dynamic": 1
+		},
+		{
+			"key": "ipAutoPrefix",
+			"kind": "autoPrefix",
+			"label": "Automatic address prefix (/16)",
+			"def": "fd70::/16",
+			"dynamic": 0
+		},
+		{
+			"key": "autoSysctl",
+			"kind": "enum",
+			"label": "Configure interface kernel parameters",
+			"min": 0,
+			"max": 1,
+			"def": 1,
+			"dynamic": 0,
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "syslog",
+			"kind": "enum",
+			"label": "Write warnings to system log",
+			"min": 0,
+			"max": 1,
+			"def": 1,
+			"dynamic": 1,
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "compatibility",
+			"kind": "uint",
+			"label": "Compatibility version",
+			"min": 19,
+			"max": 22,
+			"def": 21,
+			"dynamic": 0
+		},
+		{
+			"key": "jsonUpdateInterval",
+			"kind": "uint",
+			"label": "JSON refresh interval (ms)",
+			"min": 0,
+			"max": 1073741823,
+			"def": 60000,
+			"dynamic": 1
+		},
+		{
+			"key": "txMinInterval",
+			"kind": "uint",
+			"label": "Minimum transmit interval (ms)",
+			"min": 35,
+			"max": 10000,
+			"def": 100,
+			"dynamic": 1
+		},
+		{
+			"key": "txAvgInterval",
+			"kind": "uint",
+			"label": "Average transmit interval (ms)",
+			"min": 100,
+			"max": 10000,
+			"def": 800,
+			"dynamic": 1
+		},
+		{
+			"key": "ogmInterval",
+			"kind": "uint",
+			"label": "Originator interval (ms)",
+			"min": 200,
+			"max": 60000,
+			"def": 6000,
+			"dynamic": 1
+		},
+		{
+			"key": "linkTimeout",
+			"kind": "uint",
+			"label": "Link timeout (ms)",
+			"min": 10000,
+			"max": 864000000,
+			"def": 20000,
+			"dynamic": 1
+		},
+		{
+			"key": "minLinkQuality",
+			"kind": "uint",
+			"label": "Minimum link quality",
+			"min": 1,
+			"max": 255,
+			"def": 25,
+			"dynamic": 1
+		},
+		{
+			"key": "linkWindow",
+			"kind": "uint",
+			"label": "Link quality window",
+			"min": 1,
+			"max": 128,
+			"def": 48,
+			"dynamic": 1
+		},
+		{
+			"key": "maxPathHops",
+			"kind": "uint",
+			"label": "Maximum path hops",
+			"min": 0,
+			"max": 63,
+			"def": 63,
+			"dynamic": 1
+		},
+		{
+			"key": "pathHopPenalty",
+			"kind": "uint",
+			"label": "Path hop penalty",
+			"min": 0,
+			"max": 255,
+			"def": 0,
+			"dynamic": 1
+		},
+		{
+			"key": "newPathMetricHysteresis",
+			"kind": "uint",
+			"label": "New path hysteresis (%)",
+			"min": 0,
+			"max": 64000,
+			"def": 20,
+			"dynamic": 1
+		},
+		{
+			"key": "oldPathMetricHysteresis",
+			"kind": "uint",
+			"label": "Current path hysteresis (%)",
+			"min": 0,
+			"max": 64000,
+			"def": 10,
+			"dynamic": 1
+		}
+	],
+	"dev": [
+		{
+			"key": "dev",
+			"kind": "device",
+			"label": "Device",
+			"dynamic": 1
+		},
+		{
+			"key": "linklayer",
+			"kind": "enum",
+			"label": "Link layer",
+			"min": 0,
+			"max": 2,
+			"def": 0,
+			"choices": ["", "0", "1", "2"]
+		},
+		{
+			"key": "llocalPrefix",
+			"kind": "linkPrefix",
+			"label": "Link-local prefix"
+		},
+		{
+			"key": "rateMax",
+			"kind": "uint",
+			"label": "Maximum link rate (bit/s)",
+			"min": 72,
+			"max": 257698037760
+		},
+		{
+			"key": "channel",
+			"kind": "uint",
+			"label": "Channel (0: wired, 255: unknown)",
+			"min": 0,
+			"max": 255,
+			"def": 255
+		},
+		{
+			"key": "strictSignatures",
+			"kind": "enum",
+			"label": "Link signatures",
+			"min": 0,
+			"max": 2,
+			"def": 2,
+			"choices": ["", "0", "1", "2"]
+		},
+		{
+			"key": "blockingSocket",
+			"kind": "enum",
+			"label": "Use blocking sockets",
+			"min": 0,
+			"max": 1,
+			"def": 0,
+			"choices": ["", "0", "1"]
+		}
+	],
+	"unicastHna": [
+		{
+			"key": "unicastHna",
+			"kind": "prefix",
+			"label": "Announced IPv6 prefix",
+			"dynamic": 1
+		}
+	],
+	"ipVersion": [
+		{
+			"key": "ipVersion",
+			"kind": "enum",
+			"label": "IP version",
+			"def": "6",
+			"dynamic": 0,
+			"choices": ["6"]
+		},
+		{
+			"key": "policyRouting",
+			"kind": "enum",
+			"label": "Policy routing",
+			"min": 0,
+			"max": 1,
+			"def": 1,
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "throwRules",
+			"kind": "enum",
+			"label": "Throw rules",
+			"min": 0,
+			"max": 1,
+			"def": 0,
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "prioRules",
+			"kind": "enum",
+			"label": "Priority rules",
+			"min": 0,
+			"max": 1,
+			"def": 1,
+			"choices": ["", "0", "1"]
+		},
+		{
+			"key": "tableHnas",
+			"kind": "uint",
+			"label": "Route table",
+			"min": 1,
+			"max": 254,
+			"def": 70
+		},
+		{
+			"key": "tablePrefHnas",
+			"kind": "uint",
+			"label": "Route rule preference",
+			"min": 3,
+			"max": 32767,
+			"def": 70
+		}
+	]
+}

@@ -1,0 +1,27 @@
+{
+	"nuci-app-qosify": {
+		"description": "NuCI app: Qosify CAKE/eBPF traffic shaping status, rules editor and service control",
+		"read": {
+			"ubus": {
+				"nuci.qosify": [
+					"status",
+					"rules"
+				]
+			},
+			"uci": [
+				"qosify"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.qosify": [
+					"service",
+					"write_rules"
+				]
+			},
+			"uci": [
+				"qosify"
+			]
+		}
+	}
+}

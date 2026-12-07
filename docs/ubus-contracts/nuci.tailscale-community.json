@@ -1,0 +1,50 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.tailscale-community",
+	"description": "Tailscale daemon state, tailscale status --json telemetry, validated tailscale set preferences, and detached lifecycle controls.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"backend_state": "string",
+				"version": "string",
+				"tun": "boolean",
+				"ipv4": "string",
+				"ipv6": "string",
+				"tailnet": "string",
+				"auth_url": "string",
+				"health": "array<string>",
+				"peers": "array<object>",
+				"prefs": "object",
+				"job": "object"
+			}
+		},
+		"apply_prefs": {
+			"args": {
+				"accept_routes": "boolean",
+				"advertise_exit_node": "boolean",
+				"advertise_routes": "array<string>",
+				"exit_node": "string",
+				"exit_node_allow_lan_access": "boolean",
+				"shields_up": "boolean",
+				"ssh": "boolean",
+				"run_webclient": "boolean",
+				"snat_subnet_routes": "boolean",
+				"accept_dns": "boolean"
+			},
+			"result": { "name": "string", "running": "boolean" }
+		},
+		"action": {
+			"args": { "op": "up | down | logout" },
+			"result": { "name": "string", "running": "boolean" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

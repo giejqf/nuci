@@ -1,0 +1,86 @@
+[
+	{
+		"key": "enabled",
+		"kind": "bool"
+	},
+	{
+		"key": "api_url",
+		"kind": "url"
+	},
+	{
+		"key": "api_key",
+		"kind": "secret"
+	},
+	{
+		"key": "interface",
+		"kind": "devices"
+	},
+	{
+		"key": "ipv4",
+		"kind": "bool"
+	},
+	{
+		"key": "ipv6",
+		"kind": "bool"
+	},
+	{
+		"key": "filter_input",
+		"kind": "bool"
+	},
+	{
+		"key": "filter_forward",
+		"kind": "bool"
+	},
+	{
+		"key": "nuci_tls_verify",
+		"kind": "bool"
+	},
+	{
+		"key": "update_frequency",
+		"kind": "duration"
+	},
+	{
+		"key": "priority",
+		"kind": "priority"
+	},
+	{
+		"key": "deny_action",
+		"kind": "action"
+	},
+	{
+		"key": "deny_log",
+		"kind": "bool"
+	},
+	{
+		"key": "log_prefix",
+		"kind": "text"
+	},
+	{
+		"key": "log_level",
+		"kind": "level"
+	},
+	{
+		"key": "log_max_size",
+		"kind": "int"
+	},
+	{
+		"key": "log_max_backups",
+		"kind": "int"
+	},
+	{
+		"key": "log_max_age",
+		"kind": "int"
+	},
+	{
+		"key": "chain_name",
+		"kind": "chain"
+	},
+	{
+		"key": "chain6_name",
+		"kind": "chain"
+	},
+	{
+		"key": "retry_initial_connect",
+		"kind": "bool"
+	}
+]

@@ -1,0 +1,9 @@
+{
+	"id": "weechat",
+	"title": "WeeChat",
+	"icon": "MessageSquare",
+	"entry": "apps/weechat/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 84 },
+	"acls": ["nuci-app-weechat"]
+}

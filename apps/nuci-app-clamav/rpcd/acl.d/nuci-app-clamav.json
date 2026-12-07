@@ -1,0 +1,32 @@
+{
+	"nuci-app-clamav": {
+		"description": "Configure and operate ClamAV scanner, updater and mail filter",
+		"read": {
+			"ubus": {
+				"nuci.clamav": [
+					"status",
+					"report"
+				]
+			},
+			"uci": [
+				"clamav",
+				"freshclam",
+				"clamav-milter"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.clamav": [
+					"service",
+					"scan",
+					"update"
+				]
+			},
+			"uci": [
+				"clamav",
+				"freshclam",
+				"clamav-milter"
+			]
+		}
+	}
+}

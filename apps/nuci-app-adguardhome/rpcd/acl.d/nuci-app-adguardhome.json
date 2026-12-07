@@ -1,0 +1,25 @@
+{
+	"nuci-app-adguardhome": {
+		"description": "NuCI app: AdGuard Home service settings (administrators only; init changes file ownership and jail mounts)",
+		"read": {
+			"ubus": {
+				"nuci.adguardhome": [
+					"status"
+				]
+			},
+			"uci": [
+				"adguardhome"
+			]
+		},
+		"write": {
+			"ubus": {
+				"nuci.adguardhome": [
+					"service"
+				]
+			},
+			"uci": [
+				"adguardhome"
+			]
+		}
+	}
+}

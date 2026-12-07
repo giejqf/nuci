@@ -1,0 +1,155 @@
+{
+	"object": "nuci.chrony",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {
+			"kind": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"tracking": null,
+				"sources": [],
+				"stats": [],
+				"activity": [],
+				"truncated": false,
+				"running": false,
+				"boot": false,
+				"sysntpd_running": true,
+				"nts": false,
+				"version": "chronyd (chrony) version 4.8 (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)",
+				"config_valid": true,
+				"job": {
+					"name": "chrony",
+					"running": false,
+					"command": "/etc/init.d/chronyd disable",
+					"started": 1794385249,
+					"log": "",
+					"finished": 1794385249,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"scenario": "Installed SDK APK browser: local NTP peer with clock control disabled, selected stratum 8 source and actual reports.",
+			"result": {
+				"tracking": {
+					"reference": "7F000001",
+					"address": "127.0.0.1",
+					"stratum": 9,
+					"reference_time": 1794385226.5345974,
+					"system_offset": -8.83e-06,
+					"last_offset": 9.534e-06,
+					"rms_offset": 9.526e-06,
+					"frequency": 18.944,
+					"residual_frequency": 0.252,
+					"skew": 7.674,
+					"root_delay": 2.4907e-05,
+					"root_dispersion": 9.407e-06,
+					"interval": 1,
+					"leap": "Normal"
+				},
+				"sources": [
+					{
+						"mode": "^",
+						"state": "*",
+						"address": "127.0.0.1",
+						"stratum": 8,
+						"poll": 0,
+						"reach": "77",
+						"last_rx": 0,
+						"offset": 2.26e-07,
+						"measured_offset": 9.758e-06,
+						"error": 1.2673e-05
+					}
+				],
+				"stats": [
+					{
+						"address": "127.0.0.1",
+						"samples": 6,
+						"runs": 3,
+						"span": 3,
+						"frequency": 0.252,
+						"skew": 5.919,
+						"offset": 2.1e-08,
+						"stddev": 2.037e-06
+					}
+				],
+				"activity": [
+					1,
+					0,
+					0,
+					0,
+					0
+				],
+				"truncated": false,
+				"running": true,
+				"boot": false,
+				"sysntpd_running": false,
+				"nts": false,
+				"version": "chronyd (chrony) version 4.8 (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)",
+				"config_valid": true,
+				"job": {
+					"name": "chrony",
+					"running": false,
+					"command": "/etc/init.d/chronyd start",
+					"started": 1794385224,
+					"log": "",
+					"finished": 1794385224,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"kind": "config"
+			},
+			"status": 0,
+			"result": {
+				"text": "pool 127.0.0.1 minpoll 0 maxpoll 0 iburst port 43123 maxsources 1\nallow 127.0.0.1/8\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"kind": "log"
+			},
+			"status": 0,
+			"result": {
+				"text": "Wed Nov 11 08:16:20 2026 daemon.info chronyd[14555]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:16:20 2026 daemon.info chronyd[14555]: Disabled control of system clock\nWed Nov 11 08:16:20 2026 daemon.warn chronyd[14555]: Running with root privileges\nWed Nov 11 08:16:38 2026 daemon.info chronyd[14727]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:16:38 2026 daemon.info chronyd[14727]: Frequency -21.632 +/- 5.163 ppm read from /var/run/chrony/drift\nWed Nov 11 08:16:39 2026 daemon.info chronyd[14727]: Selected source 127.0.0.1\nWed Nov 11 08:16:44 2026 daemon.info chronyd[14727]: chronyd exiting\nWed Nov 11 08:16:44 2026 daemon.info chronyd[14884]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:16:44 2026 daemon.info chronyd[14884]: Frequency -7.726 +/- 7.373 ppm read from /var/run/chrony/drift\nWed Nov 11 08:16:47 2026 daemon.warn chronyd[14884]: Can't synchronise: no selectable sources (1 unreachable sources)\nWed Nov 11 08:16:55 2026 daemon.info chronyd[14884]: chronyd exiting\nWed Nov 11 08:16:55 2026 daemon.info chronyd[15060]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:16:55 2026 daemon.info chronyd[15060]: Frequency -7.726 +/- 7.373 ppm read from /var/run/chrony/drift\nWed Nov 11 08:16:56 2026 daemon.info chronyd[15060]: Selected source 127.0.0.1\nWed Nov 11 08:17:02 2026 daemon.info chronyd[15060]: chronyd exiting\nWed Nov 11 08:17:03 2026 daemon.info chronyd[14555]: Received shutdown command\nWed Nov 11 08:17:03 2026 daemon.info chronyd[14555]: chronyd exiting\nWed Nov 11 08:20:06 2026 daemon.info chronyd[16002]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:20:06 2026 daemon.info chronyd[16002]: Disabled control of system clock\nWed Nov 11 08:20:06 2026 daemon.warn chronyd[16002]: Running with root privileges\nWed Nov 11 08:20:24 2026 daemon.info chronyd[16173]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:20:24 2026 daemon.info chronyd[16173]: Frequency 9.948 +/- 7.265 ppm read from /var/run/chrony/drift\nWed Nov 11 08:20:25 2026 daemon.info chronyd[16173]: Selected source 127.0.0.1\nWed Nov 11 08:20:29 2026 daemon.info chronyd[16173]: chronyd exiting\nWed Nov 11 08:20:29 2026 daemon.info chronyd[16330]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:20:29 2026 daemon.info chronyd[16330]: Frequency 21.404 +/- 5.781 ppm read from /var/run/chrony/drift\nWed Nov 11 08:20:32 2026 daemon.warn chronyd[16330]: Can't synchronise: no selectable sources (1 unreachable sources)\nWed Nov 11 08:20:41 2026 daemon.info chronyd[16330]: chronyd exiting\nWed Nov 11 08:20:41 2026 daemon.info chronyd[16507]: chronyd version 4.8 starting (+CMDMON +REFCLOCK -RTC +PRIVDROP -SCFILTER -SIGND -NTS -SECHASH +IPV6 -DEBUG)\nWed Nov 11 08:20:41 2026 daemon.info chronyd[16507]: Frequency 21.404 +/- 5.781 ppm read from /var/run/chrony/drift\nWed Nov 11 08:20:42 2026 daemon.info chronyd[16507]: Selected source 127.0.0.1\nWed Nov 11 08:20:48 2026 daemon.info chronyd[16507]: chronyd exiting\nWed Nov 11 08:20:49 2026 daemon.info chronyd[16002]: Received shutdown command\nWed Nov 11 08:20:49 2026 daemon.info chronyd[16002]: chronyd exiting\n",
+				"truncated": false
+			}
+		},
+		{
+			"method": "report",
+			"args": {
+				"kind": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

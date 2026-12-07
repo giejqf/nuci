@@ -1,0 +1,17 @@
+{
+	"nuci-app-ser2net": {
+		"description": "NuCI ser2net serial-to-network proxy",
+		"read": {
+			"ubus": {
+				"nuci.ser2net": ["status"]
+			},
+			"uci": ["ser2net"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.ser2net": ["service"]
+			},
+			"uci": ["ser2net"]
+		}
+	}
+}

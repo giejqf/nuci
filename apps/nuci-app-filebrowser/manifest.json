@@ -1,0 +1,12 @@
+{
+	"id": "filebrowser",
+	"title": "File browser",
+	"icon": "FolderOpen",
+	"entry": "apps/filebrowser/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "system",
+		"order": 105
+	},
+	"acls": ["nuci-app-filebrowser"]
+}

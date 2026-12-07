@@ -1,0 +1,17 @@
+{
+	"nuci-app-samba4": {
+		"description": "NuCI Samba 4 Network Shares",
+		"read": {
+			"ubus": {
+				"nuci.samba4": ["status", "template"]
+			},
+			"uci": ["samba4"]
+		},
+		"write": {
+			"ubus": {
+				"nuci.samba4": ["write_template", "service"]
+			},
+			"uci": ["samba4"]
+		}
+	}
+}

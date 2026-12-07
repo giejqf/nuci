@@ -1,0 +1,36 @@
+{
+	"nuci-app-filemanager": {
+		"description": "Privileged filesystem read access including secrets",
+		"read": {
+			"ubus": {
+				"nuci.filemanager": [
+					"list",
+					"stat",
+					"read",
+					"accounts"
+				]
+			}
+		}
+	},
+	"nuci-filemanager-write": {
+		"description": "Root-equivalent file management and editing",
+		"write": {
+			"ubus": {
+				"nuci.filemanager": [
+					"upload_begin",
+					"upload_chunk",
+					"upload_finish",
+					"upload_abort",
+					"mkdir",
+					"rename",
+					"remove",
+					"edit_begin",
+					"properties",
+					"duplicate",
+					"copy_status",
+					"copy_cancel"
+				]
+			}
+		}
+	}
+}

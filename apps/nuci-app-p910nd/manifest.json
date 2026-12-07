@@ -1,0 +1,12 @@
+{
+	"id": "p910nd",
+	"title": "p910nd Printer Server",
+	"icon": "Printer",
+	"entry": "apps/p910nd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 146
+	},
+	"acls": ["nuci-app-p910nd"]
+}

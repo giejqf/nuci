@@ -1,0 +1,375 @@
+{
+	"object": "nuci.filebrowser",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "Independent filesystem RPC, 32 KiB binary chunks and fixed timed ucode I/O helper"
+	},
+	"signature": {
+		"list": {
+			"path": "String",
+			"cursor": "String"
+		},
+		"stat": {
+			"path": "String"
+		},
+		"read": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"offset": "Integer",
+			"length": "Integer",
+			"revision": "String"
+		},
+		"upload_begin": {
+			"ubus_rpc_session": "String",
+			"path": "String",
+			"size": "Integer",
+			"replace": "Boolean",
+			"mode": "String"
+		},
+		"upload_chunk": {
+			"ubus_rpc_session": "String",
+			"id": "String",
+			"offset": "Integer",
+			"data": "String"
+		},
+		"upload_finish": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"upload_abort": {
+			"ubus_rpc_session": "String",
+			"id": "String"
+		},
+		"remove": {
+			"path": "String",
+			"revision": "String"
+		},
+		"mkdir": {
+			"path": "String"
+		},
+		"rename": {
+			"path": "String",
+			"to": "String",
+			"revision": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "list",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe",
+				"cursor": ""
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe",
+				"parent": "/tmp",
+				"entries": [
+					{
+						"name": "binary file.bin",
+						"type": "file",
+						"size": 7,
+						"mtime": 1794541530,
+						"mode": 384,
+						"uid": 0,
+						"gid": 0,
+						"version": "0:25:15253:7:1794541530:1794541530",
+						"directory": false,
+						"writable": true,
+						"readable": true
+					}
+				],
+				"truncated": false,
+				"next": null,
+				"writable": true
+			}
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin",
+				"type": "file",
+				"size": 7,
+				"mtime": 1794541530,
+				"mode": 384,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:15253:7:1794541530:1794541530",
+				"writable": true
+			}
+		},
+		{
+			"method": "read",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin",
+				"offset": 0,
+				"length": 32768,
+				"revision": "caller-must-use-current-revision"
+			},
+			"status": 6
+		},
+		{
+			"method": "upload_begin",
+			"args": {
+				"path": "/etc/config/__nuci_guard_fixture",
+				"size": 0,
+				"replace": false,
+				"mode": "600"
+			},
+			"status": 6
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "invalid",
+				"offset": 0,
+				"data": ""
+			},
+			"status": 6
+		},
+		{
+			"method": "upload_finish",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 6
+		},
+		{
+			"method": "upload_abort",
+			"args": {
+				"id": "invalid"
+			},
+			"status": 6
+		},
+		{
+			"method": "remove",
+			"args": {
+				"path": "/etc/config/__nuci_guard_fixture",
+				"revision": ""
+			},
+			"status": 6
+		},
+		{
+			"method": "mkdir",
+			"args": {
+				"path": "/etc/config/__nuci_guard_fixture"
+			},
+			"status": 6
+		},
+		{
+			"method": "rename",
+			"args": {
+				"path": "/etc/config",
+				"to": "/tmp/__nuci_guard_fixture",
+				"revision": ""
+			},
+			"status": 6
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin",
+				"type": "file",
+				"size": 7,
+				"mtime": 1794541530,
+				"mode": 384,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:15253:7:1794541530:1794541530",
+				"writable": true
+			}
+		},
+		{
+			"method": "read",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/binary file.bin",
+				"offset": 0,
+				"length": 32768,
+				"revision": "0:25:15253:7:1794541530:1794541530"
+			},
+			"status": 0,
+			"result": {
+				"data": "AAH/QUIAfw==",
+				"offset": 7,
+				"size": 7,
+				"done": true
+			}
+		},
+		{
+			"method": "mkdir",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract"
+			},
+			"status": 0
+		},
+		{
+			"method": "upload_begin",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin",
+				"size": 7,
+				"replace": false,
+				"mode": "600"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-AipJee",
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin",
+				"offset": 0,
+				"size": 7
+			}
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "transfer-AipJee",
+				"offset": 0,
+				"data": "AAH/QUIAfw=="
+			},
+			"status": 0,
+			"result": {
+				"offset": 7
+			}
+		},
+		{
+			"method": "upload_finish",
+			"args": {
+				"id": "transfer-AipJee"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin",
+				"size": 7
+			}
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin",
+				"type": "file",
+				"size": 7,
+				"mtime": 1794543586,
+				"mode": 384,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19464:7:1794543586:1794543586",
+				"writable": true
+			}
+		},
+		{
+			"method": "rename",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/upload.bin",
+				"to": "/tmp/nuci-filebrowser-probe/contract/renamed.bin",
+				"revision": "0:25:19464:7:1794543586:1794543586"
+			},
+			"status": 0
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/renamed.bin"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/renamed.bin",
+				"type": "file",
+				"size": 7,
+				"mtime": 1794543586,
+				"mode": 384,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19464:7:1794543586:1794543586",
+				"writable": true
+			}
+		},
+		{
+			"method": "remove",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/renamed.bin",
+				"revision": "0:25:19464:7:1794543586:1794543586"
+			},
+			"status": 0
+		},
+		{
+			"method": "upload_begin",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract/cancel.bin",
+				"size": 4,
+				"replace": false,
+				"mode": "600"
+			},
+			"status": 0,
+			"result": {
+				"id": "transfer-ImKhlh",
+				"path": "/tmp/nuci-filebrowser-probe/contract/cancel.bin",
+				"offset": 0,
+				"size": 4
+			}
+		},
+		{
+			"method": "upload_chunk",
+			"args": {
+				"id": "transfer-ImKhlh",
+				"offset": 0,
+				"data": "bm8="
+			},
+			"status": 0,
+			"result": {
+				"offset": 2
+			}
+		},
+		{
+			"method": "upload_abort",
+			"args": {
+				"id": "transfer-ImKhlh"
+			},
+			"status": 0
+		},
+		{
+			"method": "stat",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract"
+			},
+			"status": 0,
+			"result": {
+				"path": "/tmp/nuci-filebrowser-probe/contract",
+				"type": "directory",
+				"size": 40,
+				"mtime": 1794543586,
+				"mode": 448,
+				"uid": 0,
+				"gid": 0,
+				"version": "0:25:19461:40:1794543586:1794543586",
+				"writable": true
+			}
+		},
+		{
+			"method": "remove",
+			"args": {
+				"path": "/tmp/nuci-filebrowser-probe/contract",
+				"revision": "0:25:19461:40:1794543586:1794543586"
+			},
+			"status": 0
+		}
+	],
+	"notes": [
+		"Filesystem read/write groups are explicitly privileged; write operations are immediate, while UCI configuration writes and protected aliases are refused.",
+		"ubus_rpc_session is injected by uhttpd and binds upload state to the caller; clients cannot override it. Session values are omitted from these fixtures.",
+		"Directory pagination uses opaque string cookies. Uploads cap files at 256 MiB, active uploads at eight and declared bytes at 512 MiB; content I/O uses a fixed 3-second helper with a 1-second forced termination grace.",
+		"All positive write/read examples use owned synthetic fixture files, including raw NUL/non-UTF-8 content encoded as base64; transferred state and fixture directories are removed afterwards."
+	]
+}

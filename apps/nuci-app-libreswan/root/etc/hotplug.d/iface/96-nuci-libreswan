@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+case "$ACTION" in ifup|ifupdate) ;; *) exit 0 ;; esac
+[ "$ACTION" != ifupdate ] || [ -n "$IFUPDATE_ADDRESSES$IFUPDATE_DATA" ] || exit 0
+/usr/libexec/nuci/libreswan-controller network "$INTERFACE"

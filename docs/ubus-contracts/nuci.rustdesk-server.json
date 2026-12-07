@@ -1,0 +1,55 @@
+{
+	"object": "nuci.rustdesk-server",
+	"app": "nuci-app-rustdesk-server",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"hbbs": {
+					"exists": "boolean",
+					"running": "boolean",
+					"pid": "integer | null",
+					"version": "string | null"
+				},
+				"hbbr": {
+					"exists": "boolean",
+					"running": "boolean",
+					"pid": "integer | null",
+					"version": "string | null"
+				},
+				"key": {
+					"exists": "boolean",
+					"public_key": "string | null",
+					"path": "string"
+				},
+				"job": "object"
+			}
+		},
+		"log": {
+			"args": {},
+			"returns": {
+				"text": "string",
+				"truncated": "boolean"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		},
+		"regenerate_key": {
+			"args": {},
+			"returns": {
+				"ok": "boolean",
+				"deleted": "boolean",
+				"job": "object"
+			}
+		}
+	}
+}

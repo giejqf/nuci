@@ -1,0 +1,290 @@
+{
+	"object": "nuci.libreswan",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "Libreswan 4.12-r4; isolated local IKEv2/PSK peer, encrypted IPv4 traffic"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"tunnel": {
+			"id": "String",
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"tunnels": [
+					{
+						"name": "nuci_record",
+						"phase1": false,
+						"phase2": false,
+						"tx": 0,
+						"rx": 0,
+						"uptime": 0,
+						"id": "nuci_record",
+						"connected": false,
+						"right": "198.18.240.2",
+						"leftsubnets": [
+							"198.18.241.1/32"
+						],
+						"rightsubnets": [
+							"198.18.242.1/32"
+						],
+						"mode": "add"
+					}
+				],
+				"truncated": false,
+				"networks": [
+					"loopback",
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"bindings": [],
+				"job": {
+					"name": "libreswan",
+					"running": false,
+					"command": "/usr/libexec/nuci/libreswan-controller service stop",
+					"started": 1794573894,
+					"finished": 1794573894,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"status": 0,
+			"result": {
+				"name": "libreswan",
+				"running": true,
+				"command": "/usr/libexec/nuci/libreswan-controller service start",
+				"started": 1794573896,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"pid": 15660,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"tunnels": [
+					{
+						"name": "nuci_record/1x1",
+						"phase1": false,
+						"phase2": false,
+						"tx": 0,
+						"rx": 0,
+						"uptime": 0,
+						"id": "nuci_record",
+						"connected": false,
+						"right": "198.18.240.2",
+						"leftsubnets": [
+							"198.18.241.1/32"
+						],
+						"rightsubnets": [
+							"198.18.242.1/32"
+						],
+						"mode": "add"
+					}
+				],
+				"truncated": false,
+				"networks": [
+					"loopback",
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"bindings": [],
+				"job": {
+					"name": "libreswan",
+					"running": false,
+					"command": "/usr/libexec/nuci/libreswan-controller service start",
+					"started": 1794573896,
+					"finished": 1794573900,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "tunnel",
+			"args": {
+				"id": "nuci_record",
+				"action": "up"
+			},
+			"status": 0,
+			"result": {
+				"name": "libreswan",
+				"running": true,
+				"command": "/usr/libexec/nuci/libreswan-controller tunnel up nuci_record",
+				"started": 1794573900,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"pid": 15660,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"tunnels": [
+					{
+						"name": "nuci_record/1x1",
+						"phase1": true,
+						"phase2": true,
+						"tx": 168,
+						"rx": 168,
+						"uptime": 2,
+						"id": "nuci_record",
+						"connected": true,
+						"right": "198.18.240.2",
+						"leftsubnets": [
+							"198.18.241.1/32"
+						],
+						"rightsubnets": [
+							"198.18.242.1/32"
+						],
+						"mode": "add"
+					}
+				],
+				"truncated": false,
+				"networks": [
+					"loopback",
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"bindings": [],
+				"job": {
+					"name": "libreswan",
+					"running": false,
+					"command": "/usr/libexec/nuci/libreswan-controller tunnel up nuci_record",
+					"started": 1794573900,
+					"finished": 1794573901,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "tunnel",
+			"args": {
+				"id": "nuci_record",
+				"action": "down"
+			},
+			"status": 0,
+			"result": {
+				"name": "libreswan",
+				"running": true,
+				"command": "/usr/libexec/nuci/libreswan-controller tunnel down nuci_record",
+				"started": 1794573903,
+				"log": ""
+			}
+		},
+		{
+			"method": "tunnel",
+			"args": {
+				"id": "../bad",
+				"action": "up"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "libreswan",
+				"running": true,
+				"command": "/usr/libexec/nuci/libreswan-controller service stop",
+				"started": 1794573903,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"pid": null,
+				"native_running": false,
+				"managed": true,
+				"boot": true,
+				"issues": [],
+				"tunnels": [
+					{
+						"name": "nuci_record",
+						"phase1": false,
+						"phase2": false,
+						"tx": 0,
+						"rx": 0,
+						"uptime": 0,
+						"id": "nuci_record",
+						"connected": false,
+						"right": "198.18.240.2",
+						"leftsubnets": [
+							"198.18.241.1/32"
+						],
+						"rightsubnets": [
+							"198.18.242.1/32"
+						],
+						"mode": "add"
+					}
+				],
+				"truncated": false,
+				"networks": [
+					"loopback",
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"bindings": [],
+				"job": {
+					"name": "libreswan",
+					"running": false,
+					"command": "/usr/libexec/nuci/libreswan-controller service stop",
+					"started": 1794573903,
+					"finished": 1794573904,
+					"rc": 0
+				}
+			}
+		}
+	]
+}

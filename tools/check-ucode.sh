@@ -29,9 +29,10 @@ for f in rpcd/lib/nuci/*.uc rpcd/test/harness.uc apps/nuci-app-*/rpcd/lib/nuci/a
 	ucode -L "$PWD/rpcd/lib" $APPLIBS -L "$PWD/rpcd/test" -c"$DYN" -o /dev/null "$tmp/check.uc" ||
 		{ echo "syntax error: $f" >&2; rc=1; }
 done
-# ucode helper scripts shipped by apps (#!/usr/bin/ucode).
+# ucode helper scripts shipped by apps (direct scripts and shell-launched .uc files).
 for f in apps/nuci-app-*/root/usr/libexec/nuci/*; do
-	[ -f "$f" ] && head -1 "$f" | grep -q '^#!/usr/bin/ucode' || continue
+	[ -f "$f" ] || continue
+	case "$f" in *.uc) ;; *) head -1 "$f" | grep -q '^#!/usr/bin/ucode' || continue ;; esac
 	# shellcheck disable=SC2086
 	ucode -L "$PWD/rpcd/lib" $APPLIBS -c"$DYN" -o /dev/null "$f" || { echo "syntax error: $f" >&2; rc=1; }
 done

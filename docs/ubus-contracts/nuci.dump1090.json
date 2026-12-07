@@ -1,0 +1,80 @@
+{
+	"object": "nuci.dump1090",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "dump1090 10.2-r1; FlightAware decoder 10.2; network-only mode without SDR hardware"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		},
+		"report": {}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"running_instances": 0,
+				"boot": false,
+				"config_valid": true,
+				"instances": [
+					{
+						"name": "main",
+						"disabled": false,
+						"available": true,
+						"updated": 1794533585.5,
+						"messages": 0,
+						"aircraft": [],
+						"receiver": {
+							"version": "10.2",
+							"refresh": 1000,
+							"lat": 52,
+							"lon": 4
+						},
+						"stats": {
+							"start": 1794533188.3,
+							"end": 1794533586.2,
+							"messages": 0,
+							"tracks_all": 0,
+							"tracks_single": 0,
+							"remote_accepted": [
+								0
+							],
+							"remote_bad": 0,
+							"cpr_global_ok": 0,
+							"cpr_local_ok": 0
+						},
+						"truncated": false,
+						"stale": true
+					}
+				],
+				"job": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "report",
+			"args": {},
+			"status": 0,
+			"result": {
+				"text": "Fri Nov 13 01:26:05 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:05 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:05 2026 daemon.err dump1090[22084]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:05 2026 daemon.err dump1090[22083]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:17 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]:\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:17 2026 GMT  Normal exit.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:17 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22207]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:27 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]:\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:27 2026 GMT  Normal exit.\nFri Nov 13 01:26:28 2026 daemon.err dump1090[22423]: Fri Nov 13 01:26:28 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:28 2026 daemon.err dump1090[22423]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]: Fri Nov 13 01:33:06 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]:\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]: Fri Nov 13 01:33:06 2026 GMT  Normal exit.\nFri Nov 13 01:33:26 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:26 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:26 2026 daemon.err dump1090[23600]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:41 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]:\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:41 2026 GMT  Normal exit.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:41 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23758]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:53 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]:\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:53 2026 GMT  Normal exit.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23923]: Fri Nov 13 01:33:53 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23924]: Fri Nov 13 01:33:53 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23923]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:54 2026 daemon.err dump1090[23924]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]: Fri Nov 13 01:34:05 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]:\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]: Fri Nov 13 01:34:05 2026 GMT  Normal exit.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[24046]: Fri Nov 13 01:34:05 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[24046]: Net-only mode, no SDR device or file open.\n",
+				"truncated": false
+			}
+		}
+	]
+}

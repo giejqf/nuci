@@ -1,0 +1,9 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {rmdir} from 'fs';
+import {ROOT} from 'nuci.app.filebrowser-paths';
+import {records,drop} from 'nuci.app.filebrowser-state';
+// Package removal discards only verified, uncommitted app-owned staging files.
+for(let entry in records({}))drop({},entry.id,null);
+rmdir(ROOT);

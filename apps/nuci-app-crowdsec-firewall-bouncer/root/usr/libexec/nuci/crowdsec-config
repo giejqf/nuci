@@ -1,0 +1,16 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {mkdir,lstat,open,chmod} from 'fs';
+import {cursor} from 'uci';
+import {sections,config_valid,yaml,name_ok} from 'nuci.app.crowdsec_bouncer';
+let ctx={uci:cursor()},id=ARGV[0];
+if(!config_valid(ctx))exit(2);
+if(id=='--check')exit(0);
+if(!name_ok(id))exit(2);
+let selected=null;for(let s in sections(ctx))if(s['.name']==id)selected=s;
+if(!selected)exit(4);
+const path='/var/etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml';
+for(let p in ['/var/etc','/var/etc/crowdsec','/var/etc/crowdsec/bouncers']){if(lstat(p)?.type=='link')exit(2);if(lstat(p)==null&&!mkdir(p,448))exit(9);}
+if(lstat(path)!=null&&lstat(path).type!='file')exit(2);
+let text=yaml(selected),f=open(path,'w',384);if(!f)exit(9);chmod(path,384);f.write(text);f.close();exit(0);

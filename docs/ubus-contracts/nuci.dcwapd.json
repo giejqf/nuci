@@ -1,0 +1,61 @@
+{
+	"object": "nuci.dcwapd",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "dcwapd 1.1.0-r6; macremapper 1.1.0-r2; mrmctl 1.1.0-r1"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": true,
+				"boot": false,
+				"configured": true,
+				"config_valid": true,
+				"missing_bridges": [],
+				"unexpected_files": [],
+				"kernel_available": true,
+				"kernel": {
+					"filters": 1,
+					"remaps": 1,
+					"output": "MAC Address Re-Mapper Running Configuration:\n  Filters: (Total Count 1)\n    Name: TFP_Default\n    Remap Reference Count: 1\n    Total Rule Count: 1\n    \"All Configured Rules\" (Total Count 1):\n      payload_size=0 family=AF_UNSPEC proto=udp srcip=any srcport=any dstport=43222\n    \"TCP/IP4-Only Rules\" (Total Count 0):\n    \"UDP/IP4-Only Rules\" (Total Count 1):\n      payload_size=0 family=AF_UNSPEC proto=udp srcip=any srcport=any dstport=43222\n    \"Other/IP4-Only Rules\" (Total Count 0):\n    \"TCP/IP6-Only Rules\" (Total Count 0):\n    \"UDP/IP6-Only Rules\" (Total Count 1):\n      payload_size=0 family=AF_UNSPEC proto=udp srcip=any srcport=any dstport=43222\n    \"Other/IP6-Only Rules\" (Total Count 0):\n\n  Remap Entries: (Total Count 1)\n    Match MAC Address: 02:CC:00:00:00:02\n    Replacements: (Total Count 1)\n      MAC Address 0: 02:CC:00:00:00:03\n      Interface 0: ddecww\n    Filter: TFP_Default\n\n",
+					"truncated": false
+				},
+				"interfaces": [
+					"br-ddecww",
+					"br-dpecww",
+					"br-lan",
+					"ddecww",
+					"dpecww",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"lo",
+					"sit0"
+				],
+				"job": {
+					"running": false,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
+}

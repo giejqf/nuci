@@ -1,0 +1,27 @@
+{
+	"object": "nuci.ser2net",
+	"app": "nuci-app-ser2net",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"serial_devices": "string[]",
+				"leds": "string[]",
+				"job": "object"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

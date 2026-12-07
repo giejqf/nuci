@@ -1,0 +1,36 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"object": "nuci.vnstat2",
+	"description": "vnStat 2 traffic monitor JSON statistics, vnstati PNG graphs, interface DB maintenance, and detached service lifecycle.",
+	"methods": {
+		"status": {
+			"args": {},
+			"result": {
+				"installed": "boolean",
+				"has_vnstati": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"db_interfaces": "array<string>",
+				"stats": "object | null",
+				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
+				"job": "object"
+			}
+		},
+		"graph": {
+			"args": { "iface": "string", "mode": "s | t | 5 | h | d | m | y" },
+			"result": { "available": "boolean", "png_base64": "string" }
+		},
+		"remove_iface": {
+			"args": { "iface": "string" },
+			"result": { "ok": "boolean", "iface": "string" }
+		},
+		"reset_iface": {
+			"args": { "iface": "string" },
+			"result": { "ok": "boolean", "iface": "string" }
+		},
+		"service": {
+			"args": { "action": "start | stop | restart | reload | enable | disable" },
+			"result": { "name": "string", "running": "boolean" }
+		}
+	}
+}

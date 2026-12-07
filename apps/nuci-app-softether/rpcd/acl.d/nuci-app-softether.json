@@ -1,0 +1,15 @@
+{
+	"nuci-app-softether": {
+		"description": "SoftEther VPN Client status and virtual adapter management",
+		"read": {
+			"ubus": {
+				"nuci.softether": ["status"]
+			}
+		},
+		"write": {
+			"ubus": {
+				"nuci.softether": ["nic_create", "nic_delete", "service"]
+			}
+		}
+	}
+}

@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# Native reload leaves a running fwknopd with old keys when argv is unchanged.
+START=99
+USE_PROCD=1
+start_service() {
+ procd_open_instance
+ procd_set_param command /bin/true
+ procd_close_instance
+}
+reload_service() {
+ # The marker already holds its own fd 1000 lock. In a subshell, replace it
+ # with the native lock across both checks; child init calls inherit it.
+ # This serializes generation with the stock trigger and manual stop/start.
+ (
+  exec 1000>/var/lock/procd_fwknopd.lock
+  flock 1000 || exit 1
+  if /etc/init.d/fwknopd running; then
+   /etc/init.d/fwknopd restart
+  fi
+ )
+}
+service_triggers() {
+ procd_add_reload_trigger fwknopd
+}

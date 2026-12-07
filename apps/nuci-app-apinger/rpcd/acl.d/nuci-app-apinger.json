@@ -1,0 +1,7 @@
+{
+ "nuci-app-apinger":{
+  "description":"Monitor and configure Apinger",
+  "read":{"ubus":{"nuci.apinger":["status","history"]},"uci":["apinger"]},
+  "write":{"ubus":{"nuci.apinger":["service"]},"uci":["apinger"]}
+ }
+}

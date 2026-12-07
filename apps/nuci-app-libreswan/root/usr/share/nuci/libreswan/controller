@@ -1,0 +1,21 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+START=91
+STOP=10
+USE_PROCD=1
+start_service() {
+ /usr/libexec/nuci/libreswan-controller prepare || return 1
+ /usr/sbin/ipsec _stackmanager start || return 1
+ ucode /usr/share/nuci/libreswan/logging.uc reset || return 1
+ procd_open_instance main
+ procd_set_param command /usr/libexec/ipsec/pluto --nofork --config /tmp/nuci-libreswan-runtime/ipsec.conf --secretsfile /tmp/nuci-libreswan-runtime/ipsec.secrets
+ procd_set_param respawn
+ procd_set_param term_timeout 10
+ procd_close_instance
+}
+stop_service() {
+ /usr/sbin/ipsec whack --shutdown >/dev/null 2>&1 || true
+ ucode /usr/share/nuci/libreswan/logging.uc clear
+}
+reload_service() { /usr/libexec/nuci/libreswan-controller reload; }
+service_triggers() { procd_add_reload_trigger libreswan; }

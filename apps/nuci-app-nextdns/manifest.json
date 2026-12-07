@@ -1,0 +1,12 @@
+{
+	"id": "nextdns",
+	"title": "NextDNS",
+	"icon": "ShieldCheck",
+	"entry": "apps/nextdns/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 138
+	},
+	"acls": ["nuci-app-nextdns"]
+}

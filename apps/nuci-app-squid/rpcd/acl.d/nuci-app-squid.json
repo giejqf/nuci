@@ -1,0 +1,17 @@
+{
+	"nuci-app-squid": {
+		"description": "Squid proxy configuration, /etc/squid file editors, and service lifecycle",
+		"read": {
+			"uci": ["squid"],
+			"ubus": {
+				"nuci.squid": ["status", "get_file"]
+			}
+		},
+		"write": {
+			"uci": ["squid"],
+			"ubus": {
+				"nuci.squid": ["write_file", "service"]
+			}
+		}
+	}
+}

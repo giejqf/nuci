@@ -1,0 +1,26 @@
+{
+  "nuci-app-coovachilli": {
+    "description": "Configure CoovaChilli and manage hotspot clients",
+    "read": {
+      "ubus": {
+        "nuci.coovachilli": [
+          "status"
+        ]
+      },
+      "uci": [
+        "chilli"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.coovachilli": [
+          "service",
+          "client"
+        ]
+      },
+      "uci": [
+        "chilli"
+      ]
+    }
+  }
+}

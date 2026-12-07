@@ -1,0 +1,190 @@
+{
+	"object": "nuci.hd-idle",
+	"recorded": {
+		"release": "25.12.0",
+		"revision": "r32713-f919e7899d",
+		"target": "armsr/armv8",
+		"backend": "hd-idle 1.05-r2; isolated 16 MiB QEMU SCSI fixture"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"running": false,
+				"boot": false,
+				"disks": [
+					{
+						"name": "loop0",
+						"rotational": true,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "1966336",
+						"supported": false,
+						"read_sectors": "49240",
+						"write_sectors": "37408"
+					},
+					{
+						"name": "loop1",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop2",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop3",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop4",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop5",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop6",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "loop7",
+						"rotational": false,
+						"removable": false,
+						"vendor": "",
+						"model": "",
+						"transport": "other",
+						"sectors": "0",
+						"supported": false,
+						"read_sectors": "0",
+						"write_sectors": "0"
+					},
+					{
+						"name": "sda",
+						"rotational": true,
+						"removable": false,
+						"vendor": "QEMU",
+						"model": "QEMU HARDDISK",
+						"transport": "virtio",
+						"sectors": "32768",
+						"supported": true,
+						"read_sectors": "56",
+						"write_sectors": "0"
+					},
+					{
+						"name": "vda",
+						"rotational": true,
+						"removable": false,
+						"vendor": "0x1af4",
+						"model": "",
+						"transport": "virtio",
+						"sectors": "2359871",
+						"supported": false,
+						"read_sectors": "85281",
+						"write_sectors": "69418"
+					}
+				],
+				"truncated": false,
+				"profiles": [
+					{
+						"id": "cfg01c4dc",
+						"disk": "sda",
+						"enabled": false,
+						"seconds": 600,
+						"effective": false,
+						"present": true
+					}
+				],
+				"errors": [],
+				"job": {
+					"name": "hd-idle",
+					"running": false,
+					"command": "/etc/init.d/hd-idle disable",
+					"started": 1794552793,
+					"log": "",
+					"finished": 1794552793,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "constructor"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "hd-idle",
+				"running": true,
+				"command": "/etc/init.d/hd-idle stop",
+				"started": 1794552884,
+				"log": ""
+			}
+		}
+	]
+}

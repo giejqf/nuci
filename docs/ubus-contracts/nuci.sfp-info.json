@@ -1,0 +1,14 @@
+{
+	"object": "nuci.sfp-info",
+	"app": "nuci-app-sfp-info",
+	"methods": {
+		"list": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"interfaces_scanned": "string[]",
+				"modules": "array of SFP/QSFP module telemetry objects"
+			}
+		}
+	}
+}

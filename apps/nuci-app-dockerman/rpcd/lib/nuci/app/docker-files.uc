@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {lstat,stat,mkdir,mkdtemp,open,readfile,rename,unlink,rmdir,lsdir} from 'fs';
+import {context} from 'nuci.util';
+import {token_ok,path_ok} from 'nuci.app.docker-spec';
+const ROOT='/tmp/nuci-docker',MAX_JSON=524288,CHUNK=32768,MAX_TRANSFER=268435456;
+function owned(c,s){return s?.uid==(c.root?lstat(c.root)?.uid:0);}
+function private_dir(ctx,path){let c=context(ctx),full=c.root+path,st=lstat(full);if(st)return st.type=='directory'&&owned(c,st)&&!st.perm.group_write&&!st.perm.other_write;if(!path_ok(path))return false;let parent=split(full,'/');pop(parent);if(!stat(join('/',parent)))return false;return !!mkdir(full,448);}
+function base(ctx){let c=context(ctx);return private_dir(c,ROOT)?c.root+ROOT:null;}
+function create(ctx,kind){if(index(['job','upload','download','console'],kind)<0)return null;let dir=base(ctx);if(!dir)return null;let full=mkdtemp(dir+'/'+kind+'-XXXXXX');return full?{id:substr(full,length(dir)+1),dir:full}:null;}
+function locate(ctx,id){let c=context(ctx);if(!token_ok(id))return null;let root=base(c);if(!root)return null;let dir=root+'/'+id,s=lstat(dir);return s?.type=='directory'&&owned(c,s)&&!s.perm.group_write&&!s.perm.other_write?dir:null;}
+function write(path,data){let f=open(path,'w',384);if(!f)return false;let n=f.write(data);f.close();return n==length(data);}
+function atomic(path,data){if(!write(path+'.tmp',data))return false;return !!rename(path+'.tmp',path);}
+function read_json(path,limit){let st=lstat(path);if(!st||st.type!='file'||st.size>(limit??MAX_JSON))return null;let raw=readfile(path);try{return raw?json(raw):null;}catch(e){return null;}}
+function remove_dir(path){let st=lstat(path);if(st?.type=='directory'){for(let name in lsdir(path)??[])remove_dir(path+'/'+name);rmdir(path);}else if(st)unlink(path);}
+function remove(ctx,id){let dir=locate(ctx,id);if(!dir)return false;remove_dir(dir);return true;}
+function storage(ctx){let c=context(ctx),cache=read_json(c.root+ROOT+'/snapshot.json'),root=cache?.info?.DockerRootDir??c.uci?.get('dockerd','globals','data_root')??'/opt/docker';if(!path_ok(root))return null;let components=split(root,'/'),path='';for(let part in components){if(!part)continue;path+='/'+part;let st=lstat(c.root+path);if(st?.type=='link')return null;if(st&&st.type!='directory')return null;if(!st&&!mkdir(c.root+path,448))return null;}let dir=replace(root,/\/$/,'')+'/.nuci-transfers';return private_dir(c,dir)?dir:null;}
+function transfer_create(ctx,kind,expected){let c=context(ctx),entry=create(c,kind),dir=storage(c);if(!entry||!dir){if(entry)remove(c,entry.id);return null;}let full=c.root+dir+'/'+entry.id;if(!mkdir(full,448)||!write(full+'/data','')){remove(c,entry.id);return null;}let meta={kind,file:dir+'/'+entry.id+'/data',created:time(),size:0,expected:kind=='upload'?expected:null,done:false};if(!write(entry.dir+'/transfer.json',sprintf('%J',meta)))return null;return {id:entry.id,meta};}
+function transfer(ctx,id){let c=context(ctx),dir=locate(c,id),m=dir?read_json(dir+'/transfer.json',4096):null;if(!m||index(['upload','download'],m.kind)<0||!path_ok(m.file)||substr(m.file,-length(id)-6)!='/'+id+'/data')return null;let file=c.root+m.file,st=lstat(file);if(!st||st.type!='file'||!owned(c,st)||st.perm.group_write||st.perm.other_write||st.size>MAX_TRANSFER)return null;return {...m,size:st.size,file,dir};}
+function in_use(ctx,t){let c=context(ctx),m=read_json(t.dir+'/use.json',1024);return type(m?.pid)=='int'&&m.pid>1&&stat(c.root+'/proc/'+m.pid+'/stat')!=null;}
+function transfer_drop(ctx,id,force){let t=transfer(ctx,id);if(!t||!force&&in_use(ctx,t))return false;unlink(t.file);let parent=split(t.file,'/');pop(parent);rmdir(join('/',parent));return remove(ctx,id);}
+function transfer_seal(ctx,id){let t=transfer(ctx,id);if(!t)return false;let m=read_json(t.dir+'/transfer.json',4096);m.done=true;return atomic(t.dir+'/transfer.json',sprintf('%J',m));}
+function transfer_write(ctx,id,offset,data){let t=transfer(ctx,id);if(!t||in_use(ctx,t)||t.kind!='upload'||type(offset)!='int'||offset!=t.size||type(data)!='string'||length(data)>44000)return false;let bytes=b64dec(data);if(type(bytes)!='string'||length(bytes)>CHUNK||offset+length(bytes)>MAX_TRANSFER||offset+length(bytes)>t.expected)return false;let f=open(t.file,'a');if(!f)return false;let n=f.write(bytes);f.close();if(n!=length(bytes))return false;if(offset+n==t.expected)transfer_seal(ctx,id);return {offset:offset+n};}
+function transfer_read(ctx,id,offset,length_){let t=transfer(ctx,id);if(!t||t.kind!='download'||!t.done||type(offset)!='int'||offset<0||offset>t.size||type(length_)!='int'||length_<1||length_>CHUNK)return null;let f=open(t.file,'r');if(!f)return null;if(!f.seek(offset)){f.close();return null;}let bytes=f.read(length_);f.close();return {data:b64enc(bytes??''),offset:offset+length(bytes??''),size:t.size,done:offset+length(bytes??'')>=t.size};}
+export {ROOT,MAX_JSON,MAX_TRANSFER,CHUNK,owned,private_dir,base,create,locate,write,atomic,read_json,remove,storage,transfer_create,transfer,transfer_drop,transfer_write,transfer_read,transfer_seal,in_use};

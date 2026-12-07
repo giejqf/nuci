@@ -1,0 +1,5 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: Apache-2.0
+'use strict';
+import {guard} from 'nuci.app.coovachilli_guard';
+exit(guard('down',replace(getenv('DEV')??'',/^\/dev\//,''),''));

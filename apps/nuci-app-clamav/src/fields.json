@@ -1,0 +1,423 @@
+{
+	"clamav": [
+		{
+			"key": "clamd_config_file",
+			"kind": "config",
+			"required": true
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool"
+		},
+		{
+			"key": "LogTime",
+			"kind": "bool"
+		},
+		{
+			"key": "Debug",
+			"kind": "bool"
+		},
+		{
+			"key": "LogSyslog",
+			"kind": "bool"
+		},
+		{
+			"key": "LogFacility",
+			"kind": "enum",
+			"choices": [
+				"",
+				"LOG_MAIL",
+				"LOG_DAEMON",
+				"LOG_USER",
+				"LOG_LOCAL0",
+				"LOG_LOCAL1",
+				"LOG_LOCAL2",
+				"LOG_LOCAL3",
+				"LOG_LOCAL4",
+				"LOG_LOCAL5",
+				"LOG_LOCAL6",
+				"LOG_LOCAL7"
+			]
+		},
+		{
+			"key": "ExtendedDetectionInfo",
+			"kind": "bool"
+		},
+		{
+			"key": "OfficialDatabaseOnly",
+			"kind": "bool"
+		},
+		{
+			"key": "StreamMinPort",
+			"kind": "uint",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "StreamMaxPort",
+			"kind": "uint",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "MaxThreads",
+			"kind": "uint",
+			"min": 1,
+			"max": 256
+		},
+		{
+			"key": "ReadTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "CommandReadTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "MaxDirectoryRecursion",
+			"kind": "uint",
+			"min": 0,
+			"max": 1000
+		},
+		{
+			"key": "FollowDirectorySymlinks",
+			"kind": "bool"
+		},
+		{
+			"key": "FollowFileSymlinks",
+			"kind": "bool"
+		},
+		{
+			"key": "SelfCheck",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "DetectPUA",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanPE",
+			"kind": "bool"
+		},
+		{
+			"key": "DisableCertCheck",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanELF",
+			"kind": "bool"
+		},
+		{
+			"key": "AlertBrokenExecutables",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanOLE2",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanPDF",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanSWF",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanMail",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanPartialMessages",
+			"kind": "bool"
+		},
+		{
+			"key": "ScanArchive",
+			"kind": "bool"
+		},
+		{
+			"key": "TemporaryDirectory",
+			"kind": "path"
+		},
+		{
+			"key": "AlertEncrypted",
+			"kind": "bool"
+		},
+		{
+			"key": "MaxFileSize",
+			"kind": "size"
+		},
+		{
+			"key": "LocalSocket",
+			"kind": "path"
+		},
+		{
+			"key": "TCPSocket",
+			"kind": "uint",
+			"min": 1,
+			"max": 65535
+		},
+		{
+			"key": "TCPAddr",
+			"kind": "ip"
+		},
+		{
+			"key": "User",
+			"kind": "user"
+		},
+		{
+			"key": "ExitOnOOM",
+			"kind": "bool"
+		},
+		{
+			"key": "DatabaseDirectory",
+			"kind": "path",
+			"required": true
+		}
+	],
+	"freshclam": [
+		{
+			"key": "freshclam_config_file",
+			"kind": "config",
+			"required": true
+		},
+		{
+			"key": "nuci_custom_only",
+			"kind": "bool"
+		},
+		{
+			"key": "LogTime",
+			"kind": "bool"
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool"
+		},
+		{
+			"key": "LogSyslog",
+			"kind": "bool"
+		},
+		{
+			"key": "Debug",
+			"kind": "bool"
+		},
+		{
+			"key": "LogFacility",
+			"kind": "enum",
+			"choices": [
+				"",
+				"LOG_MAIL",
+				"LOG_DAEMON",
+				"LOG_USER",
+				"LOG_LOCAL0",
+				"LOG_LOCAL1",
+				"LOG_LOCAL2",
+				"LOG_LOCAL3",
+				"LOG_LOCAL4",
+				"LOG_LOCAL5",
+				"LOG_LOCAL6",
+				"LOG_LOCAL7"
+			]
+		},
+		{
+			"key": "DatabaseMirror",
+			"kind": "host"
+		},
+		{
+			"key": "NotifyClamd",
+			"kind": "path"
+		},
+		{
+			"key": "DatabaseOwner",
+			"kind": "user"
+		},
+		{
+			"key": "CompressLocalDatabase",
+			"kind": "bool"
+		},
+		{
+			"key": "DatabaseDirectory",
+			"kind": "path",
+			"required": true
+		},
+		{
+			"key": "DNSDatabaseInfo",
+			"kind": "host"
+		},
+		{
+			"key": "ScriptedUpdates",
+			"kind": "bool"
+		},
+		{
+			"key": "DatabaseCustomURL",
+			"kind": "url"
+		},
+		{
+			"key": "ConnectTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "ReceiveTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "PrivateMirror",
+			"kind": "host"
+		},
+		{
+			"key": "Checks",
+			"kind": "uint",
+			"min": 1,
+			"max": 50
+		},
+		{
+			"key": "TestDatabases",
+			"kind": "bool"
+		},
+		{
+			"key": "Bytecode",
+			"kind": "bool"
+		},
+		{
+			"key": "ExtraDatabase",
+			"kind": "database"
+		},
+		{
+			"key": "ExcludeDatabase",
+			"kind": "database"
+		}
+	],
+	"clamav-milter": [
+		{
+			"key": "clamav_milter_config_file",
+			"kind": "config",
+			"required": true
+		},
+		{
+			"key": "PidFile",
+			"kind": "path"
+		},
+		{
+			"key": "User",
+			"kind": "user"
+		},
+		{
+			"key": "MilterSocketGroup",
+			"kind": "user"
+		},
+		{
+			"key": "ReadTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400
+		},
+		{
+			"key": "OnClean",
+			"kind": "enum",
+			"choices": ["", "Accept", "Reject", "Defer", "Blackhole", "Quarantine"]
+		},
+		{
+			"key": "OnInfected",
+			"kind": "enum",
+			"choices": ["", "Accept", "Reject", "Defer", "Blackhole", "Quarantine"]
+		},
+		{
+			"key": "OnFail",
+			"kind": "enum",
+			"choices": ["", "Accept", "Reject", "Defer"]
+		},
+		{
+			"key": "AddHeader",
+			"kind": "enum",
+			"choices": ["", "No", "Replace", "Add", "Yes"]
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool"
+		},
+		{
+			"key": "LogTime",
+			"kind": "bool"
+		},
+		{
+			"key": "LogSyslog",
+			"kind": "bool"
+		},
+		{
+			"key": "Debug",
+			"kind": "bool"
+		},
+		{
+			"key": "LogFacility",
+			"kind": "enum",
+			"choices": [
+				"",
+				"LOG_MAIL",
+				"LOG_DAEMON",
+				"LOG_USER",
+				"LOG_LOCAL0",
+				"LOG_LOCAL1",
+				"LOG_LOCAL2",
+				"LOG_LOCAL3",
+				"LOG_LOCAL4",
+				"LOG_LOCAL5",
+				"LOG_LOCAL6",
+				"LOG_LOCAL7"
+			]
+		},
+		{
+			"key": "LogInfected",
+			"kind": "enum",
+			"choices": ["", "Off", "Basic", "Full"]
+		},
+		{
+			"key": "LogClean",
+			"kind": "enum",
+			"choices": ["", "Off", "Basic", "Full"]
+		},
+		{
+			"key": "MaxFileSize",
+			"kind": "size"
+		},
+		{
+			"key": "SupportMultipleRecipients",
+			"kind": "bool"
+		},
+		{
+			"key": "RejectMsg",
+			"kind": "text"
+		},
+		{
+			"key": "TemporaryDirectory",
+			"kind": "path"
+		},
+		{
+			"key": "MilterSocket",
+			"kind": "milterSocket",
+			"required": true
+		},
+		{
+			"key": "MilterSocketMode",
+			"kind": "mode"
+		},
+		{
+			"key": "ClamdSocket",
+			"kind": "clamdSocket",
+			"required": true
+		},
+		{
+			"key": "FixStaleSocket",
+			"kind": "bool"
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "librespeed",
+	"title": "LibreSpeed",
+	"icon": "Gauge",
+	"entry": "apps/librespeed/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 103
+	},
+	"acls": ["nuci-app-librespeed"]
+}

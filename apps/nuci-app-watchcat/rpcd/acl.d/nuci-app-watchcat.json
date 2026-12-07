@@ -1,0 +1,17 @@
+{
+	"nuci-app-watchcat": {
+		"description": "Watchcat network connectivity watchdog UCI rules and service lifecycle",
+		"read": {
+			"uci": ["watchcat"],
+			"ubus": {
+				"nuci.watchcat": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["watchcat"],
+			"ubus": {
+				"nuci.watchcat": ["service"]
+			}
+		}
+	}
+}

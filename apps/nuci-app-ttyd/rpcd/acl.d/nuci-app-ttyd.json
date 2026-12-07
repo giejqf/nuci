@@ -1,0 +1,17 @@
+{
+	"nuci-app-ttyd": {
+		"description": "ttyd web terminal UCI configuration and service lifecycle",
+		"read": {
+			"uci": ["ttyd"],
+			"ubus": {
+				"nuci.ttyd": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["ttyd"],
+			"ubus": {
+				"nuci.ttyd": ["service"]
+			}
+		}
+	}
+}

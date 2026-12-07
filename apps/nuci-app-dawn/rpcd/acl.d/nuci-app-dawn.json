@@ -1,0 +1,25 @@
+{
+  "nuci-app-dawn": {
+    "description": "DAWN Wi-Fi steering configuration and bounded reports",
+    "read": {
+      "ubus": {
+        "nuci.dawn": [
+          "status"
+        ]
+      },
+      "uci": [
+        "dawn"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "nuci.dawn": [
+          "service"
+        ]
+      },
+      "uci": [
+        "dawn"
+      ]
+    }
+  }
+}

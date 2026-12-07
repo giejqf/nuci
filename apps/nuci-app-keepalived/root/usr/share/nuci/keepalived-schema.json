@@ -1,0 +1,586 @@
+{
+	"globals": [
+		{
+			"key": "enabled",
+			"kind": "bool"
+		},
+		{
+			"key": "router_id",
+			"kind": "token"
+		},
+		{
+			"key": "alt_config_file",
+			"kind": "path"
+		},
+		{
+			"key": "linkbeat_use_polling",
+			"kind": "bool"
+		},
+		{
+			"key": "notification_email",
+			"kind": "list"
+		},
+		{
+			"key": "notification_email_from",
+			"kind": "email"
+		},
+		{
+			"key": "smtp_server",
+			"kind": "host"
+		},
+		{
+			"key": "smtp_connect_timeout",
+			"kind": "int",
+			"min": 1.0,
+			"max": 3600.0
+		},
+		{
+			"key": "vrrp_mcast_group4",
+			"kind": "ipv4"
+		},
+		{
+			"key": "vrrp_mcast_group6",
+			"kind": "ipv6"
+		},
+		{
+			"key": "vrrp_startup_delay",
+			"kind": "float",
+			"min": 0.0,
+			"max": 3600.0
+		}
+	],
+	"ipaddress": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "address",
+			"kind": "cidr",
+			"required": true
+		},
+		{
+			"key": "device",
+			"kind": "device"
+		},
+		{
+			"key": "label_suffix",
+			"kind": "label"
+		},
+		{
+			"key": "scope",
+			"kind": "enum",
+			"choices": ["global", "site", "link", "host", "nowhere"]
+		}
+	],
+	"route": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "address",
+			"kind": "cidr",
+			"required": true
+		},
+		{
+			"key": "src_addr",
+			"kind": "ip"
+		},
+		{
+			"key": "gateway",
+			"kind": "ip"
+		},
+		{
+			"key": "device",
+			"kind": "device"
+		},
+		{
+			"key": "scope",
+			"kind": "enum",
+			"choices": ["global", "site", "link", "host", "nowhere"]
+		},
+		{
+			"key": "table",
+			"kind": "token"
+		},
+		{
+			"key": "blackhole",
+			"kind": "bool"
+		}
+	],
+	"static_ipaddress": [
+		{
+			"key": "address",
+			"kind": "list",
+			"ref": "ipaddress"
+		}
+	],
+	"static_routes": [
+		{
+			"key": "route",
+			"kind": "list",
+			"ref": "route"
+		}
+	],
+	"peer": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "address",
+			"kind": "ip",
+			"required": true
+		},
+		{
+			"key": "sync",
+			"kind": "bool"
+		},
+		{
+			"key": "sync_mode",
+			"kind": "enum",
+			"choices": ["send", "receive"]
+		},
+		{
+			"key": "ssh_port",
+			"kind": "int",
+			"min": 1.0,
+			"max": 65535.0
+		},
+		{
+			"key": "sync_dir",
+			"kind": "path"
+		},
+		{
+			"key": "ssh_key",
+			"kind": "path"
+		},
+		{
+			"key": "ssh_pubkey",
+			"kind": "publickey"
+		},
+		{
+			"key": "sync_list",
+			"kind": "list"
+		}
+	],
+	"track_interface": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "value",
+			"kind": "device",
+			"required": true
+		},
+		{
+			"key": "weight",
+			"kind": "int",
+			"min": -253.0,
+			"max": 253.0
+		}
+	],
+	"track_script": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "value",
+			"kind": "ref",
+			"ref": "vrrp_script",
+			"required": true
+		},
+		{
+			"key": "weight",
+			"kind": "int",
+			"min": -253.0,
+			"max": 253.0
+		},
+		{
+			"key": "direction",
+			"kind": "enum",
+			"choices": ["reverse", "noreverse"]
+		}
+	],
+	"vrrp_script": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "script",
+			"kind": "path",
+			"required": true
+		},
+		{
+			"key": "interval",
+			"kind": "int",
+			"min": 1.0,
+			"max": 86400.0
+		},
+		{
+			"key": "weight",
+			"kind": "int",
+			"min": -253.0,
+			"max": 253.0
+		},
+		{
+			"key": "rise",
+			"kind": "int",
+			"min": 1.0,
+			"max": 2147483647.0
+		},
+		{
+			"key": "fall",
+			"kind": "int",
+			"min": 1.0,
+			"max": 2147483647.0
+		}
+	],
+	"url": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "path",
+			"kind": "urlpath",
+			"required": true
+		},
+		{
+			"key": "digest",
+			"kind": "digest",
+			"required": true
+		}
+	],
+	"vrrp_sync_group": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "group",
+			"kind": "list",
+			"ref": "vrrp_instance"
+		},
+		{
+			"key": "smtp_alert",
+			"kind": "flag"
+		},
+		{
+			"key": "global_tracking",
+			"kind": "flag"
+		}
+	],
+	"vrrp_instance": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "state",
+			"kind": "enum",
+			"choices": ["MASTER", "BACKUP"]
+		},
+		{
+			"key": "interface",
+			"kind": "device",
+			"required": true
+		},
+		{
+			"key": "virtual_router_id",
+			"kind": "int",
+			"min": 1.0,
+			"max": 255.0,
+			"required": true
+		},
+		{
+			"key": "priority",
+			"kind": "int",
+			"min": 1.0,
+			"max": 255.0
+		},
+		{
+			"key": "advert_int",
+			"kind": "float",
+			"min": 0.01,
+			"max": 255.0
+		},
+		{
+			"key": "nopreempt",
+			"kind": "flag"
+		},
+		{
+			"key": "virtual_ipaddress",
+			"kind": "list",
+			"ref": "ipaddress"
+		},
+		{
+			"key": "unicast_src_ip",
+			"kind": "ip"
+		},
+		{
+			"key": "unicast_peer",
+			"kind": "list",
+			"ref": "peer"
+		},
+		{
+			"key": "mcast_src_ip",
+			"kind": "ip"
+		},
+		{
+			"key": "auth_type",
+			"kind": "enum",
+			"choices": ["PASS", "AH"]
+		},
+		{
+			"key": "auth_pass",
+			"kind": "password"
+		},
+		{
+			"key": "garp_master_delay",
+			"kind": "int",
+			"min": 0.0,
+			"max": 86400.0
+		},
+		{
+			"key": "garp_master_repeat",
+			"kind": "int",
+			"min": 1.0,
+			"max": 1000.0
+		},
+		{
+			"key": "garp_master_refresh",
+			"kind": "int",
+			"min": 0.0,
+			"max": 86400.0
+		},
+		{
+			"key": "garp_master_refresh_repeat",
+			"kind": "int",
+			"min": 1.0,
+			"max": 1000.0
+		},
+		{
+			"key": "use_vmac",
+			"kind": "flag"
+		},
+		{
+			"key": "vmac_xmit_base",
+			"kind": "flag"
+		},
+		{
+			"key": "native_ipv6",
+			"kind": "flag"
+		},
+		{
+			"key": "dont_track_primary",
+			"kind": "flag"
+		},
+		{
+			"key": "version",
+			"kind": "enum",
+			"choices": ["2", "3"]
+		},
+		{
+			"key": "accept",
+			"kind": "flag"
+		},
+		{
+			"key": "no_accept",
+			"kind": "flag"
+		},
+		{
+			"key": "preempt_delay",
+			"kind": "float",
+			"min": 0.0,
+			"max": 1000.0
+		},
+		{
+			"key": "debug",
+			"kind": "int",
+			"min": 0.0,
+			"max": 4.0
+		},
+		{
+			"key": "smtp_alert",
+			"kind": "flag"
+		},
+		{
+			"key": "virtual_ipaddress_excluded",
+			"kind": "list",
+			"ref": "ipaddress"
+		},
+		{
+			"key": "virtual_routes",
+			"kind": "list",
+			"ref": "route"
+		},
+		{
+			"key": "track_interface",
+			"kind": "list",
+			"ref": "track_interface"
+		},
+		{
+			"key": "track_script",
+			"kind": "list",
+			"ref": "track_script"
+		},
+		{
+			"key": "lvs_sync_daemon_interface",
+			"kind": "device"
+		}
+	],
+	"virtual_server": [
+		{
+			"key": "enabled",
+			"kind": "bool"
+		},
+		{
+			"key": "ipaddr",
+			"kind": "ip",
+			"required": true
+		},
+		{
+			"key": "port",
+			"kind": "int",
+			"min": 1.0,
+			"max": 65535.0,
+			"required": true
+		},
+		{
+			"key": "protocol",
+			"kind": "enum",
+			"choices": ["TCP", "UDP"]
+		},
+		{
+			"key": "fwmark",
+			"kind": "mark"
+		},
+		{
+			"key": "real_server",
+			"kind": "list",
+			"ref": "real_server"
+		},
+		{
+			"key": "virtualhost",
+			"kind": "host"
+		},
+		{
+			"key": "lb_kind",
+			"kind": "enum",
+			"choices": ["NAT", "DR", "TUN"]
+		},
+		{
+			"key": "delay_loop",
+			"kind": "int",
+			"min": 1.0,
+			"max": 86400.0
+		},
+		{
+			"key": "lb_algo",
+			"kind": "enum",
+			"choices": ["rr", "wrr", "lc", "wlc"]
+		},
+		{
+			"key": "persistence_timeout",
+			"kind": "int",
+			"min": 0.0,
+			"max": 2147483647.0
+		},
+		{
+			"key": "persistence_granularity",
+			"kind": "ip"
+		},
+		{
+			"key": "sorry_server_ip",
+			"kind": "ip"
+		},
+		{
+			"key": "sorry_server_port",
+			"kind": "int",
+			"min": 1.0,
+			"max": 65535.0
+		}
+	],
+	"real_server": [
+		{
+			"key": "name",
+			"kind": "token",
+			"required": true
+		},
+		{
+			"key": "enabled",
+			"kind": "bool"
+		},
+		{
+			"key": "ipaddr",
+			"kind": "ip",
+			"required": true
+		},
+		{
+			"key": "port",
+			"kind": "int",
+			"min": 1.0,
+			"max": 65535.0,
+			"required": true
+		},
+		{
+			"key": "weight",
+			"kind": "int",
+			"min": 0.0,
+			"max": 65535.0,
+			"required": true
+		},
+		{
+			"key": "check",
+			"kind": "enum",
+			"choices": ["HTTP_GET", "SSL_GET", "TCP_CHECK", "MISC_CHECK", "PING_CHECK"]
+		},
+		{
+			"key": "connect_timeout",
+			"kind": "int",
+			"min": 1.0,
+			"max": 86400.0
+		},
+		{
+			"key": "connect_port",
+			"kind": "int",
+			"min": 1.0,
+			"max": 65535.0
+		},
+		{
+			"key": "misc_path",
+			"kind": "path"
+		},
+		{
+			"key": "url",
+			"kind": "list",
+			"ref": "url"
+		},
+		{
+			"key": "nb_get_retry",
+			"kind": "int",
+			"min": 1.0,
+			"max": 1000.0
+		},
+		{
+			"key": "delay_before_retry",
+			"kind": "int",
+			"min": 0.0,
+			"max": 86400.0
+		}
+	]
+}

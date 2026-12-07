@@ -1,0 +1,49 @@
+{
+	"object": "nuci.samba4",
+	"app": "nuci-app-samba4",
+	"methods": {
+		"status": {
+			"args": {},
+			"returns": {
+				"installed": "boolean",
+				"enabled": "boolean",
+				"running": "boolean",
+				"pid": "integer | null",
+				"version": "string | null",
+				"has_nmbd": "boolean",
+				"has_ad_dc": "boolean",
+				"has_winbind": "boolean",
+				"custom_smb_conf": "boolean",
+				"networks": "string[]",
+				"job": "object"
+			}
+		},
+		"template": {
+			"args": {},
+			"returns": {
+				"path": "string",
+				"content": "string",
+				"size": "integer",
+				"truncated": "boolean"
+			}
+		},
+		"write_template": {
+			"args": {
+				"content": "string (1..65536, no NUL)"
+			},
+			"returns": {
+				"ok": "boolean",
+				"size": "integer"
+			}
+		},
+		"service": {
+			"args": {
+				"action": "start | stop | restart | reload | enable | disable"
+			},
+			"returns": {
+				"name": "string",
+				"running": "boolean"
+			}
+		}
+	}
+}

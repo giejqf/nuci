@@ -32,6 +32,31 @@ describe('app-sdk', () => {
 		expect(parseManifest(null)).toBeNull();
 	});
 
+	it('validates connectivity declarations without silently dropping malformed metadata', () => {
+		const base = { id: 'route-app', title: 'Routing', entry: 'apps/route-app/index.js' };
+		expect(
+			parseManifest({ ...base, connectivityConfigs: ['bcp38', 'custom-routes', 'bcp38'] })
+				?.connectivityConfigs,
+		).toEqual(['bcp38', 'custom-routes']);
+		expect(parseManifest({ ...base, connectivityConfigs: [] })?.connectivityConfigs).toEqual(
+			[],
+		);
+		expect(parseManifest(base)?.connectivityConfigs).toBeUndefined();
+		for (const declaration of [
+			null,
+			'bcp38',
+			[1],
+			[''],
+			['../network'],
+			['network.lan'],
+			['a\nb'],
+			['a'.repeat(65)],
+			Array.from({ length: 33 }, () => 'x'),
+		])
+			expect(parseManifest({ ...base, connectivityConfigs: declaration })).toBeNull();
+		expect(parseManifest({ ...base, connectivityConfigs: ['a'.repeat(64)] })).not.toBeNull();
+	});
+
 	it('registers pages with the host', () => {
 		const registerPageHost = vi.fn();
 		(globalThis as Record<string, unknown>)[HOST_KEY] = {

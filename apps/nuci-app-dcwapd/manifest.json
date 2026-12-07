@@ -1,0 +1,13 @@
+{
+	"id": "dcwapd",
+	"title": "DCWAPD",
+	"icon": "RadioTower",
+	"entry": "apps/dcwapd/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 96
+	},
+	"acls": ["nuci-app-dcwapd"],
+	"connectivityConfigs": ["dcwapd"]
+}

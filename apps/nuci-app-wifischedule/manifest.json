@@ -1,0 +1,9 @@
+{
+	"id": "wifischedule",
+	"title": "Wi-Fi Schedule",
+	"icon": "CalendarClock",
+	"entry": "apps/wifischedule/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "network", "order": 73 },
+	"acls": ["nuci-app-wifischedule"]
+}

@@ -1,0 +1,28 @@
+{
+	"nuci-app-fwknopd": {
+		"description": "Configure and inspect single packet authorization, including secret keys",
+		"read": {
+			"uci": [
+				"fwknopd"
+			],
+			"ubus": {
+				"nuci.fwknopd": [
+					"status",
+					"custom",
+					"qr"
+				]
+			}
+		},
+		"write": {
+			"uci": [
+				"fwknopd"
+			],
+			"ubus": {
+				"nuci.fwknopd": [
+					"service",
+					"genkey"
+				]
+			}
+		}
+	}
+}

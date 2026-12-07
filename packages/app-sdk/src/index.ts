@@ -9,7 +9,7 @@
 // Pages mount into a host-provided element, so an app may bundle any UI
 // runtime without touching the host's.
 
-export const SDK_VERSION = '0.4.0';
+export const SDK_VERSION = '0.5.0';
 
 export type MenuGroup = 'status' | 'system' | 'network' | 'firewall' | 'services';
 
@@ -25,6 +25,8 @@ export interface AppManifest {
 	menu?: { group?: MenuGroup | string; order?: number };
 	/** rpcd ACL groups the app's pages need (checked against session.access). */
 	acls?: string[];
+	/** UCI configs requiring the longer connectivity settle window (0.5.0, ADR-0009). */
+	connectivityConfigs?: string[];
 }
 
 export type UciValue = string | string[];
@@ -146,8 +148,21 @@ export function parseManifest(input: unknown): AppManifest | null {
 		m.entry.includes('..')
 	)
 		return null;
+	let connectivityConfigs: string[] | undefined;
+	if (m.connectivityConfigs !== undefined) {
+		if (
+			!Array.isArray(m.connectivityConfigs) ||
+			m.connectivityConfigs.length > 32 ||
+			m.connectivityConfigs.some(
+				(c) => typeof c !== 'string' || !/^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/.test(c),
+			)
+		)
+			return null;
+		connectivityConfigs = [...new Set(m.connectivityConfigs as string[])];
+	}
 	const menu = (m.menu && typeof m.menu === 'object' ? m.menu : {}) as Record<string, unknown>;
 	return {
+		...(connectivityConfigs === undefined ? {} : { connectivityConfigs }),
 		id: m.id,
 		title: m.title,
 		icon: typeof m.icon === 'string' ? m.icon : null,

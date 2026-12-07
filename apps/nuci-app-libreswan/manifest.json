@@ -1,0 +1,13 @@
+{
+	"id": "libreswan",
+	"title": "Libreswan IPsec",
+	"icon": "Shield",
+	"entry": "apps/libreswan/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 104
+	},
+	"acls": ["nuci-app-libreswan"],
+	"connectivityConfigs": ["libreswan"]
+}

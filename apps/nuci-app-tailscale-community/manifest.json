@@ -1,0 +1,9 @@
+{
+	"id": "tailscale-community",
+	"title": "Tailscale",
+	"icon": "Waypoints",
+	"entry": "apps/tailscale-community/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "network", "order": 92 },
+	"acls": ["nuci-app-tailscale-community"]
+}

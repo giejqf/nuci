@@ -1,0 +1,13 @@
+{
+	"id": "coovachilli",
+	"title": "CoovaChilli",
+	"icon": "Wifi",
+	"entry": "apps/coovachilli/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "services",
+		"order": 91
+	},
+	"acls": ["nuci-app-coovachilli"],
+	"connectivityConfigs": ["chilli"]
+}

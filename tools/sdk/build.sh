@@ -7,6 +7,8 @@
 #      NUCI_SDK_DOCKER=0 to force running the SDK natively,
 #      NUCI_SRC=<dir> to package another checkout (e.g. a frozen worktree)
 #      while the SDK cache and dist/feed stay in this repo.
+#      NUCI_SDK_PACKAGES="nuci-app-foo nuci-app-bar" optionally builds only
+#      those feed packages and preserves the other output packages.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -16,12 +18,21 @@ CACHE="$REPO/tools/sdk/cache"
 WORK="$REPO/tools/sdk/work"
 OUT="$REPO/dist/feed"
 SRC="$(cd "${NUCI_SRC:-$REPO}" && pwd)"
-# Core packages plus every first-party app in feed/nuci-app-*.
-PACKAGES=(rpcd-mod-nuci nuci-base nuci)
-for d in "$SRC"/feed/nuci-app-*/; do [ -f "$d/Makefile" ] && PACKAGES+=("$(basename "$d")"); done
-
 log() { printf '[sdk] %s\n' "$*" >&2; }
 die() { printf '[sdk] error: %s\n' "$*" >&2; exit 1; }
+
+# Core packages plus every first-party app, or an explicit validated selection.
+PACKAGES=()
+if [ -n "${NUCI_SDK_PACKAGES:-}" ]; then
+	read -r -a PACKAGES <<< "$NUCI_SDK_PACKAGES"
+	[ "${#PACKAGES[@]}" -gt 0 ] || die "empty package selection"
+	for p in "${PACKAGES[@]}"; do
+		[[ "$p" =~ ^[a-z0-9][a-z0-9+-]*$ ]] && [ -f "$SRC/feed/$p/Makefile" ] || die "unknown NuCI package: $p"
+	done
+else
+	PACKAGES=(rpcd-mod-nuci nuci-base nuci)
+	for d in "$SRC"/feed/nuci-app-*/; do [ -f "$d/Makefile" ] && PACKAGES+=("$(basename "$d")"); done
+fi
 
 [ -f "$SRC/apps/web/dist/index.html" ] || die "run 'pnpm build' first (in $SRC)"
 
@@ -33,6 +44,7 @@ if [ "$(uname -m)" != "x86_64" ] && [ "${NUCI_SDK_DOCKER:-1}" = 1 ] && [ -z "${N
 	exec docker run --rm --init --platform linux/amd64 \
 		--user "$(id -u):$(id -g)" -e HOME=/tmp -e NUCI_SDK_IN_DOCKER=1 \
 		-e NUCI_SDK_VERSION="$VERSION" -e NUCI_SDK_TARGET="$TARGET" -e NUCI_SRC="$SRC" \
+		-e NUCI_SDK_PACKAGES="${NUCI_SDK_PACKAGES:-}" \
 		-v "$REPO:$REPO" -v "$SRC:$SRC" -w "$REPO" nuci-sdk-builder "$REPO/tools/sdk/build.sh"
 fi
 
@@ -60,24 +72,38 @@ fi
 cd "$SDK"
 printf 'src-link nuci %s/feed\n' "$SRC" > feeds.conf
 ./scripts/feeds update nuci >/dev/null
-# Re-index: a cached index misses packages added to the feed since (apps).
+# Cached indexes can miss newly added package directories.
 ./scripts/feeds update -i nuci >/dev/null
 ./scripts/feeds install -a -p nuci >/dev/null
+for p in "${PACKAGES[@]}"; do
+	[ -f "package/feeds/nuci/$p/Makefile" ] || die "feed did not index selected package: $p"
+done
 
 {
 	for p in "${PACKAGES[@]}"; do echo "CONFIG_PACKAGE_$p=m"; done
 } >> .config
 make defconfig >/dev/null
 
-# One make invocation: the metadata scan dominates, especially under emulation.
-targets=()
-for p in "${PACKAGES[@]}"; do targets+=("package/$p/clean" "package/$p/compile"); done
-log "building ${PACKAGES[*]}"
-make "${targets[@]}" NUCI_SRC="$SRC" -j1 V=s > "$WORK/build.log" 2>&1 ||
-	{ tail -40 "$WORK/build.log" >&2; die "build failed (log: $WORK/build.log)"; }
+# NuCI ships prebuilt JS and ucode: no native headers or compiler dependencies.
+# After indexing/configuration, invoke the SDK's package rules directly instead
+# of rescanning its whole dependency graph for every clean and compile target.
+# APK runtime DEPENDS metadata is preserved and checked by apk at installation.
+: > "$WORK/build.log"
+for p in "${PACKAGES[@]}"; do
+	log "building $p"
+	make -r -C "package/feeds/nuci/$p" TOPDIR="$SDK" \
+		BUILD_SUBDIR="package/feeds/nuci/$p" BUILD_VARIANT= ALL_VARIANTS= \
+		NUCI_SRC="$SRC" clean compile -j1 V=s >> "$WORK/build.log" 2>&1 ||
+		{ tail -40 "$WORK/build.log" >&2; die "build failed for $p (log: $WORK/build.log)"; }
+done
 
-rm -f "$OUT"/*.apk
-find bin/packages -path '*/nuci/*.apk' -exec cp {} "$OUT/" \;
+# Full builds discard obsolete output packages; selections preserve other packages.
+if [ -z "${NUCI_SDK_PACKAGES:-}" ]; then rm -f "$OUT"/*.apk; fi
+for p in "${PACKAGES[@]}"; do
+	find "$OUT" -maxdepth 1 -name "$p-[0-9]*.apk" -delete
+	find bin/packages -path "*/nuci/$p-[0-9]*.apk" -exec cp {} "$OUT/" \;
+	[ -n "$(find "$OUT" -maxdepth 1 -name "$p-[0-9]*.apk" -print -quit)" ] || die "no package produced for $p"
+done
 ls -1 "$OUT"/*.apk >/dev/null 2>&1 || die "no packages produced"
 log "packages:"
-ls -l "$OUT"/*.apk >&2
+for p in "${PACKAGES[@]}"; do ls -l "$OUT/$p-"[0-9]*.apk >&2; done

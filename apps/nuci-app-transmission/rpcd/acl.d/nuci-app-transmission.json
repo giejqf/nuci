@@ -1,0 +1,17 @@
+{
+	"nuci-app-transmission": {
+		"description": "Transmission BitTorrent daemon UCI configuration and service lifecycle",
+		"read": {
+			"uci": ["transmission"],
+			"ubus": {
+				"nuci.transmission": ["status"]
+			}
+		},
+		"write": {
+			"uci": ["transmission"],
+			"ubus": {
+				"nuci.transmission": ["service"]
+			}
+		}
+	}
+}

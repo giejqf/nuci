@@ -5,11 +5,60 @@
 			"ubus": {
 				"rpc-sys": [
 					"packagelist"
+				],
+				"file": [
+					"read",
+					"stat"
 				]
 			},
 			"uci": [
 				"frps"
-			]
+			],
+			"file": {
+				"/etc/openlist/config.json": [
+					"read"
+				],
+				"/tmp/nuci-e2e-aria2-*/downloads/index.html": [
+					"read"
+				],
+				"/tmp/nuci-e2e-aria2-*/state/aria2.conf.main": [
+					"list"
+				],
+				"/tmp/nuci-e2e-aria2-*/worker-state/aria2.conf.nuci_worker": [
+					"list"
+				],
+				"/tmp/nuci-e2e-babeld-*": [
+					"read"
+				],
+				"/var/run/chilli_nuci_guest.conf": [
+					"read"
+				],
+				"/tmp/run/chilli_nuci_guest.conf": [
+					"read"
+				],
+				"/var/etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml": [
+					"read",
+					"list"
+				],
+				"/tmp/etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml": [
+					"read",
+					"list"
+				],
+				"/tmp/nuci-e2e-csshnpd-*/*": [
+					"read",
+					"list"
+				],
+				"/tmp/nuci-e2e-dcw-*/*": [
+					"read",
+					"list"
+				],
+				"/tmp/collectd.conf": [
+					"read"
+				],
+				"/etc/ssl/certs/ca-certificates.crt": [
+					"read"
+				]
+			}
 		},
 		"write": {
 			"ubus": {
@@ -53,6 +102,94 @@
 				],
 				"/tmp/nuci-e2e-media/*": [
 					"write"
+				],
+				"/sbin/ip": [
+					"exec"
+				],
+				"/bin/chown": [
+					"exec"
+				],
+				"/tmp/nuci-e2e-babeld-*.conf": [
+					"write"
+				],
+				"/bin/ping": [
+					"exec"
+				],
+				"/tmp/nuci-e2e-bmx7-*/peer/bmx7": [
+					"write"
+				],
+				"/usr/libexec/nuci/run-job": [
+					"exec"
+				],
+				"/usr/bin/chronyc": [
+					"exec"
+				],
+				"/usr/sbin/chronyd": [
+					"exec"
+				],
+				"/etc/init.d/sysntpd": [
+					"exec"
+				],
+				"/tmp/nuci-e2e-chrony-*/peer.conf": [
+					"write"
+				],
+				"/sbin/start-stop-daemon": [
+					"exec"
+				],
+				"/tmp/nuci-e2e-clamav-*/*": [
+					"write"
+				],
+				"/tmp/nuci-e2e-cloudflared-*/*": [
+					"write",
+					"read"
+				],
+				"/usr/bin/test": [
+					"exec"
+				],
+				"/tmp/nuci-e2e-coova-*/*": [
+					"write",
+					"read"
+				],
+				"/tmp/nuci-e2e-csshnpd-*/*": [
+					"read",
+					"write",
+					"list"
+				],
+				"/bin/mrmctl": [
+					"exec"
+				],
+				"/etc/init.d/acme": [
+					"exec"
+				],
+				"/usr/bin/openssl": [
+					"exec"
+				],
+				"/bin/ln": [
+					"exec"
+				],
+				"/bin/cat": [
+					"exec"
+				],
+				"/etc/ssl/certs/nuci-acme-e2e.pem": [
+					"write"
+				],
+				"/etc/ssl/certs/ca-certificates.crt": [
+					"write"
+				],
+				"/etc/init.d/collectd": [
+					"exec"
+				],
+				"/usr/bin/rrdtool": [
+					"exec"
+				],
+				"/etc/init.d/mwan3": [
+					"exec"
+				],
+				"/usr/sbin/mwan3": [
+					"exec"
+				],
+				"/usr/sbin/iptables": [
+					"exec"
 				]
 			},
 			"uci": [

@@ -1,0 +1,12 @@
+{
+	"id": "qosify",
+	"title": "Qosify",
+	"icon": "SlidersHorizontal",
+	"entry": "apps/qosify/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 150
+	},
+	"acls": ["nuci-app-qosify"]
+}

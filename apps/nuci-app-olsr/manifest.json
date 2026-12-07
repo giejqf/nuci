@@ -1,0 +1,12 @@
+{
+	"id": "olsr",
+	"title": "OLSR",
+	"icon": "Network",
+	"entry": "apps/olsr/index.js",
+	"version": "0.6.0",
+	"menu": {
+		"group": "network",
+		"order": 141
+	},
+	"acls": ["nuci-app-olsr"]
+}

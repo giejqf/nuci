@@ -2,7 +2,8 @@
 #
 # Shared rules for first-party nuci-app-* packages (ADR-0004). An app's
 # Makefile sets NUCI_APP_ID, NUCI_APP_TITLE, PKG_VERSION, PKG_RELEASE and
-# optionally NUCI_APP_DEPENDS, includes this file, then calls BuildPackage.
+# optionally NUCI_APP_DEPENDS and NUCI_APP_EXTRA_DEPENDS (version constraints),
+# includes this file, then calls BuildPackage.
 # Sources come from apps/nuci-app-<id>/ in the checkout (built first with `pnpm build`):
 #   manifest.json         -> /usr/share/nuci/apps/<id>.json
 #   dist/index.js         -> /www/nuci/apps/<id>/index.js
@@ -15,6 +16,7 @@ PKG_NAME:=nuci-app-$(NUCI_APP_ID)
 PKG_LICENSE:=Apache-2.0
 
 NUCI_SRC ?= $(CURDIR)/../..
+NUCI_APP_EXTRA_SEPARATOR:=,
 NUCI_APP_SRC = $(NUCI_SRC)/apps/nuci-app-$(NUCI_APP_ID)
 
 include $(INCLUDE_DIR)/package.mk
@@ -26,6 +28,7 @@ define Package/$(PKG_NAME)
   TITLE:=$(NUCI_APP_TITLE)
   DEPENDS:=+nuci-base +rpcd-mod-nuci $(NUCI_APP_DEPENDS)
   PKGARCH:=all
+  EXTRA_DEPENDS:=$(if $(strip $(NUCI_APP_EXTRA_DEPENDS)),$(NUCI_APP_EXTRA_DEPENDS)$(NUCI_APP_EXTRA_SEPARATOR)) rpcd-mod-nuci (>=0.5.0-r5)
 endef
 
 define Build/Prepare
@@ -62,13 +65,13 @@ endef
 
 define Package/$(PKG_NAME)/postinst
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || /etc/init.d/rpcd reload
+[ -n "$${IPKG_INSTROOT}" ] || /usr/libexec/nuci/reload || exit 1
 exit 0
 endef
 
 define Package/$(PKG_NAME)/postrm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || /etc/init.d/rpcd reload
+[ -n "$${IPKG_INSTROOT}" ] || /usr/libexec/nuci/reload || exit 1
 exit 0
 endef
 

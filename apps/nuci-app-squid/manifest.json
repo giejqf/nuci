@@ -1,0 +1,9 @@
+{
+	"id": "squid",
+	"title": "Squid Proxy",
+	"icon": "Server",
+	"entry": "apps/squid/index.js",
+	"version": "0.6.0",
+	"menu": { "group": "services", "order": 60 },
+	"acls": ["nuci-app-squid"]
+}
