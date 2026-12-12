@@ -4,17 +4,16 @@
 // in the "upgrade" project, after every other spec (playwright.config.ts).
 
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { startAsuStub } from '../lib/asu-stub';
+import { firmwareImage, openwrtVersion } from '../lib/firmware';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
 import { login } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
-const SUFFIX = (process.env.NUCI_TARGET ?? 'x86/64') === 'x86/64' ? '' : '-armv8';
-const IMAGE = join(import.meta.dirname, `../../tools/qemu/images/asu-25.12.0${SUFFIX}.img.gz`);
+const IMAGE = firmwareImage('asu');
 const PORT = Number(process.env.NUCI_ASU_STUB_PORT ?? 18600);
 const MARKER = `nuci-upgraded-${Date.now() % 100000}`;
 
@@ -55,7 +54,7 @@ test('attended sysupgrade: build, flash, and NuCI and the settings survive', asy
 		port: PORT,
 		publicHost: '10.0.2.2', // the host, seen from the QEMU guest
 		image: IMAGE,
-		from: '25.12.0',
+		from: openwrtVersion,
 		to: '25.12.99',
 		installed,
 	});

@@ -32,8 +32,8 @@
 	],
 	"linux_kernel": {
 		"release": "1",
-		"vermagic": "b7d265defb2f518d9a2908a59aa22d7f",
-		"version": "6.12.71"
+		"vermagic": "67e205f26d0458c4d12f1fd315216398",
+		"version": "6.12.112"
 	},
 	"metadata_version": 1,
 	"profiles": {
@@ -69,55 +69,67 @@
 				"kmod-phy-smsc",
 				"kmod-thunderx-net"
 			],
-			"image_prefix": "openwrt-25.12.0-armsr-armv8-generic",
+			"image_prefix": "openwrt-25.12.6-armsr-armv8-generic",
 			"images": [
 				{
+					"filesystem": "targz",
+					"name": "openwrt-25.12.6-armsr-armv8-generic-targz-rootfs.tar.gz",
+					"sha256": "b781548d30886845176fee8256e115188029de0c42af252ffc6ea94a62794381",
+					"sha256_unsigned": "b781548d30886845176fee8256e115188029de0c42af252ffc6ea94a62794381",
+					"size": 5851547,
+					"type": "rootfs"
+				},
+				{
 					"filesystem": "squashfs",
-					"name": "openwrt-25.12.0-armsr-armv8-generic-squashfs-combined-efi.img.gz",
-					"sha256": "4422ee0e72f005b2231b9c73a7bd046da54c384715dcf79e25b503d3d1073c23",
-					"sha256_unsigned": "4422ee0e72f005b2231b9c73a7bd046da54c384715dcf79e25b503d3d1073c23",
-					"size": 13438046,
+					"name": "openwrt-25.12.6-armsr-armv8-generic-squashfs-rootfs.img.gz",
+					"sha256": "5ebf47db2d19410571b6f760ea7717891a681d3fda836978e9750e7a575ed709",
+					"sha256_unsigned": "5ebf47db2d19410571b6f760ea7717891a681d3fda836978e9750e7a575ed709",
+					"size": 4723333,
+					"type": "rootfs"
+				},
+				{
+					"filesystem": "ext4",
+					"name": "openwrt-25.12.6-armsr-armv8-generic-ext4-combined-efi.img.gz",
+					"sha256": "77a3802b583a6964ccb868c80f83a6ea0eb5847d3835350b5f0bcbf6f141d1d3",
+					"sha256_unsigned": "77a3802b583a6964ccb868c80f83a6ea0eb5847d3835350b5f0bcbf6f141d1d3",
+					"size": 14669158,
 					"type": "combined-efi"
 				},
 				{
+					"filesystem": "ext4",
+					"name": "openwrt-25.12.6-armsr-armv8-generic-ext4-rootfs.img.gz",
+					"sha256": "3f25a4ee0537f0a4336833047d7933e884c29450eefb7ac758155cbd0f5278d3",
+					"sha256_unsigned": "3f25a4ee0537f0a4336833047d7933e884c29450eefb7ac758155cbd0f5278d3",
+					"size": 5967598,
+					"type": "rootfs"
+				},
+				{
 					"filesystem": "squashfs",
-					"name": "openwrt-25.12.0-armsr-armv8-generic-squashfs-rootfs.img.gz",
-					"sha256": "a368564dc35d124e54af5f5317e4ff7084bb72d241415959f9aecb8dced3e89e",
-					"sha256_unsigned": "a368564dc35d124e54af5f5317e4ff7084bb72d241415959f9aecb8dced3e89e",
-					"size": 4774933,
-					"type": "rootfs"
-				},
-				{
-					"filesystem": "ext4",
-					"name": "openwrt-25.12.0-armsr-armv8-generic-ext4-rootfs.img.gz",
-					"sha256": "4517fab77c438bc0f3f97ff736d706b3c05938e6ca787ae71c4599e97d493cda",
-					"sha256_unsigned": "4517fab77c438bc0f3f97ff736d706b3c05938e6ca787ae71c4599e97d493cda",
-					"size": 6015575,
-					"type": "rootfs"
-				},
-				{
-					"filesystem": "ext4",
-					"name": "openwrt-25.12.0-armsr-armv8-generic-ext4-combined-efi.img.gz",
-					"sha256": "9628ada68876cd092c048d34833b0ee3a10fc14876ab896e6b376e1956a7e81a",
-					"sha256_unsigned": "9628ada68876cd092c048d34833b0ee3a10fc14876ab896e6b376e1956a7e81a",
-					"size": 14675946,
+					"name": "openwrt-25.12.6-armsr-armv8-generic-squashfs-combined-efi.img.gz",
+					"sha256": "da639ebe2205532dce3ffacd2e91657c15d0ac77234c26bda1f63efbbd8efba1",
+					"sha256_unsigned": "da639ebe2205532dce3ffacd2e91657c15d0ac77234c26bda1f63efbbd8efba1",
+					"size": 13425520,
 					"type": "combined-efi"
 				},
 				{
 					"filesystem": "initramfs",
-					"name": "openwrt-25.12.0-armsr-armv8-generic-initramfs-kernel.bin",
-					"sha256": "744643764a5d091b465b65cc9575dd3f5ff8937914929b0b55a7fe8eaa41fc8f",
-					"sha256_unsigned": "744643764a5d091b465b65cc9575dd3f5ff8937914929b0b55a7fe8eaa41fc8f",
-					"size": 39817728,
+					"name": "openwrt-25.12.6-armsr-armv8-generic-initramfs-kernel.bin",
+					"sha256": "2b1f0796ec31201b609643beca48de20d75f2879104a20adba327cbaf64b5f2b",
+					"sha256_unsigned": "2b1f0796ec31201b609643beca48de20d75f2879104a20adba327cbaf64b5f2b",
+					"size": 35754496,
 					"type": "kernel"
 				}
 			],
 			"supported_devices": [],
-			"titles": [{ "title": "Generic EFI Boot" }]
+			"titles": [
+				{
+					"title": "Generic EFI Boot"
+				}
+			]
 		}
 	},
-	"source_date_epoch": 1772496855,
+	"source_date_epoch": 1792273538,
 	"target": "armsr/armv8",
-	"version_code": "r32713-f919e7899d",
-	"version_number": "25.12.0"
+	"version_code": "r33311-981c978eff",
+	"version_number": "25.12.6"
 }

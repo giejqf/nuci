@@ -5,7 +5,7 @@
 # Needs the .apk files from tools/sdk/build.sh in dist/feed/.
 # Output: tools/qemu/images/nuci-<version>[-armv8].img
 #
-# Env: NUCI_IB_VERSION (default 25.12.0), NUCI_TARGET (x86/64 | armsr/armv8)
+# Env: NUCI_IB_VERSION (default tools/openwrt-version), NUCI_TARGET (x86/64 | armsr/armv8)
 #      NUCI_IB_ROOTFS_MIB: optional root filesystem partition size in MiB
 #      NUCI_IB_NAME: optional output filename suffix for a separate lab image
 #      NUCI_IB_PACKAGES: optional complete package list for an isolated app lab
@@ -16,7 +16,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="${NUCI_IB_VERSION:-25.12.0}"
+VERSION="${NUCI_IB_VERSION:-${OPENWRT_VERSION:-$(cat "$REPO/tools/openwrt-version")}}"
 TARGET="${NUCI_TARGET:-x86/64}"
 CACHE="$REPO/tools/imagebuilder/cache"
 WORK="$REPO/tools/imagebuilder/work"
@@ -24,7 +24,8 @@ IMAGES="$REPO/tools/qemu/images"
 # NuCI, its first-party apps (their DEPENDS pull in the backends) and what
 # the lab needs (frps: the server of the frpc spec); LuCI is left out on purpose.
 LAB="kmod-mac80211-hwsim wpad-basic-mbedtls iw 6in4 6rd ds-lite kmod-veth frps -luci -luci-light -luci-ssl -wpad-basic -wpad-mini"
-PACKAGES="nuci nuci-app-wireguard nuci-app-ddns nuci-app-upnp nuci-app-sqm nuci-app-asu nuci-app-nlbwmon nuci-app-adblock nuci-app-adblock-fast nuci-app-adguardhome nuci-app-advanced-reboot nuci-app-openlist nuci-app-antiblock nuci-app-apinger nuci-app-aria2 nuci-app-babeld nuci-app-bcp38 nuci-app-bmx7 nuci-app-chrony nuci-app-clamav nuci-app-cloudflared nuci-app-commands nuci-app-coovachilli nuci-app-crowdsec-firewall-bouncer nuci-app-dawn nuci-app-csshnpd nuci-app-dcwapd nuci-app-dockerman nuci-app-dump1090 nuci-app-email nuci-app-eoip nuci-app-example nuci-app-filebrowser nuci-app-https-dns-proxy nuci-app-wol nuci-app-frpc nuci-app-frps nuci-app-minidlna nuci-app-uhttpd $LAB"
+# The 25.12.6 feeds currently lack the antiblock backend. Keep it optional.
+PACKAGES="nuci $(tr '\n' ' ' < "$REPO/tools/imagebuilder/apps.txt") $LAB"
 FILES="$REPO/tools/qemu/files"
 ASU="${NUCI_IB_ASU:-0}"
 ROOTFS_MIB="${NUCI_IB_ROOTFS_MIB:-}"

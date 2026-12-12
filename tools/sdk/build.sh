@@ -3,7 +3,7 @@
 # Build the NuCI .apk packages from feed/ with the OpenWrt 25.12 SDK.
 # Output: dist/feed/*.apk. Requires `pnpm build` first (nuci-base ships the SPA).
 #
-# Env: NUCI_SDK_VERSION (default 25.12.0), NUCI_SDK_TARGET (default x86/64),
+# Env: NUCI_SDK_VERSION (default tools/openwrt-version), NUCI_SDK_TARGET (default x86/64),
 #      NUCI_SDK_DOCKER=0 to force running the SDK natively,
 #      NUCI_SRC=<dir> to package another checkout (e.g. a frozen worktree)
 #      while the SDK cache and dist/feed stay in this repo.
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="${NUCI_SDK_VERSION:-25.12.0}"
+VERSION="${NUCI_SDK_VERSION:-${OPENWRT_VERSION:-$(cat "$REPO/tools/openwrt-version")}}"
 TARGET="${NUCI_SDK_TARGET:-x86/64}"
 CACHE="$REPO/tools/sdk/cache"
 WORK="$REPO/tools/sdk/work"

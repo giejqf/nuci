@@ -2,6 +2,7 @@
 // The router serves NuCI, /ubus answers, / redirects (D16).
 
 import { expect, test } from '@playwright/test';
+import { openwrtVersion } from '../lib/firmware';
 import { NULL_SID, ubus } from '../lib/router';
 
 test('/nuci/ serves the SPA with the login form', async ({ page }) => {
@@ -26,7 +27,7 @@ test('/ubus answers system.board for the null session', async ({ request }) => {
 	);
 	expect(reply.result?.[0]).toBe(0);
 	expect(reply.result?.[1]?.release.distribution).toBe('OpenWrt');
-	expect(reply.result?.[1]?.release.version).toMatch(/^25\.12\./);
+	expect(reply.result?.[1]?.release.version).toBe(openwrtVersion);
 });
 
 test('/ubus refuses privileged calls for the null session', async ({ request }) => {

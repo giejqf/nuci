@@ -1,9 +1,9 @@
 {
 	"object": "system",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.6",
+		"revision": "r33311-981c978eff",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"board": {},
@@ -37,20 +37,20 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"kernel": "6.12.71",
+				"kernel": "6.12.112",
 				"hostname": "OpenWrt",
-				"system": "QEMU Virtual CPU version 2.5+",
-				"model": "QEMU Standard PC (Q35 + ICH9, 2009)",
-				"board_name": "qemu-standard-pc-q35-ich9-2009",
+				"system": "ARMv8 Processor rev 0",
+				"model": "QEMU KVM Virtual Machine",
+				"board_name": "qemu-kvm-virtual-machine",
 				"rootfs_type": "squashfs",
 				"release": {
 					"distribution": "OpenWrt",
-					"version": "25.12.0",
+					"version": "25.12.6",
 					"firmware_url": "https://downloads.openwrt.org/",
-					"revision": "r32713-f919e7899d",
-					"target": "x86/64",
-					"description": "OpenWrt 25.12.0 r32713-f919e7899d",
-					"builddate": "1772496855"
+					"revision": "r33311-981c978eff",
+					"target": "armsr/armv8",
+					"description": "OpenWrt 25.12.6 r33311-981c978eff",
+					"builddate": "1792273538"
 				}
 			}
 		},
@@ -59,32 +59,32 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"localtime": 1791800976,
-				"uptime": 2866,
+				"localtime": 1797069274,
+				"uptime": 88,
 				"load": [
-					105376,
-					127680,
-					120320
+					6176,
+					3296,
+					992
 				],
 				"memory": {
-					"total": 506314752,
-					"free": 408707072,
-					"shared": 2121728,
-					"buffered": 11812864,
-					"available": 406798336,
-					"cached": 32894976
+					"total": 498868224,
+					"free": 414953472,
+					"shared": 1982464,
+					"buffered": 2318336,
+					"available": 404959232,
+					"cached": 25268224
 				},
 				"root": {
-					"total": 87737,
-					"free": 83510,
-					"used": 4227,
-					"avail": 76536
+					"total": 89911,
+					"free": 88790,
+					"used": 1121,
+					"avail": 81654
 				},
 				"tmp": {
-					"total": 247224,
-					"free": 245152,
-					"used": 2072,
-					"avail": 245152
+					"total": 243588,
+					"free": 241652,
+					"used": 1936,
+					"avail": 241652
 				},
 				"swap": {
 					"total": 0,

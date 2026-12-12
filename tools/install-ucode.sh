@@ -4,7 +4,7 @@
 # checks and tests match the router (AGENTS.md §5).
 # Usage: tools/install-ucode.sh [PREFIX]   (default: ~/.local)
 set -eu
-UCODE_REV=85922056 # ucode 2026.01.16~85922056 in the 25.12.0 feed
+UCODE_REV=85922056 # ucode 2026.01.16~85922056 in the 25.12.6 feed
 PREFIX="${1:-$HOME/.local}"
 SRC="$(mktemp -d)"
 trap 'rm -rf "$SRC"' EXIT

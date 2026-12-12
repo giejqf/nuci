@@ -5,7 +5,7 @@ QEMU_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$QEMU_DIR/../.." && pwd)"
 IMAGES_DIR="$QEMU_DIR/images"
 RUN_DIR="$QEMU_DIR/run"
-DEFAULT_VERSION="25.12.0"
+DEFAULT_VERSION="${OPENWRT_VERSION:-$(cat "$REPO_ROOT/tools/openwrt-version")}"
 
 # Lab secrets / overrides (gitignored).
 if [ -f "$QEMU_DIR/.env" ]; then

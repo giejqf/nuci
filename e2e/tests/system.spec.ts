@@ -4,20 +4,16 @@
 
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc, transfer, uploadFile } from '../../packages/rpc/src/index.ts';
+import { firmwareImage } from '../lib/firmware';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
 import { slow } from '../lib/timing';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
-const SUFFIX = (process.env.NUCI_TARGET ?? 'x86/64') === 'x86/64' ? '' : '-armv8';
-const SYSUPGRADE = join(
-	import.meta.dirname,
-	`../../tools/qemu/images/sysupgrade-25.12.0${SUFFIX}.img.gz`,
-);
+const SYSUPGRADE = firmwareImage('sysupgrade');
 
 async function api() {
 	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
