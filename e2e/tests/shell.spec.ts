@@ -2,6 +2,7 @@
 // Phase 1: login, ACL-aware shell, live Overview, extension path, logout.
 
 import { expect, test } from '@playwright/test';
+import { SDK_VERSION } from '@nuci/app-sdk';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
@@ -69,7 +70,7 @@ test('an installed nuci-app registers a page through @nuci/app-sdk', async ({ pa
 	await link.click();
 	await expect(page).toHaveURL(/#\/services\/hello$/);
 	await expect(page.getByTestId('hello-greeting')).toHaveText(/^Hello from \S+/);
-	await expect(page.getByTestId('hello-sdk')).toHaveText('sdk 0.4.0');
+	await expect(page.getByTestId('hello-sdk')).toHaveText(`sdk ${SDK_VERSION}`);
 });
 
 test('a nuci-app edits uci through the host: change review and apply with rollback', async ({

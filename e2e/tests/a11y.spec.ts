@@ -41,7 +41,7 @@ const ROUTES = [
 	'services/adblock-fast',
 	'services/adguardhome',
 	'services/openlist',
-	'network/antiblock',
+	...(process.env.NUCI_E2E_IMAGE === '1' ? [] : ['network/antiblock']),
 	'network/apinger',
 	'network/babeld',
 	'network/bcp38',

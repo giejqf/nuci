@@ -30,6 +30,7 @@ lab_put /www/nuci/apps/hello "$HELLO/dist/index.js"
 lab_put /usr/share/rpcd/acl.d "$REPO/e2e/fixtures/rpcd/nuci-e2e.json"
 lab_ssh "/etc/init.d/rpcd reload"
 
+export OPENWRT_VERSION="$DEFAULT_VERSION"
 export NUCI_ROOT_PASSWORD NUCI_HTTP_PORT NUCI_UPNP_PORT
 cd "$REPO/e2e"
 
@@ -47,7 +48,11 @@ set_handler() {
 	sleep 1
 }
 
-if [ "${NUCI_E2E_DOCKER:-auto}" != 1 ] && pnpm exec playwright install chromium >/dev/null 2>&1; then
+# A cached Chromium can run even on hosts Playwright no longer downloads for.
+if [ "${NUCI_E2E_DOCKER:-auto}" != 1 ] && {
+	pnpm exec playwright install chromium >/dev/null 2>&1 ||
+		node -e "require('@playwright/test').chromium.launch().then(b => b.close())" >/dev/null 2>&1
+}; then
 	RUN=(pnpm exec playwright test)
 else
 	[ "${NUCI_E2E_DOCKER:-auto}" != 0 ] || { echo "playwright browsers unavailable" >&2; exit 1; }
@@ -55,7 +60,7 @@ else
 	echo "[e2e] running Playwright $PW_VERSION in its container" >&2
 	RUN=(docker run --rm --network host --ipc host --init
 		--user "$(id -u):$(id -g)" -e HOME=/tmp -e CI="${CI:-}"
-		-e NUCI_ROOT_PASSWORD -e NUCI_HTTP_PORT -e NUCI_UPNP_PORT -e NUCI_E2E_TRANSPORT -e NUCI_E2E_LAST -e NUCI_TARGET -e NUCI_E2E_PERF -e NUCI_E2E_TIMEOUT_SCALE
+		-e NUCI_E2E_IMAGE -e OPENWRT_VERSION -e NUCI_ROOT_PASSWORD -e NUCI_HTTP_PORT -e NUCI_UPNP_PORT -e NUCI_E2E_TRANSPORT -e NUCI_E2E_LAST -e NUCI_TARGET -e NUCI_E2E_PERF -e NUCI_E2E_TIMEOUT_SCALE
 		-v "$REPO:$REPO" -w "$REPO/e2e"
 		"mcr.microsoft.com/playwright:v$PW_VERSION-noble"
 		node "$REPO/e2e/node_modules/@playwright/test/cli.js" test)

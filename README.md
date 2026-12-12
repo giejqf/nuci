@@ -37,6 +37,11 @@ implementations from reviewed parity; third-party feeds are not yet inventoried.
 
 ## Development
 
+The SDK, Image Builder, QEMU and firmware tests default to **OpenWrt 25.12.6**
+from [tools/openwrt-version](tools/openwrt-version). Set `OPENWRT_VERSION` to
+override them together. Use a new lab name or a fresh overlay when switching
+versions. An existing overlay retains its original firmware.
+
 Prerequisites: Node 22+, pnpm, `qemu-system-x86`, `qemu-img`, `socat`,
 `zstd`, Docker (only on non-x86_64 hosts, for the SDK and Playwright), and a
 host `ucode` at the router's revision (`tools/install-ucode.sh`).
@@ -48,7 +53,7 @@ pnpm test                # vitest + ucode host tests
 pnpm lint && pnpm check  # eslint, prettier, license headers, svelte-check, ucode -c
 pnpm build && pnpm size  # build + bundle budget
 
-tools/qemu/start.sh      # boot OpenWrt 25.12 x86/64 (downloads the image once)
+tools/qemu/start.sh      # boot OpenWrt 25.12.6 x86/64 (downloads the image once)
 tools/qemu/provision.sh  # deps, root password (tools/qemu/.env), removes LuCI
 tools/sync.sh            # push the working tree to the lab router
 pnpm e2e                 # boot/provision if needed, sync, run Playwright
@@ -57,8 +62,27 @@ tools/sdk/build.sh       # build .apk packages into dist/feed/
 
 ## Installing on a router
 
-From a release (OpenWrt 25.12, any architecture; the packages are
-architecture independent):
+For **25.12.6**, use `nuci-base` **0.5.0-r4 or later** from this checkout.
+The stock August uHTTPd build can fail to start with the November ucode
+module from the package feeds. The revised package requires compatible
+versions of the server and both modules and refreshes rpcd's login ACL.
+The older v0.5.0 release predates these fixes.
+
+Build the three architecture-independent core packages on the development host.
+
+```sh
+pnpm build
+NUCI_SDK_PACKAGES="rpcd-mod-nuci nuci-base nuci" tools/sdk/build.sh
+```
+
+Copy just those three APKs from `dist/feed/` to an empty directory on the
+router. In that directory run `apk update && apk add --allow-untrusted ./*.apk`
+for your own local build. Install optional apps individually. The 25.12.6
+ARM64 and x86/64 feeds currently lack the `antiblock` backend required by
+`nuci-app-antiblock`.
+
+For a published release, check its package revisions before using the signed
+feed. The following example points to the older v0.5.0 release.
 
 ```sh
 BASE=https://github.com/giejqf/nuci/releases/download/v0.5.0
@@ -69,9 +93,7 @@ apk update && apk add nuci
 #                                  https-dns-proxy wol frpc minidlna uhttpd
 ```
 
-From source: `pnpm build && tools/sdk/build.sh`, copy `dist/feed/*.apk` to
-the router and run `apk add --allow-untrusted ./*.apk`. To produce a signed
-feed yourself: `NUCI_FEED_KEY=key.pem tools/release.sh`.
+To produce a signed feed yourself, run `NUCI_FEED_KEY=key.pem tools/release.sh`.
 
 Then open `http://<router>/nuci/`.
 

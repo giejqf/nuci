@@ -536,14 +536,14 @@ on the router; no reboot needed).
 Scripts live in `tools/qemu/`. All of them are idempotent and non-interactive.
 
 - `fetch.sh [version]` — downloads
-  `openwrt-<version>-x86-64-generic-squashfs-combined.img.gz` (default 25.12.0)
+  `openwrt-<version>-x86-64-generic-squashfs-combined.img.gz` (default 25.12.6 from `tools/openwrt-version`)
   from `downloads.openwrt.org`, verifies `sha256sums`, decompresses to
   `tools/qemu/images/base-<version>.img`.
 - `start.sh [--version V] [--name N] [--fresh]` — boots a disposable qcow2
   overlay on top of the base image so every run starts pristine:
 
   ```sh
-  qemu-img create -f qcow2 -F raw -b images/base-25.12.0.img run/N.qcow2
+  qemu-img create -f qcow2 -F raw -b images/base-25.12.6.img run/N.qcow2
   qemu-system-x86_64 -M q35 -m 512 -display none \
     -drive file=run/N.qcow2,format=qcow2,if=virtio \
     -nic user,model=virtio-net-pci,net=192.168.1.0/24,host=192.168.1.2,dhcpstart=192.168.1.100,hostfwd=tcp:127.0.0.1:8080-192.168.1.1:80,hostfwd=tcp:127.0.0.1:2222-192.168.1.1:22 \
@@ -564,8 +564,9 @@ Scripts live in `tools/qemu/`. All of them are idempotent and non-interactive.
 - `provision.sh` — waits for SSH on :2222, sets the root password used by tests,
   runs `apk update && apk add uhttpd-mod-ubus uhttpd-mod-ucode rpcd
   rpcd-mod-ucode rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-rpcsys`, pushes the
-  locally built nuci packages
-  (`apk add --allow-untrusted ./nuci-*.apk`), restarts `uhttpd` and `rpcd`.
+  locally built core packages (`nuci`, `nuci-base`, `rpcd-mod-nuci`), and
+  restarts `uhttpd` and `rpcd`. Use `--packages DIR` to install every APK
+  in a selected directory for an app lab.
   The 25.12 release image ships LuCI; provisioning removes it before
   installing NuCI. `--wireless` adds two `mac80211_hwsim` radios with
   `wpad-basic-mbedtls` and `iw`, sets band 2g / channel 6 / country `US`
@@ -576,6 +577,12 @@ Scripts live in `tools/qemu/`. All of them are idempotent and non-interactive.
 - `snapshot.sh save|restore <name>` — `savevm`/`loadvm` through the monitor
   socket for fast reset between test suites.
 - `stop.sh` — graceful `system quit` via the monitor.
+- `test-stock-install.sh` — install only the three core APKs on a fresh guest
+  before provisioning. Check the SPA, probe and anonymous board call without
+  manual service restarts. On 25.12.6 the August uhttpd from the image fails
+  to load the November ucode module from the feeds. Keep the minimum versions
+  in `feed/nuci-base/Makefile` and `tools/qemu/packages.txt` in sync. The core
+  ACL is installed after rpcd starts and needs a synchronized reload.
 
 **CI image (Phase 6):** `tools/imagebuilder/build.sh` runs the 25.12 Image
 Builder with our feed's `.apk` files dropped into its `packages/` dir:
@@ -584,6 +591,9 @@ Builder with our feed's `.apk` files dropped into its `packages/` dir:
 `start.sh --image …`. `provision.sh` then only sets credentials and
 radios, so e2e doesn't depend on network package installs. No secrets go
 into the image (rule 10).
+The standard image uses `tools/imagebuilder/apps.txt` for both package selection
+and the app specs run with `NUCI_E2E_IMAGE=1`. Dedicated app labs can run the
+other specs. The 25.12.6 ARM64 and x86/64 feeds lacked `antiblock` on 2026-12-12.
 
 **armsr/armv8** (Phase 6): `NUCI_TARGET=armsr/armv8` switches `fetch.sh`/
 `start.sh` to `qemu-system-aarch64 -M virt` with the
