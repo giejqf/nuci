@@ -10,16 +10,7 @@
 		"key": "logLevel",
 		"kind": "enum",
 		"default": "DEBUG",
-		"options": [
-			"XDEBUG",
-			"DEBUG",
-			"VERBOSE",
-			"INFO",
-			"NOTICE",
-			"WARNING",
-			"ERROR",
-			"CRITICAL"
-		]
+		"options": ["XDEBUG", "DEBUG", "VERBOSE", "INFO", "NOTICE", "WARNING", "ERROR", "CRITICAL"]
 	},
 	{
 		"group": "station",
@@ -42,22 +33,14 @@
 		"key": "cred",
 		"kind": "enum",
 		"default": "tc",
-		"options": [
-			"tc",
-			"cups"
-		]
+		"options": ["tc", "cups"]
 	},
 	{
 		"group": "auth",
 		"key": "mode",
 		"kind": "enum",
 		"default": "no",
-		"options": [
-			"no",
-			"server",
-			"serverAndClient",
-			"serverAndClientToken"
-		]
+		"options": ["no", "server", "serverAndClient", "serverAndClientToken"]
 	},
 	{
 		"group": "auth",
@@ -104,9 +87,7 @@
 		"key": "comif",
 		"kind": "enum",
 		"default": "usb",
-		"options": [
-			"usb"
-		]
+		"options": ["usb"]
 	},
 	{
 		"group": "sx130x",
@@ -131,10 +112,7 @@
 		"key": "clksrc",
 		"kind": "enum",
 		"default": "0",
-		"options": [
-			"0",
-			"1"
-		]
+		"options": ["0", "1"]
 	},
 	{
 		"group": "sx130x",
@@ -153,9 +131,7 @@
 		"key": "type",
 		"kind": "enum",
 		"default": "SX1250",
-		"options": [
-			"SX1250"
-		]
+		"options": ["SX1250"]
 	},
 	{
 		"group": "rfconf",

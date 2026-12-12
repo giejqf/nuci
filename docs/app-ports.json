@@ -9,10 +9,7 @@
 			"treeSha": "f8c82314593988e6b6bf445f924f0e078a5c6924",
 			"target": "System → Users",
 			"status": "core-equivalent-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e27c80fccb71958778e83a47936ffcc4a1ca07aa",
 			"route": "system/users",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nuci-base core Users & rpcd ACL management",
@@ -31,10 +28,7 @@
 			"treeSha": "aad7c8017519418841736d5b03998a09f6df71a6",
 			"target": "nuci-app-acme",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "214010f4f23a6364f10356e7ff42ac352d48d329",
 			"route": "system/acme",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; acme-acmesh 3.1.3-r3 + acme-acmesh-dnsapi 3.1.3-r3",
@@ -57,10 +51,7 @@
 			"treeSha": "d82bf120e99f68804a637e6cc331ae4941b5af54",
 			"target": "nuci-app-adblock",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ad6fd1fecab73b4e3a4dc1b1d256f1306569e2b4",
 			"route": "services/adblock",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adblock 4.5.9-r5",
@@ -83,10 +74,7 @@
 			"treeSha": "7f5fcdda4c9f4ebe0677e9f028db8a645b56b350",
 			"target": "nuci-app-adblock-fast",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "de6a894d68ebcd38554ea8dfff6080977bdeb958",
 			"route": "services/adblock-fast",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adblock-fast 1.2.4-r4",
@@ -111,10 +99,7 @@
 			"treeSha": "601a0f961f58d2f2b05eebb6d0b046a2693966b0",
 			"target": "nuci-app-adguardhome",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ee92bc32507e80398fef422ece69b98c53226f9b",
 			"route": "services/adguardhome",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adguardhome 0.107.80-r1",
@@ -138,10 +123,7 @@
 			"treeSha": "9235ea26aa3c32d6af4d833d385a14e9e25fa722",
 			"target": "nuci-app-advanced-reboot",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6b7ead0418d25f7fb89e4e7493284604760e1dfb",
 			"route": "system/advanced-reboot",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; uboot-envtools 2025.10-r1",
@@ -164,9 +146,7 @@
 			"upstream": "luci-app-alist",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-alist",
 			"treeSha": "ef9c893cac5ff961b24f466c284b5822d322a48d",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-alist",
 			"status": "implemented-target-tested",
 			"replacement": "nuci-app-openlist",
@@ -192,10 +172,7 @@
 			"treeSha": "fda3febf83422958a4fd190ea5e4b0344784541c",
 			"target": "nuci-app-antiblock",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "3a2b69eb18ec0478f1968dfcbd50f3e8617478c7",
 			"route": "network/antiblock",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; antiblock 2.1.2-r2",
@@ -229,10 +206,7 @@
 			"treeSha": "88ad761f1410d6cb3406fa3da9300a57398e2d62",
 			"target": "nuci-app-apinger",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8ce151d292a59c6579ab1db24d20242e1c69b262",
 			"research": {
 				"references": [
@@ -265,10 +239,7 @@
 			"treeSha": "adf6f43beba09bf0b75ab38065b18a0fe775a411",
 			"target": "nuci-app-aria2",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "155c01c3567f53b2928f0a83b414503934ecbe78",
 			"research": {
 				"references": [
@@ -304,10 +275,7 @@
 			"treeSha": "c752a0d6f2ffe1fcb385b112418ce975dc31af2c",
 			"target": "nuci-app-asu",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "51b644831964e5c372a68e0429d14b0491267216",
 			"route": "system/upgrade",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; owut 2026.10.25~65d67aad-r1",
@@ -330,10 +298,7 @@
 			"treeSha": "ae87d022c06b3aaa0b6b2d175f5ed4ce82130e8f",
 			"target": "nuci-app-babeld",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "000acb043944418c6f4cc74b7448b518ad084816",
 			"research": {
 				"references": [
@@ -374,10 +339,7 @@
 			"treeSha": "acba7a34dd779dd0043b708e26c012c54742de18",
 			"target": "nuci-app-banip",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ef746bfabfdb0122fe1cffcf5a2ceee16caa5d9c",
 			"route": "services/banip",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; banip 1.9.2-r5",
@@ -400,15 +362,10 @@
 			"treeSha": "c2ea6f3e424d6573b1d45caac11c5dd9f7df7622",
 			"target": "nuci-app-bcp38",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e75d6ff9786774b8142d92863c106f1d17dc9a28",
 			"research": {
-				"references": [
-					"https://github.com/openwrt/packages/tree/openwrt-25.12/net/bcp38"
-				],
+				"references": ["https://github.com/openwrt/packages/tree/openwrt-25.12/net/bcp38"],
 				"design": "Independent staged BCP38 anti-spoofing settings and narrow backend diagnostics/service controls. Verify native firewall behavior on an isolated target link, without LuCI dependencies.",
 				"verified": "Native fw4 script include works unchanged. Real packet blocking, manual exemptions and detected subnets verified. Native helper exits after its first configuration section. nftables rejects partial interval overlap; the editor canonicalizes/reduces manual lists and explains the automatic-overlap constraint."
 			},
@@ -431,10 +388,7 @@
 			"artifact": {
 				"apk": "nuci-app-bcp38-0.6.0-r1.apk",
 				"sha256": "64ab9e9cceba536ae40763123efc9d3a6289aa5551778eebd91cbb01610644a1",
-				"requires": [
-					"nuci-base >= 0.5.0-r3",
-					"rpcd-mod-nuci >= 0.5.0-r2"
-				],
+				"requires": ["nuci-base >= 0.5.0-r3", "rpcd-mod-nuci >= 0.5.0-r2"],
 				"coreSha256": "d1f762cfdddebd5c90d51a766f77fe15425846e7279a111cdef6f7986ff38567",
 				"rpcdSha256": "22d7c0c25880d1b0c656cb8b2f3fc55e9bab8786a04aaa200e33b222c9880db9"
 			}
@@ -445,15 +399,10 @@
 			"treeSha": "4c7c6485a1bf8d533600cc005255c6cb8e108e95",
 			"target": "nuci-app-bmx7",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1829b98cf25b719f51aea28183555e967fc6e779",
 			"research": {
-				"references": [
-					"https://github.com/openwrt/routing/tree/openwrt-25.12/bmx7"
-				],
+				"references": ["https://github.com/openwrt/routing/tree/openwrt-25.12/bmx7"],
 				"design": "Independent configuration/status over the native BMX7 backend, through host staging and narrow RPC. Verify daemon behavior and an isolated peer/routing round trip; no LuCI dependency or copied code.",
 				"verified": "Native IPv6 authenticated peering and HNA route exchange/withdrawal verified on isolated veth/netns. JSON originators are separate public-ID files. Native rate parser accepts only integer bit/s in 72..257698037760 despite suffixes in formatted status. Default runtime, private temporary keys and native reload trigger verified."
 			},
@@ -475,10 +424,7 @@
 			"artifact": {
 				"apk": "nuci-app-bmx7-0.6.0-r1.apk",
 				"sha256": "1f899630a51bf93df4acb91818616a5dc7de9e4f138112df49e05529a5d417ef",
-				"requires": [
-					"nuci-base >= 0.5.0-r3",
-					"rpcd-mod-nuci >= 0.5.0-r2"
-				]
+				"requires": ["nuci-base >= 0.5.0-r3", "rpcd-mod-nuci >= 0.5.0-r2"]
 			}
 		},
 		{
@@ -487,10 +433,7 @@
 			"treeSha": "46ef4839a22e049f6a6047c38e0ed5efbd2fc8c7",
 			"target": "nuci-app-chrony",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "de8a4bda323bf09d850da93386372962df625c75",
 			"research": {
 				"references": [
@@ -529,10 +472,7 @@
 			"treeSha": "6f3664b9021210e5e90d8c4adf340fa443fb3a03",
 			"target": "nuci-app-clamav",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1f1b3a6c9c7c9805591c5225f8ad41fe5bedb0c0",
 			"research": {
 				"references": [
@@ -567,9 +507,7 @@
 			"artifact": {
 				"apk": "nuci-app-clamav-0.6.0-r1.apk",
 				"sha256": "e2508d98031bed118aaf8eed8fda22a24f8023bb7ffc17c99744b00eedb3e0dc",
-				"requires": [
-					"rpcd-mod-nuci >= 0.5.0-r4"
-				],
+				"requires": ["rpcd-mod-nuci >= 0.5.0-r4"],
 				"runtimeApk": "rpcd-mod-nuci-0.5.0-r4.apk",
 				"runtimeSha256": "28cc8078b97c979160cd41c978217e639eee9f5eabb2a44eabd9173a125d2b1a"
 			}
@@ -580,15 +518,10 @@
 			"treeSha": "d2a2927f9832adb5fcb1ea6d4790f6c2f98eb5c2",
 			"target": "nuci-app-cloudflared",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a065ccf03d08e47c3675841f84b92d04b72d0bf8",
 			"backend": {
-				"packages": [
-					"cloudflared"
-				],
+				"packages": ["cloudflared"],
 				"sources": [
 					"https://github.com/openwrt/packages/tree/openwrt-25.12/net/cloudflared",
 					"https://github.com/cloudflare/cloudflared/tree/2026.10.6"
@@ -626,10 +559,7 @@
 			"treeSha": "975c0edb2590765a1d7b8a63c1ad5e3f13d3c9d4",
 			"target": "nuci-app-commands",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "525ffe3a8a78db5a757df0c7f2f7e800a03b98ad",
 			"route": "system/commands",
 			"decision": "docs/adr/0011-configured-commands.md",
@@ -663,19 +593,11 @@
 			"treeSha": "58fd8dd7492baf8512a8f704f1ed4d12b00828aa",
 			"target": "nuci-app-coovachilli",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "65b2ba91349277c021b4b393cc0102f85d94c280",
 			"route": "services/coovachilli",
 			"backend": {
-				"packages": [
-					"coova-chilli",
-					"coreutils-timeout",
-					"nftables-json",
-					"iptables-nft"
-				],
+				"packages": ["coova-chilli", "coreutils-timeout", "nftables-json", "iptables-nft"],
 				"sources": [
 					"https://github.com/openwrt/packages/tree/openwrt-25.12/net/coova-chilli",
 					"https://github.com/coova/coova-chilli/tree/1.7"
@@ -717,18 +639,11 @@
 			"treeSha": "0b26a7e75e14bdd73ed65d5b1eba2f9c86d10854",
 			"target": "nuci-app-crowdsec-firewall-bouncer",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "91fe71ebbb6d43d19b9647d1793b7328871fa938",
 			"route": "services/crowdsec-firewall-bouncer",
 			"backend": {
-				"packages": [
-					"crowdsec-firewall-bouncer",
-					"nftables-json",
-					"ca-bundle"
-				],
+				"packages": ["crowdsec-firewall-bouncer", "nftables-json", "ca-bundle"],
 				"sources": [
 					"https://github.com/openwrt/packages/tree/openwrt-25.12/net/crowdsec-firewall-bouncer",
 					"https://github.com/crowdsecurity/cs-firewall-bouncer/tree/v0.0.34"
@@ -769,10 +684,7 @@
 			"treeSha": "93a966eb485aadae2c1ebb491d4e466b42a7ec37",
 			"target": "nuci-app-csshnpd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "85457269d4f8de94cb50f938ec90222ee910f592",
 			"route": "network/csshnpd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; csshnpd 1.1.1-r1",
@@ -810,10 +722,7 @@
 			"treeSha": "7ede7a79723b84032395d3a261f331716e2231e8",
 			"target": "nuci-app-dawn",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ff1a2df044f2bce4341d4e1b923620e30d8ba197",
 			"route": "network/dawn",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dawn 2026.11.09~fbe90b8b-r1",
@@ -847,9 +756,7 @@
 			"upstream": "luci-app-dcwapd",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-dcwapd",
 			"treeSha": "70e155c79e77d495d4e84d64280a2c1582ee74d6",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-dcwapd",
 			"status": "implemented-target-tested",
 			"route": "network/dcwapd",
@@ -889,10 +796,7 @@
 			"treeSha": "aa20546bad54e996b5b1a6162761df213f886456",
 			"target": "nuci-app-ddns",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e2a4a7c844179458a603b3d197b1c45f219cd8b8",
 			"route": "services/ddns",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ddns-scripts 2.8.4-r9",
@@ -915,10 +819,7 @@
 			"treeSha": "12b37e490b3013e4e1263459f74dd0c26af90c56",
 			"target": "nuci-app-dockerman",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "dbd75da0a55786c4e2f6d7b71d9939c29f352fc4",
 			"route": "services/dockerman",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dockerd 29.6.1-r1, containerd 2.2.5-r1, runc 1.3.6; Engine API 1.55",
@@ -958,10 +859,7 @@
 			"treeSha": "3234615915a05636edad18bdb313fe2e5927b565",
 			"target": "nuci-app-dump1090",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "044e5c6fa4e61c8053b02d75ace5e8e1791db84b",
 			"route": "services/dump1090",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dump1090 10.2-r1 (FlightAware 10.2)",
@@ -999,10 +897,7 @@
 			"treeSha": "c7a9390a4fdd42da0df677556b4acb9ac2e5c2c5",
 			"target": "nuci-app-email",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "02842c73bc6d4a6110db84a391264eb63af4c5f7",
 			"route": "services/email",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; emailrelay 2.6-r1 (OpenSSL)",
@@ -1040,10 +935,7 @@
 			"treeSha": "c12cd7deb96103cf6da4e697f7c35404484c1d5f",
 			"target": "nuci-app-eoip",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b68ddb69ff4c5555d3c47428c36568764f753727",
 			"route": "network/eoip",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; eoip 0.5-r2",
@@ -1083,10 +975,7 @@
 			"treeSha": "38d499c351bc71c9446a3151579c6e8b6c584140",
 			"target": "nuci-app-example",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "5947e1217e56a60f9ba97c5cc90f0e7994908b7c",
 			"route": "services/example",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; independent NuCI SDK example without a daemon",
@@ -1123,10 +1012,7 @@
 			"treeSha": "4731d09e393265a9347170a69b107060d539046c",
 			"target": "nuci-app-filebrowser",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "57b9289e4b0a9ce1901e65ebe98c19c1e323377d",
 			"route": "system/filebrowser",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; independent filesystem RPC without a separate service",
@@ -1165,10 +1051,7 @@
 			"treeSha": "1f14297c443409e5547e20ec056b697815809e56",
 			"target": "nuci-app-filemanager",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b226bc6dc189089aab84723c55c1a16c500ddea9",
 			"route": "system/filemanager",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; native filesystem and BusyBox cp",
@@ -1207,10 +1090,7 @@
 			"treeSha": "15d94463bd3ca54c40b827eac1b37e393d2f2add",
 			"target": "Firewall pages",
 			"status": "core-equivalent-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "7e25aa05fcf5893f79d51726fd5145546ae0ae5d",
 			"route": "firewall/general",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; firewall4 (nftables) + nuci-base core Firewall pages",
@@ -1229,10 +1109,7 @@
 			"treeSha": "6c2bcc1a7a0465e53538ddd59b09779bcb0a174c",
 			"target": "nuci-app-frpc",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a8c3e0e3cb65e46bd216c76f86eebc7adec7ed09",
 			"route": "services/frpc",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; frpc 0.66.0-r1",
@@ -1270,10 +1147,7 @@
 				"Targets the 25.12 package init script; newer TOML-backed packages need a separate compatibility review.",
 				"Signed-feed installation has not been exercised for this new package."
 			],
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "cae67bc8ad5588bb4af2f2091b8f3f25e66a8df1"
 		},
 		{
@@ -1282,10 +1156,7 @@
 			"treeSha": "be9f64dd64e029483cb338739c998831525e3511",
 			"target": "nuci-app-fwknopd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8999edf75f52b2dd9bb406547c752ec0d94385dd",
 			"route": "services/fwknopd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; fwknopd 2.6.11-r1 and qrencode 4.1.1",
@@ -1325,10 +1196,7 @@
 			"treeSha": "b43eff65b3d1e6fcec3cefbbcd8937f0a912d9af",
 			"target": "nuci-app-hd-idle",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "49641770fcd8490aeec1acb95e1ee0f2d9b6290c",
 			"route": "services/hd-idle",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; hd-idle 1.05-r2; isolated QEMU SCSI disk",
@@ -1367,10 +1235,7 @@
 			"treeSha": "e4df563914a960df9f4acab8fcb46a5de095adfe",
 			"target": "nuci-app-https-dns-proxy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "416fa2756f344ca3171139a52132dc4454d57f1d",
 			"route": "services/https-dns-proxy",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; https-dns-proxy 2026.05.06-r1",
@@ -1393,10 +1258,7 @@
 			"treeSha": "fb99a87216c8cb11568d905f234c43e53b944710",
 			"target": "nuci-app-irqbalance",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "d59a86b99de81ad933f8e45b51f9a3fb138249bd",
 			"route": "services/irqbalance",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; irqbalance 1.9.5-r1; isolated two-CPU QEMU",
@@ -1435,10 +1297,7 @@
 			"treeSha": "c072a22212f9a75437295ed3fb29c0bb5a0b8c92",
 			"target": "nuci-app-keepalived",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8a2656c08111a7ecd52c18eeff2bfd9c041a353b",
 			"route": "services/keepalived",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; keepalived 2.3.3-r2",
@@ -1480,10 +1339,7 @@
 			"treeSha": "f0cab14fa7bf2fbc8f87149cbf33d88581657b03",
 			"target": "nuci-app-ksmbd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "09c126987a6cfd5b835f9692a5ca27fb966ec2ea",
 			"route": "services/ksmbd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ksmbd-server 3.5.6-r1; kernel module 6.12.71",
@@ -1523,10 +1379,7 @@
 			"treeSha": "d9f45a6502e154d6e63ff415b3c0d33505ba1e2a",
 			"target": "nuci-app-ledtrig-rssi",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b06cccc31ea1fedcc386bfd038edec005c34fde0",
 			"route": "system/rssi-leds",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rssileds release 4; mac80211_hwsim and kernel uleds fixtures",
@@ -1570,10 +1423,7 @@
 			"treeSha": "b7858a046a963e37c97282210b2e6a322983fe69",
 			"target": "nuci-app-ledtrig-switch",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1c28a7bb972dff87721a7512a8a2b6f9c995b9f5",
 			"route": "system/switch-leds",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; kernel LED interface; no legacy swconfig hardware",
@@ -1612,10 +1462,7 @@
 			"treeSha": "bf3ba18b46ff1b1b7351f5f3a16da4ec5a85fc58",
 			"target": "nuci-app-ledtrig-usbport",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "c8d82ccacd78bf8b291929e53cda89569540ef68",
 			"route": "system/usb-leds",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Linux 6.12.71 native usbport trigger, isolated QEMU xHCI controller and userspace LED",
@@ -1656,10 +1503,7 @@
 			"treeSha": "66f21724d21bb9f390c2308cb198314f4564a283",
 			"target": "nuci-app-librespeed",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6674caa11fadbbdfd596e6bf3da6d780003cb259",
 			"route": "network/librespeed",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; librespeed-common 1.0.0-r2, librespeed-cli 1.0.14-r1; local librespeed-go 1.1.5-r5 test server",
@@ -1701,10 +1545,7 @@
 			"treeSha": "8aee53d1fbef173ced98b77349705ab2e1fb4d6a",
 			"target": "nuci-app-libreswan",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "be2ec1586a517970598fee1f5740d2ba76284693",
 			"route": "network/libreswan",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Libreswan 4.12-r4, native NSS/pluto; isolated local IKEv2 peer",
@@ -1746,10 +1587,7 @@
 			"treeSha": "974d716fd991c527ec3ed329d8d461688aeecd06",
 			"target": "nuci-app-lldpd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0383459fde89f076187e88e4f183da7b017592b7",
 			"route": "network/lldp",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; lldpd 1.0.22-r1 with LLDP-MED/Dot1/Dot3/custom TLVs and CDP/FDP/EDP/SONMP, without SNMP",
@@ -1791,10 +1629,7 @@
 			"treeSha": "89118d2e2d720d148d920af0742c8d18060f8e1b",
 			"target": "nuci-app-lorawan-basicstation",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "d30d69d20aa6fcb04179b700df02710586070f6a",
 			"route": "services/lorawan-basicstation",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Basic Station 2.0.6-r2, native USB/SX1302 backend and init functions",
@@ -1838,10 +1673,7 @@
 			"treeSha": "e83eeec3e155ab5ea0fd8dd13780ff3ba3f7cf65",
 			"target": "nuci-app-lxc",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "703d1708991680148ff5e57855ec572d5cc505a0",
 			"route": "services/lxc",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; LXC 7.0.0-r1",
@@ -1882,10 +1714,7 @@
 			"treeSha": "c19591efe18c6e3041db88330ab48455110b7d83",
 			"target": "nuci-app-minidlna",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a55e377bf6050a7d94bcacee3e0e7006f9a59774",
 			"route": "services/minidlna",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; minidlna 1.3.3-r1",
@@ -1908,10 +1737,7 @@
 			"treeSha": "3d38d3324505379615f6de8759a56f08886146f9",
 			"target": "nuci-app-mosquitto",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "41f6b17ab909caee75d3b83fb3e08664fed35bd7",
 			"route": "services/mosquitto",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; mosquitto-ssl 2.0.23-r1",
@@ -1935,10 +1761,7 @@
 			"treeSha": "c4b7608efd3017e2785ec4ad78bd6122ddb1269d",
 			"target": "nuci-app-mwan3",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0f1cefbe9e8e18b93841e52f0520c18086cee093",
 			"route": "network/mwan3",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; mwan3 2.12.0-r3",
@@ -1961,10 +1784,7 @@
 			"treeSha": "f4773cd96ff4a44b690765cb4a36735f77bc1353",
 			"target": "nuci-app-natmap",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "20ff33c8d2bc52ec40cf0bea691afaa626aa94e5",
 			"route": "services/natmap",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; natmap 20260214-r1",
@@ -1988,10 +1808,7 @@
 			"treeSha": "3ddadf4e3ae64d10e067e7f73ebae08c07cf42ff",
 			"target": "nuci-app-nextdns",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ecd3af665ce4afc7c8ce4af43c968a3bf793f59a",
 			"route": "services/nextdns",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nextdns 1.50.2-r1",
@@ -2015,10 +1832,7 @@
 			"treeSha": "88cc6e4df8723344fd41739aaffa9c5324c0a66f",
 			"target": "nuci-app-nlbwmon",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ee11ee0fcc3a1703777818fe9fc2f26c1018db23",
 			"route": "status/nlbwmon",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nlbwmon 2025.06.02~29236be6-r1",
@@ -2041,10 +1855,7 @@
 			"treeSha": "223d2b7db5115000551801dcffec2105ab56343a",
 			"target": "nuci-app-nut",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ae462481d2af38fc1e2c78ea2dce6d8b5854aa70",
 			"route": "services/nut",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nut 2.8.4-r1 (nut-server, nut-upsmon, nut-upsc, nut-web-cgi, nut-driver-dummy-ups)",
@@ -2070,10 +1881,7 @@
 			"treeSha": "8bd3f21eb6df767e3a571042620473fc14095609",
 			"target": "nuci-app-ocserv",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "424746414567726362cbad00120c4526e974b21d",
 			"route": "services/ocserv",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ocserv 1.4.1-r2, certtool 3.8.10-r1",
@@ -2099,10 +1907,7 @@
 			"treeSha": "ec212dba4e69cacaf6e022faefce5e1006bc14b9",
 			"target": "nuci-app-olsr",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "5b574569f06610f3f9ea209593446f75006e22f9",
 			"route": "network/olsr",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-jsoninfo, olsrd-mod-sgwdynspeed",
@@ -2128,10 +1933,7 @@
 			"treeSha": "7dc138652d745eaec63f2d96305d92c5274ac382",
 			"target": "nuci-app-olsr-services",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e1528b0b3ca5ba65fc3aed0472cbf803a762edc0",
 			"route": "services/olsr-services",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-nameservice",
@@ -2157,10 +1959,7 @@
 			"treeSha": "1da3ade0db669dcc2df2d9dbdb5be640181d6165",
 			"target": "nuci-app-olsr-viz",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2bbab06891a0eff3aac429f52e791e39f3b140b3",
 			"route": "network/olsr-viz",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-txtinfo",
@@ -2186,10 +1985,7 @@
 			"treeSha": "e4cd5a9c6226b2857f34f509b302634e85d3aff9",
 			"target": "nuci-app-omcproxy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e368966ffd361988180e6a2d3cfdb45c312d4d92",
 			"route": "services/omcproxy",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; omcproxy 2026.03.07~3abb601a-r1",
@@ -2215,10 +2011,7 @@
 			"treeSha": "2762b9febb8d0916c1c11880be9084dda0a49268",
 			"target": "nuci-app-openlist",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "c6d7faa61f9e5d23ad2db800b59fab1418f65d33",
 			"route": "services/openlist",
 			"coverage": "OpenWrt service UCI settings, listeners/TLS/Unix socket, site and database options, logging limits, detached service controls, committed-listener navigation and bounded fixed-file log reader.",
@@ -2241,9 +2034,7 @@
 			"upstream": "luci-app-openvpn",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-openvpn",
 			"treeSha": "bd0d9d1426e59ccf7b78c22243b000db737c87e7",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-openvpn",
 			"status": "implemented-target-tested",
 			"route": "network/openvpn",
@@ -2267,10 +2058,7 @@
 			"treeSha": "867b21525fc300a2294dd5ccfb3c82f6f2370c5e",
 			"target": "nuci-app-openwisp",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "3b176d4ac063e9166f8925afc274c0194fd05510",
 			"route": "services/openwisp",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; openwisp-config 1.3.0-r1",
@@ -2294,9 +2082,7 @@
 			"upstream": "luci-app-opkg",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-opkg",
 			"treeSha": "eded1c2fb448ce6117d88a0874906a067243136d",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "System → Software",
 			"status": "core-equivalent-target-tested",
 			"notes": "NuCI targets apk on OpenWrt 25.12; no opkg runtime dependency.",
@@ -2317,10 +2103,7 @@
 			"treeSha": "67b4eebf6d079aca89e0769c3728945f854bfb99",
 			"target": "nuci-app-p910nd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "3e7a0f41dd0b55c2ab66a87fa818e61df50fa1e5",
 			"route": "services/p910nd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; p910nd 0.97-r14",
@@ -2346,10 +2129,7 @@
 			"treeSha": "f8be9e5ce4c1fdb9c1d93cf1e6e35b588c0f4178",
 			"target": "System → Software",
 			"status": "core-equivalent-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e52fce761b19ac14d555870a1fbdc69a04d62081",
 			"route": "system/software",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; apk + nuci-base core System → Software",
@@ -2368,10 +2148,7 @@
 			"treeSha": "b8bc4caebb1797c757901beb3f483a8a1adba1be",
 			"target": "nuci-app-pagekitec",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "265a73fc1c184a6846e94846c81d615b752404a1",
 			"route": "services/pagekitec",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; pagekitec 0.91.201110-r2",
@@ -2397,10 +2174,7 @@
 			"treeSha": "2b004044a8b6731bb7df9592f6a947ae1a64a7c8",
 			"target": "nuci-app-pbr",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6e4a9d2ced50283270d8ecbc6109b85b6db0fcce",
 			"route": "network/pbr",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; pbr 1.2.2-r20 + ip-full 6.18.0-r2",
@@ -2421,9 +2195,7 @@
 			"upstream": "luci-app-polipo",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-polipo",
 			"treeSha": "331a88e95bd8450dfa79eb7dafc128479172e6fa",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-polipo",
 			"status": "blocked",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8",
@@ -2435,10 +2207,7 @@
 			"treeSha": "ffb1d52bec455198063691196e293a2648237e7e",
 			"target": "nuci-app-privoxy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "4c109c65b6a86285761bae03d388643b7e39e432",
 			"route": "services/privoxy",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; privoxy 4.0.0-r1",
@@ -2462,9 +2231,7 @@
 			"upstream": "luci-app-qos",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-qos",
 			"treeSha": "7e78dcc3d45b059d9ec688664843c6fd4e68aad6",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-qos",
 			"status": "implemented-target-tested",
 			"route": "network/qos",
@@ -2491,9 +2258,7 @@
 			"treeSha": "d5b685a7587e257a8123efa9cc5de2028964ccb9",
 			"target": "nuci-app-qos-legacy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master"
-			],
+			"branches": ["master"],
 			"route": "network/qos",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; qos-scripts 1.3.1-r33",
 			"coverage": "Compatibility package depending on nuci-app-qos for the upstream master luci-app-qos-legacy rename (which shares the identical qos-scripts backend and UCI schema).",
@@ -2511,9 +2276,7 @@
 			"treeSha": "ce69e23ae3bd17dee6419420f768ead78f7fa3b5",
 			"target": "nuci-app-qosify",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master"
-			],
+			"branches": ["master"],
 			"route": "network/qosify",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; qosify 2024.09.20~1501e093-r1",
 			"coverage": "eBPF/CAKE DSCP traffic classification (defaults paths/dscp_prio/dscp_bulk/dscp_icmp/prio_max_avg_pkt_len/bulk_trigger_pps/bulk_trigger_timeout, named DSCP classes with ingress/egress/bulk/prio settings, per-interface/device bandwidth/overhead/autorate_ingress/ingress/egress/mode/nat/host_isolate/autorate/options) via host-staged UCI, live qosify ubus status/stats/dump viewer, symlink-safe /etc/qosify/00-defaults.conf rules editor, and detached service/boot controls.",
@@ -2538,10 +2301,7 @@
 			"treeSha": "5985242eda67f34e66a0a54c4bf714d012d7944a",
 			"target": "nuci-app-radicale3",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8c406d6d45573463ab97263ca19938c29c204b77",
 			"route": "services/radicale3",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; radicale3 3.9.0-r1, rpcd-mod-rad3-enc 20260109",
@@ -2567,10 +2327,7 @@
 			"treeSha": "1835151f91160aceacbd387de459acbabaddb444",
 			"target": "nuci-app-rp-pppoe-server",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8f845c694268c62358955e9e1a9ebafaca9c7944",
 			"route": "services/rp-pppoe-server",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rp-pppoe-server 4.0-r2",
@@ -2597,10 +2354,7 @@
 			"treeSha": "931b0610ed0ae415c0dd6f40aeb06ef73f623069",
 			"target": "nuci-app-rustdesk-server",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f61b8cfe5b13dab1f5ee871e19d6a50b32fe26ae",
 			"route": "services/rustdesk-server",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; self-contained procd init + wrappers for user-supplied hbbs/hbbr",
@@ -2626,10 +2380,7 @@
 			"treeSha": "2b55039a3ac8e2bf9c7a243f2385b16e8bcd2e00",
 			"target": "nuci-app-samba4",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "12b473873fad5b406a32ad8d4e8405e32d0bd4e0",
 			"route": "services/samba4",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; samba4-server 4.22.7-r3",
@@ -2655,10 +2406,7 @@
 			"treeSha": "a6b9045e58657cb1b9262fc7af8d2bb94a335ef5",
 			"target": "nuci-app-ser2net",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "fafeaf1c5006f2c4f33adc81b722880d6afe696e",
 			"route": "services/ser2net",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ser2net 4.6.2-r2",
@@ -2684,9 +2432,7 @@
 			"treeSha": "b7728a6fef5de9dbe5317c2ab1f9a6cf8031e5f9",
 			"target": "nuci-app-sfp-info",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master"
-			],
+			"branches": ["master"],
 			"route": "status/sfp-info",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ethtool-full 6.15-r1, ucode-mod-math 2026.07.09",
 			"coverage": "Read-only SFP/QSFP/CMIS optical transceiver diagnostics page: scans physical NICs under /sys/class/net/*/device via ethtool --json -m without shell interpolation, parses single- and multi-channel DOM telemetry (temperature, voltage, bias current, TX/RX power in mW and dBm), vendor/OUI/part/serial/date metadata, alarm/warning flags and threshold tooltips, with 10s polling and graceful empty state on non-SFP hardware.",
@@ -2711,9 +2457,7 @@
 			"treeSha": "08d586f56dd28420992ea222124dd77d819e47e0",
 			"target": "nuci-app-shunt",
 			"status": "blocked",
-			"branches": [
-				"master"
-			],
+			"branches": ["master"],
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8",
 			"notes": "Master-only LuCI app depending on +shunt (2026); the shunt backend package is absent from OpenWrt 25.12.0 apk feeds (apk search shunt returns no packages on ports-lab)."
 		},
@@ -2723,10 +2467,7 @@
 			"treeSha": "1440e0088dd3c626e28f30b29c5b9458e7fb3819",
 			"target": "nuci-app-smartdns",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1bfaf12c9c7172051e9095f40177a679ac68719d",
 			"route": "services/smartdns",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; smartdns 48.5-r1",
@@ -2752,10 +2493,7 @@
 			"treeSha": "604c64f8355ae80287d4d8ff171bb430a0240f26",
 			"target": "nuci-app-snmpd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2c47078994bb3c78d835c71c6c1da77a6886fd0b",
 			"route": "services/snmpd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; snmpd-nossl 5.9.4-r6",
@@ -2781,10 +2519,7 @@
 			"treeSha": "0856c62a34ac4091cd664b071268d07492ee1846",
 			"target": "nuci-app-softether",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "762fa8c612eaa8779eaa7aae65c94731bc0711be",
 			"route": "status/softether",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; softethervpn5-client 5.2.5188-r1",
@@ -2808,9 +2543,7 @@
 			"upstream": "luci-app-splash",
 			"source": "https://github.com/openwrt/luci/tree/openwrt-25.12/applications/luci-app-splash",
 			"treeSha": "910c530476d483b82dd33e772514916b4d22e7fc",
-			"branches": [
-				"openwrt-25.12"
-			],
+			"branches": ["openwrt-25.12"],
 			"target": "nuci-app-splash",
 			"status": "blocked",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8",
@@ -2822,10 +2555,7 @@
 			"treeSha": "b8cfc782847c006b5260d978c82d05041e045957",
 			"target": "nuci-app-sqm",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "96171cc65d85cdab7ae6a50e960ac027b07d3dea",
 			"route": "network/sqm",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; sqm-scripts 1.7.2-r1",
@@ -2848,10 +2578,7 @@
 			"treeSha": "13a7df1653c8bfc6e8c44e8a7bece17d8d874770",
 			"target": "nuci-app-squid",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "50159139e40c22ee5defbd4806291cc8751cdd10",
 			"route": "services/squid",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; squid 7.1-r1",
@@ -2877,10 +2604,7 @@
 			"treeSha": "109150d3d08c2ddb07dcc88ffe8a04b459b90204",
 			"target": "nuci-app-sshtunnel",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f3e8766eb158327775a5d2505455a6701f1fdee9",
 			"route": "services/sshtunnel",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; sshtunnel 5-r2",
@@ -2906,10 +2630,7 @@
 			"treeSha": "521c6c905dabaa6eee5887e83745dfd05e1b73a9",
 			"target": "nuci-app-statistics",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "50c946d87b2c92fd090d6c8f2ef60c9571a08177",
 			"route": "status/statistics",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; collectd 5.12.0-r56 + rrdtool1 + core collectd-mod-*",
@@ -2932,10 +2653,7 @@
 			"treeSha": "ee21869a605b9613e8a4808b1b6e1f6cbbd5539d",
 			"target": "nuci-app-strongswan-swanctl",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "600931c1ef09dd9cb4d022a0696bb53ab2e228c2",
 			"route": "network/strongswan-swanctl",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; strongswan-swanctl 6.0.7-r1, swanmon 0.1-r2",
@@ -2961,10 +2679,7 @@
 			"treeSha": "aa59dbcf4baa1ba5335a30ab103bd856e1e1686e",
 			"target": "nuci-app-tailscale-community",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "85e795231ceac343377a42cc17e3248de7e2f339",
 			"route": "network/tailscale",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tailscale 1.104.6-r1",
@@ -2990,10 +2705,7 @@
 			"treeSha": "c1dac174011a10dd296b002d327a3853566a534c",
 			"target": "nuci-app-tinyproxy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a40f7d00c8f59898c35f2713dd5af6685ef58529",
 			"route": "services/tinyproxy",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tinyproxy 1.11.1-r3",
@@ -3019,10 +2731,7 @@
 			"treeSha": "c58efcf9d0bc0aaa03d846db4cb0f5d80944e318",
 			"target": "nuci-app-tor",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "de8be75795812e9da5193fe8ca5c006194977166",
 			"route": "services/tor",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tor 0.4.9.18-r1, tor-hs 0.1.0-r1",
@@ -3048,10 +2757,7 @@
 			"treeSha": "c7894920b3e44482167f90b5390dc4942a0e9399",
 			"target": "nuci-app-transmission",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2120920e4ae57b49365863e14c8cabe3c938b6c4",
 			"route": "services/transmission",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; transmission-daemon 4.1.3-r1",
@@ -3077,10 +2783,7 @@
 			"treeSha": "4ef5b20d09ef04ed6fa6bd168c31d7ca41e3c488",
 			"target": "nuci-app-travelmate",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "10f306cdc86e3a17c87cb2daa42eb518f05bee82",
 			"route": "services/travelmate",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; travelmate 2.4.9-r7",
@@ -3106,10 +2809,7 @@
 			"treeSha": "8d4f58c6e367279a4d5faf7a96d41bdb84f7d796",
 			"target": "nuci-app-ttyd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a5edab056c37d9f84a9df8fc618cd5469ac146e7",
 			"route": "services/ttyd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ttyd 1.7.7-r1",
@@ -3135,10 +2835,7 @@
 			"treeSha": "1429808dd20d47e99343e2f5711704b129214139",
 			"target": "nuci-app-udpxy",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f92b9be88b543d246b19927cfbb117c4e2e92d24",
 			"route": "services/udpxy",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; udpxy 2024.03.03~27252936-r1",
@@ -3164,10 +2861,7 @@
 			"treeSha": "4f17a287df49de3f330db9e0d97f901bead515e1",
 			"target": "nuci-app-uhttpd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6178e4afa4cda4e74dbb5324ae8b8fe12614dfd6",
 			"route": "system/uhttpd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; uhttpd 2026.11.05~93b05e0b-r1 + px5g-mbedtls",
@@ -3190,10 +2884,7 @@
 			"treeSha": "511017fef581ef6885b07a4c58b0cff80162d1e0",
 			"target": "nuci-app-unbound",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6d4c73fc4badfa8cfcb1924009bbcc1f498f2e39",
 			"route": "services/unbound",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; unbound-daemon + unbound-control 1.26.2-r1",
@@ -3219,10 +2910,7 @@
 			"treeSha": "8e5b4b56d75d565fc4e28eccbcb4598acf1e464e",
 			"target": "nuci-app-upnp",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "964c5cdb28952a0b1c397b0decb0a6872bcfeabc",
 			"route": "services/upnp",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; miniupnpd-nftables 2.3.9-r2",
@@ -3245,10 +2933,7 @@
 			"treeSha": "ef6084f8e67ac36d9cff63da6d10d9b2939b11a0",
 			"target": "nuci-app-usteer",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e99456546dd31dcd5b4be8f18f0ddaf16aa3468b",
 			"route": "network/usteer",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; usteer 2025.10.04",
@@ -3274,10 +2959,7 @@
 			"treeSha": "d13bf3696001b7ec75341f1bde9920fa5b2f5646",
 			"target": "nuci-app-ustreamer",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "965265200089c036449114ce9e9ebe7d718079c4",
 			"route": "services/ustreamer",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ustreamer 6.52-r1",
@@ -3303,10 +2985,7 @@
 			"treeSha": "8745db53e87a37a7e98544aa6e10ce4acccfe2fc",
 			"target": "nuci-app-v2raya",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e690c6dce8197ca33d5320dfd91f4fc14799a194",
 			"route": "services/v2raya",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; v2raya 2.2.7.5-r2",
@@ -3332,10 +3011,7 @@
 			"treeSha": "fb50edc8ff0baa25cee826acaa5d051fc3c6dbcd",
 			"target": "nuci-app-vnstat2",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "298bf63c81a7479afd57e72f060f2635069c868c",
 			"route": "status/vnstat2",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; vnstat2 2.13-r1 + vnstati2 2.13-r1",
@@ -3361,10 +3037,7 @@
 			"treeSha": "ac2077a22cc3b43ebb7a3436cbb16859d74a3b0c",
 			"target": "nuci-app-watchcat",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0a2c3436f0dfef9ad70b4cda470446258f1d6280",
 			"route": "services/watchcat",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; watchcat 1-r25",
@@ -3390,10 +3063,7 @@
 			"treeSha": "a19dcef42b40d23d6ce3710947740a2c4016e480",
 			"target": "nuci-app-weechat",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a19dcef42b40d23d6ce3710947740a2c4016e480",
 			"route": "services/weechat",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; weechat-minimal 4.10.5-r1",
@@ -3419,10 +3089,7 @@
 			"treeSha": "1564c5d5448d5426426379681601404137dbdbe2",
 			"target": "nuci-app-wifihistory",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e593498c2047de67b1a702d3e9689716813a74f0",
 			"route": "status/wifihistory",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rpcd-mod-iwinfo + app-owned nuci-wifihistory collector",
@@ -3448,10 +3115,7 @@
 			"treeSha": "9b7c06794ed4df671b2e0f6341fc53aa622a3063",
 			"target": "nuci-app-wifischedule",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "26ee8ddb950c6629c03922a1ef3750484116758c",
 			"route": "network/wifischedule",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; wifischedule 1.1.0-r0",
@@ -3477,10 +3141,7 @@
 			"treeSha": "8af93da0234f02c0831a1e7ce53901a810282ea6",
 			"target": "nuci-app-wol",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "adaa3762042c319f25ff1981755ae985978d753d",
 			"route": "services/wol",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; etherwake 1.09-r5",
@@ -3503,10 +3164,7 @@
 			"treeSha": "d6c753c760459f6175ca57127b3b95010c566912",
 			"target": "nuci-app-xfrpc",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "740abf8924a840c20aa635a7c3cdc68c1e189e11",
 			"route": "services/xfrpc",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; xfrpc 5.06.909-r1",
@@ -3532,10 +3190,7 @@
 			"treeSha": "2db88d86f310290889914da37a28d53c5c7b02f5",
 			"target": "nuci-app-xinetd",
 			"status": "implemented-target-tested",
-			"branches": [
-				"master",
-				"openwrt-25.12"
-			],
+			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0c31dca902bb516cdb6bdb809a3ddd21c5f09dfe",
 			"route": "services/xinetd",
 			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; xinetd 2.3.15-r18",
@@ -3556,9 +3211,7 @@
 			}
 		}
 	],
-	"additionalExistingApps": [
-		"nuci-app-wireguard"
-	],
+	"additionalExistingApps": ["nuci-app-wireguard"],
 	"sources": [
 		{
 			"branch": "master",

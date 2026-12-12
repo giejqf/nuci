@@ -102,21 +102,14 @@
 		"key": "lldp_portidsubtype",
 		"kind": "enum",
 		"default": "macaddress",
-		"options": [
-			"macaddress",
-			"ifname"
-		]
+		"options": ["macaddress", "ifname"]
 	},
 	{
 		"group": "advanced",
 		"key": "lldp_agenttype",
 		"kind": "enum",
 		"default": "nearest-bridge",
-		"options": [
-			"nearest-bridge",
-			"nearest-nontpmr-bridge",
-			"nearest-customer-bridge"
-		]
+		"options": ["nearest-bridge", "nearest-nontpmr-bridge", "nearest-customer-bridge"]
 	},
 	{
 		"group": "advanced",
@@ -129,12 +122,7 @@
 		"key": "lldp_class",
 		"kind": "enum",
 		"default": "4",
-		"options": [
-			"1",
-			"2",
-			"3",
-			"4"
-		]
+		"options": ["1", "2", "3", "4"]
 	},
 	{
 		"group": "med",
@@ -275,10 +263,7 @@
 		"key": "cdp_version",
 		"kind": "enum",
 		"default": "cdpv1v2",
-		"options": [
-			"cdpv1v2",
-			"cdpv2"
-		]
+		"options": ["cdpv1v2", "cdpv2"]
 	},
 	{
 		"group": "protocols",
