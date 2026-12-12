@@ -7,7 +7,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nuci-base
 PKG_VERSION:=0.5.0
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=LICENSE
 
@@ -19,7 +19,10 @@ define Package/nuci-base
   SECTION:=nuci
   CATEGORY:=NuCI
   TITLE:=NuCI web interface (core)
-  EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.5.0-r2)
+  # The 25.12.6 image's August uhttpd cannot load the November ucode module.
+  # Keep the server and both modules on the compatible side of that change.
+  EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.5.0-r5), uhttpd (>=2026.11.05~93b05e0b-r1), \
+	uhttpd-mod-ubus (>=2026.11.05~93b05e0b-r1), uhttpd-mod-ucode (>=2026.11.05~93b05e0b-r1)
   URL:=https://github.com/nuci/nuci
   DEPENDS:=+uhttpd +uhttpd-mod-ubus +uhttpd-mod-ucode +rpcd +rpcd-mod-ucode \
 	+rpcd-mod-file +rpcd-mod-rpcsys +rpcd-mod-iwinfo \
@@ -73,6 +76,9 @@ endef
 define Package/nuci-base/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+# rpcd-mod-nuci starts before this package installs its ACL. Refresh the
+# anonymous session's system.board grant before serving the login screen.
+/usr/libexec/nuci/reload || exit 1
 # default_postinst has applied uci-defaults/90-nuci-base (ucode handlers,
 # max_requests); uhttpd only reads them at start. Found by installing from
 # the release feed on a stock image (Phase 6).

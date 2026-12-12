@@ -4,12 +4,13 @@
 # locally built nuci packages, LuCI removal. Idempotent.
 # Usage: provision.sh [--keep-luci] [--packages DIR] [--extra "pkg pkg"] [--wireless]
 #   --wireless  add two mac80211_hwsim radios (2.4 GHz, US) for the Network suite
+#   --packages DIR  install every APK in DIR (default: core only from dist/feed)
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 
 KEEP_LUCI=0
 WIRELESS=0
-PKG_DIR="${NUCI_PKG_DIR:-$REPO_ROOT/dist/feed}"
+PKG_DIR="${NUCI_PKG_DIR:-}"
 EXTRA=""
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -62,11 +63,12 @@ wait_wan() {
 PKGS="$(grep -vE '^\s*(#|$)' "$QEMU_DIR/packages.txt" | tr '\n' ' ') $EXTRA"
 # Only touch the network when something is missing (Image Builder images
 # already contain everything).
-MISSING="$(lab_ssh "for p in $PKGS; do apk info -e \$p >/dev/null 2>&1 || printf '%s ' \$p; done")"
+# Pass constraints as data. A literal ">" in a remote command is a redirection.
+MISSING="$(lab_ssh 'read -r pkgs; for p in $pkgs; do apk info -e "$p" >/dev/null 2>&1 || printf "%s " "$p"; done' <<< "$PKGS")"
 if [ -n "$MISSING" ]; then
 	wait_wan
 	log "apk add $MISSING"
-	lab_ssh "apk update >/dev/null && apk add $MISSING"
+	lab_ssh 'read -r pkgs; apk update >/dev/null && apk add $pkgs' <<< "$MISSING"
 	# Like the lab image: the apps' backends stay off (adblock, DoH, frp).
 	lab_put /tmp "$QEMU_DIR/files/etc/uci-defaults/99-nuci-lab"
 	lab_ssh 'sh /tmp/99-nuci-lab; rm -f /tmp/99-nuci-lab; [ ! -x /etc/init.d/adblock ] || /etc/init.d/adblock reload' || true
@@ -82,10 +84,20 @@ if [ "$KEEP_LUCI" -eq 0 ]; then
 	lab_ssh 'pkgs="$(apk info 2>/dev/null | grep -E "^(luci|rpcd-mod-luci$|liblucihttp)" | tr "\n" " ")"; [ -z "$pkgs" ] || apk del $pkgs >/dev/null'
 fi
 
-if ls "$PKG_DIR"/*.apk >/dev/null 2>&1; then
+shopt -s nullglob
+if [ -n "$PKG_DIR" ]; then
+	apks=("$PKG_DIR"/*.apk)
+else
+	# The complete feed includes mutually exclusive backends and optional
+	# services unavailable on stock firmware. Apps use a selected directory.
+	PKG_DIR="$REPO_ROOT/dist/feed"
+	apks=("$PKG_DIR"/{rpcd-mod-nuci,nuci-base,nuci}-[0-9]*.apk)
+fi
+shopt -u nullglob
+if [ "${#apks[@]}" -gt 0 ]; then
 	log "installing nuci packages from $PKG_DIR"
 	lab_ssh "rm -rf /tmp/nuci-pkgs"
-	lab_put /tmp/nuci-pkgs "$PKG_DIR"/*.apk
+	lab_put /tmp/nuci-pkgs "${apks[@]}"
 	lab_ssh "apk add --allow-untrusted /tmp/nuci-pkgs/*.apk"
 else
 	log "no nuci packages in $PKG_DIR (run tools/sdk/build.sh); skipping"

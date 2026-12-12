@@ -1,8 +1,8 @@
 # Packages installed on the lab box by provision.sh (one per line).
-# Names verified against the OpenWrt 25.12.0 x86/64 feed on 2026-10-11.
-uhttpd
-uhttpd-mod-ubus
-uhttpd-mod-ucode
+# Match nuci-base on 25.12.6 even when syncing without a local APK.
+uhttpd>=2026.11.05~93b05e0b-r1
+uhttpd-mod-ubus>=2026.11.05~93b05e0b-r1
+uhttpd-mod-ucode>=2026.11.05~93b05e0b-r1
 rpcd
 rpcd-mod-ucode
 rpcd-mod-file
