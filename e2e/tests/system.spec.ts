@@ -23,6 +23,9 @@ async function api() {
 
 async function saveAndApply(page: Page) {
 	await page.getByTestId('apply-apply').click();
+	// The previous success toast can still be visible when restoring the
+	// original settings. Keep the page alive until this apply has finished.
+	await expect(page.getByTestId('apply-bar')).toBeHidden({ timeout: slow(90_000) });
 	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(90_000) });
 }
 
