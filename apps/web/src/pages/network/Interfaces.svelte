@@ -250,7 +250,9 @@
 								{st.errors.map((e) => e.code).join(', ')}
 							</div>{/if}
 					</dl>
-					<div class="flex flex-wrap gap-1">
+					<div
+						class="grid grid-cols-2 gap-1 max-sm:[&>.btn]:h-10 max-sm:[&>.btn]:px-1 sm:flex sm:flex-wrap"
+					>
 						<a
 							class="btn btn-sm"
 							href="#/network/interfaces/{name}"
@@ -279,7 +281,9 @@
 								class="btn btn-sm btn-ghost text-error"
 								onclick={() => (confirmDelete = name)}
 								aria-label={t('ui.delete_entry', { name })}
-								><Trash2 size={14} aria-hidden="true" /></button
+								><Trash2 size={14} aria-hidden="true" /><span class="sm:hidden"
+									>{t('ui.delete')}</span
+								></button
 							>
 						{/if}
 					</div>

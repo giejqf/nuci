@@ -128,7 +128,7 @@
 						<span class="font-mono text-xs break-all">{row.command}</span>
 					{:else if col.key === 'actions'}
 						{#if row.pid > 1 && !row.command.startsWith('[')}
-							<div class="join">
+							<div class="join w-max">
 								<button
 									type="button"
 									class="btn btn-xs join-item"

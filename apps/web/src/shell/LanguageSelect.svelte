@@ -9,10 +9,12 @@
 </script>
 
 {#if locales.length > 1}
-	<label class="flex items-center gap-1">
+	<label
+		class="relative flex items-center gap-1 max-sm:size-10 max-sm:justify-center max-sm:rounded-lg max-sm:focus-within:outline-2"
+	>
 		<Languages size={18} aria-hidden="true" />
 		<select
-			class="select select-ghost select-sm w-auto"
+			class="select select-ghost select-sm w-auto max-sm:absolute max-sm:inset-0 max-sm:size-full max-sm:opacity-0"
 			aria-label={t('ui.language')}
 			value={getLocale()}
 			onchange={(e) => switchLocale(e.currentTarget.value)}

@@ -6,9 +6,11 @@
 	import { appHost, pageTitle } from '../apps/host.svelte';
 	import LanguageSelect from './LanguageSelect.svelte';
 	import { session } from '../lib/session.svelte';
-	import { uci } from '../lib/services';
 	import { router } from '../router/router.svelte';
 	import { groups, routes } from '../router/routes';
+
+	let { drawer, onopen }: { drawer: boolean; onopen: (button: HTMLButtonElement) => void } =
+		$props();
 
 	// "Group / Page" for the current route (core pages and app pages alike).
 	const crumbs = $derived.by(() => {
@@ -22,18 +24,26 @@
 </script>
 
 <header
-	class="bg-base-100 border-base-300 sticky top-0 z-20 flex h-14 items-center gap-2 border-b px-2 lg:px-6"
+	class="bg-base-100 border-base-300 sticky top-0 z-20 flex h-14 items-center gap-1 border-b px-2 sm:gap-2 lg:px-6"
 >
-	<label for="nuci-drawer" class="btn btn-ghost btn-square lg:hidden" aria-label={t('nav.open')}>
+	<button
+		type="button"
+		class="btn btn-ghost btn-square lg:hidden"
+		aria-label={t('nav.open')}
+		aria-controls="nuci-navigation"
+		aria-expanded={drawer}
+		onclick={(event) => onopen(event.currentTarget)}
+	>
 		<Menu size={20} aria-hidden="true" />
-	</label>
-	<nav class="min-w-0 flex-1 truncate px-2 text-sm" aria-label={t('nav.breadcrumb')}>
+	</button>
+	<nav class="min-w-0 flex-1 px-1 text-sm sm:px-2" aria-label={t('nav.breadcrumb')}>
 		<ol class="flex items-center gap-2">
 			{#each crumbs as c, i (i)}
 				{#if i > 0}<li class="text-base-content/50 hidden sm:block" aria-hidden="true">
 						/
 					</li>{/if}
 				<li
+					title={c}
 					class="truncate {i === crumbs.length - 1
 						? 'font-medium'
 						: 'text-base-content/70 hidden sm:block'}"
@@ -45,15 +55,11 @@
 		</ol>
 	</nav>
 	<div class="flex flex-none items-center gap-1">
-		{#if uci.totalChanges > 0}
-			<span class="badge badge-warning badge-soft" data-testid="unsaved-badge"
-				>{t('ui.apply.count', { count: uci.totalChanges })}</span
-			>
-		{/if}
 		<LanguageSelect />
 		<ThemeToggle />
-		<span class="text-base-content/70 hidden px-2 text-sm sm:inline" data-testid="topbar-user"
-			>{session.username}</span
+		<span
+			class="text-base-content/70 hidden max-w-36 truncate px-2 text-sm sm:inline"
+			data-testid="topbar-user">{session.username}</span
 		>
 		<button
 			type="button"

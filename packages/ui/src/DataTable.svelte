@@ -111,7 +111,7 @@
 							{#if c.sortable}
 								<button
 									type="button"
-									class="inline-flex items-center gap-1"
+									class="inline-flex cursor-pointer items-center gap-1 uppercase"
 									onclick={() => sortBy(c.key)}
 								>
 									{c.label}

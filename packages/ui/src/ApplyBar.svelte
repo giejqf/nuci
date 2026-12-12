@@ -77,11 +77,11 @@
 
 {#if visible}
 	<div
-		class="bg-base-100 border-base-300 sticky bottom-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 lg:px-6"
+		class="bg-base-100 border-base-300 sticky bottom-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2 sm:px-4 sm:py-3 lg:px-6"
 		data-testid="apply-bar"
 	>
 		<div
-			class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
+			class="flex min-w-0 grow basis-60 flex-wrap items-center gap-x-3 gap-y-1"
 			aria-live="polite"
 			aria-atomic="true"
 			data-testid="apply-status"
@@ -99,15 +99,20 @@
 			{:else}
 				<button
 					type="button"
-					class="badge badge-warning badge-soft h-6 gap-1 px-2 font-semibold"
+					class="badge badge-warning badge-soft h-auto min-h-7 gap-1 px-2 font-semibold"
 					data-testid="apply-review"
 					onclick={() => (reviewing = true)}
 				>
-					<Clock size={12} aria-hidden="true" />{t('ui.apply.count', { count })}
+					<Clock size={12} aria-hidden="true" />{t(
+						count === 1 ? 'ui.apply.one' : 'ui.apply.count',
+						{ count },
+					)}
 				</button>
 			{/if}
 		</div>
-		<div class="flex flex-wrap items-center gap-2">
+		<div
+			class="grid w-full grid-cols-2 gap-2 max-sm:[&>.btn]:h-auto max-sm:[&>.btn]:min-h-10 max-sm:[&>.btn]:px-1 max-sm:[&>.btn]:text-xs sm:ml-auto sm:flex sm:w-auto sm:flex-wrap"
+		>
 			<button
 				type="button"
 				class="btn btn-ghost"

@@ -100,3 +100,123 @@ test('software: without package lists the page says so and search downloads them
 	await expect(page.getByTestId('pkg-lists-missing')).toHaveCount(0);
 	expect((await (await api()).nuci.pkg.lists()).count).toBeGreaterThan(0);
 });
+
+test('narrow screens keep status, log messages and configuration controls readable', async ({
+	page,
+}) => {
+	await login(page);
+	await page.setViewportSize({ width: 320, height: 720 });
+	const fits = async (route: string, testId: string) => {
+		await page.goto('/nuci/#/' + route);
+		await expect(page.getByTestId(testId)).toBeVisible();
+		await expect
+			.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+				message: route,
+			})
+			.toBe(0);
+	};
+
+	await fits('status/overview', 'overview-interfaces');
+	await fits('status/realtime', 'chart-load');
+	await expect(page.getByTestId('chart-load').getByRole('img')).toBeInViewport({ ratio: 1 });
+	await fits('status/syslog', 'syslog');
+	const line = page.getByTestId('syslog-line').first();
+	await expect(line).toBeVisible();
+	// Metadata used to consume nearly all of the row, leaving one letter per line.
+	await expect
+		.poll(() => line.evaluate((el) => el.lastElementChild!.clientWidth / el.clientWidth))
+		.toBeGreaterThan(0.9);
+	await fits('system/admin', 'ssh-keys');
+	await fits('system/startup', 'init-scripts');
+	await fits('network/interfaces', 'iface-lan-edit');
+
+	await fits('network/devices', 'bridge-vlans-add');
+	await page.getByTestId('bridge-vlans-add').click();
+	await page.getByTestId('bvlan-device').selectOption('br-lan');
+	const ports = page.getByTestId('bvlan-ports');
+	await expect(ports).toBeVisible();
+	// A native table-caption inside a block table shrinks to a single character.
+	await expect
+		.poll(() =>
+			ports.evaluate((el) => el.querySelector('caption')!.clientWidth / el.clientWidth),
+		)
+		.toBeGreaterThan(0.9);
+	await page.keyboard.press('Escape');
+});
+
+test('table actions stay within their cards when the sidebar opens', async ({ page }) => {
+	test.setTimeout(slow(120_000));
+	await login(page);
+	for (const width of [320, 768, 1024]) {
+		await page.setViewportSize({ width, height: 720 });
+		for (const [route, id] of [
+			['status/overview', 'overview-interfaces'],
+			['status/processes', 'processes'],
+			['system/startup', 'init-scripts'],
+			['firewall/zones', 'zones'],
+			['firewall/nat', 'nat'],
+		] as const) {
+			await page.goto('/nuci/#/' + route);
+			const table = page.getByTestId(id).getByRole('region');
+			await expect(table).toBeVisible();
+			await expect
+				.poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth), {
+					message: route + ' at ' + width,
+				})
+				.toBe(0);
+		}
+	}
+});
+
+test('a staged change leaves the mobile toolbar and all review actions on screen', async ({
+	page,
+}) => {
+	await login(page, 'system/general');
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.getByTestId('hostname').fill('mobile-review');
+	await expect(page.getByTestId('apply-review')).toHaveText('1 unsaved change');
+	await expect(page.getByTestId('logout')).toBeInViewport({ ratio: 1 });
+	await expect(page.getByTestId('apply-apply')).toBeInViewport({ ratio: 1 });
+	await page.getByTestId('apply-review').click();
+	const review = page.getByTestId('apply-review-modal');
+	await expect(review).toBeVisible();
+	for (const button of await review.getByRole('button').all()) {
+		await expect(button).toBeInViewport({ ratio: 1 });
+	}
+	await review.getByRole('button', { name: 'Close' }).click();
+	await page.getByTestId('apply-save').click();
+	const notice = page.getByTestId('toast-success');
+	await expect(notice).toBeVisible();
+	const bar = page.getByTestId('apply-bar');
+	await expect
+		.poll(async () => {
+			const bottom = await notice.evaluate((el) => el.getBoundingClientRect().bottom);
+			return bottom <= (await bar.evaluate((el) => el.getBoundingClientRect().top));
+		})
+		.toBe(true);
+	await page.getByTestId('apply-revert').click();
+	await expect(page.getByTestId('apply-bar')).toBeHidden();
+});
+
+test('the mobile menu moves keyboard focus and releases it on close or resize', async ({
+	page,
+}) => {
+	await login(page);
+	await page.setViewportSize({ width: 360, height: 740 });
+	const open = page.getByRole('button', { name: 'Open navigation' });
+	const close = page.getByRole('complementary').getByRole('button', { name: 'Close' });
+	await open.focus();
+	await page.keyboard.press('Enter');
+	await expect(close).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(open).toBeFocused();
+	await expect(open).toHaveAttribute('aria-expanded', 'false');
+
+	await open.click();
+	await close.click();
+	await expect(open).toBeFocused();
+	await open.click();
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(page.getByRole('main')).toBeVisible();
+	await expect(page.getByTestId('sidebar')).toBeVisible();
+});

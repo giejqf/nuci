@@ -16,18 +16,22 @@
 </script>
 
 <section
-	class="card bg-base-100 border-base-300 border {klass}"
+	class="card bg-base-100 border-base-300 min-w-0 border {klass}"
 	aria-labelledby={title ? headingId : undefined}
 	data-testid={testid}
 >
-	<div class="card-body gap-3 p-5">
+	<div class="card-body gap-3 p-4 sm:p-5">
 		{#if title || actions}
-			<div class="flex items-center justify-between gap-2">
-				{#if title}<h2 id={headingId} class="text-base font-semibold">{title}</h2>{/if}
-				{#if actions}<div class="flex gap-2">{@render actions()}</div>{/if}
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				{#if title}<h2 id={headingId} class="text-base font-semibold wrap-anywhere">
+						{title}
+					</h2>{/if}
+				{#if actions}<div class="flex flex-wrap gap-2">{@render actions()}</div>{/if}
 			</div>
 		{/if}
-		{#if description}<p class="text-base-content/70 -mt-2 text-sm">{description}</p>{/if}
+		{#if description}<p class="text-base-content/70 -mt-2 grow-0 text-sm wrap-anywhere">
+				{description}
+			</p>{/if}
 		{@render children()}
 	</div>
 </section>

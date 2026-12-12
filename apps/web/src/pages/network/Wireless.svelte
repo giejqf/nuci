@@ -502,37 +502,45 @@
 	{:else if !results.length}
 		<p class="text-base-content/70">{t('wireless.scan_empty')}</p>
 	{:else}
-		<table class="table-sm table" data-testid="scan-results">
-			<thead
-				><tr
-					><th>{t('wireless.ssid')}</th><th>{t('wireless.channel')}</th><th
-						>{t('realtime.signal_level')}</th
-					><th>{t('wireless.encryption')}</th><th></th></tr
-				></thead
-			>
-			<tbody>
-				{#each results as r (r.bssid)}
-					<tr>
-						<td class="font-medium"
-							>{r.ssid || t('wireless.hidden_ssid')}
-							<div class="text-base-content/70 font-mono text-xs">{r.bssid}</div></td
-						>
-						<td>{r.channel ?? '—'}</td>
-						<td>{signal(r.signal)}</td>
-						<td>{t(`wireless.enc.${encOf(r)}`)}</td>
-						<td
-							>{#if writable && r.ssid && encOf(r) !== 'unsupported'}<button
-									type="button"
-									class="btn btn-xs btn-primary"
-									onclick={() => startJoin(r)}
-									aria-label={t('wireless.join_ssid', { ssid: r.ssid })}
-									>{t('wireless.join')}</button
-								>{/if}</td
-						>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="table-sm nuci-stack table" data-testid="scan-results">
+				<thead
+					><tr
+						><th>{t('wireless.ssid')}</th><th>{t('wireless.channel')}</th><th
+							>{t('realtime.signal_level')}</th
+						><th>{t('wireless.encryption')}</th><th></th></tr
+					></thead
+				>
+				<tbody>
+					{#each results as r (r.bssid)}
+						<tr>
+							<td class="font-medium" data-label={t('wireless.ssid')}>
+								<div>
+									{r.ssid || t('wireless.hidden_ssid')}
+									<div class="text-base-content/70 font-mono text-xs">
+										{r.bssid}
+									</div>
+								</div>
+							</td>
+							<td data-label={t('wireless.channel')}>{r.channel ?? '—'}</td>
+							<td data-label={t('realtime.signal_level')}>{signal(r.signal)}</td>
+							<td data-label={t('wireless.encryption')}
+								>{t(`wireless.enc.${encOf(r)}`)}</td
+							>
+							<td
+								>{#if writable && r.ssid && encOf(r) !== 'unsupported'}<button
+										type="button"
+										class="btn btn-xs btn-primary"
+										onclick={() => startJoin(r)}
+										aria-label={t('wireless.join_ssid', { ssid: r.ssid })}
+										>{t('wireless.join')}</button
+									>{/if}</td
+							>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 	{#snippet actions()}
 		<button

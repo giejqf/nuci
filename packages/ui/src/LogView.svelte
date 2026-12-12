@@ -63,18 +63,18 @@
 </script>
 
 <div class="flex flex-col gap-3" data-testid={testid}>
-	<div class="flex flex-wrap items-end gap-3">
+	<div class="flex flex-wrap items-center gap-3">
 		<input
 			type="search"
-			class="input input-sm w-64"
+			class="input input-sm w-full sm:w-64"
 			placeholder={t('log.filter')}
 			aria-label={t('log.filter')}
 			bind:value={query}
 		/>
-		<label class="flex items-center gap-2 text-sm">
+		<label class="flex w-full items-center justify-between gap-2 text-sm sm:w-auto">
 			<span>{t('log.level')}</span>
 			<select
-				class="select select-sm w-36"
+				class="select select-sm w-36 min-w-0"
 				bind:value={minLevel}
 				data-testid="{testid}-level"
 			>
@@ -110,13 +110,19 @@
 		tabindex="0"
 	>
 		{#each visible as l (l.key)}
-			<div class="flex gap-2 py-0.5" data-testid="{testid}-line">
+			<div
+				class="flex flex-wrap gap-x-2 gap-y-0.5 py-1.5 sm:flex-nowrap sm:py-0.5"
+				data-testid="{testid}-line"
+			>
 				<span class="text-base-content/70 shrink-0 tabular-nums">{l.time}</span>
 				<span class="badge badge-xs {badge(l.level)} mt-0.5 w-14 shrink-0"
 					>{LEVELS[l.level] ?? l.level}</span
 				>
-				{#if l.source}<span class="text-base-content/70 shrink-0">{l.source}</span>{/if}
-				<span class="min-w-0 break-words whitespace-pre-wrap">{l.msg}</span>
+				{#if l.source}<span class="text-base-content/70 wrap-anywhere">{l.source}</span
+					>{/if}
+				<span class="min-w-0 basis-full wrap-anywhere whitespace-pre-wrap sm:flex-1"
+					>{l.msg}</span
+				>
 			</div>
 		{:else}
 			<p class="text-base-content/70 p-4 text-center font-sans">{t('log.empty')}</p>

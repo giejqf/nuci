@@ -93,11 +93,11 @@
 {#if embedded}
 	{@render form()}
 {:else}
-	<main class="flex min-h-screen items-center justify-center p-4">
+	<main class="flex min-h-dvh items-center justify-center px-4 py-16">
 		<div class="absolute top-3 right-3 flex items-center gap-1">
 			<LanguageSelect /><ThemeToggle />
 		</div>
-		<div class="w-full max-w-sm">
+		<div class="w-full max-w-sm wrap-anywhere">
 			<div class="mb-6 flex flex-col items-center gap-1 text-center">
 				<span
 					class="bg-base-100 border-base-300 text-primary mb-3 flex size-16 items-center justify-center rounded-2xl border"

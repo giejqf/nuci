@@ -39,12 +39,15 @@
 }
 
 /*
- * Tables stack on phones (`nuci-stack`): every row becomes a block and every
- * cell a line led by its column label (`data-label`), so nothing, row
- * actions included, ends up off-screen in a sideways scroll.
+ * Stack rows according to the available card or dialog width. The sidebar
+ * takes up space on larger screens and apps may put tables in split panes.
  */
-@media (max-width: 639.98px) {
+.overflow-x-auto:has(> table.nuci-stack) {
+	container-type: inline-size;
+}
+@container (width < 43rem) {
 	table.nuci-stack,
+	table.nuci-stack caption:not(.sr-only),
 	table.nuci-stack tbody,
 	table.nuci-stack tr,
 	table.nuci-stack td {
@@ -58,24 +61,32 @@
 		padding-block: 0.375rem;
 		border-bottom: 1px solid var(--color-base-300);
 	}
-	table.nuci-stack td {
+	table.nuci-stack tbody :is(th, td) {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
 		gap: 0.75rem;
-		padding: 0.125rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		text-align: right;
-		overflow-wrap: anywhere;
 	}
-	table.nuci-stack td[data-label]::before {
+	table.nuci-stack :is(th, td)[data-label]::before {
 		content: attr(data-label);
 		flex: none;
 		max-width: 45%;
 		text-align: left;
+		font-family: var(--font-sans);
 		font-weight: 600;
-		color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+		color: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+	}
+	table.nuci-stack td .btn-xs {
+		min-height: 2.25rem;
+		min-width: 2.25rem;
+	}
+	table.nuci-stack td:has(> [role='group']) {
+		flex-wrap: wrap;
 	}
 	table.nuci-stack td:not([data-label]) {
+		flex-wrap: wrap;
 		justify-content: flex-end;
 	}
 	table.nuci-stack td[colspan] {
@@ -142,4 +153,36 @@ html {
 /* Field hints: DaisyUI's 60 % label tint is too faint on white cards. */
 .fieldset .label:not(.text-error) {
 	color: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+}
+
+/* A long option or toggle label must not set the width of the whole form. */
+.fieldset {
+	min-width: 0;
+	grid-template-columns: minmax(0, 1fr);
+}
+.fieldset :is(.label, .fieldset-legend) {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.fieldset :is(.toggle, .checkbox) {
+	flex-shrink: 0;
+}
+
+/* Permit long package versions, addresses and generated names to wrap. */
+table.nuci-stack thead th {
+	white-space: normal;
+	hyphens: auto;
+}
+table.nuci-stack tbody :is(th, td) {
+	overflow-wrap: anywhere;
+}
+@container (43rem <= width < 58rem) {
+	table.nuci-stack :is(th, td) {
+		padding-inline: 0.375rem;
+	}
+}
+
+/* Leave space above and below long editors as the mobile browser chrome moves. */
+.modal .modal-box {
+	max-height: calc(100dvh - 2rem);
 }

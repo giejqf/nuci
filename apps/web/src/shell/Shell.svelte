@@ -2,7 +2,8 @@
 <script lang="ts">
 	import { t } from '@nuci/i18n';
 	import { ApplyBar, setNuciContext, Toaster } from '@nuci/ui';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { appHost, pageTitle } from '../apps/host.svelte';
 	import { browserAddress, configuredAddresses, handoffTarget, handoffUrl } from '../lib/handoff';
 	import { probe, rpc, uci } from '../lib/services';
@@ -65,6 +66,21 @@
 	});
 
 	let drawer = $state(false);
+	const desktop = new MediaQuery('(min-width: 64rem)'); // lg:drawer-open
+	let opener: HTMLButtonElement | undefined;
+	function openDrawer(button: HTMLButtonElement) {
+		opener = button;
+		drawer = true;
+	}
+	async function closeDrawer() {
+		if (!drawer) return;
+		drawer = false;
+		await tick();
+		opener?.focus({ preventScroll: true });
+	}
+	$effect(() => {
+		if (desktop.current) drawer = false;
+	});
 
 	// A router without a root password is fresh: open the setup wizard once
 	// per browser session (AGENTS.md Phase 14).
@@ -106,10 +122,22 @@
 	});
 </script>
 
+<svelte:window
+	onkeydown={(event) => {
+		if (drawer && event.key === 'Escape') void closeDrawer();
+	}}
+/>
+
 <div class="drawer lg:drawer-open">
-	<input id="nuci-drawer" type="checkbox" class="drawer-toggle" bind:checked={drawer} />
-	<div class="drawer-content flex min-h-screen flex-col">
-		<Topbar />
+	<input
+		type="checkbox"
+		class="drawer-toggle"
+		tabindex="-1"
+		aria-hidden="true"
+		checked={drawer}
+	/>
+	<div class="drawer-content flex min-h-dvh flex-col" inert={drawer}>
+		<Topbar {drawer} onopen={openDrawer} />
 		<main class="flex-1 p-4 lg:px-8 lg:py-8" id="main">
 			{#if match}
 				{#key match.route.path}
@@ -141,10 +169,17 @@
 		<!-- The wizard applies from its own review step. -->
 		{#if router.path !== SETUP_PATH}<ApplyBar />{/if}
 	</div>
-	<div class="drawer-side z-30">
-		<label for="nuci-drawer" class="drawer-overlay" aria-hidden="true"></label>
-		<Sidebar onnavigate={() => (drawer = false)} />
+	<!-- The default drawer transition delays visibility and prevents immediate keyboard focus. -->
+	<div id="nuci-navigation" class="drawer-side z-30" class:transition-opacity={drawer}>
+		<button
+			type="button"
+			class="drawer-overlay"
+			aria-label={t('ui.close')}
+			tabindex="-1"
+			onclick={closeDrawer}
+		></button>
+		<Sidebar open={drawer} onnavigate={closeDrawer} />
 	</div>
 </div>
 <Relogin />
-<Toaster />
+<Toaster avoidBottom={uci.totalChanges > 0 || uci.busy} />

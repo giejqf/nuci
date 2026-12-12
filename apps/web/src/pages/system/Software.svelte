@@ -202,14 +202,22 @@
 
 	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
 	{#if listsState === 'missing' || listsState === 'stale'}
-		<div role="status" class="alert alert-info" data-testid="pkg-lists-{listsState}">
-			<span
+		<div
+			role="status"
+			class="alert alert-info alert-soft flex flex-wrap items-center"
+			data-testid="pkg-lists-{listsState}"
+		>
+			<span class="grow basis-80"
 				>{listsState === 'missing'
 					? t(canWrite ? 'software.lists_missing' : 'software.lists_missing_ro')
 					: t('software.lists_stale', { age: formatDuration(listsAge) })}</span
 			>
 			{#if canWrite}
-				<button type="button" class="btn btn-sm" disabled={busy} onclick={updateLists}
+				<button
+					type="button"
+					class="btn btn-sm shrink-0"
+					disabled={busy}
+					onclick={updateLists}
 					><RefreshCw size={16} aria-hidden="true" />{t('software.update_lists')}</button
 				>
 			{/if}
@@ -235,11 +243,17 @@
 						filter
 						sortKey="name"
 						columns={[
-							{ key: 'name', label: t('software.col.name'), sortable: true },
-							{ key: 'version', label: t('software.col.version') },
+							{
+								key: 'name',
+								label: t('software.col.name'),
+								sortable: true,
+								class: 'sm:w-1/5',
+							},
+							{ key: 'version', label: t('software.col.version'), class: 'sm:w-1/5' },
 							{
 								key: 'installed_size',
 								label: t('software.col.size'),
+								class: 'whitespace-nowrap',
 								align: 'right',
 								sortable: true,
 							},
@@ -274,7 +288,7 @@
 			{:else if active === 'available'}
 				<form class="mb-4 flex gap-2" onsubmit={search} role="search">
 					<input
-						class="input input-sm w-72"
+						class="input input-sm w-72 min-w-0"
 						type="search"
 						placeholder={t('software.search_placeholder')}
 						aria-label={t('software.search')}
@@ -301,8 +315,13 @@
 						rowKey={(p) => p.name}
 						empty={t('software.no_results')}
 						columns={[
-							{ key: 'name', label: t('software.col.name'), sortable: true },
-							{ key: 'version', label: t('software.col.version') },
+							{
+								key: 'name',
+								label: t('software.col.name'),
+								sortable: true,
+								class: 'sm:w-1/5',
+							},
+							{ key: 'version', label: t('software.col.version'), class: 'sm:w-1/5' },
 							{ key: 'description', label: t('software.col.description') },
 							...(canWrite
 								? [{ key: 'actions', label: '', align: 'right' as const }]

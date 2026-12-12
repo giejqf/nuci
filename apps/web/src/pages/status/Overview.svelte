@@ -215,11 +215,11 @@
 	{:else}
 		{#if wan}
 			<div
-				class="card bg-base-100 border-base-300 flex-row flex-wrap items-center gap-x-6 gap-y-4 border p-5"
+				class="card bg-base-100 border-base-300 flex-row flex-wrap items-center gap-x-3 gap-y-4 border p-4 sm:gap-x-6 sm:p-5"
 				data-testid="overview-internet"
 			>
 				<span
-					class="flex size-14 flex-none items-center justify-center rounded-full {wan.up
+					class="flex size-10 flex-none items-center justify-center rounded-full sm:size-14 {wan.up
 						? 'bg-success/15 text-success'
 						: 'bg-error/15 text-error'}"
 				>
@@ -228,8 +228,8 @@
 							aria-hidden="true"
 						/>{/if}
 				</span>
-				<div class="min-w-56 flex-1">
-					<h2 class="text-2xl font-medium">
+				<div class="min-w-0 flex-1 wrap-anywhere sm:min-w-56">
+					<h2 class="text-lg font-medium sm:text-2xl">
 						{wan.up ? t('overview.internet_up') : t('overview.internet_down')}
 					</h2>
 					<p class="text-base-content/70 text-sm">
@@ -249,12 +249,12 @@
 							.join(' · ')}
 					</p>
 				</div>
-				<dl class="flex gap-8">
+				<dl class="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-8">
 					<div>
 						<dt class="text-base-content/70 text-xs tracking-wide uppercase">
 							{t('overview.download')}
 						</dt>
-						<dd class="text-2xl font-medium tabular-nums">
+						<dd class="text-lg font-medium tabular-nums sm:text-2xl">
 							{formatRate(wanRate?.rx ?? null)}
 						</dd>
 					</div>
@@ -262,7 +262,7 @@
 						<dt class="text-base-content/70 text-xs tracking-wide uppercase">
 							{t('overview.upload')}
 						</dt>
-						<dd class="text-2xl font-medium tabular-nums">
+						<dd class="text-lg font-medium tabular-nums sm:text-2xl">
 							{formatRate(wanRate?.tx ?? null)}
 						</dd>
 					</div>
@@ -270,7 +270,7 @@
 			</div>
 		{/if}
 
-		<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+		<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 			<StatTile
 				label={t('overview.devices')}
 				value={String(leases.length)}
@@ -385,10 +385,11 @@
 					<ul class="flex flex-col gap-1 text-sm">
 						{#each wifi as w (w.radio + w.ifname)}
 							<li class="flex justify-between gap-2">
-								<span>{w.ssid || w.ifname}</span>
+								<span class="wrap-anywhere">{w.ssid || w.ifname}</span>
 								<span
-									class="badge badge-sm {w.up ? 'badge-success' : 'badge-ghost'}"
-									>{w.radio} · {w.mode}</span
+									class="badge badge-sm shrink-0 {w.up
+										? 'badge-success'
+										: 'badge-ghost'}">{w.radio} · {w.mode}</span
 								>
 							</li>
 						{/each}
@@ -446,7 +447,7 @@
 					{:else if col.key === 'uptime'}
 						{row.up ? formatDuration(row.uptime) : '—'}
 					{:else if col.key === 'addrs'}
-						<span class="font-mono text-xs whitespace-nowrap">{row.addrs || '—'}</span>
+						<span class="font-mono text-xs">{row.addrs || '—'}</span>
 					{:else}
 						{row[col.key as 'name']}
 					{/if}

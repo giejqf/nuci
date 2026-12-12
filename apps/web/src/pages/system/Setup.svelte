@@ -208,10 +208,13 @@
 	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
 
 	{#if step !== 'done'}
-		<ol class="steps steps-horizontal w-full overflow-x-auto" aria-label={t('setup.progress')}>
+		<ol
+			class="steps steps-horizontal w-full text-xs sm:text-base"
+			aria-label={t('setup.progress')}
+		>
 			{#each steps as s, i (s)}
 				<li
-					class="step {i <= index ? 'step-primary' : ''}"
+					class="step min-w-0 wrap-anywhere {i <= index ? 'step-primary' : ''}"
 					aria-current={s === step ? 'step' : undefined}
 				>
 					{t(`setup.step.${s}`)}

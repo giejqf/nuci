@@ -27,12 +27,14 @@
 	}
 </script>
 
-<section class="flex flex-col gap-4" aria-labelledby="app-title">
-	<h1 id="app-title" class="text-2xl font-semibold">{pageTitle(route.page)}</h1>
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-5" aria-labelledby="app-title">
+	<h1 id="app-title" class="text-2xl font-medium tracking-tight wrap-anywhere sm:text-3xl">
+		{pageTitle(route.page)}
+	</h1>
 	{#if error}<div role="alert" class="alert alert-error">
 			{t('nav.load_failed')}: {error}
 		</div>{/if}
 	{#key route.page.path}
-		<div data-app={route.app.id} {@attach mountApp}></div>
+		<div class="flex min-w-0 flex-col gap-5" data-app={route.app.id} {@attach mountApp}></div>
 	{/key}
 </section>

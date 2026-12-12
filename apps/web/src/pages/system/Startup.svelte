@@ -130,14 +130,14 @@
 							>{/if}
 					{:else if col.key === 'actions'}
 						<div
-							class="join"
+							class="grid w-full grid-cols-2 gap-1 @min-[43rem]:flex @min-[43rem]:flex-wrap @min-[43rem]:justify-end"
 							role="group"
 							aria-label={t('startup.actions_for', { name: r.name })}
 						>
 							{#each (r.enabled ? ['disable', 'start', 'restart', 'stop'] : ['enable', 'start', 'restart', 'stop']) as Action[] as a (a)}
 								<button
 									type="button"
-									class="btn btn-xs join-item"
+									class="btn btn-xs"
 									disabled={busy !== null}
 									onclick={() => act(r.name, a)}
 									data-testid="init-{r.name}-{a}"

@@ -57,7 +57,7 @@
 <Page title={t('diag.title')} description={t('diag.description')}>
 	<Section>
 		<form class="flex flex-wrap items-end gap-3" onsubmit={run} data-testid="diag-form">
-			<div class="w-40">
+			<div class="w-full sm:w-40">
 				<Select
 					label={t('diag.tool')}
 					bind:value={tool}
@@ -68,7 +68,7 @@
 					testid="diag-tool"
 				/>
 			</div>
-			<div class="w-72">
+			<div class="w-full sm:w-72">
 				<TextField
 					label={t('diag.host')}
 					bind:value={host}
@@ -100,7 +100,7 @@
 			{/if}
 			<button
 				type="submit"
-				class="btn btn-primary btn-sm mb-2"
+				class="btn btn-primary mb-1"
 				disabled={running || !!hostError || !session.acl.canCall('nuci.diag', tool)}
 				data-testid="diag-run"
 			>

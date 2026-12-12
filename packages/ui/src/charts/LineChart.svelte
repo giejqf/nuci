@@ -104,7 +104,8 @@
 			minute: '2-digit',
 			second: '2-digit',
 		});
-	const xTicks = $derived([tStart, tStart + windowMs / 2, tEnd]);
+	// Three full timestamps overlap on narrow plots.
+	const xTicks = $derived(plotW < 280 ? [tStart, tEnd] : [tStart, tStart + windowMs / 2, tEnd]);
 
 	function nearest(clientX: number, rect: DOMRect): number | null {
 		if (!times.length) return null;
@@ -138,7 +139,7 @@
 </script>
 
 <!-- w-full + min-w-0: the width must come from the card, not from the SVG it sizes. -->
-<figure class="flex w-full min-w-0 flex-col gap-2" data-testid={testid}>
+<figure class="flex w-full min-w-0 flex-col items-stretch gap-2" data-testid={testid}>
 	{#if series.length >= 2}
 		<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t('chart.legend')}>
 			{#each series as s (s.id)}
@@ -172,10 +173,11 @@
 			aria-label={summary}
 			aria-describedby="{id}-hint"
 			tabindex="0"
-			class="block touch-none outline-offset-2"
+			class="block w-full touch-pan-y outline-offset-2"
 			onpointermove={(e) =>
 				(active = nearest(e.clientX, e.currentTarget.getBoundingClientRect()))}
 			onpointerleave={() => (active = null)}
+			onpointercancel={() => (active = null)}
 			onkeydown={key}
 			onblur={() => (active = null)}
 		>

@@ -28,14 +28,22 @@
 	}
 </script>
 
-<div role="tablist" class="tabs tabs-border">
+<div
+	role="tablist"
+	class="tabs tabs-border max-sm:grid {tabs.length === 3
+		? 'max-sm:grid-cols-3'
+		: 'max-sm:grid-cols-2'}"
+>
 	{#each tabs as tab, i (tab.id)}
 		<button
 			bind:this={buttons[i]}
 			type="button"
 			role="tab"
 			id="{base}-{tab.id}"
-			class="tab {active === tab.id ? 'tab-active' : 'text-base-content/70'}"
+			class="tab max-sm:h-auto max-sm:min-h-10 max-sm:px-1 max-sm:text-xs max-sm:wrap-anywhere {active ===
+			tab.id
+				? 'tab-active'
+				: 'text-base-content/70'}"
 			aria-selected={active === tab.id}
 			aria-controls="{base}-panel"
 			tabindex={active === tab.id ? 0 : -1}
@@ -46,6 +54,6 @@
 		</button>
 	{/each}
 </div>
-<div role="tabpanel" id="{base}-panel" aria-labelledby="{base}-{active}" class="pt-4">
+<div role="tabpanel" id="{base}-panel" aria-labelledby="{base}-{active}" class="min-w-0">
 	{@render children(active)}
 </div>

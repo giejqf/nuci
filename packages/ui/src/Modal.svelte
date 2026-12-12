@@ -54,10 +54,14 @@
 		if (!locked) close();
 	}}
 >
-	<div class="modal-box max-w-2xl">
+	<div class="modal-box max-w-2xl p-4 wrap-anywhere sm:p-6">
 		<h3 id={titleId} class="text-lg font-bold">{title}</h3>
 		<div class="py-4">{@render children()}</div>
-		{#if actions}<div class="modal-action">{@render actions()}</div>{/if}
+		{#if actions}<div
+				class="modal-action mt-1 flex-wrap max-sm:flex-col max-sm:[&>.btn]:h-auto max-sm:[&>.btn]:min-h-10"
+			>
+				{@render actions()}
+			</div>{/if}
 	</div>
 	<form method="dialog" class="modal-backdrop">
 		<button type="button" tabindex="-1" aria-hidden="true" onclick={() => !locked && close()}

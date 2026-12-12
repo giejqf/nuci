@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex justify-between gap-4 py-1 text-sm">
-	<dt class="text-base-content/70 shrink-0">{label}</dt>
+	<dt class="text-base-content/70 max-w-1/2 shrink-0 wrap-anywhere">{label}</dt>
 	<dd class="min-w-0 text-right font-medium break-words" data-testid={testid}>
 		{#if children}{@render children()}{:else}{value ?? '—'}{/if}
 	</dd>

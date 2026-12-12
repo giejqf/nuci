@@ -16,12 +16,12 @@
 </script>
 
 <section class="mx-auto flex w-full max-w-6xl flex-col gap-5" aria-labelledby="page-title">
-	<header class="flex flex-wrap items-start justify-between gap-2">
-		<div>
-			<h1 id="page-title" class="text-3xl font-medium tracking-tight">{title}</h1>
+	<header class="flex flex-wrap items-center justify-between gap-2">
+		<div class="min-w-0 wrap-anywhere">
+			<h1 id="page-title" class="text-2xl font-medium tracking-tight sm:text-3xl">{title}</h1>
 			{#if description}<p class="text-base-content/70 mt-1 text-sm">{description}</p>{/if}
 		</div>
-		{#if actions}<div class="flex gap-2">{@render actions()}</div>{/if}
+		{#if actions}<div class="flex flex-wrap gap-2">{@render actions()}</div>{/if}
 	</header>
 	{#if readonly}
 		<div role="status" class="alert alert-info alert-soft">
