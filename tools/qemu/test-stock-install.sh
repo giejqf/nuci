@@ -13,7 +13,13 @@ for i in $(seq 1 120); do
 done
 lab_ssh 'test ! -e /www/nuci/index.html' || die "expected a fresh stock lab"
 lab_put /tmp/nuci-stock "$feed"/{rpcd-mod-nuci,nuci-base,nuci}-[0-9]*.apk
-lab_ssh 'apk update && apk add --allow-untrusted /tmp/nuci-stock/*.apk'
+# ssh answers before the WAN and DNS are up, so the first lists can fail.
+for i in $(seq 1 12); do
+	lab_ssh 'apk update' && break
+	[ "$i" -lt 12 ] || die "package lists are not available"
+	sleep 5
+done
+lab_ssh 'apk add --allow-untrusted /tmp/nuci-stock/*.apk'
 
 base="http://127.0.0.1:$NUCI_HTTP_PORT"
 # uhttpd can be restarting after the package transaction.
