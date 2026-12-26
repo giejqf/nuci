@@ -12,7 +12,10 @@ const STATUS_JSON = '/tmp/pagekite.status.json';
 const MAX_STATUS_BYTES = 16384;
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 
-function read_runtime_summary(c) {
+// What `pagekitec -Y json:FILE` writes; the file outlives the process that wrote it.
+const STATES = [ 'startup', 'connecting', 'updating_dns', 'flying', 'problems', 'rejected', 'no_network' ];
+
+function read_runtime_summary(c, pid) {
 	let path = `${c.root}${STATUS_JSON}`;
 	let st = lstat(path);
 	if (!st || st.type != 'file')
@@ -22,14 +25,11 @@ function read_runtime_summary(c) {
 		return null;
 	try {
 		let obj = json(raw);
-		if (type(obj) != 'object')
+		if (type(obj) != 'object' || obj.pagekitec_pid !== pid || index(STATES, obj.pagekitec_status) < 0)
 			return null;
 		return {
-			status_code: type(obj.status_code) == 'int' ? obj.status_code : null,
-			status_text: type(obj.status_text) == 'string' ? obj.status_text : '',
-			live_streams: type(obj.live_streams) == 'int' ? obj.live_streams : 0,
-			live_frontends: type(obj.live_frontends) == 'int' ? obj.live_frontends : 0,
-			live_kites: type(obj.live_kites) == 'int' ? obj.live_kites : 0
+			state: obj.pagekitec_status,
+			updated: type(obj.pagekitec_update_ts) == 'int' ? obj.pagekitec_update_ts : null
 		};
 	} catch (e) {
 		return null;
@@ -55,7 +55,7 @@ function status(ctx) {
 		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]pagekitec`) ?? []) > 0,
 		running,
 		pid,
-		runtime: running ? read_runtime_summary(c) : null,
+		runtime: pid == null ? null : read_runtime_summary(c, pid),
 		job
 	};
 }

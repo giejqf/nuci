@@ -1,41 +1,39 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { UciSection } from '@nuci/app-sdk';
+import type { Validator } from '@nuci/ui';
 import type { VnstatTrafficEntry } from './api';
 
-export function readInterfaces(sec: UciSection | undefined): string[] {
-	const v = sec?.interface;
-	if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
-	if (typeof v === 'string' && v.trim()) return v.trim().split(/\s+/);
-	return [];
-}
+/** Lists of `nuci.vnstat2 traffic`. */
+export const PERIODS = ['fiveminute', 'hour', 'day', 'month', 'year', 'top'] as const;
+export type Period = (typeof PERIODS)[number];
 
-export function validIface(name: string): boolean {
-	return /^[a-zA-Z0-9._:@-]{1,32}$/.test(name.trim());
-}
+/** vnstati's graphs, by its option letter. */
+export const GRAPHS = ['s', '5', 'h', 'd', 'm', 'y', 't'] as const;
+export type Graph = (typeof GRAPHS)[number];
 
-export function formatBytes(bytes: number): string {
-	if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
-	const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
-	let val = bytes;
-	let i = 0;
-	while (val >= 1024 && i < units.length - 1) {
-		val /= 1024;
-		i++;
-	}
-	return i === 0 ? `${Math.round(val)} B` : `${val.toFixed(2)} ${units[i]}`;
-}
+export const ifaceName: Validator = (v) =>
+	v === '' || /^[a-zA-Z0-9._:@][a-zA-Z0-9._:@-]{0,31}$/.test(v)
+		? null
+		: 'app.vnstat2.invalid_iface';
 
-export function formatPeriod(entry: VnstatTrafficEntry): string {
-	const d = entry.date;
-	const tm = entry.time;
-	if (!d?.year) return '-';
-	const parts = [String(d.year)];
-	if (typeof d.month === 'number') parts.push(String(d.month).padStart(2, '0'));
-	if (typeof d.day === 'number') parts.push(String(d.day).padStart(2, '0'));
-	let out = parts.join('-');
-	if (tm && typeof tm.hour === 'number') {
-		const mm = typeof tm.minute === 'number' ? String(tm.minute).padStart(2, '0') : '00';
-		out += ` ${String(tm.hour).padStart(2, '0')}:${mm}`;
-	}
-	return out;
+const FORMATS: Record<Period, Intl.DateTimeFormatOptions> = {
+	fiveminute: { dateStyle: 'medium', timeStyle: 'short' },
+	hour: { dateStyle: 'medium', timeStyle: 'short' },
+	day: { dateStyle: 'medium' },
+	month: { year: 'numeric', month: 'long' },
+	year: { year: 'numeric' },
+	top: { dateStyle: 'medium' },
+};
+
+/** The start of an entry, in the router's time as vnStat recorded it. */
+export function formatPeriod(entry: VnstatTrafficEntry, period: Period, locale: string): string {
+	const { date, time } = entry;
+	return new Intl.DateTimeFormat(locale, { ...FORMATS[period], timeZone: 'UTC' }).format(
+		Date.UTC(
+			date.year,
+			(date.month ?? 1) - 1,
+			date.day ?? 1,
+			time?.hour ?? 0,
+			time?.minute ?? 0,
+		),
+	);
 }

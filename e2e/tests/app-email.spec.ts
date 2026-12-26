@@ -141,24 +141,36 @@ test('email: staged private files, authenticated STARTTLS, local forwarding and 
 		await rpc.uci.apply(false);
 		await login(page, 'services/email');
 		await expect(page.getByTestId('email-running')).toBeVisible();
-		const store = page.getByRole('group', { name: 'nucistore', exact: true }),
-			relay = page.getByRole('group', { name: 'nucirelay', exact: true });
-		await store.getByText('SMTP server', { exact: true }).click();
+		const open = async (name: string, tab?: string) => {
+			await page.getByRole('button', { name: `Edit ${name}` }).click();
+			if (tab) await page.getByRole('tab', { name: tab }).click();
+		};
+		const done = page.getByTestId('email-instances-done');
+		await open('nucistore', 'Receiving');
+		// TLS without a certificate would keep the daemon from starting.
+		await done.click();
+		await expect(page.getByText('This field is required.')).toBeVisible();
+		await page.getByRole('tab', { name: 'General' }).click();
+		await expect(page.getByTestId('email-missing')).toContainText('Certificate (Receiving)');
+		await done.click();
+		await page.getByRole('tab', { name: 'Receiving' }).click();
 		await page
-			.getByTestId('email-nucistore-upload-server_tls_certificate')
+			.getByTestId('email-upload-server_tls_certificate')
 			.setInputFiles({ name: 'cert.pem', mimeType: 'application/x-pem-file', buffer: cert });
-		await expect(page.getByTestId('email-nucistore-server_tls_certificate')).toHaveValue(
+		await expect(page.getByTestId('email-server_tls_certificate')).toHaveValue(
 			/^\/etc\/nuci-email-files\//,
+			{ timeout: slow(15000) },
 		);
-		const stagedCert = await page
-			.getByTestId('email-nucistore-server_tls_certificate')
-			.inputValue();
+		const stagedCert = await page.getByTestId('email-server_tls_certificate').inputValue();
 		uploads.push(stagedCert);
 		expect(
 			await rpc.uci.get('emailrelay', 'nucistore', 'server_tls_certificate'),
 		).toBeUndefined();
-		await store.locator('[data-uci="emailrelay.nucistore.server_tls_required"]').check();
-		await relay.locator('[data-uci="emailrelay.nucirelay.enabled"]').check();
+		await page.getByTestId('email-server_tls_required').check();
+		await done.click();
+		await open('nucirelay');
+		await page.getByTestId('email-enabled').check();
+		await done.click();
 		expect(await rpc.uci.get('emailrelay', 'nucirelay', 'enabled')).toBe('0');
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
@@ -235,19 +247,18 @@ test('email: staged private files, authenticated STARTTLS, local forwarding and 
 		expect((await pop.pop('RETR 1', true)).join('\n')).toContain('private-loopback-message');
 		await pop.pop('QUIT');
 		pop.close();
-		await store.getByText('SMTP server', { exact: true }).click();
-		await page.getByTestId('email-nucistore-upload-server_tls_certificate').setInputFiles({
+		await open('nucistore', 'Receiving');
+		await page.getByTestId('email-upload-server_tls_certificate').setInputFiles({
 			name: 'replacement.pem',
 			mimeType: 'application/x-pem-file',
 			buffer: cert,
 		});
-		await expect(page.getByTestId('email-nucistore-server_tls_certificate')).not.toHaveValue(
-			stagedCert,
-		);
-		const replacement = await page
-			.getByTestId('email-nucistore-server_tls_certificate')
-			.inputValue();
+		await expect(page.getByTestId('email-server_tls_certificate')).not.toHaveValue(stagedCert, {
+			timeout: slow(15000),
+		});
+		const replacement = await page.getByTestId('email-server_tls_certificate').inputValue();
 		uploads.push(replacement);
+		await done.click();
 		expect(await rpc.uci.get('emailrelay', 'nucistore', 'server_tls_certificate')).toBe(
 			stagedCert,
 		);
@@ -255,8 +266,14 @@ test('email: staged private files, authenticated STARTTLS, local forwarding and 
 			(await status()).instances.find((i) => i.name === 'nucistore')?.files
 				.server_tls_certificate.present,
 		).toBe(true);
-		await relay.getByText('SMTP server', { exact: true }).click();
-		await page.getByTestId('email-nucirelay-port').fill('50128');
+		// The files in use are named only by the staged change now.
+		await expect(page.getByTestId('email-prune')).toBeDisabled();
+		await open('nucirelay', 'Receiving');
+		await page.getByTestId('email-port').fill('70000');
+		await done.click();
+		await expect(page.getByText('Enter a port between 1 and 65535.')).toBeVisible();
+		await page.getByTestId('email-port').fill('50128');
+		await done.click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect.poll(async () => (await status()).running_instances).toBe(2);
@@ -275,10 +292,10 @@ test('email: staged private files, authenticated STARTTLS, local forwarding and 
 			'sender@nuci.invalid',
 		])
 			expect(publicStatus).not.toContain(secret);
-		await page.getByTestId('email-enable').click();
-		await expect.poll(async () => (await status()).boot).toBe(true);
-		await page.getByTestId('email-disable').click();
-		await expect.poll(async () => (await status()).boot).toBe(false);
+		for (const boot of [!initial.boot, initial.boot]) {
+			await page.getByTestId(boot ? 'email-enable' : 'email-disable').click();
+			await expect.poll(async () => (await status()).boot).toBe(boot);
+		}
 	} finally {
 		for (const s of sessions) s.close();
 		await action('stop').catch(() => {});
@@ -314,5 +331,6 @@ appChecks({
 		},
 		{ object: 'nuci.email', method: 'prune_files', args: {} },
 	],
+	readonlyControls: ['email-start', 'email-prune', 'email-instances-add'],
 	config: { name: 'emailrelay', section: 'server', option: 'port', value: '2525' },
 });

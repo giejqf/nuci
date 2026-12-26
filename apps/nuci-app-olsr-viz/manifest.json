@@ -1,6 +1,6 @@
 {
 	"id": "olsr-viz",
-	"title": "OLSR Topology",
+	"title": "OLSR topology",
 	"icon": "Share2",
 	"entry": "apps/olsr-viz/index.js",
 	"version": "0.6.0",

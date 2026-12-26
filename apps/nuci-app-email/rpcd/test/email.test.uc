@@ -21,6 +21,12 @@ test('extra arguments accept literal argv and safe mode aliases, never shell/pro
  for(let value in ['--user root','/etc/unsafe.conf','--log-file /etc/shadow','--some-other','--client-auth plain:dXNlcjpwYXNz','--port 65536','--poll 999999'])eq(extra(value),null);
  let a=arguments_({'.name':'proxy',mode:'proxy',smarthost:'127.0.0.1:25',client_tls:'1'});eq(slice(a,0,3),['--no-daemon','--log','--no-syslog']);ok(index(a,'--client-tls-verify')>=0);eq(a[index(a,'--client-tls-verify')+1],'<default>');eq(index(a,'--as-proxy'),-1);
 });
+test('a second line never passes a check: field values, extra arguments, section names, roles and actions',()=>{
+ for(let p in [['port','2525\n--user root'],['smarthost','mail.test:25\n--user root'],['spool_dir','/tmp/mail\n/etc'],['spool_dir','/etc\n/tmp/mail'],['domain','lab.test\nx'],['smtp_server_interface',['127.0.0.1\n--user']],['filter',['exit:0\nexit:1']]])eq(field_ok(field(p[0]),p[1]),false,p[0]);
+ eq(extra(['--poll','30\n--user','root']),null);
+ for(let name in ['proxy\n','proxy\n../x','../x\nproxy'])eq(upload(ctx,name,'server_auth',b64enc('data')),2);
+ eq(upload(ctx,'proxy','server_auth\nx',b64enc('data')),2);eq(service(ctx,'start\nreboot'),2);eq(length(spawned),0);
+});
 let auth=null,key=null,cert=null;
 test('uploads create distinct private files and return metadata without secrets',()=>{
  auth=upload(ctx,'proxy','server_auth',b64enc('server plain testuser synthetic-password\n'));ok(auth.path);let second=upload(ctx,'proxy','server_auth',b64enc('server plain testuser replacement\n'));ok(auth.path!=second.path);eq(readfile(root+auth.path),'server plain testuser synthetic-password\n');eq(metadata(ctx,auth.path,true).private,true);eq(index(sprintf('%J',auth),'synthetic-password'),-1);

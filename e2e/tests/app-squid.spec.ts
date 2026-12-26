@@ -7,6 +7,7 @@ import { createRpc } from '../../packages/rpc/src/index';
 import type { SquidStatus } from '../../apps/nuci-app-squid/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
+import { slow } from '../lib/timing';
 import { login } from '../lib/ui';
 
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
@@ -30,13 +31,15 @@ async function ssh(script: string): Promise<string> {
 	return stdout;
 }
 
-test('Squid Proxy: staged UCI settings, /etc/squid/squid.conf editor, live HTTP proxy response and service controls', async ({
+test('Squid proxy: staged UCI settings, /etc/squid/squid.conf editor, live HTTP proxy response and service controls', async ({
 	page,
 }) => {
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const origUci = await ssh('cat /etc/config/squid');
 	const origConf = await ssh('cat /etc/squid/squid.conf');
+	const owner = () => ssh("ls -l /etc/squid/squid.conf | awk '{ print $1, $3, $4 }'");
+	const origMode = await owner();
 	try {
 		await ssh('/etc/init.d/squid stop >/dev/null 2>&1 || true');
 
@@ -45,14 +48,20 @@ test('Squid Proxy: staged UCI settings, /etc/squid/squid.conf editor, live HTTP 
 		// On stock 25.12 squid (--disable-icmp), pinger checkbox must be disabled.
 		await expect(page.getByTestId('squid-pinger-enable')).toBeDisabled();
 
+		// A path outside /etc/squid is refused and never staged.
+		await page.getByTestId('squid-config-file').fill('/etc/passwd');
+		await expect(page.getByTestId('squid-config-file')).toHaveAttribute('aria-invalid', 'true');
+		await page.getByTestId('squid-config-file').fill('/etc/squid/squid.conf');
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+
 		// Stage port 3129 and custom visible_hostname via host UCI apply bar.
 		await page.getByTestId('squid-http-port').fill('3129');
 		await page.getByTestId('squid-visible-hostname').fill('nuci-squid-lab');
 		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(60000) });
 
 		// Switch to Configuration Files tab and append a marker comment to /etc/squid/squid.conf.
-		await page.getByRole('tab', { name: 'Configuration Files' }).click();
+		await page.getByRole('tab', { name: 'Configuration file' }).click();
 		await expect(page.getByTestId('squid-file-editor')).toBeVisible({ timeout: 10000 });
 		const curConf = await page.getByTestId('squid-file-editor').inputValue();
 		const updatedConf = `${curConf.trimEnd()}\n# nuci-squid-marker\n`;
@@ -61,10 +70,13 @@ test('Squid Proxy: staged UCI settings, /etc/squid/squid.conf editor, live HTTP 
 		await expect(page.getByText('Saved /etc/squid/squid.conf')).toBeVisible({
 			timeout: 10000,
 		});
+		expect(await owner()).toBe(origMode);
 
 		// Start Squid via UI and verify live listening + real HTTP proxy response.
 		await page.getByTestId('squid-start').click();
-		await expect(page.getByTestId('squid-stop')).toBeVisible({ timeout: 20000 });
+		await expect(page.getByTestId('squid-running')).toHaveText('Running', {
+			timeout: slow(20000),
+		});
 
 		const st = await rpc.client.call<SquidStatus>('nuci.squid', 'status');
 		expect(st.running).toBe(true);
@@ -73,27 +85,22 @@ test('Squid Proxy: staged UCI settings, /etc/squid/squid.conf editor, live HTTP 
 		const probe = await ssh(`
 			grep -q '# nuci-squid-marker' /tmp/squid/squid.conf
 			grep -q 'visible_hostname nuci-squid-lab' /tmp/squid/squid.conf
-			python3 -c '
-import socket, time
-for _ in range(20):
-    try:
-        s = socket.create_connection(("127.0.0.1", 3129), timeout=2)
-        s.sendall(b"GET http://127.0.0.1/nuci/ HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n")
-        resp = s.recv(4096).decode("latin1", "replace")
-        s.close()
-        if "squid" in resp.lower() or "nuci-squid-lab" in resp.lower():
-            print("PROXY_OK")
-            raise SystemExit(0)
-    except OSError:
-        time.sleep(0.5)
-raise SystemExit(1)
-'
+			for i in $(seq 20); do
+				# squid drops a request whose client has already closed its side.
+				(printf 'GET http://127.0.0.1/nuci/ HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n'; sleep 2) |
+					nc 127.0.0.1 3129 && break
+				sleep 1
+			done
 		`);
-		expect(probe).toContain('PROXY_OK');
+		// The page itself, relayed by this proxy.
+		expect(probe).toContain('<title>NuCI</title>');
+		expect(probe).toMatch(/Via: .*nuci-squid-lab \(squid/);
 
 		// Stop Squid via UI.
 		await page.getByTestId('squid-stop').click();
-		await expect(page.getByTestId('squid-start')).toBeVisible({ timeout: 20000 });
+		await expect(page.getByTestId('squid-running')).toHaveText('Stopped', {
+			timeout: slow(20000),
+		});
 	} finally {
 		await ssh(`
 			/etc/init.d/squid stop >/dev/null 2>&1 || true
@@ -110,7 +117,8 @@ appChecks({
 	id: 'squid',
 	route: 'services/squid',
 	username: 'nucisquidview',
-	ready: 'squid-refresh',
+	ready: 'squid-running',
+	readonlyControls: ['squid-start', 'squid-stop', 'squid-enable', 'squid-disable'],
 	control: {
 		object: 'nuci.squid',
 		method: 'service',

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
-	name: string;
-	running: boolean;
+	name?: string;
+	running?: boolean;
 	rc?: number | null;
 }
 
@@ -24,5 +23,5 @@ export interface LogResult {
 export const nextdnsApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.nextdns', 'status'),
 	log: () => host.call<LogResult>('nuci.nextdns', 'log'),
-	service: (action: Action) => host.call<Job>('nuci.nextdns', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.nextdns', 'service', { action }),
 });

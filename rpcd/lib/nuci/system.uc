@@ -4,7 +4,7 @@
 
 'use strict';
 
-import { access } from 'fs';
+import { access, stat } from 'fs';
 import { context, read, read_int, read_trim, list, lines } from 'nuci.util';
 import { zones } from 'nuci.zoneinfo';
 import { start, status } from 'nuci.job';
@@ -23,11 +23,11 @@ function backup_status(ctx) {
 	let st = status(ctx, 'backup');
 
 	if (!st.running && st.rc == 0 && index(st.command ?? '', ' -b ') >= 0) {
-		let data = read(ctx, BACKUP);
+		let size = stat(ctx.root + BACKUP)?.size;
 
-		if (data != null) {
+		if (size != null) {
 			st.path = BACKUP;
-			st.size = length(data);
+			st.size = size;
 		}
 	}
 
@@ -38,7 +38,7 @@ function backup_status(ctx) {
 function backup_restore(ctx) {
 	ctx = context(ctx);
 
-	if (read(ctx, RESTORE) == null)
+	if (!stat(ctx.root + RESTORE))
 		return 4; // NOT_FOUND: upload first
 
 	return start(ctx, 'backup', [ '/sbin/sysupgrade', '-r', RESTORE ]);
@@ -75,14 +75,14 @@ function set_localtime(ctx, epoch) {
 	if (type(epoch) != 'int' || epoch <= 0 || epoch > 0xffffffff)
 		return false;
 
-	return ctx.run([ 'date', '-s', `@${epoch}` ]) != null;
+	return ctx.spawn([ 'date', '-s', `@${epoch}` ]) == 0;
 }
 
 function parse_trigger(text) {
 	let current = 'none', all = [];
 
-	for (let t in split(trim(text ?? ''), /\s+/)) {
-		let m = match(t, /^\[(.+)\]$/);
+	for (let t in split(trim(text ?? ''), /\s+/s)) {
+		let m = match(t, /^\[(.+)\]$/s);
 
 		if (m)
 			current = t = m[1];
@@ -120,14 +120,14 @@ function parse_block_info(text) {
 	let out = [];
 
 	for (let l in lines(text)) {
-		let m = match(l, /^([^:]+):\s*(.*)$/);
+		let m = match(l, /^([^:]+):\s*(.*)$/s);
 
 		if (!m)
 			continue;
 
 		let dev = { device: m[1] };
 
-		for (let kv in match(m[2], /([A-Z]+)="([^"]*)"/g) ?? [])
+		for (let kv in match(m[2], /([A-Z]+)="([^"]*)"/gs) ?? [])
 			dev[lc(kv[1])] = kv[2];
 
 		push(out, dev);
@@ -161,7 +161,7 @@ function block_devices(ctx) {
 
 	if (out) {
 		for (let d in out) {
-			let size = read_int(ctx, `/sys/class/block/${replace(d.device, /^\/dev\//, '')}/size`);
+			let size = read_int(ctx, `/sys/class/block/${replace(d.device, /^\/dev\//s, '')}/size`);
 
 			if (size != null)
 				d.size = size * 512;
@@ -180,7 +180,7 @@ function block_devices(ctx) {
 	out = [];
 
 	for (let name in list(ctx, '/sys/class/block')) {
-		if (match(name, /^(loop|ram|zram|mtdblock)/))
+		if (match(name, /^(loop|ram|zram|mtdblock)/s))
 			continue;
 
 		let dev = { device: `/dev/${name}`, size: (read_int(ctx, `/sys/class/block/${name}/size`) ?? 0) * 512 };
@@ -199,7 +199,7 @@ function parse_df(text) {
 	let out = [];
 
 	for (let l in slice(lines(text), 1)) {
-		let f = split(trim(l), /\s+/);
+		let f = split(trim(l), /\s+/s);
 
 		if (length(f) >= 6)
 			push(out, { device: f[0], size: +f[1], used: +f[2], avail: +f[3], mount: join(' ', slice(f, 5)) });

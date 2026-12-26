@@ -1,10 +1,10 @@
 {
 	"object": "nuci.dawn",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
-		"backend": "dawn 2026.11.09~fbe90b8b-r1"
+		"backend": "dawn-2026.12.20~b8eea638-r1; synthetic TCP peers over guest loopback"
 	},
 	"signature": {
 		"status": {},
@@ -20,34 +20,198 @@
 			"result": {
 				"aps": [
 					{
-						"ssid": "NuCI DAWN lab",
+						"ssid": "Guest",
+						"bssid": "02:11:22:33:44:77",
+						"hostname": "attic",
+						"iface": "phy2-ap0",
+						"channel": 36,
+						"freq": 5955,
+						"utilization": 12,
+						"stations": 0,
+						"local": false
+					},
+					{
+						"ssid": "Home network upstairs and garden",
 						"bssid": "02:11:22:33:44:55",
-						"hostname": "lab-peer",
-						"iface": "wlan-test",
+						"hostname": "living-room-access-point-01",
+						"iface": "phy1-ap0",
 						"channel": 36,
 						"freq": 5180,
 						"utilization": 64,
+						"stations": 3,
+						"local": false
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"hostname": "living-room-access-point-01",
+						"iface": "phy0-ap0",
+						"channel": 36,
+						"freq": 2437,
+						"utilization": 210,
 						"stations": 1,
 						"local": false
 					}
 				],
 				"clients": [
 					{
-						"ssid": "NuCI DAWN lab",
+						"ssid": "Home network upstairs and garden",
 						"bssid": "02:11:22:33:44:55",
-						"address": "02:aa:bb:cc:dd:ee",
+						"address": "02:aa:bb:cc:00:00",
+						"signal": -48,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:00:01",
+						"signal": -55,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:00:02",
+						"signal": -62,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"address": "02:aa:bb:cc:11:00",
 						"signal": -57,
 						"rrm": ".TAP...."
 					}
 				],
 				"probes": [
 					{
-						"ssid": "NuCI DAWN lab",
+						"ssid": "Guest",
+						"bssid": "02:11:22:33:44:77",
+						"address": "02:aa:bb:cc:00:00",
+						"signal": -66,
+						"score": 120,
+						"freq": 5955,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Guest",
+						"bssid": "02:11:22:33:44:77",
+						"address": "02:aa:bb:cc:00:01",
+						"signal": -73,
+						"score": 120,
+						"freq": 5955,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Guest",
+						"bssid": "02:11:22:33:44:77",
+						"address": "02:aa:bb:cc:00:02",
+						"signal": -80,
+						"score": 105,
+						"freq": 5955,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Guest",
+						"bssid": "02:11:22:33:44:77",
+						"address": "02:aa:bb:cc:11:00",
+						"signal": -66,
+						"score": 120,
+						"freq": 5955,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
 						"bssid": "02:11:22:33:44:55",
-						"address": "02:aa:bb:cc:dd:ee",
-						"signal": -57,
+						"address": "02:aa:bb:cc:00:00",
+						"signal": -48,
 						"score": 125,
 						"freq": 5180,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"address": "02:aa:bb:cc:00:00",
+						"signal": -57,
+						"score": 85,
+						"freq": 2437,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:00:01",
+						"signal": -55,
+						"score": 125,
+						"freq": 5180,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"address": "02:aa:bb:cc:00:01",
+						"signal": -64,
+						"score": 70,
+						"freq": 2437,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:00:02",
+						"signal": -62,
+						"score": 110,
+						"freq": 5180,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"address": "02:aa:bb:cc:00:02",
+						"signal": -71,
+						"score": 70,
+						"freq": 2437,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:55",
+						"address": "02:aa:bb:cc:11:00",
+						"signal": -48,
+						"score": 125,
+						"freq": 5180,
+						"rcpi": 106,
+						"rsni": 50,
+						"rrm": ".TAP...."
+					},
+					{
+						"ssid": "Home network upstairs and garden",
+						"bssid": "02:11:22:33:44:66",
+						"address": "02:aa:bb:cc:11:00",
+						"signal": -57,
+						"score": 85,
+						"freq": 2437,
 						"rcpi": 106,
 						"rsni": 50,
 						"rrm": ".TAP...."
@@ -55,7 +219,7 @@
 				],
 				"truncated": false,
 				"running": true,
-				"boot": false,
+				"boot": true,
 				"config_valid": true,
 				"job": {
 					"running": false,

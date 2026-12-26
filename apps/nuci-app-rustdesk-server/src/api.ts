@@ -17,7 +17,6 @@ export interface RustdeskJob {
 }
 
 export interface RustdeskStatus {
-	installed: boolean;
 	enabled: boolean;
 	hbbs: DaemonInfo;
 	hbbr: DaemonInfo;
@@ -39,9 +38,5 @@ export const rustdeskApi = (host: HostContext) => ({
 	log: () => host.call<RustdeskLog>('nuci.rustdesk-server', 'log'),
 	service: (action: RustdeskAction) =>
 		host.call<RustdeskJob>('nuci.rustdesk-server', 'service', { action }),
-	regenerateKey: () =>
-		host.call<{ ok: boolean; deleted: boolean; job: RustdeskJob }>(
-			'nuci.rustdesk-server',
-			'regenerate_key',
-		),
+	regenerateKey: () => host.call<RustdeskJob>('nuci.rustdesk-server', 'regenerate_key'),
 });

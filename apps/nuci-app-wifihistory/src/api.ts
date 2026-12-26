@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export interface WifiHistoryInstance {
-	name: string;
-	running: boolean;
-	pid: number | null;
-}
+import type { ServiceAction } from '@nuci/ui';
 
 export interface WifiHistoryJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
 }
 
 export interface WifiStationRecord {
@@ -32,30 +25,19 @@ export interface WifiHistoryStatus {
 	installed: boolean;
 	enabled: boolean;
 	running: boolean;
-	instances: WifiHistoryInstance[];
+	/** Last seen first, at most 500. */
 	history: WifiStationRecord[];
+	/** Service actions. */
 	job: WifiHistoryJob;
+	/** "Check now". */
+	check: WifiHistoryJob;
 }
 
-export type WifiHistoryAction = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+const OBJECT = 'nuci.wifihistory';
 
-export function getStatus(host: HostContext): Promise<WifiHistoryStatus> {
-	return host.call<WifiHistoryStatus>('nuci.wifihistory', 'status');
-}
-
-export function triggerPoll(
-	host: HostContext,
-): Promise<{ ok: boolean; history: WifiStationRecord[] }> {
-	return host.call<{ ok: boolean; history: WifiStationRecord[] }>('nuci.wifihistory', 'poll');
-}
-
-export function clearHistory(host: HostContext): Promise<{ ok: boolean }> {
-	return host.call<{ ok: boolean }>('nuci.wifihistory', 'clear');
-}
-
-export function runService(
-	host: HostContext,
-	action: WifiHistoryAction,
-): Promise<{ name: string; running: boolean }> {
-	return host.call<{ name: string; running: boolean }>('nuci.wifihistory', 'service', { action });
-}
+export const wifiHistoryApi = (host: HostContext) => ({
+	status: () => host.call<WifiHistoryStatus>(OBJECT, 'status'),
+	poll: () => host.call<WifiHistoryJob>(OBJECT, 'poll'),
+	clear: () => host.call<{ ok: boolean }>(OBJECT, 'clear'),
+	service: (action: ServiceAction) => host.call<WifiHistoryJob>(OBJECT, 'service', { action }),
+});

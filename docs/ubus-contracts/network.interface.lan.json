@@ -1,9 +1,9 @@
 {
 	"object": "network.interface.lan",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"up": {},
@@ -37,13 +37,12 @@
 				"available": true,
 				"autostart": true,
 				"dynamic": false,
-				"uptime": 165,
+				"uptime": 17,
 				"l3_device": "br-lan",
 				"proto": "static",
 				"device": "br-lan",
 				"updated": [
-					"addresses",
-					"routes"
+					"addresses"
 				],
 				"metric": 0,
 				"dns_metric": 0,
@@ -58,10 +57,10 @@
 				"ipv6-prefix": [],
 				"ipv6-prefix-assignment": [
 					{
-						"address": "fd50:b8db:9212::",
+						"address": "fd53:a00:fa32::",
 						"mask": 60,
 						"local-address": {
-							"address": "fd50:b8db:9212::1",
+							"address": "fd53:a00:fa32::1",
 							"mask": 60
 						}
 					}

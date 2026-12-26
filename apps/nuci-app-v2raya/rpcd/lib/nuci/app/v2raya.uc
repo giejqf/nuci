@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { glob, lstat, readfile, stat } from 'fs';
+import { glob, lstat, open, stat } from 'fs';
 import { context } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
@@ -12,6 +12,7 @@ const LOG_DIR = '/var/log/v2raya';
 const LOG_FILE = '/var/log/v2raya/v2raya.log';
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 const MAX_LOG_BYTES = 32768;
+const MAX_LOG_LINES = 200;
 
 function status(ctx) {
 	let c = context(ctx);
@@ -49,10 +50,19 @@ function log(ctx) {
 	if (st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
 
-	let raw = readfile(full, MAX_LOG_BYTES) ?? '';
-	let lines = length(trim(raw)) > 0 ? split(trim(raw), '\n') : [];
-	if (length(lines) > 150)
-		lines = slice(lines, length(lines) - 150);
+	let f = open(full, 'r');
+	if (!f)
+		return STATUS.PERMISSION_DENIED;
+	let cut = st.size > MAX_LOG_BYTES;
+	if (cut)
+		f.seek(st.size - MAX_LOG_BYTES);
+	let lines = split(trim(f.read(MAX_LOG_BYTES) ?? ''), '\n');
+	f.close();
+	// The tail starts inside a line.
+	if (cut)
+		shift(lines);
+	if (length(lines) > MAX_LOG_LINES)
+		lines = slice(lines, -MAX_LOG_LINES);
 
 	return { exists: true, content: join('\n', lines) };
 }

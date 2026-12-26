@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import { validators, type Validator } from '@nuci/ui';
 import raw from '../root/usr/share/nuci/basicstation/schema.json';
+
 export type Group = 'station' | 'auth' | 'sx130x' | 'rfconf' | 'rssitcomp' | 'txlut';
 export interface Field {
 	group: string;
@@ -11,136 +13,108 @@ export interface Field {
 	max?: number;
 	required?: boolean;
 }
-export interface Row {
-	id: string;
-	group: string;
-	values: Record<string, string | string[]>;
-}
+type Section = { '.name': string; usedBy?: unknown };
+
+/** The native settings, shared with the checks on the router. */
 export const fields: Field[] = raw;
-export const groups: Group[] = ['station', 'auth', 'sx130x', 'rfconf', 'rssitcomp', 'txlut'];
-export const nameOk = (s: string) => /^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(s);
-export const words = (s: string) => (s.trim() ? s.trim().split(/\s+/) : []);
-export const flag = (s: string) =>
-	['yes', 'on', 'true', 'enabled'].includes(s)
-		? '1'
-		: ['no', 'off', 'false', 'disabled'].includes(s)
-			? '0'
-			: s;
-export function valueOf(f: Field, v: unknown): string {
-	if (v === undefined || v === null || v === '') v = f.default;
-	return Array.isArray(v) ? v.join('\n') : f.kind === 'flag' ? flag(String(v)) : String(v);
-}
+export const MAX_FILE = 16384;
+/** The concentrator has 16 rows for the gain table of each radio. */
+export const MAX_GAIN_ROWS = 16;
+
+const { hostname, integer, ipv4, ipv6 } = validators;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
-const scalar = (s: string, max: number) =>
-	bytes(s) <= max &&
-	Array.from(s).every((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127) &&
-	!s.includes('\\');
+
+export const list = (v: unknown): string[] =>
+	Array.isArray(v)
+		? v.map(String)
+		: String(v ?? '')
+				.split(/\s+/)
+				.filter(Boolean);
+
 export function privateKey(s: string): boolean {
-	const m = s.match(
-		/^-----BEGIN ((?:RSA |EC )?PRIVATE KEY)-----\s+[A-Za-z0-9+/=\s]+-----END ((?:RSA |EC )?PRIVATE KEY)-----\s*$/,
-	);
-	return bytes(s) <= 16384 && !!m && m[1] === m[2];
-}
-export function fieldOk(f: Field, s: string): boolean {
-	if (f.kind === 'rfrefs') return words(s).length <= 32 && words(s).every(nameOk);
-	if (!s) return !f.required;
-	if (f.kind === 'key') return privateKey(s);
-	if (!scalar(s, f.kind === 'token' ? 8192 : 512)) return false;
-	if (f.kind === 'token') return true;
-	if (s.includes('"') || s.includes("'")) return false;
-	if (f.kind === 'flag') return ['0', '1'].includes(flag(s));
-	if (f.kind === 'enum') return !!f.options?.includes(s);
-	if (f.kind === 'uint')
-		return /^(0|[1-9]\d{0,9})$/.test(s) && Number(s) >= f.min! && Number(s) <= f.max!;
-	if (f.kind === 'float')
-		return /^-?\d+(\.\d+)?$/.test(s) && Number(s) >= f.min! && Number(s) <= f.max!;
-	if (f.kind === 'device') return /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,31}$/.test(s);
-	if (['rfref', 'rssiref'].includes(f.kind)) return nameOk(s);
-	if (f.kind === 'host')
-		return (
-			/^\[[0-9a-fA-F:]+\]$/.test(s) ||
-			/^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(s)
+	const m =
+		/^-----BEGIN ((?:RSA |EC )?PRIVATE KEY)-----\s+[A-Za-z0-9+/=\s]+-----END ((?:RSA |EC )?PRIVATE KEY)-----\s*$/.exec(
+			s,
 		);
-	if (f.kind === 'devicepath')
-		return (
-			s.length <= 255 && /^\/dev\/[A-Za-z0-9_./:-]+$/.test(s) && !s.split('/').includes('..')
-		);
-	return (
-		f.kind === 'certificate' &&
-		s.length <= 255 &&
-		/^\/[A-Za-z0-9_./-]+$/.test(s) &&
-		!s.split('/').includes('..')
-	);
+	return bytes(s) <= MAX_FILE && !!m && m[1] === m[2];
 }
-export function rowOf(id: string, group: string, v: Record<string, string>): Row {
-	return {
-		id,
-		group,
-		values: Object.fromEntries(
-			fields
-				.filter((f) => f.group === group)
-				.map((f) => [
-					f.key,
-					f.kind === 'rfrefs' ? words(v[f.key] ?? '') : (v[f.key] ?? ''),
-				]),
-		),
-	};
-}
-export function validate(
-	id: string,
-	group: Group,
-	v: Record<string, string>,
-	rows: Row[],
-): string | null {
-	if (!nameOk(id)) return 'id';
-	for (const f of fields.filter((f) => f.group === group)) {
-		if (
-			group === 'auth' &&
-			((f.key === 'key' && v.mode !== 'serverAndClient') ||
-				(f.key === 'token' && v.mode !== 'serverAndClientToken') ||
-				(['crt', 'trust'].includes(f.key) && v.mode === 'no'))
-		)
-			continue;
-		if (!fieldOk(f, v[f.key] ?? '')) return f.key;
+
+/** The router looks into the certificates; this only catches a wrong file early. */
+export const certificates = (s: string): boolean =>
+	bytes(s) <= MAX_FILE &&
+	/^\s*(-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*)+$/.test(s);
+
+const host: Validator = (v) =>
+	v === '' ||
+	!ipv4(v) ||
+	!hostname(v) ||
+	(/^\[.*\]$/.test(v) && v.length > 2 && !ipv6(v.slice(1, -1)))
+		? null
+		: 'bst.err_host';
+
+const path =
+	(pattern: RegExp, key: string): Validator =>
+	(v) =>
+		v === '' || (v.length <= 255 && pattern.test(v) && !v.split('/').includes('..'))
+			? null
+			: key;
+
+const decimal =
+	(min: number, max: number): Validator =>
+	(v) =>
+		v === '' || (/^-?\d+(\.\d+)?$/.test(v) && Number(v) >= min && Number(v) <= max)
+			? null
+			: 'bst.err_number';
+
+/** Header text, stored as it is in the credential file. */
+const token: Validator = (v) =>
+	bytes(v) <= 8192 && !/[\\\p{Cc}]/u.test(v) ? null : 'bst.err_token';
+
+export function validatorOf(f: Field): Validator | undefined {
+	switch (f.kind) {
+		case 'uint':
+			return integer(f.min, f.max);
+		case 'float':
+			return decimal(f.min ?? -Infinity, f.max ?? Infinity);
+		case 'host':
+			return host;
+		case 'devicepath':
+			return path(/^\/dev\/[A-Za-z0-9_./:-]+$/, 'bst.err_device');
+		case 'certificate':
+			return path(/^\/[A-Za-z0-9_./-]+$/, 'bst.err_path');
+		case 'token':
+			return token;
 	}
-	if (group === 'auth') {
-		if (v.mode !== 'no' && !v.trust) return 'trust';
-		if (v.mode === 'serverAndClient' && (!v.key || !v.crt)) return !v.key ? 'key' : 'crt';
-		if (v.mode === 'serverAndClientToken' && !v.token) return 'token';
-		if (rows.some((r) => r.id !== id && r.group === 'auth' && r.values.cred === v.cred))
-			return 'cred';
-	}
-	const all = [...rows.filter((r) => r.id !== id), rowOf(id, group, v)],
-		rf = all.filter((r) => r.group === 'rfconf').map((r) => r.id),
-		rssi = all.filter((r) => r.group === 'rssitcomp').map((r) => r.id);
-	if (
-		group === 'rfconf' &&
-		rf.some((other) => other !== id && (other.includes(id) || id.includes(other)))
-	)
-		return 'id';
-	if (group === 'sx130x')
-		for (const key of ['radio0', 'radio1']) if (!rf.includes(v[key] ?? '')) return key;
-	if (group === 'rfconf' && !rssi.includes(v.useRssiTcomp ?? '')) return 'useRssiTcomp';
-	if (group === 'txlut')
-		for (const target of words(v.usedBy ?? '')) {
-			if (!rf.includes(target)) return 'usedBy';
-			if (
-				all.filter(
-					(r) =>
-						r.group === 'txlut' &&
-						Array.isArray(r.values.usedBy) &&
-						r.values.usedBy.includes(target),
-				).length > 16
-			)
-				return 'usedBy';
-		}
-	return null;
 }
-export function referenced(id: string, rows: Row[]): boolean {
-	return rows.some(
-		(r) =>
-			r.id !== id &&
-			(['radio0', 'radio1', 'useRssiTcomp'].some((k) => r.values[k] === id) ||
-				(Array.isArray(r.values.usedBy) && r.values.usedBy.includes(id))),
+
+/** Sections refer to profiles by name; the native init script matches them as substrings. */
+export const profileName =
+	(others: string[]): Validator =>
+	(v) =>
+		!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(v)
+			? 'bst.err_name'
+			: others.some((o) => o !== v && (o.includes(v) || v.includes(o)))
+				? 'bst.err_overlap'
+				: null;
+
+/** The settings that a server's authentication mode needs. */
+export function needs(mode: string): string[] {
+	switch (mode) {
+		case 'server':
+			return ['trust'];
+		case 'serverAndClient':
+			return ['trust', 'crt', 'key'];
+		case 'serverAndClientToken':
+			return ['trust', 'token'];
+		default:
+			return [];
+	}
+}
+
+/** Radio profiles whose gain table would get more rows than the hardware has. */
+export function gainRowsFull(id: string, chosen: string[], rows: Section[]): boolean {
+	const others = rows.filter((r) => r['.name'] !== id);
+	return chosen.some(
+		(profile) => others.filter((r) => list(r.usedBy).includes(profile)).length >= MAX_GAIN_ROWS,
 	);
 }

@@ -1,8 +1,8 @@
 {
 	"object": "nuci.nut",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -19,12 +19,20 @@
 			"status": 0,
 			"result": {
 				"server": {
-					"running": false,
+					"running": true,
 					"enabled": true,
 					"instances": {
+						"desk_ups_behind_the_door": {
+							"running": true,
+							"pid": 27671
+						},
+						"rack_ups": {
+							"running": true,
+							"pid": 27670
+						},
 						"upsd": {
-							"running": false,
-							"pid": null
+							"running": true,
+							"pid": 27672
 						}
 					}
 				},
@@ -34,7 +42,8 @@
 					"pid": null
 				},
 				"cgi": {
-					"enabled": true
+					"enabled": true,
+					"published": true
 				},
 				"drivers": [
 					"dummy-ups"
@@ -43,10 +52,47 @@
 					"upsd": false,
 					"upsmon": false
 				},
-				"ups": [],
+				"ups": [
+					{
+						"name": "rack_ups",
+						"target": "rack_ups@127.0.0.1:3493",
+						"online": true,
+						"data": {
+							"battery.charge": "98",
+							"battery.runtime": "3480",
+							"device.mfr": "American Power Conversion",
+							"device.model": "Smart-UPS 1500 RM 2U with a very long model designation (SMT1500RMI2U)",
+							"input.voltage": "231.4",
+							"output.voltage": "230.1",
+							"ups.load": "17",
+							"ups.mfr": "American Power Conversion",
+							"ups.model": "Smart-UPS 1500 RM 2U with a very long model designation (SMT1500RMI2U)",
+							"ups.status": "OL CHRG"
+						}
+					},
+					{
+						"name": "desk_ups_behind_the_door",
+						"target": "desk_ups_behind_the_door@127.0.0.1:3493",
+						"online": true,
+						"data": {
+							"battery.charge": "11",
+							"battery.runtime": "95",
+							"device.mfr": "EATON",
+							"device.model": "Ellipse PRO 650",
+							"ups.load": "64",
+							"ups.mfr": "EATON",
+							"ups.model": "Ellipse PRO 650",
+							"ups.status": "OB LB"
+						}
+					}
+				],
 				"job": {
 					"name": "nut",
-					"running": false
+					"running": false,
+					"command": "/etc/init.d/nut-server stop",
+					"started": 1798177281,
+					"finished": 1798177282,
+					"rc": 0
 				}
 			}
 		},
@@ -55,6 +101,14 @@
 			"args": {
 				"target": "server",
 				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"target": "server\n",
+				"action": "start"
 			},
 			"status": 2
 		}

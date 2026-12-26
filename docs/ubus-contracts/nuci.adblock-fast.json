@@ -1,8 +1,8 @@
 {
 	"object": "nuci.adblock-fast",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -21,26 +21,36 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"state": null,
+				"state": "statusSuccess",
 				"message": "",
-				"entries": null,
-				"backend": null,
+				"entries": 1,
+				"backend": "dnsmasq.servers",
 				"errors": [],
-				"warnings": [],
-				"version": null,
-				"enabled": false,
+				"warnings": [
+					{
+						"code": "warningMissingRecommendedPackages",
+						"info": "grep, sed"
+					}
+				],
+				"version": "1.2.4-r4",
+				"enabled": true,
 				"job": {
 					"name": "adblock-fast",
 					"running": false,
-					"command": "/etc/init.d/adblock-fast disable",
-					"started": 1794356526,
-					"log": "",
-					"finished": 1794356526,
-					"rc": 0
+					"command": "/etc/init.d/adblock-fast dl",
+					"started": 1798193041,
+					"log": "\u001b[0;33m[WARN]\u001b[0m Recommended packages are missing: grep, sed; install them by running:!\napk update; apk add grep sed;[INIT] Starting adblock-fast 1.2.4-r4...\n[ DL ] Blocked List: Lab list (domains) \u001b[0;32m[✓]\u001b[0m\n[PROC] Sorting combined block-list \u001b[0;32m[✓]\u001b[0m\n[PROC] Optimizing combined block-list \u001b[0;32m[✓]\u001b[0m\n[PROC] Removing allowed domains from combined block-list \u001b[0;32m[✓]\u001b[0m\n[PROC] Formatting combined block-list file \u001b[0;32m[✓]\u001b[0m\n[PROC] Explicitly allowing domains in dnsmasq.servers \u001b[0;32m[✓]\u001b[0m\n[PROC] Setting up dnsmasq.servers file \u001b[0;32m[✓]\u001b[0m\n[PROC] Removing temporary files \u001b[0;32m[✓]\u001b[0m\n[DNSM] Updating dnsmasq configuration \u001b[0;32m[✓]\u001b[0m\n[DNSM] Testing dnsmasq.servers configuration \u001b[0;32m[✓]\u001b[0m\n[DNSM] Sanity check for dnsmasq.servers TLDs \u001b[0;32m[✓]\u001b[0m\n[DNSM] Sanity check for dnsmasq.servers leading dots \u001b[0;32m[✓]\u001b[0m\n[DNSM] Restarting dnsmasq \u001b[0;32m[✓]\u001b[0m\n[DNSM] Probing localhost for 10 seconds \u001b[0;32m[✓]\u001b[0m\n[STAT] adblock-fast 1.2.4-r4 is blocking 1 domains (with dnsmasq.servers)\n\u001b[0;33m[WARN]\u001b[0m Recommended packages are missing: grep, sed!\n",
+					"finished": 1798193043,
+					"rc": 1
 				},
 				"check": {
 					"name": "adblock-fast-check",
-					"running": false
+					"running": false,
+					"command": "/etc/init.d/adblock-fast check ads.abf.nuci.example",
+					"started": 1798192600,
+					"log": "[PROC] Found 1 match for 'ads.abf.nuci.example' in '/var/run/adblock-fast/dnsmasq.servers'.\nads.abf.nuci.example\n",
+					"finished": 1798192600,
+					"rc": 0
 				}
 			}
 		},

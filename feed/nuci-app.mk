@@ -6,7 +6,7 @@
 # includes this file, then calls BuildPackage.
 # Sources come from apps/nuci-app-<id>/ in the checkout (built first with `pnpm build`):
 #   manifest.json         -> /usr/share/nuci/apps/<id>.json
-#   dist/index.js         -> /www/nuci/apps/<id>/index.js
+#   dist/*.js             -> /www/nuci/apps/<id>/
 #   rpcd/ucode/*.uc       -> /usr/share/rpcd/ucode/      (optional)
 #   rpcd/lib/nuci/app/*.uc -> /usr/share/ucode/nuci/app/ (optional, nuci.app.<name>)
 #   rpcd/acl.d/*.json     -> /usr/share/rpcd/acl.d/      (optional)
@@ -28,13 +28,13 @@ define Package/$(PKG_NAME)
   TITLE:=$(NUCI_APP_TITLE)
   DEPENDS:=+nuci-base +rpcd-mod-nuci $(NUCI_APP_DEPENDS)
   PKGARCH:=all
-  EXTRA_DEPENDS:=$(if $(strip $(NUCI_APP_EXTRA_DEPENDS)),$(NUCI_APP_EXTRA_DEPENDS)$(NUCI_APP_EXTRA_SEPARATOR)) rpcd-mod-nuci (>=0.5.0-r5)
+  EXTRA_DEPENDS:=$(if $(strip $(NUCI_APP_EXTRA_DEPENDS)),$(NUCI_APP_EXTRA_DEPENDS)$(NUCI_APP_EXTRA_SEPARATOR)) nuci-base (>=0.6.0-r1), rpcd-mod-nuci (>=0.6.0-r1)
 endef
 
 define Build/Prepare
 	[ -f $(NUCI_APP_SRC)/dist/index.js ] || { echo "run 'pnpm build' first" >&2; exit 1; }
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)
-	$(CP) $(NUCI_APP_SRC)/manifest.json $(NUCI_APP_SRC)/dist/index.js $(PKG_BUILD_DIR)/
+	$(CP) $(NUCI_APP_SRC)/manifest.json $(NUCI_APP_SRC)/dist/*.js $(PKG_BUILD_DIR)/
 	[ ! -d $(NUCI_APP_SRC)/rpcd ] || $(CP) $(NUCI_APP_SRC)/rpcd $(PKG_BUILD_DIR)/
 	[ ! -d $(NUCI_APP_SRC)/root ] || $(CP) $(NUCI_APP_SRC)/root $(PKG_BUILD_DIR)/
 endef
@@ -45,7 +45,7 @@ endef
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)/usr/share/nuci/apps $(1)/www/nuci/apps/$(NUCI_APP_ID)
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/manifest.json $(1)/usr/share/nuci/apps/$(NUCI_APP_ID).json
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/index.js $(1)/www/nuci/apps/$(NUCI_APP_ID)/index.js
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/*.js $(1)/www/nuci/apps/$(NUCI_APP_ID)/
 	if [ -d $(PKG_BUILD_DIR)/rpcd/ucode ]; then \
 		$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode; \
 		$(INSTALL_DATA) $(PKG_BUILD_DIR)/rpcd/ucode/*.uc $(1)/usr/share/rpcd/ucode/; \

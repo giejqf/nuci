@@ -3,7 +3,7 @@
 	"title": "DNS over HTTPS",
 	"icon": "ShieldCheck",
 	"entry": "apps/https-dns-proxy/index.js",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "services",
 		"order": 45

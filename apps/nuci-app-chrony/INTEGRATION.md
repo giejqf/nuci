@@ -1,7 +1,7 @@
 # Chrony integration
 
 Independent frontend for OpenWrt `chrony 4.8-r3` (or its `chrony-nts` provider),
-verified on OpenWrt 25.12.0 armsr/armv8. No LuCI runtime, code or RPC object.
+verified on OpenWrt 25.12.7 armsr/armv8. No LuCI runtime, code or RPC object.
 Primary contracts: [OpenWrt package and init files](https://github.com/openwrt/packages/tree/openwrt-25.12/net/chrony),
 [Chrony 4.8 configuration](https://chrony-project.org/doc/4.8/chrony.conf.html)
 and [chronyc reports](https://chrony-project.org/doc/4.8/chronyc.html).
@@ -16,9 +16,9 @@ not support in peer mode. NTS sources require the installed NTS-enabled variant;
 the app detects that capability from the native version output.
 
 Two target generator constraints are explicit. `maxsources` is emitted only
-when the pool section is literally named `pool`; the editor normalizes an
-unnamed pool with a limit to that name on Done if available, preserving unknown
-options. Other pools can retain the backend default. The target's systemclock
+when the pool section is literally named `pool`. When a pool with another section
+name has a limit, the page says that it has no effect and offers to rename the
+section, preserving unknown options. Other pools use the daemon's own limit. The target's systemclock
 `leapsecmode` option emits the invalid `clockleapsecmode` directive, confirmed
 with `chronyd -p`. This editor exposes clock precision and preserves other
 options; configure additional working clock directives in the native base file.
@@ -43,7 +43,8 @@ immediate clock-stepping command.
 
 Six backend tests and two frontend tests cover source grammar and bounds,
 NTS availability, paired settings, actual CSV responses, competing-daemon
-checks, command allowlists and bounded/symlink-safe reports. Browser coverage
+checks, command allowlists, values with line breaks and bounded/symlink-safe
+reports. Browser coverage
 uses a local Chrony server with clock control disabled and a dedicated port.
 It verifies cancellation, invalid fields, pool normalization, staged apply,
 explicit competing-daemon stop, actual source selection and NTP packet exchange,

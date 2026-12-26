@@ -1,9 +1,9 @@
 {
 	"object": "nuci.status",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"realtime": {},
@@ -24,49 +24,49 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"uptime": 2880.67,
+				"uptime": 35.97,
 				"load": [
-					1.47,
-					1.9,
-					1.82
+					0.83,
+					0.21,
+					0.07
 				],
 				"cpu": {
-					"user": 119509,
+					"user": 780,
 					"nice": 0,
-					"system": 78871,
-					"idle": 84476,
-					"iowait": 79,
+					"system": 1520,
+					"idle": 1023,
+					"iowait": 18,
 					"irq": 0,
-					"softirq": 4677,
-					"steal": 0
+					"softirq": 10,
+					"steal": 223
 				},
 				"memory": {
-					"total": 506314752,
-					"free": 407691264,
-					"available": 405794816,
-					"buffers": 11825152,
-					"cached": 32894976,
+					"total": 1024921600,
+					"free": 913141760,
+					"available": 918228992,
+					"buffers": 18501632,
+					"cached": 31936512,
 					"swap_total": 0,
 					"swap_free": 0
 				},
 				"interfaces": {
 					"lo": {
-						"rx_bytes": 35386,
-						"rx_packets": 323,
-						"tx_bytes": 35386,
-						"tx_packets": 323
+						"rx_bytes": 7496,
+						"rx_packets": 73,
+						"tx_bytes": 7496,
+						"tx_packets": 73
 					},
 					"eth0": {
-						"rx_bytes": 10843624,
-						"rx_packets": 98207,
-						"tx_bytes": 78609012,
-						"tx_packets": 94331
+						"rx_bytes": 276847,
+						"rx_packets": 428,
+						"tx_bytes": 51798,
+						"tx_packets": 264
 					},
 					"eth1": {
-						"rx_bytes": 3427944,
-						"rx_packets": 2686,
-						"tx_bytes": 68961,
-						"tx_packets": 918
+						"rx_bytes": 1664868,
+						"rx_packets": 1227,
+						"tx_bytes": 20624,
+						"tx_packets": 246
 					},
 					"ip6tnl0": {
 						"rx_bytes": 0,
@@ -75,15 +75,15 @@
 						"tx_packets": 0
 					},
 					"br-lan": {
-						"rx_bytes": 1929879,
-						"rx_packets": 6479,
-						"tx_bytes": 4937972,
-						"tx_packets": 6151
+						"rx_bytes": 264179,
+						"rx_packets": 262,
+						"tx_bytes": 46820,
+						"tx_packets": 249
 					}
 				},
 				"conntrack": {
-					"count": 104,
-					"max": 31232
+					"count": 73,
+					"max": 62976
 				}
 			}
 		},
@@ -98,9 +98,9 @@
 						"ppid": 0,
 						"user": "root",
 						"state": "S",
-						"rss": 1248,
-						"vsz": 1620,
-						"cpu_ticks": 1882,
+						"rss": 1232,
+						"vsz": 1712,
+						"cpu_ticks": 323,
 						"command": "/sbin/procd"
 					},
 					{
@@ -110,7 +110,7 @@
 						"state": "S",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 6,
+						"cpu_ticks": 0,
 						"command": "[kthreadd]"
 					},
 					{
@@ -174,6 +174,16 @@
 						"command": "[kworker/R-netns]"
 					},
 					{
+						"pid": 9,
+						"ppid": 2,
+						"user": "root",
+						"state": "I",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[kworker/0:0-events]"
+					},
+					{
 						"pid": 10,
 						"ppid": 2,
 						"user": "root",
@@ -182,6 +192,26 @@
 						"vsz": 0,
 						"cpu_ticks": 0,
 						"command": "[kworker/0:0H-events_highpri]"
+					},
+					{
+						"pid": 11,
+						"ppid": 2,
+						"user": "root",
+						"state": "I",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 5,
+						"command": "[kworker/0:1-events]"
+					},
+					{
+						"pid": 12,
+						"ppid": 2,
+						"user": "root",
+						"state": "I",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 1,
+						"command": "[kworker/u4:0-events_unbound]"
 					},
 					{
 						"pid": 13,
@@ -210,7 +240,7 @@
 						"state": "S",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 2345,
+						"cpu_ticks": 26,
 						"command": "[ksoftirqd/0]"
 					},
 					{
@@ -220,7 +250,7 @@
 						"state": "I",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 5067,
+						"cpu_ticks": 27,
 						"command": "[rcu_sched]"
 					},
 					{
@@ -240,7 +270,7 @@
 						"state": "S",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 13,
+						"cpu_ticks": 0,
 						"command": "[rcu_exp_gp_kthread_worker]"
 					},
 					{
@@ -261,20 +291,10 @@
 						"rss": 0,
 						"vsz": 0,
 						"cpu_ticks": 0,
-						"command": "[idle_inject/0]"
-					},
-					{
-						"pid": 21,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
 						"command": "[cpuhp/0]"
 					},
 					{
-						"pid": 22,
+						"pid": 21,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -284,7 +304,7 @@
 						"command": "[kworker/R-inet_frag_wq]"
 					},
 					{
-						"pid": 23,
+						"pid": 22,
 						"ppid": 2,
 						"user": "root",
 						"state": "S",
@@ -294,7 +314,7 @@
 						"command": "[oom_reaper]"
 					},
 					{
-						"pid": 24,
+						"pid": 23,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -304,24 +324,34 @@
 						"command": "[kworker/R-writeback]"
 					},
 					{
+						"pid": 24,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[kcompactd0]"
+					},
+					{
 						"pid": 25,
 						"ppid": 2,
 						"user": "root",
 						"state": "S",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 102,
-						"command": "[kcompactd0]"
+						"cpu_ticks": 0,
+						"command": "[ksmd]"
 					},
 					{
 						"pid": 26,
 						"ppid": 2,
 						"user": "root",
-						"state": "I",
+						"state": "S",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-pencrypt_serial]"
+						"cpu_ticks": 1,
+						"command": "[khugepaged]"
 					},
 					{
 						"pid": 27,
@@ -331,7 +361,7 @@
 						"rss": 0,
 						"vsz": 0,
 						"cpu_ticks": 0,
-						"command": "[kworker/R-pdecrypt_serial]"
+						"command": "[kworker/R-pencrypt_serial]"
 					},
 					{
 						"pid": 28,
@@ -341,7 +371,7 @@
 						"rss": 0,
 						"vsz": 0,
 						"cpu_ticks": 0,
-						"command": "[kworker/R-cryptd]"
+						"command": "[kworker/R-pdecrypt_serial]"
 					},
 					{
 						"pid": 29,
@@ -351,7 +381,7 @@
 						"rss": 0,
 						"vsz": 0,
 						"cpu_ticks": 0,
-						"command": "[kworker/R-kintegrityd]"
+						"command": "[kworker/R-cryptd]"
 					},
 					{
 						"pid": 30,
@@ -377,34 +407,14 @@
 						"pid": 32,
 						"ppid": 2,
 						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[irq/9-acpi]"
-					},
-					{
-						"pid": 33,
-						"ppid": 2,
-						"user": "root",
 						"state": "I",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 74,
+						"cpu_ticks": 5,
 						"command": "[kworker/0:1H-kblockd]"
 					},
 					{
-						"pid": 34,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-tifm]"
-					},
-					{
-						"pid": 35,
+						"pid": 33,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -414,7 +424,17 @@
 						"command": "[kworker/R-ata_sff]"
 					},
 					{
-						"pid": 36,
+						"pid": 34,
+						"ppid": 2,
+						"user": "root",
+						"state": "I",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 4,
+						"command": "[kworker/u4:1-events_unbound]"
+					},
+					{
+						"pid": 35,
 						"ppid": 2,
 						"user": "root",
 						"state": "S",
@@ -424,7 +444,7 @@
 						"command": "[watchdogd]"
 					},
 					{
-						"pid": 43,
+						"pid": 36,
 						"ppid": 2,
 						"user": "root",
 						"state": "S",
@@ -434,7 +454,7 @@
 						"command": "[kswapd0]"
 					},
 					{
-						"pid": 57,
+						"pid": 44,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -444,7 +464,17 @@
 						"command": "[kworker/R-kthrotld]"
 					},
 					{
-						"pid": 85,
+						"pid": 45,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[irq/49-ACPI:Ged]"
+					},
+					{
+						"pid": 153,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -454,27 +484,17 @@
 						"command": "[kworker/R-acpi_thermal_pm]"
 					},
 					{
-						"pid": 182,
+						"pid": 176,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/u5:0]"
+						"cpu_ticks": 16,
+						"command": "[kworker/u4:2-flush-254:0]"
 					},
 					{
-						"pid": 191,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-ttm]"
-					},
-					{
-						"pid": 218,
+						"pid": 349,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -484,7 +504,7 @@
 						"command": "[kworker/R-nvme-wq]"
 					},
 					{
-						"pid": 248,
+						"pid": 364,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -494,7 +514,7 @@
 						"command": "[kworker/R-nvme-reset-wq]"
 					},
 					{
-						"pid": 250,
+						"pid": 366,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -504,167 +524,7 @@
 						"command": "[kworker/R-nvme-delete-wq]"
 					},
 					{
-						"pid": 252,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[scsi_eh_0]"
-					},
-					{
-						"pid": 276,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_0]"
-					},
-					{
-						"pid": 278,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[scsi_eh_1]"
-					},
-					{
-						"pid": 281,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_1]"
-					},
-					{
-						"pid": 283,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 4,
-						"command": "[scsi_eh_2]"
-					},
-					{
-						"pid": 286,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_2]"
-					},
-					{
-						"pid": 288,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[scsi_eh_3]"
-					},
-					{
-						"pid": 291,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_3]"
-					},
-					{
-						"pid": 295,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[scsi_eh_4]"
-					},
-					{
-						"pid": 296,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_4]"
-					},
-					{
-						"pid": 298,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[scsi_eh_5]"
-					},
-					{
-						"pid": 301,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-scsi_tmf_5]"
-					},
-					{
-						"pid": 305,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-kvub300c]"
-					},
-					{
-						"pid": 308,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 294,
-						"command": "[kworker/u4:6-events_power_efficient]"
-					},
-					{
-						"pid": 375,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-kvub300p]"
-					},
-					{
-						"pid": 376,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-kvub300d]"
-					},
-					{
-						"pid": 383,
+						"pid": 501,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -674,7 +534,7 @@
 						"command": "[kworker/R-mld]"
 					},
 					{
-						"pid": 393,
+						"pid": 502,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -684,7 +544,7 @@
 						"command": "[kworker/R-ipv6_addrconf]"
 					},
 					{
-						"pid": 394,
+						"pid": 503,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -694,67 +554,107 @@
 						"command": "[kworker/R-kstrp]"
 					},
 					{
-						"pid": 885,
-						"ppid": 2,
-						"user": "root",
-						"state": "S",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 174,
-						"command": "[jbd2/loop0-8]"
-					},
-					{
-						"pid": 886,
+						"pid": 811,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
 						"rss": 0,
 						"vsz": 0,
-						"cpu_ticks": 0,
-						"command": "[kworker/R-ext4-rsv-conversion]"
+						"cpu_ticks": 1,
+						"command": "[kworker/0:2-events]"
 					},
 					{
-						"pid": 1071,
+						"pid": 876,
+						"ppid": 2,
+						"user": "root",
+						"state": "I",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 4,
+						"command": "[kworker/u4:3-events_unbound]"
+					},
+					{
+						"pid": 1024,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[f2fs_ckpt-7:0]"
+					},
+					{
+						"pid": 1025,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[f2fs_flush-7:0]"
+					},
+					{
+						"pid": 1026,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[f2fs_discard-7:0]"
+					},
+					{
+						"pid": 1027,
+						"ppid": 2,
+						"user": "root",
+						"state": "S",
+						"rss": 0,
+						"vsz": 0,
+						"cpu_ticks": 0,
+						"command": "[f2fs_gc-7:0]"
+					},
+					{
+						"pid": 1198,
 						"ppid": 1,
 						"user": "ubus",
 						"state": "S",
-						"rss": 964,
-						"vsz": 1128,
-						"cpu_ticks": 2770,
+						"rss": 980,
+						"vsz": 1180,
+						"cpu_ticks": 20,
 						"command": "/sbin/ubusd"
 					},
 					{
-						"pid": 1072,
+						"pid": 1199,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 572,
-						"vsz": 840,
+						"rss": 648,
+						"vsz": 924,
 						"cpu_ticks": 1,
 						"command": "/sbin/askfirst /usr/libexec/login.sh"
 					},
 					{
-						"pid": 1073,
+						"pid": 1201,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 684,
-						"vsz": 840,
-						"cpu_ticks": 3,
+						"rss": 652,
+						"vsz": 924,
+						"cpu_ticks": 0,
 						"command": "/sbin/askfirst /usr/libexec/login.sh"
 					},
 					{
-						"pid": 1108,
+						"pid": 1236,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 756,
-						"vsz": 920,
-						"cpu_ticks": 135,
+						"rss": 748,
+						"vsz": 1020,
+						"cpu_ticks": 10,
 						"command": "/sbin/urngd"
 					},
 					{
-						"pid": 1178,
+						"pid": 1312,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -764,17 +664,17 @@
 						"command": "[kworker/R-ena]"
 					},
 					{
-						"pid": 1207,
+						"pid": 1467,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
 						"rss": 0,
 						"vsz": 0,
 						"cpu_ticks": 0,
-						"command": "[kworker/R-ixgbe]"
+						"command": "[kworker/R-atlantic]"
 					},
 					{
-						"pid": 1296,
+						"pid": 1518,
 						"ppid": 2,
 						"user": "root",
 						"state": "I",
@@ -784,237 +684,177 @@
 						"command": "[kworker/R-cfg80211]"
 					},
 					{
-						"pid": 1521,
+						"pid": 1742,
 						"ppid": 1,
 						"user": "logd",
 						"state": "S",
-						"rss": 1180,
-						"vsz": 1772,
-						"cpu_ticks": 720,
+						"rss": 980,
+						"vsz": 1788,
+						"cpu_ticks": 3,
 						"command": "/sbin/logd -S 128"
 					},
 					{
-						"pid": 1847,
+						"pid": 2077,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 876,
-						"vsz": 1036,
-						"cpu_ticks": 159,
+						"rss": 952,
+						"vsz": 1160,
+						"cpu_ticks": 1,
 						"command": "/usr/sbin/dropbear -F -P /var/run/dropbear.main.pid -p 22 -K 300 -T 3"
 					},
 					{
-						"pid": 1953,
-						"ppid": 1,
-						"user": "root",
-						"state": "S",
-						"rss": 1000,
-						"vsz": 2260,
-						"cpu_ticks": 7,
-						"command": "/sbin/ujail -t 5 -n hostapd -U network -G network -C /etc/capabilities/wpad.json -c -- /usr/sbin/hostapd -s -g /var/run/hostapd/global"
-					},
-					{
-						"pid": 1954,
-						"ppid": 1,
-						"user": "root",
-						"state": "S",
-						"rss": 1008,
-						"vsz": 2260,
-						"cpu_ticks": 6,
-						"command": "/sbin/ujail -t 5 -n wpa_supplicant -U network -G network -C /etc/capabilities/wpad.json -c -- /usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global"
-					},
-					{
-						"pid": 1957,
-						"ppid": 1954,
-						"user": "network",
-						"state": "S",
-						"rss": 3388,
-						"vsz": 3940,
-						"cpu_ticks": 804,
-						"command": "/usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global"
-					},
-					{
-						"pid": 1958,
-						"ppid": 1953,
-						"user": "network",
-						"state": "S",
-						"rss": 3196,
-						"vsz": 3944,
-						"cpu_ticks": 915,
-						"command": "/usr/sbin/hostapd -s -g /var/run/hostapd/global"
-					},
-					{
-						"pid": 2018,
-						"ppid": 1,
-						"user": "root",
-						"state": "S",
-						"rss": 2316,
-						"vsz": 2808,
-						"cpu_ticks": 3512,
-						"command": "/sbin/netifd"
-					},
-					{
-						"pid": 2141,
+						"pid": 2184,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
 						"rss": 1064,
-						"vsz": 1416,
-						"cpu_ticks": 1288,
+						"vsz": 2352,
+						"cpu_ticks": 0,
+						"command": "/sbin/ujail -t 5 -n hostapd -U network -G network -C /etc/capabilities/wpad.json -c -- /usr/sbin/hostapd -s -g /var/run/hostapd/global"
+					},
+					{
+						"pid": 2185,
+						"ppid": 1,
+						"user": "root",
+						"state": "S",
+						"rss": 1064,
+						"vsz": 2352,
+						"cpu_ticks": 0,
+						"command": "/sbin/ujail -t 5 -n wpa_supplicant -U network -G network -C /etc/capabilities/wpad.json -c -- /usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global"
+					},
+					{
+						"pid": 2190,
+						"ppid": 2185,
+						"user": "network",
+						"state": "S",
+						"rss": 2988,
+						"vsz": 3876,
+						"cpu_ticks": 4,
+						"command": "/usr/sbin/wpa_supplicant -n -s -g /var/run/wpa_supplicant/global"
+					},
+					{
+						"pid": 2192,
+						"ppid": 2184,
+						"user": "network",
+						"state": "S",
+						"rss": 2772,
+						"vsz": 3884,
+						"cpu_ticks": 6,
+						"command": "/usr/sbin/hostapd -s -g /var/run/hostapd/global"
+					},
+					{
+						"pid": 2250,
+						"ppid": 1,
+						"user": "root",
+						"state": "S",
+						"rss": 2252,
+						"vsz": 2904,
+						"cpu_ticks": 16,
+						"command": "/sbin/netifd"
+					},
+					{
+						"pid": 2515,
+						"ppid": 1,
+						"user": "root",
+						"state": "S",
+						"rss": 1136,
+						"vsz": 1504,
+						"cpu_ticks": 3,
 						"command": "/usr/sbin/odhcpd"
 					},
 					{
-						"pid": 2449,
-						"ppid": 2018,
+						"pid": 2828,
+						"ppid": 2250,
 						"user": "root",
 						"state": "S",
-						"rss": 924,
-						"vsz": 1224,
-						"cpu_ticks": 8,
-						"command": "udhcpc -p /var/run/udhcpc-eth1.pid -s /lib/netifd/dhcp.script -f -t 0 -i eth1 -x hostname:OpenWrt -R -O 212 -O 121"
+						"rss": 968,
+						"vsz": 1328,
+						"cpu_ticks": 0,
+						"command": "udhcpc -p /var/run/udhcpc-eth1.pid -s /lib/netifd/dhcp.script -f -t 0 -i eth1 -x hostname:OpenWrt -x 0x3d:ff6f1799c800043e522c72ba8840a78f37066431e251a2 -R -O 212 -O 121"
 					},
 					{
-						"pid": 2561,
-						"ppid": 2018,
+						"pid": 2877,
+						"ppid": 2250,
 						"user": "root",
 						"state": "S",
-						"rss": 792,
-						"vsz": 1072,
-						"cpu_ticks": 92,
-						"command": "odhcp6c -s /lib/netifd/dhcpv6.script -P0:6f1799c8 -r64 -t120 eth1"
+						"rss": 840,
+						"vsz": 1164,
+						"cpu_ticks": 2,
+						"command": "odhcp6c -s /lib/netifd/dhcpv6.script -P0:6f1799c8 -c00043e522c72ba8840a78f37066431e251a2 -r64 -t120 eth1"
 					},
 					{
-						"pid": 3261,
+						"pid": 3165,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 1020,
-						"vsz": 2260,
-						"cpu_ticks": 16,
+						"rss": 992,
+						"vsz": 1308,
+						"cpu_ticks": 2,
+						"command": "/usr/sbin/nlbwmon -o /var/lib/nlbwmon -b 524288 -i 24h -r 30s -p /usr/share/nlbwmon/protocols -G 10 -I 1 -L 10000 -Z -s 192.168.0.0/16 -s 172.16.0.0/12 -s 10.0.0.0/8 -s 192.168.1.1/24 -s fd53:a00:fa32::1/60"
+					},
+					{
+						"pid": 3830,
+						"ppid": 1,
+						"user": "root",
+						"state": "S",
+						"rss": 1060,
+						"vsz": 2352,
+						"cpu_ticks": 1,
 						"command": "/sbin/ujail -t 5 -n ntpd -U ntp -G ntp -C /etc/capabilities/ntpd.json -c -u -r /bin/ubus -r /usr/bin/env -r /usr/bin/jshn -r /usr/sbin/ntpd-hotplug -r /usr/share/libubox/jshn.sh -- /usr/sbin/ntpd -n -N -S /usr/sbin/ntpd-hotplug -p 0.openwrt.pool.ntp.org -p 1.openwrt.pool.ntp.org -p 2.openwrt.pool.ntp.org -p 3.openwrt.pool.ntp.org"
 					},
 					{
-						"pid": 3301,
-						"ppid": 3261,
+						"pid": 3865,
+						"ppid": 3830,
 						"user": "ntp",
 						"state": "S",
-						"rss": 892,
-						"vsz": 1224,
-						"cpu_ticks": 155,
+						"rss": 972,
+						"vsz": 1328,
+						"cpu_ticks": 1,
 						"command": "/usr/sbin/ntpd -n -N -S /usr/sbin/ntpd-hotplug -p 0.openwrt.pool.ntp.org -p 1.openwrt.pool.ntp.org -p 2.openwrt.pool.ntp.org -p 3.openwrt.pool.ntp.org"
 					},
 					{
-						"pid": 5563,
-						"ppid": 1,
-						"user": "root",
-						"state": "R",
-						"rss": 4584,
-						"vsz": 4828,
-						"cpu_ticks": 530,
-						"command": "/sbin/rpcd -s /var/run/ubus/ubus.sock -t 30"
-					},
-					{
-						"pid": 5725,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 12,
-						"command": "[kworker/u4:2-loop0]"
-					},
-					{
-						"pid": 6171,
+						"pid": 4372,
 						"ppid": 1,
 						"user": "root",
 						"state": "S",
-						"rss": 1756,
-						"vsz": 2008,
-						"cpu_ticks": 67,
-						"command": "/usr/sbin/uhttpd -f -h /www -r OpenWrt -x /cgi-bin -u /ubus -o /nuci/probe -O /usr/share/nuci/probe.uc -o /nuci/transfer -O /usr/share/nuci/transfer.uc -o /nuci/events -O /usr/share/nuci/events.uc -t 60 -T 30 -k 20 -A 1 -n 6 -N 100 -R -p 0.0.0.0:80 -p [::]:80"
-					},
-					{
-						"pid": 14049,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 306,
-						"command": "[kworker/0:1-events]"
-					},
-					{
-						"pid": 22767,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 63,
-						"command": "[kworker/u4:1-loop0]"
-					},
-					{
-						"pid": 24128,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 305,
-						"command": "[kworker/u4:3-ext4-rsv-conversion]"
-					},
-					{
-						"pid": 28683,
-						"ppid": 1,
-						"user": "root",
-						"state": "S",
-						"rss": 1012,
-						"vsz": 2260,
-						"cpu_ticks": 10,
+						"rss": 1004,
+						"vsz": 2352,
+						"cpu_ticks": 0,
 						"command": "/sbin/ujail -t 5 -n dnsmasq -u -l -r /bin/ubus -r /etc/TZ -r /etc/dnsmasq.conf -r /etc/ethers -r /etc/group -r /etc/hosts -r /etc/passwd -w /tmp/dhcp.leases -r /tmp/dnsmasq.cfg01411c.d -r /tmp/hosts -r /tmp/resolv.conf.d -r /usr/bin/env -r /usr/bin/jshn -r /usr/lib/dnsmasq/dhcp-script.sh -r /usr/share/dnsmasq/dhcpbogushostname.conf -r /usr/share/dnsmasq/rfc6761.conf -r /usr/share/dnsmasq/trust-anchors.conf -r /usr/share/libubox/jshn.sh -r /var/etc/dnsmasq.conf.cfg01411c -w /var/run/dnsmasq/ -- /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf.cfg01411c -k -x /var/run/dnsmasq/dnsmasq.cfg01411c.pid"
 					},
 					{
-						"pid": 28692,
-						"ppid": 28683,
+						"pid": 4389,
+						"ppid": 4372,
 						"user": "dnsmasq",
 						"state": "S",
-						"rss": 1216,
-						"vsz": 1428,
-						"cpu_ticks": 133,
+						"rss": 1252,
+						"vsz": 1524,
+						"cpu_ticks": 1,
 						"command": "/usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf.cfg01411c -k -x /var/run/dnsmasq/dnsmasq.cfg01411c.pid"
 					},
 					{
-						"pid": 29009,
-						"ppid": 2,
+						"pid": 4699,
+						"ppid": 1,
 						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 112,
-						"command": "[kworker/u4:0-ext4-rsv-conversion]"
+						"state": "R",
+						"rss": 4120,
+						"vsz": 4444,
+						"cpu_ticks": 72,
+						"command": "/sbin/rpcd -s /var/run/ubus/ubus.sock -t 30"
 					},
 					{
-						"pid": 29990,
-						"ppid": 2,
+						"pid": 4977,
+						"ppid": 1,
 						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 22,
-						"command": "[kworker/0:0-events]"
-					},
-					{
-						"pid": 30795,
-						"ppid": 2,
-						"user": "root",
-						"state": "I",
-						"rss": 0,
-						"vsz": 0,
-						"cpu_ticks": 47,
-						"command": "[kworker/0:2-mld]"
+						"state": "S",
+						"rss": 2640,
+						"vsz": 2928,
+						"cpu_ticks": 6,
+						"command": "/usr/sbin/uhttpd -f -h /www -r OpenWrt -x /cgi-bin -u /ubus -o /nuci/events -O /usr/share/nuci/events.uc -o /nuci/probe -O /usr/share/nuci/probe.uc -o /nuci/transfer -O /usr/share/nuci/transfer.uc -t 60 -T 30 -k 20 -A 1 -n 6 -W 0 -N 100 -R -p 0.0.0.0:80 -p [::]:80 -C /etc/uhttpd.crt -K /etc/uhttpd.key -s 0.0.0.0:443 -s [::]:443"
 					}
 				],
-				"total_ticks": 287864
+				"total_ticks": 3610
 			}
 		},
 		{
@@ -1026,134 +866,32 @@
 					{
 						"time": 0,
 						"facility": 0,
+						"priority": 6,
+						"msg": "Booting Linux on physical CPU 0x0000000000 [0x4e0f0040]"
+					},
+					{
+						"time": 0,
+						"facility": 0,
 						"priority": 5,
-						"msg": "Linux version 6.12.71 (builder@buildhost) (x86_64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r32713-f919e7899d) 14.3.0, GNU ld (GNU Binutils) 2.44) #0 SMP Tue Mar  3 00:14:15 2026"
+						"msg": "Linux version 6.12.122 (builder@buildhost) (aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33553-be3d18fc70) 14.3.0, GNU ld (GNU Binutils) 2.44) #0 SMP Sat Dec 19 16:48:45 2026"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 4,
+						"msg": "KASLR disabled due to lack of seed"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Command line: BOOT_IMAGE=/boot/vmlinuz root=PARTUUID=83beaead-077a-1695-63c9-7ae2d2e44f02 rootwait console=tty1 console=ttyS0,115200n8 noinitrd"
+						"msg": "efi: EFI v2.7 by EDK II"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "BIOS-provided physical RAM map:"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x0000000000100000-0x000000001ffdbfff] usable"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x000000001ffdc000-0x000000001fffffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x00000000b0000000-0x00000000bfffffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x00000000fed1c000-0x00000000fed1ffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "NX (Execute Disable) protection: active"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "APIC: Static calls initialized"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "SMBIOS 2.8 present."
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "DMI: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.13.0-1ubuntu1.1 04/01/2014"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "DMI: Memory slots populated: 1/1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 7,
-						"msg": "e820: update [mem 0x00000000-0x00000fff] usable ==> reserved"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 7,
-						"msg": "e820: remove [mem 0x000a0000-0x000fffff] usable"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "last_pfn = 0x1ffdc max_arch_pfn = 0x400000000"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "MTRR map: 4 entries (3 fixed + 1 variable; max 19), built from 8 variable MTRRs"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  "
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "found SMP MP-table at [mem 0x000f5c90-0x000f5c9f]"
+						"msg": "efi: SMBIOS 3.0=0x7bef0000 MEMATTR=0x790f7698 ACPI 2.0=0x78450000 MEMRESERVE=0x78439e98 "
 					},
 					{
 						"time": 0,
@@ -1165,85 +903,103 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: RSDP 0x00000000000F5AD0 000014 (v00 BOCHS )"
+						"msg": "ACPI: RSDP 0x0000000078450000 000024 (v02 BOCHS )"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: RSDT 0x000000001FFE211A 000034 (v01 BOCHS  BXPCRSDT 00000001 BXPC 00000001)"
+						"msg": "ACPI: XSDT 0x0000000078440000 000064 (v01 BOCHS  BXPC     00000001      01000013)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: FACP 0x000000001FFE1F3A 0000F4 (v03 BOCHS  BXPCFACP 00000001 BXPC 00000001)"
+						"msg": "ACPI: FACP 0x00000000783F0000 000114 (v06 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: DSDT 0x000000001FFE0040 001EFA (v01 BOCHS  BXPCDSDT 00000001 BXPC 00000001)"
+						"msg": "ACPI: DSDT 0x0000000078400000 00144C (v02 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: FACS 0x000000001FFE0000 000040"
+						"msg": "ACPI: APIC 0x00000000783E0000 0000AC (v04 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: APIC 0x000000001FFE202E 000078 (v01 BOCHS  BXPCAPIC 00000001 BXPC 00000001)"
+						"msg": "ACPI: PPTT 0x00000000783D0000 00004C (v02 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: HPET 0x000000001FFE20A6 000038 (v01 BOCHS  BXPCHPET 00000001 BXPC 00000001)"
+						"msg": "ACPI: GTDT 0x00000000783C0000 000060 (v02 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: MCFG 0x000000001FFE20DE 00003C (v01 BOCHS  BXPCMCFG 00000001 BXPC 00000001)"
+						"msg": "ACPI: MCFG 0x00000000783B0000 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving FACP table memory at [mem 0x1ffe1f3a-0x1ffe202d]"
+						"msg": "ACPI: SPCR 0x00000000783A0000 000050 (v02 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving DSDT table memory at [mem 0x1ffe0040-0x1ffe1f39]"
+						"msg": "ACPI: DBG2 0x0000000078390000 000057 (v00 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving FACS table memory at [mem 0x1ffe0000-0x1ffe003f]"
+						"msg": "ACPI: IORT 0x0000000078380000 000080 (v03 BOCHS  BXPC     00000001 BXPC 00000001)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving APIC table memory at [mem 0x1ffe202e-0x1ffe20a5]"
+						"msg": "ACPI: SPCR: console: pl011,mmio32,0x9000000,9600"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving HPET table memory at [mem 0x1ffe20a6-0x1ffe20dd]"
+						"msg": "earlycon: pl11 at MMIO32 0x0000000009000000 (options '9600')"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Reserving MCFG table memory at [mem 0x1ffe20de-0x1ffe2119]"
+						"msg": "printk: legacy bootconsole [pl11] enabled"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "ACPI: Use ACPI SPCR as default console: Yes"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "NUMA: Faking a node at [mem 0x0000000040000000-0x000000007fffffff]"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "NODE_DATA(0) allocated [mem 0x7fe03280-0x7fe05fff]"
 					},
 					{
 						"time": 0,
@@ -1255,13 +1011,13 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "  DMA      [mem 0x0000000000001000-0x0000000000ffffff]"
+						"msg": "  DMA      [mem 0x0000000040000000-0x000000007fffffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "  DMA32    [mem 0x0000000001000000-0x000000001ffdbfff]"
+						"msg": "  DMA32    empty"
 					},
 					{
 						"time": 0,
@@ -1285,175 +1041,85 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "  node   0: [mem 0x0000000000001000-0x000000000009efff]"
+						"msg": "  node   0: [mem 0x0000000040000000-0x000000007845ffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "  node   0: [mem 0x0000000000100000-0x000000001ffdbfff]"
+						"msg": "  node   0: [mem 0x0000000078460000-0x000000007874ffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Initmem setup node 0 [mem 0x0000000000001000-0x000000001ffdbfff]"
+						"msg": "  node   0: [mem 0x0000000078750000-0x000000007bc1ffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "On node 0, zone DMA: 1 pages in unavailable ranges"
+						"msg": "  node   0: [mem 0x000000007bc20000-0x000000007bffffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "On node 0, zone DMA: 97 pages in unavailable ranges"
+						"msg": "  node   0: [mem 0x000000007c000000-0x000000007fffffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "On node 0, zone DMA32: 36 pages in unavailable ranges"
+						"msg": "Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PM-Timer IO Port: 0x608"
+						"msg": "cma: Reserved 32 MiB at 0x000000007cc00000 on node -1"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])"
+						"msg": "psci: probing for conduit method from ACPI."
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "IOAPIC[0]: apic_id 0, version 32, address 0xfec00000, GSI 0-23"
+						"msg": "psci: PSCIv1.0 detected in firmware."
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)"
+						"msg": "psci: Using standard PSCI v0.2 function IDs"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)"
+						"msg": "psci: Trusted OS migration not required"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)"
+						"msg": "psci: SMC Calling Convention v1.1"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: Using ACPI (MADT) for SMP configuration information"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: HPET id: 0x8086a201 base: 0xfed00000"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Max. logical packages:   1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Max. logical dies:       1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Max. dies per package:   1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Max. threads per core:   1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Num. cores per package:     1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Num. threads per package:   1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "CPU topo: Allowing 1 present CPUs plus 0 hotplug CPUs"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "[mem 0x20000000-0xafffffff] available for PCI devices"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Booting paravirtualized kernel on bare hardware"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "setup_percpu: NR_CPUS:512 nr_cpumask_bits:1 nr_cpu_ids:1 nr_node_ids:1"
-					},
-					{
-						"time": 0,
-						"facility": 0,
-						"priority": 6,
-						"msg": "percpu: Embedded 48 pages/cpu s158104 r8192 d30312 u2097152"
+						"msg": "percpu: Embedded 23 pages/cpu s53528 r8192 d32488 u94208"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 7,
-						"msg": "pcpu-alloc: s158104 r8192 d30312 u2097152 alloc=1*2097152"
+						"msg": "pcpu-alloc: s53528 r8192 d32488 u94208 alloc=23*4096"
 					},
 					{
 						"time": 0,
@@ -1464,32 +1130,92 @@
 					{
 						"time": 0,
 						"facility": 0,
+						"priority": 6,
+						"msg": "Detected PIPT I-cache on CPU0"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: Spectre-v2"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: Spectre-BHB"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: NVIDIA Carmel CNP erratum"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "alternatives: applying boot alternatives"
+					},
+					{
+						"time": 0,
+						"facility": 0,
 						"priority": 5,
-						"msg": "Kernel command line: BOOT_IMAGE=/boot/vmlinuz root=PARTUUID=83beaead-077a-1695-63c9-7ae2d2e44f02 rootwait console=tty1 console=ttyS0,115200n8 noinitrd"
+						"msg": "Kernel command line: BOOT_IMAGE=/efi/openwrt/vmlinux root=PARTUUID=4008a285-b7b4-5f56-6749-d667ba83c802 rootwait earlycon noinitrd"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Dentry cache hash table entries: 65536 (order: 7, 524288 bytes, linear)"
+						"msg": "Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Inode-cache hash table entries: 32768 (order: 6, 262144 bytes, linear)"
+						"msg": "Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Built 1 zonelists, mobility grouping on.  Total pages: 130938"
+						"msg": "Fallback order for Node 0: 0 "
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Built 1 zonelists, mobility grouping on.  Total pages: 262144"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Policy zone: DMA"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
 						"msg": "mem auto-init: stack:off, heap alloc:off, heap free:off"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "software IO TLB: area num 1."
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "software IO TLB: mapped [mem 0x000000007cb00000-0x000000007cc00000] (1MB)"
 					},
 					{
 						"time": 0,
@@ -1507,7 +1233,7 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "rcu: \tRCU restricting CPUs from NR_CPUS=512 to nr_cpu_ids=1."
+						"msg": "rcu: \tRCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=1."
 					},
 					{
 						"time": 0,
@@ -1537,7 +1263,25 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "NR_IRQS: 33024, nr_irqs: 256, preallocated irqs: 16"
+						"msg": "NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Root IRQ handler: 0xffff8000800100c0"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "GICv2m: ACPI overriding V2M MSI_TYPER (base:80, num:64)"
+					},
+					{
+						"time": 0,
+						"facility": 0,
+						"priority": 6,
+						"msg": "GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]"
 					},
 					{
 						"time": 0,
@@ -1549,3112 +1293,1456 @@
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Console: colour VGA+ 80x25"
+						"msg": "clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns"
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "printk: legacy console [tty1] enabled"
+						"msg": "arch_timer: cp15 timer(s) running at 31.25MHz (virt)."
 					},
 					{
 						"time": 0,
 						"facility": 0,
 						"priority": 6,
-						"msg": "printk: legacy console [ttyS0] enabled"
+						"msg": "clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xe6a171046, max_idle_ns: 881590405314 ns"
 					},
 					{
-						"time": 0,
+						"time": 0.000003,
+						"facility": 0,
+						"priority": 6,
+						"msg": "sched_clock: 56 bits at 31MHz, resolution 32ns, wraps every 4398046511088ns"
+					},
+					{
+						"time": 0.017528,
+						"facility": 0,
+						"priority": 6,
+						"msg": "arm-pv: using stolen time PV"
+					},
+					{
+						"time": 0.025705,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Console: colour dummy device 80x25"
+					},
+					{
+						"time": 0.035945,
+						"facility": 0,
+						"priority": 6,
+						"msg": "printk: legacy console [tty0] enabled"
+					},
+					{
+						"time": 0.045431,
+						"facility": 0,
+						"priority": 6,
+						"msg": "printk: legacy bootconsole [pl11] disabled"
+					},
+					{
+						"time": 0.108807,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: Core revision 20240827"
 					},
 					{
-						"time": 0,
+						"time": 0.146614,
 						"facility": 0,
 						"priority": 6,
-						"msg": "clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns"
+						"msg": "Calibrating delay loop (skipped), value calculated using timer frequency.. 62.50 BogoMIPS (lpj=312500)"
 					},
 					{
-						"time": 0.01,
-						"facility": 0,
-						"priority": 6,
-						"msg": "APIC: Switch to symmetric I/O mode setup"
-					},
-					{
-						"time": 0.02,
-						"facility": 0,
-						"priority": 6,
-						"msg": "..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1"
-					},
-					{
-						"time": 0.1,
-						"facility": 0,
-						"priority": 4,
-						"msg": "tsc: Unable to calibrate against PIT"
-					},
-					{
-						"time": 0.1,
-						"facility": 0,
-						"priority": 6,
-						"msg": "tsc: using HPET reference calibration"
-					},
-					{
-						"time": 0.1,
-						"facility": 0,
-						"priority": 6,
-						"msg": "tsc: Detected 998.126 MHz processor"
-					},
-					{
-						"time": 0.000646,
-						"facility": 0,
-						"priority": 6,
-						"msg": "clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x1cc6598daa2, max_idle_ns: 881590484950 ns"
-					},
-					{
-						"time": 0.003303,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Calibrating delay loop (skipped), value calculated using timer frequency.. 1996.25 BogoMIPS (lpj=9981260)"
-					},
-					{
-						"time": 0.018382,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0"
-					},
-					{
-						"time": 0.019683,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0"
-					},
-					{
-						"time": 0.021484,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization"
-					},
-					{
-						"time": 0.023627,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Spectre V2 : Mitigation: Retpolines"
-					},
-					{
-						"time": 0.024659,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT"
-					},
-					{
-						"time": 0.026628,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Speculative Store Bypass: Vulnerable"
-					},
-					{
-						"time": 0.029474,
-						"facility": 0,
-						"priority": 6,
-						"msg": "x86/fpu: x87 FPU will use FXSAVE"
-					},
-					{
-						"time": 0.601221,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Freeing SMP alternatives memory: 40K"
-					},
-					{
-						"time": 0.603967,
+						"time": 0.146649,
 						"facility": 0,
 						"priority": 6,
 						"msg": "pid_max: default: 32768 minimum: 301"
 					},
 					{
-						"time": 0.64407,
+						"time": 0.240039,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Mount-cache hash table entries: 1024 (order: 1, 8192 bytes, linear)"
+						"msg": "Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)"
 					},
 					{
-						"time": 0.646113,
+						"time": 0.240103,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Mountpoint-cache hash table entries: 1024 (order: 1, 8192 bytes, linear)"
+						"msg": "Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)"
 					},
 					{
-						"time": 0.833087,
-						"facility": 0,
-						"priority": 6,
-						"msg": "smpboot: CPU0: AMD QEMU Virtual CPU version 2.5+ (family: 0x6, model: 0x6, stepping: 0x3)"
-					},
-					{
-						"time": 0.849835,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Performance Events: PMU not available due to virtualization, using software events only."
-					},
-					{
-						"time": 0.854325,
-						"facility": 0,
-						"priority": 6,
-						"msg": "signal: max sigframe size: 1040"
-					},
-					{
-						"time": 0.858322,
+						"time": 0.279859,
 						"facility": 0,
 						"priority": 6,
 						"msg": "rcu: Hierarchical SRCU implementation."
 					},
 					{
-						"time": 0.859483,
+						"time": 0.27988,
 						"facility": 0,
 						"priority": 6,
 						"msg": "rcu: \tMax phase no-delay instances is 1000."
 					},
 					{
-						"time": 0.874944,
+						"time": 0.281673,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Remapping and enabling EFI services."
+					},
+					{
+						"time": 0.282411,
 						"facility": 0,
 						"priority": 6,
 						"msg": "smp: Bringing up secondary CPUs ..."
 					},
 					{
-						"time": 0.879219,
+						"time": 0.28244,
 						"facility": 0,
 						"priority": 6,
 						"msg": "smp: Brought up 1 node, 1 CPU"
 					},
 					{
-						"time": 0.880456,
+						"time": 0.282454,
 						"facility": 0,
 						"priority": 6,
-						"msg": "smpboot: Total of 1 processors activated (1996.25 BogoMIPS)"
+						"msg": "SMP: Total of 1 processors activated."
 					},
 					{
-						"time": 0.895793,
+						"time": 0.282464,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Memory: 489152K/523752K available (14336K kernel code, 1177K rwdata, 2552K rodata, 1492K init, 1304K bss, 32340K reserved, 0K cma-reserved)"
+						"msg": "CPU: All CPU(s) started at EL1"
 					},
 					{
-						"time": 0.925874,
+						"time": 0.282646,
 						"facility": 0,
 						"priority": 6,
-						"msg": "clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns"
+						"msg": "CPU features: detected: 32-bit EL0 Support"
 					},
 					{
-						"time": 0.928984,
+						"time": 0.28269,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: 32-bit EL1 Support"
+					},
+					{
+						"time": 0.282704,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: CRC32 instructions"
+					},
+					{
+						"time": 0.28274,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: Privileged Access Never"
+					},
+					{
+						"time": 0.28275,
+						"facility": 0,
+						"priority": 6,
+						"msg": "CPU features: detected: RAS Extension Support"
+					},
+					{
+						"time": 0.282944,
+						"facility": 0,
+						"priority": 6,
+						"msg": "alternatives: applying system-wide alternatives"
+					},
+					{
+						"time": 0.287021,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Memory: 963048K/1048576K available (12736K kernel code, 1574K rwdata, 3440K rodata, 1920K init, 761K bss, 49596K reserved, 32768K cma-reserved)"
+					},
+					{
+						"time": 0.302211,
 						"facility": 0,
 						"priority": 6,
 						"msg": "futex hash table entries: 256 (order: 2, 16384 bytes, linear)"
 					},
 					{
-						"time": 0.940369,
+						"time": 0.302581,
+						"facility": 0,
+						"priority": 6,
+						"msg": "27600 pages in range for non-PLT usage"
+					},
+					{
+						"time": 0.302588,
+						"facility": 0,
+						"priority": 6,
+						"msg": "519120 pages in range for PLT usage"
+					},
+					{
+						"time": 0.303987,
 						"facility": 0,
 						"priority": 6,
 						"msg": "pinctrl core: initialized pinctrl subsystem"
 					},
 					{
-						"time": 0.974527,
+						"time": 0.30489,
+						"facility": 0,
+						"priority": 6,
+						"msg": "SMBIOS 3.0.0 present."
+					},
+					{
+						"time": 0.304914,
+						"facility": 0,
+						"priority": 6,
+						"msg": "DMI: QEMU KVM Virtual Machine, BIOS 0.0.0 02/06/2015"
+					},
+					{
+						"time": 0.304943,
+						"facility": 0,
+						"priority": 6,
+						"msg": "DMI: Memory slots populated: 1/1"
+					},
+					{
+						"time": 0.311414,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_NETLINK/PF_ROUTE protocol family"
 					},
 					{
-						"time": 0.989108,
+						"time": 0.312589,
+						"facility": 0,
+						"priority": 6,
+						"msg": "DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations"
+					},
+					{
+						"time": 0.313243,
+						"facility": 0,
+						"priority": 6,
+						"msg": "DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations"
+					},
+					{
+						"time": 0.314251,
+						"facility": 0,
+						"priority": 6,
+						"msg": "DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations"
+					},
+					{
+						"time": 0.315583,
 						"facility": 0,
 						"priority": 6,
 						"msg": "thermal_sys: Registered thermal governor 'step_wise'"
 					},
 					{
-						"time": 0.989222,
-						"facility": 0,
-						"priority": 6,
-						"msg": "thermal_sys: Registered thermal governor 'user_space'"
-					},
-					{
-						"time": 0.992261,
+						"time": 0.315629,
 						"facility": 0,
 						"priority": 6,
 						"msg": "cpuidle: using governor ladder"
 					},
 					{
-						"time": 0.997092,
+						"time": 0.315665,
+						"facility": 0,
+						"priority": 6,
+						"msg": "cpuidle: using governor menu"
+					},
+					{
+						"time": 0.31576,
+						"facility": 0,
+						"priority": 6,
+						"msg": "ASID allocator initialised with 65536 entries"
+					},
+					{
+						"time": 0.315981,
 						"facility": 0,
 						"priority": 6,
 						"msg": "acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5"
 					},
 					{
-						"time": 1.007231,
+						"time": 0.316486,
 						"facility": 0,
 						"priority": 6,
-						"msg": "PCI: ECAM [mem 0xb0000000-0xbfffffff] (base 0xb0000000) for domain 0000 [bus 00-ff]"
+						"msg": "Serial: AMBA PL011 UART driver"
 					},
 					{
-						"time": 1.010625,
+						"time": 0.323138,
 						"facility": 0,
 						"priority": 6,
-						"msg": "PCI: ECAM [mem 0xb0000000-0xbfffffff] reserved as E820 entry"
+						"msg": "HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages"
 					},
 					{
-						"time": 1.015208,
+						"time": 0.323161,
 						"facility": 0,
 						"priority": 6,
-						"msg": "PCI: Using configuration type 1 for base access"
+						"msg": "HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page"
 					},
 					{
-						"time": 1.104484,
+						"time": 0.323175,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages"
+					},
+					{
+						"time": 0.323187,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page"
+					},
+					{
+						"time": 0.323199,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages"
+					},
+					{
+						"time": 0.323211,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page"
+					},
+					{
+						"time": 0.323223,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages"
+					},
+					{
+						"time": 0.323234,
+						"facility": 0,
+						"priority": 6,
+						"msg": "HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page"
+					},
+					{
+						"time": 0.331174,
 						"facility": 0,
 						"priority": 6,
 						"msg": "cryptd: max_cpu_qlen set to 1000"
 					},
 					{
-						"time": 1.119063,
+						"time": 0.333917,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: Added _OSI(Module Device)"
 					},
 					{
-						"time": 1.120268,
+						"time": 0.333946,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: Added _OSI(Processor Device)"
 					},
 					{
-						"time": 1.121267,
+						"time": 0.333978,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: Added _OSI(Processor Aggregator Device)"
 					},
 					{
-						"time": 1.169199,
+						"time": 0.336625,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: 1 ACPI AML tables successfully acquired and loaded"
 					},
 					{
-						"time": 1.208691,
+						"time": 0.337933,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: Interpreter enabled"
 					},
 					{
-						"time": 1.210936,
+						"time": 0.33795,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PM: (supports S0 S5)"
+						"msg": "ACPI: Using GIC for interrupt routing"
 					},
 					{
-						"time": 1.211932,
+						"time": 0.338025,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Using IOAPIC for interrupt routing"
+						"msg": "ACPI: MCFG table detected, 1 entries"
 					},
 					{
-						"time": 1.215303,
+						"time": 0.347115,
 						"facility": 0,
 						"priority": 6,
-						"msg": "PCI: Using host bridge windows from ACPI; if necessary, use \"pci=nocrs\" and report a bug"
+						"msg": "ACPI: CPU0 has been hot-added"
 					},
 					{
-						"time": 1.21736,
+						"time": 0.347812,
 						"facility": 0,
 						"priority": 6,
-						"msg": "PCI: Using E820 reservations for host bridge windows"
+						"msg": "ARMH0011:00: ttyAMA0 at MMIO 0x9000000 (irq = 12, base_baud = 0) is a SBSA"
 					},
 					{
-						"time": 1.222447,
+						"time": 0.347844,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: Enabled 1 GPEs in block 00 to 3F"
+						"msg": "printk: legacy console [ttyAMA0] enabled"
 					},
 					{
-						"time": 1.291463,
+						"time": 1.587803,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])"
 					},
 					{
-						"time": 1.294019,
+						"time": 1.597025,
 						"facility": 0,
 						"priority": 6,
 						"msg": "acpi PNP0A08:00: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments MSI HPX-Type3]"
 					},
 					{
-						"time": 1.298677,
+						"time": 1.610007,
 						"facility": 0,
 						"priority": 6,
 						"msg": "acpi PNP0A08:00: _OSC: platform does not support [LTR]"
 					},
 					{
-						"time": 1.302285,
+						"time": 1.620317,
 						"facility": 0,
 						"priority": 6,
 						"msg": "acpi PNP0A08:00: _OSC: OS now controls [PME AER PCIeCapability]"
 					},
 					{
-						"time": 1.311397,
+						"time": 1.632414,
+						"facility": 0,
+						"priority": 6,
+						"msg": "acpi PNP0A08:00: ECAM area [mem 0x4010000000-0x401fffffff] reserved by PNP0C02:00"
+					},
+					{
+						"time": 1.644618,
+						"facility": 0,
+						"priority": 6,
+						"msg": "acpi PNP0A08:00: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]"
+					},
+					{
+						"time": 1.655641,
+						"facility": 0,
+						"priority": 6,
+						"msg": "ACPI: Remapped I/O 0x000000003eff0000 to [io  0x0000-0xffff window]"
+					},
+					{
+						"time": 1.666686,
 						"facility": 0,
 						"priority": 6,
 						"msg": "PCI host bridge to bus 0000:00"
 					},
 					{
-						"time": 1.313821,
+						"time": 1.672535,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]"
+						"msg": "pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff window]"
 					},
 					{
-						"time": 1.315458,
+						"time": 1.683233,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]"
+						"msg": "pci_bus 0000:00: root bus resource [io  0x0000-0xffff window]"
 					},
 					{
-						"time": 1.316884,
+						"time": 1.708543,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]"
+						"msg": "pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff window]"
 					},
 					{
-						"time": 1.318534,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [mem 0x20000000-0xafffffff window]"
-					},
-					{
-						"time": 1.320071,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [mem 0xc0000000-0xfebfffff window]"
-					},
-					{
-						"time": 1.321664,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: root bus resource [mem 0x100000000-0x8ffffffff window]"
-					},
-					{
-						"time": 1.323563,
+						"time": 1.727506,
 						"facility": 0,
 						"priority": 6,
 						"msg": "pci_bus 0000:00: root bus resource [bus 00-ff]"
 					},
 					{
-						"time": 1.327138,
+						"time": 1.745368,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:00.0: [8086:29c0] type 00 class 0x060000 conventional PCI endpoint"
+						"msg": "pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint"
 					},
 					{
-						"time": 1.33752,
+						"time": 1.76215,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:01.0: [1234:1111] type 00 class 0x030000 conventional PCI endpoint"
+						"msg": "pci 0000:00:01.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint"
 					},
 					{
-						"time": 1.3434,
+						"time": 1.783378,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:01.0: BAR 0 [mem 0xfd000000-0xfdffffff pref]"
+						"msg": "pci 0000:00:01.0: BAR 0 [io  0x00a0-0x00bf]"
 					},
 					{
-						"time": 1.350324,
+						"time": 1.799154,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:01.0: BAR 2 [mem 0xfeb90000-0xfeb90fff]"
+						"msg": "pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]"
 					},
 					{
-						"time": 1.36077,
+						"time": 1.811742,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:01.0: ROM [mem 0xfeb80000-0xfeb8ffff pref]"
+						"msg": "pci 0000:00:01.0: ROM [mem 0xfffc0000-0xffffffff pref]"
 					},
 					{
-						"time": 1.363251,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci 0000:00:01.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]"
-					},
-					{
-						"time": 1.367087,
+						"time": 1.824657,
 						"facility": 0,
 						"priority": 6,
 						"msg": "pci 0000:00:02.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint"
 					},
 					{
-						"time": 1.371838,
+						"time": 1.855111,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:02.0: BAR 0 [io  0xc0c0-0xc0df]"
+						"msg": "pci 0000:00:02.0: BAR 0 [io  0x0080-0x009f]"
 					},
 					{
-						"time": 1.380382,
+						"time": 1.869056,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:02.0: BAR 4 [mem 0xfe000000-0xfe003fff 64bit pref]"
+						"msg": "pci 0000:00:02.0: BAR 4 [mem 0x8000004000-0x8000007fff 64bit pref]"
 					},
 					{
-						"time": 1.386017,
+						"time": 1.880816,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:02.0: ROM [mem 0xfea80000-0xfeafffff pref]"
+						"msg": "pci 0000:00:02.0: ROM [mem 0xfffc0000-0xffffffff pref]"
 					},
 					{
-						"time": 1.389366,
+						"time": 1.897079,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:03.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint"
+						"msg": "pci 0000:00:03.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint"
 					},
 					{
-						"time": 1.393156,
+						"time": 1.911205,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:03.0: BAR 0 [io  0xc0e0-0xc0ff]"
+						"msg": "pci 0000:00:03.0: BAR 0 [io  0x0000-0x007f]"
 					},
 					{
-						"time": 1.403173,
+						"time": 1.921511,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:03.0: BAR 4 [mem 0xfe004000-0xfe007fff 64bit pref]"
+						"msg": "pci 0000:00:03.0: BAR 1 [mem 0x10040000-0x10040fff]"
 					},
 					{
-						"time": 1.406422,
+						"time": 1.932824,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:03.0: ROM [mem 0xfeb00000-0xfeb7ffff pref]"
+						"msg": "pci 0000:00:03.0: BAR 4 [mem 0x8000008000-0x800000bfff 64bit pref]"
 					},
 					{
-						"time": 1.409886,
+						"time": 1.951204,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:04.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint"
+						"msg": "pci 0000:00:01.0: ROM [mem 0x10000000-0x1003ffff pref]: assigned"
 					},
 					{
-						"time": 1.415529,
+						"time": 1.961522,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:04.0: BAR 0 [io  0xc000-0xc07f]"
+						"msg": "pci 0000:00:02.0: ROM [mem 0x10040000-0x1007ffff pref]: assigned"
 					},
 					{
-						"time": 1.418825,
+						"time": 1.9727,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:04.0: BAR 1 [mem 0xfeb91000-0xfeb91fff]"
+						"msg": "pci 0000:00:01.0: BAR 4 [mem 0x8000000000-0x8000003fff 64bit pref]: assigned"
 					},
 					{
-						"time": 1.426225,
+						"time": 1.990068,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:04.0: BAR 4 [mem 0xfe008000-0xfe00bfff 64bit pref]"
+						"msg": "pci 0000:00:02.0: BAR 4 [mem 0x8000004000-0x8000007fff 64bit pref]: assigned"
 					},
 					{
-						"time": 1.434538,
+						"time": 2.011619,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.0: [8086:2918] type 00 class 0x060100 conventional PCI endpoint"
+						"msg": "pci 0000:00:03.0: BAR 4 [mem 0x8000008000-0x800000bfff 64bit pref]: assigned"
 					},
 					{
-						"time": 1.437244,
+						"time": 2.023965,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.0: quirk: [io  0x0600-0x067f] claimed by ICH6 ACPI/GPIO/TCO"
+						"msg": "pci 0000:00:03.0: BAR 1 [mem 0x10080000-0x10080fff]: assigned"
 					},
 					{
-						"time": 1.441171,
+						"time": 2.035499,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.2: [8086:2922] type 00 class 0x010601 conventional PCI endpoint"
+						"msg": "pci 0000:00:03.0: BAR 0 [io  0x1000-0x107f]: assigned"
 					},
 					{
-						"time": 1.450387,
+						"time": 2.04552,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.2: BAR 4 [io  0xc100-0xc11f]"
+						"msg": "pci 0000:00:01.0: BAR 0 [io  0x1080-0x109f]: assigned"
 					},
 					{
-						"time": 1.45315,
+						"time": 2.055851,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.2: BAR 5 [mem 0xfeb92000-0xfeb92fff]"
+						"msg": "pci 0000:00:02.0: BAR 0 [io  0x10a0-0x10bf]: assigned"
 					},
 					{
-						"time": 1.457574,
+						"time": 2.067009,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.3: [8086:2930] type 00 class 0x0c0500 conventional PCI endpoint"
+						"msg": "pci_bus 0000:00: resource 4 [mem 0x10000000-0x3efeffff window]"
 					},
 					{
-						"time": 1.465424,
+						"time": 2.077324,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pci 0000:00:1f.3: BAR 4 [io  0x0700-0x073f]"
+						"msg": "pci_bus 0000:00: resource 5 [io  0x0000-0xffff window]"
 					},
 					{
-						"time": 1.471059,
-						"facility": 0,
-						"priority": 7,
-						"msg": "pci_bus 0000:00: on NUMA node 0"
-					},
-					{
-						"time": 1.484448,
+						"time": 2.088438,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKA configured for IRQ 10"
+						"msg": "pci_bus 0000:00: resource 6 [mem 0x8000000000-0xffffffffff window]"
 					},
 					{
-						"time": 1.48763,
+						"time": 2.113112,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKB configured for IRQ 10"
+						"msg": "ACPI: PCI: Interrupt link GSI0 configured for IRQ 35"
 					},
 					{
-						"time": 1.49013,
+						"time": 2.1246,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKC configured for IRQ 11"
+						"msg": "ACPI: PCI: Interrupt link GSI1 configured for IRQ 36"
 					},
 					{
-						"time": 1.49264,
+						"time": 2.153775,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKD configured for IRQ 11"
+						"msg": "ACPI: PCI: Interrupt link GSI2 configured for IRQ 37"
 					},
 					{
-						"time": 1.494452,
+						"time": 2.171658,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKE configured for IRQ 10"
+						"msg": "ACPI: PCI: Interrupt link GSI3 configured for IRQ 38"
 					},
 					{
-						"time": 1.496874,
+						"time": 2.182899,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKF configured for IRQ 10"
+						"msg": "iommu: Default domain type: Passthrough"
 					},
 					{
-						"time": 1.499336,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKG configured for IRQ 11"
-					},
-					{
-						"time": 1.501773,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link LNKH configured for IRQ 11"
-					},
-					{
-						"time": 1.503488,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIA configured for IRQ 16"
-					},
-					{
-						"time": 1.505023,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIB configured for IRQ 17"
-					},
-					{
-						"time": 1.506491,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIC configured for IRQ 18"
-					},
-					{
-						"time": 1.507928,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSID configured for IRQ 19"
-					},
-					{
-						"time": 1.509412,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIE configured for IRQ 20"
-					},
-					{
-						"time": 1.510835,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIF configured for IRQ 21"
-					},
-					{
-						"time": 1.513708,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIG configured for IRQ 22"
-					},
-					{
-						"time": 1.515226,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: PCI: Interrupt link GSIH configured for IRQ 23"
-					},
-					{
-						"time": 1.521282,
-						"facility": 0,
-						"priority": 6,
-						"msg": "iommu: Default domain type: Translated"
-					},
-					{
-						"time": 1.523174,
-						"facility": 0,
-						"priority": 6,
-						"msg": "iommu: DMA domain TLB invalidation policy: lazy mode"
-					},
-					{
-						"time": 1.530056,
+						"time": 2.192113,
 						"facility": 0,
 						"priority": 5,
 						"msg": "SCSI subsystem initialized"
 					},
 					{
-						"time": 1.53269,
+						"time": 2.198068,
 						"facility": 0,
 						"priority": 7,
 						"msg": "libata version 3.00 loaded."
 					},
 					{
-						"time": 1.534202,
+						"time": 2.19821,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: bus type USB registered"
 					},
 					{
-						"time": 1.53606,
+						"time": 2.205421,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbcore: registered new interface driver usbfs"
 					},
 					{
-						"time": 1.537783,
+						"time": 2.214684,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbcore: registered new interface driver hub"
 					},
 					{
-						"time": 1.539279,
+						"time": 2.225551,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbcore: registered new device driver usb"
 					},
 					{
-						"time": 1.541153,
+						"time": 2.242063,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pps_core: LinuxPPS API ver. 1 registered"
+						"msg": "efivars: Registered efivars operations"
 					},
 					{
-						"time": 1.542244,
+						"time": 2.259927,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>"
+						"msg": "clocksource: Switched to clocksource arch_sys_counter"
 					},
 					{
-						"time": 1.543467,
+						"time": 2.271787,
 						"facility": 0,
-						"priority": 6,
-						"msg": "PTP clock support registered"
+						"priority": 5,
+						"msg": "netfs: FS-Cache loaded"
 					},
 					{
-						"time": 1.568316,
-						"facility": 0,
-						"priority": 6,
-						"msg": "PCI: Using ACPI for IRQ routing"
-					},
-					{
-						"time": 1.578745,
-						"facility": 0,
-						"priority": 7,
-						"msg": "PCI: pci_cache_line_size set to 64 bytes"
-					},
-					{
-						"time": 1.579768,
-						"facility": 0,
-						"priority": 7,
-						"msg": "e820: reserve RAM buffer [mem 0x0009fc00-0x0009ffff]"
-					},
-					{
-						"time": 1.580131,
-						"facility": 0,
-						"priority": 7,
-						"msg": "e820: reserve RAM buffer [mem 0x1ffdc000-0x1fffffff]"
-					},
-					{
-						"time": 1.584594,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hpet: 3 channels of 0 reserved for per-cpu timers"
-					},
-					{
-						"time": 1.586409,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0"
-					},
-					{
-						"time": 1.587758,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hpet0: 3 comparators, 64-bit 100.000000 MHz counter"
-					},
-					{
-						"time": 1.595941,
-						"facility": 0,
-						"priority": 6,
-						"msg": "clocksource: Switched to clocksource tsc-early"
-					},
-					{
-						"time": 1.607972,
+						"time": 2.280154,
 						"facility": 0,
 						"priority": 6,
 						"msg": "pnp: PnP ACPI init"
 					},
 					{
-						"time": 1.619761,
+						"time": 2.28631,
 						"facility": 0,
 						"priority": 6,
-						"msg": "pnp: PnP ACPI: found 5 devices"
+						"msg": "system 00:00: [mem 0x4010000000-0x401fffffff window] could not be reserved"
 					},
 					{
-						"time": 1.649068,
+						"time": 2.297956,
 						"facility": 0,
 						"priority": 6,
-						"msg": "clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns"
+						"msg": "pnp: PnP ACPI: found 1 devices"
 					},
 					{
-						"time": 1.655204,
+						"time": 2.3088,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_INET protocol family"
 					},
 					{
-						"time": 1.658515,
+						"time": 2.31637,
 						"facility": 0,
 						"priority": 6,
-						"msg": "IP idents hash table entries: 8192 (order: 4, 65536 bytes, linear)"
+						"msg": "IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)"
 					},
 					{
-						"time": 1.675977,
+						"time": 2.33953,
 						"facility": 0,
 						"priority": 6,
-						"msg": "tcp_listen_portaddr_hash hash table entries: 256 (order: 0, 4096 bytes, linear)"
+						"msg": "tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)"
 					},
 					{
-						"time": 1.678,
+						"time": 2.352179,
 						"facility": 0,
 						"priority": 6,
 						"msg": "Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)"
 					},
 					{
-						"time": 1.679767,
+						"time": 2.364025,
 						"facility": 0,
 						"priority": 6,
-						"msg": "TCP established hash table entries: 4096 (order: 3, 32768 bytes, linear)"
+						"msg": "TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)"
 					},
 					{
-						"time": 1.681711,
+						"time": 2.400735,
 						"facility": 0,
 						"priority": 6,
-						"msg": "TCP bind hash table entries: 4096 (order: 5, 131072 bytes, linear)"
+						"msg": "TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)"
 					},
 					{
-						"time": 1.683837,
+						"time": 2.430033,
 						"facility": 0,
 						"priority": 6,
-						"msg": "TCP: Hash tables configured (established 4096 bind 4096)"
+						"msg": "TCP: Hash tables configured (established 8192 bind 8192)"
 					},
 					{
-						"time": 1.689168,
+						"time": 2.439696,
 						"facility": 0,
 						"priority": 6,
-						"msg": "MPTCP token hash table entries: 512 (order: 2, 12288 bytes, linear)"
+						"msg": "MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)"
 					},
 					{
-						"time": 1.691415,
+						"time": 2.452352,
 						"facility": 0,
 						"priority": 6,
-						"msg": "UDP hash table entries: 256 (order: 1, 8192 bytes, linear)"
+						"msg": "UDP hash table entries: 512 (order: 2, 16384 bytes, linear)"
 					},
 					{
-						"time": 1.69342,
+						"time": 2.461125,
 						"facility": 0,
 						"priority": 6,
-						"msg": "UDP-Lite hash table entries: 256 (order: 1, 8192 bytes, linear)"
+						"msg": "UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)"
 					},
 					{
-						"time": 1.697943,
+						"time": 2.47061,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_UNIX/PF_LOCAL protocol family"
 					},
 					{
-						"time": 1.701088,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]"
-					},
-					{
-						"time": 1.702416,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]"
-					},
-					{
-						"time": 1.703948,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]"
-					},
-					{
-						"time": 1.705413,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 7 [mem 0x20000000-0xafffffff window]"
-					},
-					{
-						"time": 1.706788,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 8 [mem 0xc0000000-0xfebfffff window]"
-					},
-					{
-						"time": 1.708204,
-						"facility": 0,
-						"priority": 6,
-						"msg": "pci_bus 0000:00: resource 9 [mem 0x100000000-0x8ffffffff window]"
-					},
-					{
-						"time": 1.71069,
+						"time": 2.478471,
 						"facility": 0,
 						"priority": 6,
 						"msg": "PCI: CLS 0 bytes, default 64"
 					},
 					{
-						"time": 1.755844,
+						"time": 2.484214,
 						"facility": 0,
 						"priority": 6,
-						"msg": "workingset: timestamp_bits=46 max_order=17 bucket_order=0"
+						"msg": "kvm [1]: HYP mode not available"
 					},
 					{
-						"time": 1.786275,
+						"time": 2.491302,
+						"facility": 0,
+						"priority": 6,
+						"msg": "workingset: timestamp_bits=42 max_order=18 bucket_order=0"
+					},
+					{
+						"time": 2.506056,
 						"facility": 0,
 						"priority": 6,
 						"msg": "squashfs: version 4.0 (2009/01/31) Phillip Lougher"
 					},
 					{
-						"time": 1.800553,
+						"time": 2.514263,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)"
+						"msg": "jffs2: version 2.2 (NAND) (SUMMARY) (LZMA) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc."
 					},
 					{
-						"time": 1.810536,
+						"time": 2.52839,
+						"facility": 0,
+						"priority": 6,
+						"msg": "9p: Installing v9fs 9p2000 file system support"
+					},
+					{
+						"time": 2.538232,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Block layer SCSI generic (bsg) driver version 0.4 loaded (major 250)"
+					},
+					{
+						"time": 2.549218,
+						"facility": 0,
+						"priority": 6,
+						"msg": "atomic64_test: passed"
+					},
+					{
+						"time": 2.564081,
 						"facility": 0,
 						"priority": 6,
 						"msg": "hv_vmbus: registering driver hyperv_fb"
 					},
 					{
-						"time": 1.818638,
+						"time": 2.580494,
 						"facility": 0,
 						"priority": 6,
-						"msg": "input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0"
+						"msg": "input: Power Button as /devices/LNXSYSTM:00/LNXSYBUS:00/PNP0C0C:00/input/input0"
 					},
 					{
-						"time": 1.83883,
+						"time": 2.592368,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: button: Power Button [PWRF]"
+						"msg": "ACPI: button: Power Button [PWRB]"
 					},
 					{
-						"time": 1.858284,
+						"time": 2.617628,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: \\_SB_.GSIG: Enabled at IRQ 22"
+						"msg": "ACPI: \\_SB_.PCI0.GSI1: Enabled at IRQ 36"
 					},
 					{
-						"time": 1.87635,
+						"time": 2.624804,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: \\_SB_.GSIH: Enabled at IRQ 23"
+						"msg": "virtio-pci 0000:00:01.0: enabling device (0005 -> 0007)"
 					},
 					{
-						"time": 1.885341,
+						"time": 2.64238,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ACPI: \\_SB_.GSIE: Enabled at IRQ 20"
+						"msg": "ACPI: \\_SB_.PCI0.GSI2: Enabled at IRQ 37"
 					},
 					{
-						"time": 1.890655,
+						"time": 2.649075,
+						"facility": 0,
+						"priority": 6,
+						"msg": "virtio-pci 0000:00:02.0: enabling device (0005 -> 0007)"
+					},
+					{
+						"time": 2.671857,
+						"facility": 0,
+						"priority": 6,
+						"msg": "ACPI: \\_SB_.PCI0.GSI3: Enabled at IRQ 38"
+					},
+					{
+						"time": 2.678705,
+						"facility": 0,
+						"priority": 6,
+						"msg": "virtio-pci 0000:00:03.0: enabling device (0005 -> 0007)"
+					},
+					{
+						"time": 2.699123,
 						"facility": 0,
 						"priority": 6,
 						"msg": "Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled"
 					},
 					{
-						"time": 1.922728,
+						"time": 2.712276,
 						"facility": 0,
 						"priority": 6,
-						"msg": "00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A"
+						"msg": "SuperH (H)SCI(F) driver initialized"
 					},
 					{
-						"time": 1.981686,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Non-volatile memory driver v1.3"
-					},
-					{
-						"time": 1.983987,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Linux agpgart interface v0.103"
-					},
-					{
-						"time": 1.986932,
+						"time": 2.720364,
 						"facility": 0,
 						"priority": 6,
 						"msg": "ACPI: bus type drm_connector registered"
 					},
 					{
-						"time": 1.993324,
-						"facility": 0,
-						"priority": 6,
-						"msg": "[drm] Found bochs VGA, ID 0xb0c0."
-					},
-					{
-						"time": 1.994383,
-						"facility": 0,
-						"priority": 6,
-						"msg": "[drm] Framebuffer size 16384 kB @ 0xfd000000, mmio @ 0xfeb90000."
-					},
-					{
-						"time": 2.008537,
-						"facility": 0,
-						"priority": 6,
-						"msg": "[drm] Found EDID data blob."
-					},
-					{
-						"time": 2.020276,
-						"facility": 0,
-						"priority": 6,
-						"msg": "[drm] Initialized bochs-drm 1.0.0 for 0000:00:01.0 on minor 0"
-					},
-					{
-						"time": 2.121311,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Console: switching to colour frame buffer device 128x48"
-					},
-					{
-						"time": 2.146803,
-						"facility": 0,
-						"priority": 6,
-						"msg": "bochs-drm 0000:00:01.0: [drm] fb0: bochs-drmdrmfb frame buffer device"
-					},
-					{
-						"time": 2.190518,
+						"time": 2.742283,
 						"facility": 0,
 						"priority": 6,
 						"msg": "loop: module loaded"
 					},
 					{
-						"time": 2.19361,
+						"time": 2.747352,
 						"facility": 0,
 						"priority": 6,
 						"msg": "virtio_blk virtio2: 1/0/0 default/read/poll queues"
 					},
 					{
-						"time": 2.22005,
+						"time": 2.764077,
 						"facility": 0,
 						"priority": 5,
-						"msg": "virtio_blk virtio2: [vda] 246335 512-byte logical blocks (126 MB/120 MiB)"
+						"msg": "virtio_blk virtio2: [vda] 8388608 512-byte logical blocks (4.29 GB/4.00 GiB)"
 					},
 					{
-						"time": 2.250318,
-						"facility": 0,
-						"priority": 4,
-						"msg": "Alternate GPT is invalid, using primary GPT."
-					},
-					{
-						"time": 2.252766,
+						"time": 2.818979,
 						"facility": 0,
 						"priority": 6,
 						"msg": " vda: vda1 vda2 vda128"
 					},
 					{
-						"time": 2.259386,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Guest personality initialized and is inactive"
-					},
-					{
-						"time": 2.261632,
-						"facility": 0,
-						"priority": 6,
-						"msg": "VMCI host device registered (name=vmci, major=10, minor=256)"
-					},
-					{
-						"time": 2.263158,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Initialized host personality"
-					},
-					{
-						"time": 2.265059,
-						"facility": 0,
-						"priority": 6,
-						"msg": "usbcore: registered new interface driver rtsx_usb"
-					},
-					{
-						"time": 2.269196,
-						"facility": 0,
-						"priority": 5,
-						"msg": "lpc_ich 0000:00:1f.0: I/O space for GPIO uninitialized"
-					},
-					{
-						"time": 2.272639,
-						"facility": 0,
-						"priority": 6,
-						"msg": "VMware PVSCSI driver - version 1.0.7.0-k"
-					},
-					{
-						"time": 2.274624,
+						"time": 2.828139,
 						"facility": 0,
 						"priority": 6,
 						"msg": "hv_vmbus: registering driver hv_storvsc"
 					},
 					{
-						"time": 2.291315,
-						"facility": 0,
-						"priority": 7,
-						"msg": "ahci 0000:00:1f.2: version 3.0"
-					},
-					{
-						"time": 2.296192,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ACPI: \\_SB_.GSIA: Enabled at IRQ 16"
-					},
-					{
-						"time": 2.309373,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ahci 0000:00:1f.2: AHCI vers 0001.0000, 32 command slots, 1.5 Gbps, SATA mode"
-					},
-					{
-						"time": 2.311357,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ahci 0000:00:1f.2: 6/6 ports implemented (port mask 0x3f)"
-					},
-					{
-						"time": 2.313061,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ahci 0000:00:1f.2: flags: 64bit ncq only "
-					},
-					{
-						"time": 2.337006,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host0: ahci"
-					},
-					{
-						"time": 2.345815,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host1: ahci"
-					},
-					{
-						"time": 2.350173,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host2: ahci"
-					},
-					{
-						"time": 2.355697,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host3: ahci"
-					},
-					{
-						"time": 2.360468,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host4: ahci"
-					},
-					{
-						"time": 2.36603,
-						"facility": 0,
-						"priority": 6,
-						"msg": "scsi host5: ahci"
-					},
-					{
-						"time": 2.378555,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata1: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92100 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.385389,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata2: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92180 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.390905,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata3: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92200 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.396458,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata4: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92280 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.401655,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata5: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92300 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.407229,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata6: SATA max UDMA/133 abar m4096@0xfeb92000 port 0xfeb92380 irq 26 lpm-pol 1"
-					},
-					{
-						"time": 2.434198,
-						"facility": 0,
-						"priority": 6,
-						"msg": "VMware vmxnet3 virtual NIC driver - version 1.9.0.0-k-NAPI"
-					},
-					{
-						"time": 2.439553,
+						"time": 2.918257,
 						"facility": 0,
 						"priority": 6,
 						"msg": "hv_vmbus: registering driver hv_netvsc"
 					},
 					{
-						"time": 2.44426,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Fusion MPT base driver 3.04.20"
-					},
-					{
-						"time": 2.448007,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Copyright (c) 1999-2008 LSI Corporation"
-					},
-					{
-						"time": 2.452239,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Fusion MPT SPI Host driver 3.04.20"
-					},
-					{
-						"time": 2.457069,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Fusion MPT SAS Host driver 3.04.20"
-					},
-					{
-						"time": 2.465202,
+						"time": 2.926597,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbcore: registered new interface driver usb-storage"
 					},
 					{
-						"time": 2.471796,
-						"facility": 0,
-						"priority": 6,
-						"msg": "i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12"
-					},
-					{
-						"time": 2.482474,
-						"facility": 0,
-						"priority": 6,
-						"msg": "serio: i8042 KBD port at 0x60,0x64 irq 1"
-					},
-					{
-						"time": 2.487096,
-						"facility": 0,
-						"priority": 6,
-						"msg": "serio: i8042 AUX port at 0x60,0x64 irq 12"
-					},
-					{
-						"time": 2.49122,
+						"time": 2.937318,
 						"facility": 0,
 						"priority": 6,
 						"msg": "hv_vmbus: registering driver hyperv_keyboard"
 					},
 					{
-						"time": 2.49614,
+						"time": 2.950147,
 						"facility": 0,
 						"priority": 6,
-						"msg": "rtc_cmos 00:00: RTC can wake from S4"
+						"msg": "rtc-efi rtc-efi.0: registered as rtc0"
 					},
 					{
-						"time": 2.50668,
+						"time": 2.958316,
 						"facility": 0,
 						"priority": 6,
-						"msg": "rtc_cmos 00:00: registered as rtc0"
+						"msg": "rtc-efi rtc-efi.0: setting system clock to 2026-12-25T11:35:24 UTC (1798198524)"
 					},
 					{
-						"time": 2.511352,
-						"facility": 0,
-						"priority": 6,
-						"msg": "rtc_cmos 00:00: setting system clock to 2026-10-12T09:41:53 UTC (1791798113)"
-					},
-					{
-						"time": 2.516626,
-						"facility": 0,
-						"priority": 6,
-						"msg": "rtc_cmos 00:00: alarms up to one day, y3k, 114 bytes nvram, hpet irqs"
-					},
-					{
-						"time": 2.52281,
-						"facility": 0,
-						"priority": 3,
-						"msg": "intel_powerclamp: CPU does not support MWAIT"
-					},
-					{
-						"time": 2.52737,
-						"facility": 0,
-						"priority": 4,
-						"msg": "amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled"
-					},
-					{
-						"time": 2.531834,
+						"time": 2.972599,
 						"facility": 0,
 						"priority": 6,
 						"msg": "sdhci: Secure Digital Host Controller Interface driver"
 					},
 					{
-						"time": 2.535661,
+						"time": 2.982364,
 						"facility": 0,
 						"priority": 6,
 						"msg": "sdhci: Copyright(c) Pierre Ossman"
 					},
 					{
-						"time": 2.54033,
+						"time": 2.993788,
 						"facility": 0,
 						"priority": 6,
-						"msg": "VUB300 Driver rom wait states = 1C irqpoll timeout = 0400"
+						"msg": "Synopsys Designware Multimedia Card Interface Driver"
 					},
 					{
-						"time": 2.55111,
+						"time": 3.003968,
 						"facility": 0,
 						"priority": 6,
-						"msg": "input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1"
+						"msg": "sdhci-pltfm: SDHCI platform and OF driver helper"
 					},
 					{
-						"time": 2.598774,
+						"time": 3.016744,
 						"facility": 0,
 						"priority": 6,
-						"msg": "usbcore: registered new interface driver vub300"
+						"msg": "pstore: Using crash dump compression: deflate"
 					},
 					{
-						"time": 2.603665,
+						"time": 3.024338,
 						"facility": 0,
 						"priority": 6,
-						"msg": "usbcore: registered new interface driver ushc"
+						"msg": "pstore: Registered efi_pstore as persistent store backend"
 					},
 					{
-						"time": 2.617441,
+						"time": 3.033518,
 						"facility": 0,
 						"priority": 6,
 						"msg": "hid: raw HID events driver (C) Jiri Kosina"
 					},
 					{
-						"time": 2.622335,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hv_vmbus: registering driver hid_hyperv"
-					},
-					{
-						"time": 2.627881,
+						"time": 3.041502,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbcore: registered new interface driver usbhid"
 					},
 					{
-						"time": 2.631341,
+						"time": 3.049138,
 						"facility": 0,
 						"priority": 6,
 						"msg": "usbhid: USB HID core driver"
 					},
 					{
-						"time": 2.635197,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hv_utils: Registering HyperV Utility Driver"
-					},
-					{
-						"time": 2.638522,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hv_vmbus: registering driver hv_utils"
-					},
-					{
-						"time": 2.641656,
-						"facility": 0,
-						"priority": 6,
-						"msg": "hv_vmbus: registering driver hv_balloon"
-					},
-					{
-						"time": 2.650421,
+						"time": 3.057259,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_INET6 protocol family"
 					},
 					{
-						"time": 2.677874,
+						"time": 3.066792,
 						"facility": 0,
 						"priority": 6,
 						"msg": "Segment Routing with IPv6"
 					},
 					{
-						"time": 2.681854,
+						"time": 3.073023,
 						"facility": 0,
 						"priority": 6,
 						"msg": "In-situ OAM (IOAM) with IPv6"
 					},
 					{
-						"time": 2.686437,
+						"time": 3.080388,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_PACKET protocol family"
 					},
 					{
-						"time": 2.691681,
+						"time": 3.08754,
 						"facility": 0,
 						"priority": 6,
 						"msg": "bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this."
 					},
 					{
-						"time": 2.704723,
+						"time": 3.115176,
 						"facility": 0,
 						"priority": 6,
 						"msg": "8021q: 802.1Q VLAN Support v1.8"
 					},
 					{
-						"time": 2.710174,
+						"time": 3.134204,
 						"facility": 0,
 						"priority": 6,
-						"msg": "NET: Registered PF_VSOCK protocol family"
+						"msg": "9pnet: Installing 9P2000 support"
 					},
 					{
-						"time": 2.725601,
+						"time": 3.189415,
 						"facility": 0,
 						"priority": 6,
-						"msg": "IPI shorthand broadcast: enabled"
+						"msg": "Demotion targets for Node 0: null"
 					},
 					{
-						"time": 2.777791,
-						"facility": 0,
-						"priority": 6,
-						"msg": "sched_clock: Marking stable (2870108006, -96912314)->(2779817944, -6622252)"
-					},
-					{
-						"time": 2.835459,
-						"facility": 0,
-						"priority": 6,
-						"msg": "tsc: Refined TSC clocksource calibration: 1000.000 MHz"
-					},
-					{
-						"time": 2.840399,
-						"facility": 0,
-						"priority": 6,
-						"msg": "clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns"
-					},
-					{
-						"time": 2.867209,
-						"facility": 0,
-						"priority": 6,
-						"msg": "clocksource: Switched to clocksource tsc"
-					},
-					{
-						"time": 2.936217,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata3: SATA link up 1.5 Gbps (SStatus 113 SControl 300)"
-					},
-					{
-						"time": 2.946617,
-						"facility": 0,
-						"priority": 4,
-						"msg": "ata3.00: LPM support broken, forcing max_power"
-					},
-					{
-						"time": 2.950868,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata3.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100"
-					},
-					{
-						"time": 2.955097,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata3.00: applying bridge limits"
-					},
-					{
-						"time": 2.96056,
-						"facility": 0,
-						"priority": 4,
-						"msg": "ata3.00: LPM support broken, forcing max_power"
-					},
-					{
-						"time": 2.964675,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata3.00: configured for UDMA/100"
-					},
-					{
-						"time": 2.972076,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata2: SATA link down (SStatus 0 SControl 300)"
-					},
-					{
-						"time": 2.976355,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata6: SATA link down (SStatus 0 SControl 300)"
-					},
-					{
-						"time": 2.980134,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata1: SATA link down (SStatus 0 SControl 300)"
-					},
-					{
-						"time": 2.998365,
-						"facility": 0,
-						"priority": 5,
-						"msg": "scsi 2:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5"
-					},
-					{
-						"time": 3.010342,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata5: SATA link down (SStatus 0 SControl 300)"
-					},
-					{
-						"time": 3.0165,
-						"facility": 0,
-						"priority": 6,
-						"msg": "ata4: SATA link down (SStatus 0 SControl 300)"
-					},
-					{
-						"time": 3.072655,
-						"facility": 0,
-						"priority": 6,
-						"msg": "sr 2:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray"
-					},
-					{
-						"time": 3.077646,
-						"facility": 0,
-						"priority": 6,
-						"msg": "cdrom: Uniform CD-ROM driver Revision: 3.20"
-					},
-					{
-						"time": 3.086124,
-						"facility": 0,
-						"priority": 6,
-						"msg": "sr 2:0:0:0: [sr0] Hmm, seems the drive doesn't support multisession CD's"
-					},
-					{
-						"time": 3.10384,
-						"facility": 0,
-						"priority": 7,
-						"msg": "sr 2:0:0:0: Attached scsi CD-ROM sr0"
-					},
-					{
-						"time": 3.112111,
+						"time": 3.19725,
 						"facility": 0,
 						"priority": 6,
 						"msg": "clk: Disabling unused clocks"
 					},
 					{
-						"time": 3.173798,
+						"time": 3.202802,
+						"facility": 0,
+						"priority": 6,
+						"msg": "PM: genpd: Disabling unused power domains"
+					},
+					{
+						"time": 3.237783,
 						"facility": 0,
 						"priority": 6,
 						"msg": "VFS: Mounted root (squashfs filesystem) readonly on device 254:2."
 					},
 					{
-						"time": 3.275453,
+						"time": 3.252235,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Freeing unused kernel image (initmem) memory: 1492K"
+						"msg": "Freeing unused kernel memory: 1920K"
 					},
 					{
-						"time": 3.279953,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Write protecting the kernel read-only data: 18432k"
-					},
-					{
-						"time": 3.291953,
-						"facility": 0,
-						"priority": 6,
-						"msg": "Freeing unused kernel image (rodata/data gap) memory: 1544K"
-					},
-					{
-						"time": 3.297412,
+						"time": 3.263027,
 						"facility": 0,
 						"priority": 6,
 						"msg": "Run /sbin/init as init process"
 					},
 					{
-						"time": 3.301719,
+						"time": 3.269792,
 						"facility": 0,
 						"priority": 7,
 						"msg": "  with arguments:"
 					},
 					{
-						"time": 3.301817,
+						"time": 3.269801,
 						"facility": 0,
 						"priority": 7,
 						"msg": "    /sbin/init"
 					},
 					{
-						"time": 3.301872,
+						"time": 3.26981,
 						"facility": 0,
 						"priority": 7,
 						"msg": "  with environment:"
 					},
 					{
-						"time": 3.301921,
+						"time": 3.269816,
 						"facility": 0,
 						"priority": 7,
 						"msg": "    HOME=/"
 					},
 					{
-						"time": 3.301955,
+						"time": 3.269823,
 						"facility": 0,
 						"priority": 7,
 						"msg": "    TERM=linux"
 					},
 					{
-						"time": 3.785756,
+						"time": 3.401527,
 						"facility": 1,
 						"priority": 6,
 						"msg": "init: Console is alive"
 					},
 					{
-						"time": 4.942755,
+						"time": 3.665052,
 						"facility": 1,
 						"priority": 6,
 						"msg": "kmodloader: loading kernel modules from /etc/modules-boot.d/*"
 					},
 					{
-						"time": 5.159872,
-						"facility": 0,
-						"priority": 4,
-						"msg": "button_hotplug: loading out-of-tree module taints kernel."
-					},
-					{
-						"time": 5.175646,
+						"time": 3.696165,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Button Hotplug driver version 0.4.1"
+						"msg": "pps_core: LinuxPPS API ver. 1 registered"
 					},
 					{
-						"time": 5.227516,
+						"time": 3.703193,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Intel(R) 2.5G Ethernet Linux Driver"
+						"msg": "pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>"
 					},
 					{
-						"time": 5.233538,
+						"time": 3.736636,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Copyright(c) 2018 Intel Corporation."
+						"msg": "PTP clock support registered"
 					},
 					{
-						"time": 5.262947,
+						"time": 3.747849,
 						"facility": 0,
 						"priority": 6,
-						"msg": "igb: Intel(R) Gigabit Ethernet Network Driver"
+						"msg": "VMware vmxnet3 virtual NIC driver - version 1.9.0.0-k-NAPI"
 					},
 					{
-						"time": 5.268655,
-						"facility": 0,
-						"priority": 6,
-						"msg": "igb: Copyright (c) 2007-2014 Intel Corporation."
-					},
-					{
-						"time": 5.29801,
+						"time": 3.764034,
 						"facility": 0,
 						"priority": 6,
 						"msg": "e1000e: Intel(R) PRO/1000 Network Driver"
 					},
 					{
-						"time": 5.303658,
+						"time": 3.771122,
 						"facility": 0,
 						"priority": 6,
 						"msg": "e1000e: Copyright(c) 1999 - 2015 Intel Corporation."
 					},
 					{
-						"time": 5.326579,
+						"time": 3.78037,
 						"facility": 1,
 						"priority": 6,
 						"msg": "kmodloader: done loading kernel modules from /etc/modules-boot.d/*"
 					},
 					{
-						"time": 5.37019,
+						"time": 3.800537,
 						"facility": 1,
 						"priority": 6,
 						"msg": "init: - preinit -"
 					},
 					{
-						"time": 9.134035,
+						"time": 6.640004,
 						"facility": 0,
 						"priority": 5,
 						"msg": "random: crng init done"
 					},
 					{
-						"time": 10.146127,
+						"time": 6.8081,
 						"facility": 0,
 						"priority": 6,
 						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
 					},
 					{
-						"time": 15.596618,
+						"time": 10.956246,
 						"facility": 0,
 						"priority": 6,
-						"msg": "loop0: detected capacity change from 0 to 212992"
+						"msg": "loop0: detected capacity change from 0 to 8125919"
 					},
 					{
-						"time": 15.653834,
+						"time": 10.990243,
 						"facility": 0,
 						"priority": 6,
-						"msg": "loop0: detected capacity change from 212992 to 199296"
+						"msg": "loop0: detected capacity change from 8125919 to 8116831"
 					},
 					{
-						"time": 15.874422,
+						"time": 11.041547,
 						"facility": 0,
-						"priority": 6,
-						"msg": "EXT4-fs (loop0): recovery complete"
+						"priority": 5,
+						"msg": "F2FS-fs (loop0): Mounted with checkpoint version = 4a54f45f"
 					},
 					{
-						"time": 15.887732,
-						"facility": 0,
-						"priority": 6,
-						"msg": "EXT4-fs (loop0): mounted filesystem d6cd8587-e52e-494e-a320-318ff258f264 r/w with ordered data mode. Quota mode: disabled."
-					},
-					{
-						"time": 15.921353,
+						"time": 11.052525,
 						"facility": 1,
 						"priority": 6,
-						"msg": "mount_root: switching to ext4 overlay"
+						"msg": "mount_root: switching to f2fs overlay"
 					},
 					{
-						"time": 15.989415,
+						"time": 11.061666,
 						"facility": 0,
 						"priority": 4,
 						"msg": "overlayfs: null uuid detected in lower fs '/', falling back to xino=off,index=off,nfs_export=off."
 					},
 					{
-						"time": 18.181359,
+						"time": 11.451673,
 						"facility": 1,
 						"priority": 4,
 						"msg": "urandom-seed: Seeding with /etc/urandom.seed"
 					},
 					{
-						"time": 18.559939,
+						"time": 11.521312,
 						"facility": 1,
 						"priority": 6,
 						"msg": "procd: - early -"
 					},
 					{
-						"time": 19.730286,
+						"time": 12.117819,
 						"facility": 1,
 						"priority": 6,
 						"msg": "procd: - ubus -"
 					},
 					{
-						"time": 19.967183,
+						"time": 12.181585,
 						"facility": 1,
 						"priority": 6,
 						"msg": "procd: - init -"
 					},
 					{
-						"time": 23.690046,
+						"time": 12.580442,
 						"facility": 1,
 						"priority": 6,
 						"msg": "urngd: v1.0.2 started."
 					},
 					{
-						"time": 24.912672,
+						"time": 12.812024,
 						"facility": 1,
 						"priority": 6,
 						"msg": "kmodloader: loading kernel modules from /etc/modules.d/*"
 					},
 					{
-						"time": 26.160753,
+						"time": 13.10636,
+						"facility": 0,
+						"priority": 6,
+						"msg": "MACsec IEEE 802.1AE"
+					},
+					{
+						"time": 13.149215,
 						"facility": 0,
 						"priority": 6,
 						"msg": "sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver"
 					},
 					{
-						"time": 26.299024,
+						"time": 13.258468,
 						"facility": 0,
 						"priority": 6,
-						"msg": "e1000: Intel(R) PRO/1000 Network Driver"
+						"msg": "rvu_af: Marvell OcteonTX2 RVU Admin Function Driver"
 					},
 					{
-						"time": 26.304991,
+						"time": 13.283395,
 						"facility": 0,
 						"priority": 6,
-						"msg": "e1000: Copyright (c) 1999-2006 Intel Corporation."
+						"msg": "rvu_nicpf: Marvell RVU NIC Physical Function Driver"
 					},
 					{
-						"time": 26.374076,
+						"time": 13.304139,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ixgbe: Intel(R) 10 Gigabit PCI Express Network Driver"
+						"msg": "rvu_nicvf: Marvell RVU NIC Virtual Function Driver"
 					},
 					{
-						"time": 26.379871,
+						"time": 13.340681,
 						"facility": 0,
 						"priority": 6,
-						"msg": "ixgbe: Copyright (c) 1999-2016 Intel Corporation."
+						"msg": "thunder_xcv, ver 1.0"
 					},
 					{
-						"time": 26.509174,
+						"time": 13.346876,
+						"facility": 0,
+						"priority": 6,
+						"msg": "thunder_bgx, ver 1.0"
+					},
+					{
+						"time": 13.354199,
+						"facility": 0,
+						"priority": 6,
+						"msg": "nicpf, ver 1.0"
+					},
+					{
+						"time": 13.360498,
+						"facility": 0,
+						"priority": 6,
+						"msg": "nicvf, ver 1.0"
+					},
+					{
+						"time": 13.373045,
 						"facility": 0,
 						"priority": 6,
 						"msg": "i2c_dev: i2c /dev entries driver"
 					},
 					{
-						"time": 26.580405,
+						"time": 13.386299,
 						"facility": 0,
 						"priority": 6,
 						"msg": "GACT probability on"
 					},
 					{
-						"time": 26.621628,
+						"time": 13.392423,
 						"facility": 0,
 						"priority": 6,
 						"msg": "Mirror/redirect action on"
 					},
 					{
-						"time": 26.729318,
+						"time": 13.404385,
 						"facility": 0,
 						"priority": 6,
 						"msg": "u32 classifier"
 					},
 					{
-						"time": 26.734881,
+						"time": 13.408367,
 						"facility": 0,
 						"priority": 6,
 						"msg": "    input device check on"
 					},
 					{
-						"time": 26.739394,
+						"time": 13.413693,
 						"facility": 0,
 						"priority": 6,
 						"msg": "    Actions configured"
 					},
 					{
-						"time": 27.116675,
+						"time": 13.436124,
 						"facility": 0,
-						"priority": 6,
-						"msg": "Loading modules backported from Linux version v6.18.7-0-g5dfbc5357"
+						"priority": 4,
+						"msg": "compat: loading out-of-tree module taints kernel."
 					},
 					{
-						"time": 27.122665,
+						"time": 13.446206,
 						"facility": 0,
 						"priority": 6,
-						"msg": "Backport generated by backports.git c8a37ce"
+						"msg": "Loading modules backported from Linux version v6.18.67-0-g18432203a"
 					},
 					{
-						"time": 27.660406,
+						"time": 13.456531,
+						"facility": 0,
+						"priority": 6,
+						"msg": "Backport generated by backports.git 2745f61"
+					},
+					{
+						"time": 13.498727,
 						"facility": 0,
 						"priority": 6,
 						"msg": "xt_time: kernel timezone is -0000"
 					},
 					{
-						"time": 28.20606,
+						"time": 13.552122,
 						"facility": 0,
 						"priority": 6,
 						"msg": "mac80211_hwsim: initializing netlink"
 					},
 					{
-						"time": 28.222462,
+						"time": 13.559386,
 						"facility": 0,
 						"priority": 7,
 						"msg": "ieee80211 phy0: Selected rate control algorithm 'minstrel_ht'"
 					},
 					{
-						"time": 28.23809,
+						"time": 13.560496,
 						"facility": 0,
 						"priority": 7,
 						"msg": "ieee80211 phy1: Selected rate control algorithm 'minstrel_ht'"
 					},
 					{
-						"time": 28.637058,
+						"time": 13.637096,
 						"facility": 0,
 						"priority": 6,
 						"msg": "PPP generic driver version 2.4.2"
 					},
 					{
-						"time": 28.672987,
+						"time": 13.648584,
 						"facility": 0,
 						"priority": 6,
 						"msg": "NET: Registered PF_PPPOX protocol family"
 					},
 					{
-						"time": 28.736497,
+						"time": 13.671955,
 						"facility": 0,
 						"priority": 6,
 						"msg": "wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information."
 					},
 					{
-						"time": 28.742214,
+						"time": 13.684181,
 						"facility": 0,
 						"priority": 6,
 						"msg": "wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved."
 					},
 					{
-						"time": 29.705541,
+						"time": 13.73446,
 						"facility": 1,
-						"priority": 3,
-						"msg": "kmodloader: 1 module could not be probed"
+						"priority": 6,
+						"msg": "kmodloader: done loading kernel modules from /etc/modules.d/*"
 					},
 					{
-						"time": 29.714852,
-						"facility": 1,
-						"priority": 3,
-						"msg": "kmodloader: - sha512-ssse3 - 0"
-					},
-					{
-						"time": 72.709435,
+						"time": 18.455627,
 						"facility": 0,
 						"priority": 6,
 						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
 					},
 					{
-						"time": 72.859975,
+						"time": 18.481136,
 						"facility": 0,
 						"priority": 6,
 						"msg": "br-lan: port 1(eth0) entered blocking state"
 					},
 					{
-						"time": 72.870205,
+						"time": 18.488689,
 						"facility": 0,
 						"priority": 6,
 						"msg": "br-lan: port 1(eth0) entered disabled state"
 					},
 					{
-						"time": 72.879969,
+						"time": 18.49648,
 						"facility": 0,
 						"priority": 6,
 						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
 					},
 					{
-						"time": 72.893388,
+						"time": 18.505077,
 						"facility": 0,
 						"priority": 6,
 						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
 					},
 					{
-						"time": 73.464774,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 73.471728,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 73.602411,
+						"time": 18.589033,
 						"facility": 0,
 						"priority": 6,
 						"msg": "8021q: adding VLAN 0 to HW filter on device eth1"
 					},
 					{
-						"time": 691.99808,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 692.088206,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 692.099087,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 692.108866,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 692.602719,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 692.716692,
+						"time": 19.510133,
 						"facility": 0,
 						"priority": 6,
 						"msg": "br-lan: port 1(eth0) entered blocking state"
 					},
 					{
-						"time": 692.722669,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 692.729143,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 692.740417,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 693.045674,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 693.051354,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 728.426277,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 728.610617,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 728.621307,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 728.629729,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 729.201152,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 729.242729,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 729.248761,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 729.254109,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 729.262331,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 729.486484,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 729.493665,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 962.098926,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticate with 02:00:00:00:00:00 (local address=02:00:00:00:01:00)"
-					},
-					{
-						"time": 962.124896,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 962.173335,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticated"
-					},
-					{
-						"time": 962.268994,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: associate with 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 962.311431,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: RX AssocResp from 02:00:00:00:00:00 (capab=0x431 status=0 aid=1)"
-					},
-					{
-						"time": 962.323632,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: associated"
-					},
-					{
-						"time": 975.493025,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: deauthenticated from 02:00:00:00:00:00 (Reason: 3=DEAUTH_LEAVING)"
-					},
-					{
-						"time": 977.721484,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticate with 02:00:00:00:00:00 (local address=02:00:00:00:01:00)"
-					},
-					{
-						"time": 977.741468,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 977.784822,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 2/3)"
-					},
-					{
-						"time": 977.80248,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 3/3)"
-					},
-					{
-						"time": 977.818824,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authentication with 02:00:00:00:00:00 timed out"
-					},
-					{
-						"time": 1046.841514,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1046.948942,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1046.958112,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1046.966141,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1047.546891,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1047.597534,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1047.603781,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1047.609431,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1047.912643,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1047.919505,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1132.062623,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1132.212238,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1132.222396,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1132.935206,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1132.997439,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1133.003843,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1133.009388,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1133.017496,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1133.160468,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1133.165845,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1347.141204,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1347.26074,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1347.270468,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1347.278633,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1347.670445,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1347.735272,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1347.741098,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1347.74635,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1347.754178,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1348.20992,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1348.216767,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1376.550796,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1376.678405,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1376.688179,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1376.697017,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1377.061195,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1377.104305,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1377.110178,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1377.115196,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1377.122785,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1377.603237,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1377.620495,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1401.900545,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1402.010502,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1402.019649,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1402.02694,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1402.363578,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1402.432356,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1402.437316,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1402.442379,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1402.449542,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1402.939972,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1402.947244,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1426.490597,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1426.639906,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1426.648357,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1426.656993,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1427.004806,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1427.05544,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1427.061023,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1427.065708,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1427.072894,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1427.560066,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1427.564935,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1964.096611,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1964.247843,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1964.258197,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1964.267248,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1964.628559,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 1964.699066,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1964.70459,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1964.709801,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 1964.717662,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 1965.174772,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 1965.180756,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 1999.525514,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 1999.698945,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 1999.708546,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 1999.716586,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2000.195899,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2000.251524,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2000.259337,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2000.264579,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2000.272046,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2000.604622,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2000.609946,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2232.473999,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticate with 02:00:00:00:00:00 (local address=02:00:00:00:01:00)"
-					},
-					{
-						"time": 2232.492242,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 2232.541819,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticated"
-					},
-					{
-						"time": 2232.582993,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: associate with 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 2232.61547,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: RX AssocResp from 02:00:00:00:00:00 (capab=0x431 status=0 aid=1)"
-					},
-					{
-						"time": 2232.625749,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: associated"
-					},
-					{
-						"time": 2247.515173,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: deauthenticated from 02:00:00:00:00:00 (Reason: 3=DEAUTH_LEAVING)"
-					},
-					{
-						"time": 2249.297534,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authenticate with 02:00:00:00:00:00 (local address=02:00:00:00:01:00)"
-					},
-					{
-						"time": 2249.3072,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 1/3)"
-					},
-					{
-						"time": 2249.320512,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 2/3)"
-					},
-					{
-						"time": 2249.363166,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: send auth to 02:00:00:00:00:00 (try 3/3)"
-					},
-					{
-						"time": 2249.393376,
-						"facility": 0,
-						"priority": 6,
-						"msg": "phy1-sta0: authentication with 02:00:00:00:00:00 timed out"
-					},
-					{
-						"time": 2314.434382,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2314.546171,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2314.55606,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 2314.563604,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2315.085628,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2315.131021,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2315.138863,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2315.14436,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2315.506404,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2315.52581,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2399.884027,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2400.025591,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2400.035475,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2400.793591,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2400.899237,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2400.905352,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2400.910677,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2400.920436,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2401.038432,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2401.044031,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2620.513112,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2620.643122,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2620.653168,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 2620.662085,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2621.099709,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2621.158339,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2621.164409,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2621.169297,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2621.17673,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2621.582812,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2621.588005,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2649.932923,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2650.060772,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2650.071054,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 2650.080277,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2650.415871,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2650.457182,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2650.462628,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2650.467315,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2650.474439,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2651.007349,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2651.013439,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2674.993201,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2675.122398,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2675.132733,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 2675.140448,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2675.467209,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2675.511126,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2675.516628,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2675.521017,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2675.52815,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2676.042503,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2676.047556,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered forwarding state"
-					},
-					{
-						"time": 2699.763104,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2699.901748,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left allmulticast mode"
-					},
-					{
-						"time": 2699.910736,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: left promiscuous mode"
-					},
-					{
-						"time": 2699.919221,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2700.33637,
-						"facility": 0,
-						"priority": 6,
-						"msg": "8021q: adding VLAN 0 to HW filter on device eth0"
-					},
-					{
-						"time": 2700.416863,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2700.422292,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered disabled state"
-					},
-					{
-						"time": 2700.427056,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered allmulticast mode"
-					},
-					{
-						"time": 2700.434451,
-						"facility": 0,
-						"priority": 6,
-						"msg": "virtio_net virtio0 eth0: entered promiscuous mode"
-					},
-					{
-						"time": 2700.812416,
-						"facility": 0,
-						"priority": 6,
-						"msg": "br-lan: port 1(eth0) entered blocking state"
-					},
-					{
-						"time": 2700.819192,
+						"time": 19.517604,
 						"facility": 0,
 						"priority": 6,
 						"msg": "br-lan: port 1(eth0) entered forwarding state"
@@ -4689,601 +2777,705 @@
 					{
 						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 38,
-						"bytes": 15885,
-						"packets": 48,
+						"timeout": 108,
+						"bytes": 913,
+						"packets": 10,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 51278,
+						"sport": 42910,
 						"dport": 22
 					},
 					{
 						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 99,
-						"bytes": 5829,
-						"packets": 48,
+						"timeout": 112,
+						"bytes": 913,
+						"packets": 10,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 47010,
+						"sport": 36328,
 						"dport": 22
 					},
 					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 7439,
-						"bytes": 100129,
-						"packets": 278,
-						"state": "ESTABLISHED",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 38476,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 45,
-						"bytes": 5489,
-						"packets": 45,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46212,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 43,
-						"bytes": 15885,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46178,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 43,
-						"bytes": 15893,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46184,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 42,
-						"bytes": 150177,
-						"packets": 69,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46170,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 42,
-						"bytes": 5545,
-						"packets": 46,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46168,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 33,
-						"bytes": 15885,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51184,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 38,
-						"bytes": 15733,
-						"packets": 44,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51272,
-						"dport": 22
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 486,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 38164,
+						"dport": 53
 					},
 					{
 						"family": "ipv4",
 						"protocol": "udp",
-						"timeout": 30,
+						"timeout": 47,
+						"bytes": 406,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 51076,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 222,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 42636,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
 						"bytes": 152,
 						"packets": 2,
 						"src": "10.0.2.15",
-						"dst": "139.143.5.31",
-						"sport": 37338,
+						"dst": "139.162.224.201",
+						"sport": 40922,
 						"dport": 123
 					},
 					{
 						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 36,
-						"bytes": 15685,
-						"packets": 43,
+						"timeout": 114,
+						"bytes": 913,
+						"packets": 10,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 51236,
+						"sport": 52394,
 						"dport": 22
 					},
 					{
 						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 506705,
-						"packets": 523,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 59836,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 34,
-						"bytes": 5529,
-						"packets": 46,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51190,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 39,
-						"bytes": 15685,
-						"packets": 43,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51292,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 35,
-						"bytes": 15885,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51218,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 40,
-						"bytes": 15885,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51320,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 32,
-						"bytes": 5481,
-						"packets": 46,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33698,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 84,
-						"bytes": 5741,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 39042,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 81,
-						"bytes": 164992,
-						"packets": 170,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 48918,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 44,
-						"bytes": 15669,
-						"packets": 44,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46198,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 165392,
-						"packets": 180,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 59820,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 41,
-						"bytes": 15885,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46154,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 29,
-						"bytes": 77509,
-						"packets": 49,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33674,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 49,
-						"bytes": 26193,
-						"packets": 49,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46224,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 65,
-						"bytes": 67153,
-						"packets": 47,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33184,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 55,
-						"bytes": 6013,
-						"packets": 48,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 54012,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 3349,
-						"packets": 28,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 59834,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 81,
-						"bytes": 3429,
-						"packets": 30,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 48930,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
+						"protocol": "udp",
 						"timeout": 50,
-						"bytes": 15957,
-						"packets": 50,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46232,
-						"dport": 22
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "212.132.222.19",
+						"sport": 47561,
+						"dport": 123
 					},
 					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 41,
-						"bytes": 15725,
-						"packets": 44,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51342,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 81,
-						"bytes": 148972,
-						"packets": 152,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 48914,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 43,
-						"bytes": 15805,
-						"packets": 46,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46186,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 1524,
-						"packets": 20,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 38472,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 39,
-						"bytes": 5529,
-						"packets": 46,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51300,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
+						"family": "ipv6",
+						"protocol": "udp",
 						"timeout": 47,
-						"bytes": 5401,
-						"packets": 44,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 46216,
-						"dport": 22
+						"bytes": 486,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 42253,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 231,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 45138,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 406,
+						"packets": 4,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 46474,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 158,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 50867,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 49,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "131.111.8.61",
+						"sport": 33244,
+						"dport": 123
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 75,
+						"packets": 1,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 48316,
+						"dport": 53
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 58,
+						"bytes": 616,
+						"packets": 4,
+						"src": "fe80:0000:0000:0000:5054:00ff:fe12:3457",
+						"dst": "ff02:0000:0000:0000:0000:0000:0001:0002",
+						"sport": 546,
+						"dport": 547
 					},
 					{
 						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 82,
-						"bytes": 1524,
-						"packets": 20,
+						"timeout": 109,
+						"bytes": 913,
+						"packets": 10,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 59796,
+						"sport": 57174,
+						"dport": 22
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 336,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 39345,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 48,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "57.129.141.122",
+						"sport": 37911,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "139.162.224.201",
+						"sport": 60751,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 50,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "57.129.141.122",
+						"sport": 56955,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 219,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 41507,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "139.162.224.201",
+						"sport": 33405,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 48,
+						"bytes": 264,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 50668,
+						"dport": 53
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 416,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 51735,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 50,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "139.162.224.201",
+						"sport": 46822,
+						"dport": 123
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 486,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 51076,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 49,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "57.129.141.122",
+						"sport": 46201,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "57.129.141.122",
+						"sport": 38406,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "tcp",
+						"timeout": 110,
+						"bytes": 913,
+						"packets": 10,
+						"state": "TIME_WAIT",
+						"src": "192.168.1.2",
+						"dst": "192.168.1.1",
+						"sport": 48368,
+						"dport": 22
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "212.132.222.19",
+						"sport": 54370,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "57.129.141.122",
+						"sport": 50982,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 231,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 56416,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 219,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 51195,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 406,
+						"packets": 4,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 58791,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 406,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 38164,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 406,
+						"packets": 4,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 32949,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "131.111.8.61",
+						"sport": 39512,
+						"dport": 123
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 416,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 41059,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "tcp",
+						"timeout": 111,
+						"bytes": 5693,
+						"packets": 40,
+						"state": "TIME_WAIT",
+						"src": "192.168.1.2",
+						"dst": "192.168.1.1",
+						"sport": 57714,
+						"dport": 22
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 55,
+						"packets": 1,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 45106,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 1208,
+						"packets": 4,
+						"src": "192.168.1.2",
+						"dst": "255.255.255.255",
+						"sport": 67,
+						"dport": 68
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 222,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 47862,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "131.111.8.61",
+						"sport": 49423,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "tcp",
+						"timeout": 300,
+						"bytes": 31420,
+						"packets": 170,
+						"state": "ESTABLISHED",
+						"src": "192.168.1.2",
+						"dst": "192.168.1.1",
+						"sport": 45554,
 						"dport": 80
 					},
 					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 528,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 48977,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 336,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 51735,
+						"dport": 53
+					},
+					{
 						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 70,
-						"bytes": 5749,
-						"packets": 46,
+						"timeout": 105,
+						"bytes": 5661,
+						"packets": 43,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 33194,
+						"sport": 57708,
 						"dport": 22
 					},
 					{
 						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 35,
-						"bytes": 108737,
-						"packets": 59,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51206,
-						"dport": 22
+						"protocol": "udp",
+						"timeout": 46,
+						"bytes": 406,
+						"packets": 4,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 59317,
+						"dport": 53
+					},
+					{
+						"family": "ipv6",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 486,
+						"packets": 4,
+						"src": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"dst": "0000:0000:0000:0000:0000:0000:0000:0001",
+						"sport": 54747,
+						"dport": 53
 					},
 					{
 						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 5239,
-						"packets": 33,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 38464,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 28,
-						"bytes": 26121,
-						"packets": 47,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33664,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 40,
-						"bytes": 15853,
-						"packets": 47,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51332,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 96,
-						"bytes": 34425,
-						"packets": 76,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 59802,
-						"dport": 80
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 37,
-						"bytes": 5489,
-						"packets": 45,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51252,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 28,
-						"bytes": 615805,
-						"packets": 155,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33660,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 65,
-						"bytes": 15645,
-						"packets": 42,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 33174,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 37,
-						"bytes": 98381,
-						"packets": 57,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 51260,
-						"dport": 22
-					},
-					{
-						"family": "ipv4",
-						"protocol": "tcp",
-						"timeout": 82,
-						"bytes": 5239,
-						"packets": 33,
-						"state": "TIME_WAIT",
-						"src": "192.168.1.2",
-						"dst": "192.168.1.1",
-						"sport": 59794,
-						"dport": 80
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 222,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 58379,
+						"dport": 53
 					},
 					{
 						"family": "ipv4",
 						"protocol": "tcp",
 						"timeout": 7439,
-						"bytes": 35555,
-						"packets": 226,
+						"bytes": 64231,
+						"packets": 194,
 						"state": "ESTABLISHED",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 38482,
+						"sport": 45548,
 						"dport": 80
 					},
 					{
 						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 158,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 42300,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 48,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "139.162.224.201",
+						"sport": 55727,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 406,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 54747,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
 						"protocol": "tcp",
-						"timeout": 29,
-						"bytes": 15877,
-						"packets": 48,
+						"timeout": 105,
+						"bytes": 242885,
+						"packets": 71,
 						"state": "TIME_WAIT",
 						"src": "192.168.1.2",
 						"dst": "192.168.1.1",
-						"sport": 33696,
+						"sport": 57712,
 						"dport": 22
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 48,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "212.132.222.19",
+						"sport": 53889,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 336,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 41059,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 222,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 33373,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 152,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "212.132.222.19",
+						"sport": 55804,
+						"dport": 123
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 47,
+						"bytes": 406,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 42253,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 448,
+						"packets": 4,
+						"src": "127.0.0.1",
+						"dst": "127.0.0.1",
+						"sport": 48977,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 158,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 38062,
+						"dport": 53
+					},
+					{
+						"family": "ipv4",
+						"protocol": "udp",
+						"timeout": 45,
+						"bytes": 270,
+						"packets": 2,
+						"src": "10.0.2.15",
+						"dst": "10.0.2.3",
+						"sport": 35100,
+						"dport": 53
 					}
 				]
 			}
@@ -5293,12 +3485,12 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"total": 61,
-				"tcp": 60,
-				"udp": 1,
+				"total": 65,
+				"tcp": 10,
+				"udp": 55,
 				"icmp": 0,
 				"other": 0,
-				"max": 31232
+				"max": 62976
 			}
 		}
 	]

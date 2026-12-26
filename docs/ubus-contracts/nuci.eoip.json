@@ -1,8 +1,8 @@
 {
 	"object": "nuci.eoip",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
 		"backend": "eoip 0.5-r2; raw IPv4/GRE plus TAP and built-in 802.1Q"
 	},
@@ -19,9 +19,9 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"running": false,
-				"controller_running": false,
-				"boot": false,
+				"running": true,
+				"controller_running": true,
+				"boot": true,
 				"tun_available": true,
 				"config_valid": true,
 				"tunnels": [
@@ -42,11 +42,75 @@
 							"tx_bytes": null
 						},
 						"vlans": []
+					},
+					{
+						"name": "office",
+						"enabled": true,
+						"valid": true,
+						"id": "65535",
+						"destination": "198.51.100.200",
+						"dynamic": true,
+						"device": {
+							"name": "zeoip1234",
+							"present": true,
+							"state": "unknown",
+							"rx": 0,
+							"tx": 36,
+							"rx_bytes": 0,
+							"tx_bytes": 3972
+						},
+						"vlans": [
+							{
+								"name": "zeoip1234.100",
+								"present": true,
+								"state": "up",
+								"rx": 0,
+								"tx": 9,
+								"rx_bytes": 0,
+								"tx_bytes": 966
+							},
+							{
+								"name": "zeoip1234.2001",
+								"present": true,
+								"state": "up",
+								"rx": 0,
+								"tx": 9,
+								"rx_bytes": 0,
+								"tx_bytes": 966
+							},
+							{
+								"name": "zeoip1234.4094",
+								"present": true,
+								"state": "up",
+								"rx": 0,
+								"tx": 9,
+								"rx_bytes": 0,
+								"tx_bytes": 966
+							}
+						]
+					},
+					{
+						"name": "spare",
+						"enabled": false,
+						"valid": true,
+						"id": "7",
+						"destination": "192.0.2.1",
+						"dynamic": false,
+						"device": {
+							"name": "zeoip9999999999",
+							"present": false,
+							"state": "",
+							"rx": null,
+							"tx": null,
+							"rx_bytes": null,
+							"tx_bytes": null
+						},
+						"vlans": []
 					}
 				],
 				"job": {
 					"running": false,
-					"rc": 0
+					"rc": null
 				}
 			}
 		},
@@ -62,7 +126,7 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"text": "Fri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: RX thread set to cpu 0\nFri Nov 13 03:00:44 2026 daemon.info eoip-run[10719]: Affinity error 22\nFri Nov 13 03:00:55 2026 daemon.info eoip-run[10904]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: RX thread set to cpu 0\nFri Nov 13 03:00:56 2026 daemon.info eoip-run[10904]: Affinity error 22\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Creating tunnel: zeoip992 num 1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Destination for zeoip992: 127.0.0.1\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: RX thread set to cpu 0\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Affinity error 22\nFri Nov 13 03:01:00 2026 daemon.info eoip-run[11146]: Affinity error 22\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Creating tunnel: zeoip991 num 0\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Destination for zeoip991: 127.0.0.1\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: RX thread set to cpu 0\nFri Nov 13 03:01:10 2026 daemon.info eoip-run[11425]: Affinity error 22\n",
+				"text": "Fri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:25:59 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:26:00 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\nFri Dec 25 06:26:00 2026 daemon.err eoip-run[29734]: send() err: Operation not permitted\n",
 				"truncated": false
 			}
 		}

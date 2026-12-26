@@ -3,7 +3,7 @@
 Replaces `luci-app-statistics`. Backend: `collectd` + `collectd-mod-*`, data stored by
 `collectd-mod-rrdtool` and read with the `rrdtool` CLI (`rrdtool1`). Version 0.6.0.
 
-## Findings (verified on the 25.12.0 armsr lab)
+## Findings (verified on armsr/armv8 with 25.12.7, collectd 5.12.3-r1)
 
 - **No `luci_statistics` config and no LuCI generator are needed.** Since 25.12 the
   `collectd` package ships its own uci config `/etc/config/collectd` and an init
@@ -18,9 +18,15 @@ Replaces `luci-app-statistics`. Backend: `collectd` + `collectd-mod-*`, data sto
 - **`DataDir` must be set** in the `rrdtool` plugin section. Without it collectd writes
   relative to its BaseDir and logs `rrd_update_r failed ... No such file or directory`.
   The page writes `DataDir /tmp/rrd` when the storage toggle is turned on.
-- `rrdtool1` is rrdtool **1.0.50** (OpenWrt's package). `rrdtool fetch FILE AVERAGE -r RES -s -N`
-  works; output is `timestamp ds...` then `<ts>: v v` with `nan` for unknown.
+- `rrdtool1` is rrdtool **1.0.50** (OpenWrt's package). `series` reads the data source names of
+  each file with `rrdtool fetch FILE AVERAGE -s -1` and all values with one
+  `rrdtool xport -s -N -m POINTS DEF:... XPORT:...`; a colon in a file name is written `\:`.
+  Where 1.0.50 averages, its first row holds a stray single sample; `series` drops that row.
 - Files: `<DataDir>/<Hostname>/<plugin>[-<instance>]/<type>[-<type instance>].rrd`.
+- A file named in `globals.alt_config_file` (default `/etc/collectd.conf`) replaces the
+  uci settings when it exists. The page says so.
+- rpcd answers nobody else while `series` runs, so rrdtool averages the rows itself: a month of
+  8900 rows per file takes 0.3 s for a chart (10 s when ucode read the rows).
 - With the default retention (1200 rows x 5 timespans) every data set is ~150 KB in RAM
   (tmpfs). 11 files (cpu, ping) measured 1.6 MB. Documented in the page help.
 
@@ -65,7 +71,7 @@ raw-key check with graphs on screen.
 README / AGENTS tables:
 
 - Statistics (Status): collectd graphs (CPU, memory, load, traffic, ping, disk, temperature) and its settings through the `collectd` uci config; ubus `nuci.statistics` (`status`, `sources`, `series`, `service`).
-- AGENTS §3.1 app table row: `nuci.statistics` (statistics) | `status` (collectd state, installed plugins, data size, log), `sources` (stored data sets), `series {plugin, instance, type?, since?, points?}` (RRD values on one time axis), `service` (job) | `rrdtool fetch` over the data directory, `/etc/init.d/collectd`.
+- AGENTS §3.1 app table row: `nuci.statistics` (statistics) | `status` (collectd state, installed plugins, data size, log), `sources` (stored data sets), `series {plugin, instance, type?, since?, points?}` (RRD values on one time axis), `service` (job) | `rrdtool fetch`/`xport` over the data directory, `/etc/init.d/collectd`.
 - AGENTS §3.2 / known findings: collectd's uci config replaces luci_statistics; `DataDir` is mandatory; the Interval of existing RRD files is fixed (changing it needs the data removed).
 
 ## Threat model
@@ -73,8 +79,8 @@ README / AGENTS tables:
 - `series` takes `plugin`, `instance`, `type` from the browser. Each must match a strict
   pattern **and** equal a name found by reading the data directory; the path is built from
   the directory listing, never from the argument. `rrdtool` is run with an argv array (no
-  shell), a fixed subcommand (`fetch`), `AVERAGE`, and integer `-r`/`-s` values (60 s ... 1 year,
-  10 ... 720 points). At most 32 files per call. Quotes, `..`, `/` and leading dots in names are refused.
+  shell), fixed subcommands (`fetch`, `xport`), `AVERAGE`, and integer `-m`/`-s` values (60 s ...
+  1 year, 10 ... 720 points). At most 32 files per call. Quotes, `..`, `/` and leading dots in names are refused.
 - The data directory comes from uci (`collectd.rrdtool.DataDir`): it must be an absolute path
   without `..` or characters outside `[A-Za-z0-9_./-]`, else it is ignored.
 - `service` runs fixed command lines (start/stop/restart/enable/disable) as a detached job.

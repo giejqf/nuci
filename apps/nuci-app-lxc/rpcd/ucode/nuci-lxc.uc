@@ -4,8 +4,8 @@
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { methods, STATUS } from 'nuci.rpc';
-import { start, status as job_status } from 'nuci.job';
-import { action, create, config_get, config_set, settings, status } from 'nuci.app.lxc';
+import { start } from 'nuci.job';
+import { action, create, config_get, config_set, details, settings, status } from 'nuci.app.lxc';
 
 let bus = connect();
 function ctx() { return { uci: cursor() }; }
@@ -15,7 +15,7 @@ function ctx() { return { uci: cursor() }; }
 function root_only(handler) {
 	return (args, req) => {
 		let sid = args.ubus_rpc_session;
-		if (type(sid) != 'string' || !match(sid, /^[0-9a-f]{32}$/))
+		if (type(sid) != 'string' || length(sid) != 32 || !match(sid, /^[0-9a-f]+$/s))
 			return STATUS.PERMISSION_DENIED;
 		return bus.defer('session', 'list', { ubus_rpc_session: sid }, (rc, info) => {
 			if (rc || info?.data?.username != 'root') return req.error(STATUS.PERMISSION_DENIED);
@@ -27,9 +27,7 @@ function root_only(handler) {
 
 return { 'nuci.lxc': methods({
 	status: { call: () => status(ctx()) },
-	details: { args: { ubus_rpc_session: '' }, call: root_only(c => ({
-		job: job_status(c, 'lxc'), catalog: job_status(c, 'lxc-catalog')
-	})) },
+	details: { args: { ubus_rpc_session: '' }, call: root_only(details) },
 	catalog: { args: { ubus_rpc_session: '' }, call: root_only(c =>
 		settings(c).valid ? start(c, 'lxc-catalog', ['/usr/libexec/nuci/lxc-job', 'catalog']) : STATUS.INVALID_ARGUMENT) },
 	action: { args: { ubus_rpc_session: '', name: '', action: '' },

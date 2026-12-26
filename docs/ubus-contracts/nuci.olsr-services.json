@@ -1,15 +1,23 @@
 {
 	"object": "nuci.olsr-services",
-	"package": "nuci-app-olsr-services",
-	"methods": {
-		"list": {
-			"access": "read",
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"list": {}
+	},
+	"calls": [
+		{
+			"method": "list",
 			"args": {},
-			"returns": {
-				"v4_configured": "boolean",
-				"v6_configured": "boolean",
-				"services": "object[]"
+			"status": 0,
+			"result": {
+				"v4_configured": true,
+				"v6_configured": false,
+				"services": []
 			}
 		}
-	}
+	]
 }

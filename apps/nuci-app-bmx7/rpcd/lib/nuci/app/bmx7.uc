@@ -5,21 +5,21 @@ import {context} from 'nuci.util';
 import {STATUS} from 'nuci.rpc';
 import {start,status as job_status} from 'nuci.job';
 import {schema} from 'nuci.app.bmx7_schema';
-function name_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z_][A-Za-z0-9_]{0,31}$/)!=null;}
-function device_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z0-9_][A-Za-z0-9_.@-]{0,14}$/)!=null;}
-function ip6(v){if(type(v)!='string'||!match(v,/^[0-9A-Fa-f:]+$/)||index(v,':::')>=0)return false;let p=split(v,'::');if(length(p)>2)return false;let count=0;for(let half in p)if(length(half))for(let g in split(half,':')){if(!match(g,/^[0-9A-Fa-f]{1,4}$/))return false;count++;}return length(p)==2?count<8:count==8;}
-function prefix_ok(v){if(type(v)!='string')return false;let p=split(v,'/');return length(p)==2&&ip6(p[0])&&match(p[1],/^[0-9]{1,3}$/)!=null&&+p[1]<=128;}
-function path_ok(v){return type(v)=='string'&&length(v)<=200&&match(v,/^\/[A-Za-z0-9_./-]+$/)!=null&&index(v,'..')<0;}
+function name_ok(v){return type(v)=='string'&&length(v)<=32&&match(v,/^[A-Za-z_][A-Za-z0-9_]*$/s)!=null;}
+function device_ok(v){return type(v)=='string'&&length(v)<=15&&match(v,/^[A-Za-z0-9_][A-Za-z0-9_.@-]*$/s)!=null;}
+function ip6(v){if(type(v)!='string'||!match(v,/^[0-9A-Fa-f:]+$/s)||index(v,':::')>=0)return false;let p=split(v,'::');if(length(p)>2)return false;let count=0;for(let half in p)if(length(half))for(let g in split(half,':')){if(!match(g,/^[0-9A-Fa-f]{1,4}$/s))return false;count++;}return length(p)==2?count<8:count==8;}
+function prefix_ok(v){if(type(v)!='string')return false;let p=split(v,'/');return length(p)==2&&ip6(p[0])&&match(p[1],/^[0-9]{1,3}$/s)!=null&&+p[1]<=128;}
+function path_ok(v){return type(v)=='string'&&length(v)<=200&&match(v,/^\/[A-Za-z0-9_./-]+$/s)!=null&&index(v,'..')<0;}
 function field_ok(f,v){
  if(v==null||v=='')return index(['dev','unicastHna','ipVersion'],f.key)<0;
- if(type(v)!='string'||length(v)>128||index(v,'\u0000')>=0||match(v,/[\r\n]/))return false;
+ if(type(v)!='string'||length(v)>128||index(v,'\u0000')>=0||match(v,/[\r\n]/s))return false;
  if(f.kind=='enum')return index(f.choices,v)>=0;
- if(f.kind=='uint')return match(v,/^[0-9]+$/)!=null&&+v>=f.min&&+v<=f.max;
- if(f.kind=='hostname')return match(v,/^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/)!=null;
+ if(f.kind=='uint')return match(v,/^[0-9]+$/s)!=null&&+v>=f.min&&+v<=f.max;
+ if(f.kind=='hostname')return length(v)<=32&&match(v,/^[A-Za-z0-9][A-Za-z0-9_.-]*$/s)!=null;
  if(f.kind=='device')return device_ok(v);
  if(f.kind=='prefix')return prefix_ok(v);
- if(f.kind=='autoPrefix')return prefix_ok(v)&&match(v,/\/16$/)!=null;
- if(f.kind=='linkPrefix')return prefix_ok(v)&&match(v,/^[Ff][Ee][89aAbB]/)!=null;
+ if(f.kind=='autoPrefix')return prefix_ok(v)&&match(v,/\/16$/s)!=null;
+ if(f.kind=='linkPrefix')return prefix_ok(v)&&match(v,/^[Ff][Ee][89aAbB]/s)!=null;
  return false;
 }
 function configs(ctx){let c=context(ctx);let out=[];for(let k in ['bmx7','dev','unicastHna','ipVersion'])c.uci?.foreach('bmx7',k,s=>push(out,s));return out;}
@@ -39,7 +39,7 @@ function bounded(path,limit){let st=lstat(path);if(st?.type!='file')return {data
 function clean(v){return type(v)=='string'?substr(v,0,160):type(v)=='int'||type(v)=='double'?v:null;}
 const COLUMNS={status:['shortId','nodeId','name','nodeKey','linkKeys','version','cv','primaryIp','uptime','cpu','mem','nbs','rts','nodes'],interfaces:['dev','state','type','channel','rateMax','localIp','globalIp','rts','rxBpP','txBpP','linkKey'],links:['shortId','name','nbLocalIp','dev','rts','rq','tq','rxRate','txRate','linkKey'],originators:['shortId','name','primaryIp','dev','nbShortId','nbName','metric','hops','lastRef','lastDesc'],routes:['destination','destination_label','next','next_label','cost_text','hops','device']};
 function normalize(raw,kind){
- let data=raw?.[kind];if(kind=='status'){let out={};if(type(data)=='object')for(let key in COLUMNS.status)out[key]=clean(data[key]);if(type(out.cpu)=='string'&&match(out.cpu,/^[0-9]+(\.[0-9]+)?$/))out.cpu=+out.cpu;return {info:out,rows:[],truncated:false};}
+ let data=raw?.[kind];if(kind=='status'){let out={};if(type(data)=='object')for(let key in COLUMNS.status)out[key]=clean(data[key]);if(type(out.cpu)=='string'&&match(out.cpu,/^[0-9]+(\.[0-9]+)?$/s))out.cpu=+out.cpu;return {info:out,rows:[],truncated:false};}
  let rows=[];let truncated=false;if(type(data)!='array')return {info:{},rows,truncated};
  for(let row in data){if(length(rows)>=256){truncated=true;break;}if(type(row)!='object')continue;let out={};for(let key in COLUMNS[kind]??[])out[key]=clean(row[key]);push(rows,out);}
  return {info:{},rows,truncated};
@@ -55,7 +55,7 @@ function status(ctx){
 
  if(running&&dir&&lstat(dir+'/originators')?.type=='directory'){
   for(let filename in sort(lsdir(dir+'/originators')??[])){
-   if(!match(filename,/^[0-9A-Fa-f]{56}$/))continue;
+   if(length(filename)!=56||!match(filename,/^[0-9A-Fa-f]+$/s))continue;
    if(length(out.originators)>=256){out.truncated=true;break;}
    let r=bounded(dir+'/originators/'+filename,8192);
    out.truncated=out.truncated||r.truncated;
@@ -66,7 +66,7 @@ function status(ctx){
   let r=bounded(dir+'/netjson/network-routes.json',262144),p=normalize(r.data,'routes');
   out.routes=p.rows;out.truncated=out.truncated||r.truncated||p.truncated;
  }
- return {...out,running,available:!!out.info.shortId,boot:length(glob(c.root+'/etc/rc.d/S*bmx7')??[])>0,json_configured,runtime:path_ok(runtime)?runtime:null,devices:sort(filter(lsdir(c.root+'/sys/class/net')??[],device_ok)),config_valid:config_valid(c),job:job_status(c,'bmx7')};
+ return {...out,running,available:!!out.info.shortId,boot:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]bmx7')??[])>0,json_configured,runtime:path_ok(runtime)?runtime:null,devices:sort(filter(lsdir(c.root+'/sys/class/net')??[],device_ok)),config_valid:config_valid(c),job:job_status(c,'bmx7')};
 }
 function service(ctx,action){
  if(type(action)!='string'||index(['start','stop','restart','reload','enable','disable'],action)<0)return STATUS.INVALID_ARGUMENT;

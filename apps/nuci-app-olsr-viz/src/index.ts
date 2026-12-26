@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'olsr-viz',
 	path: 'network/olsr-viz',
-	title: 'OLSR Topology',
+	title: 'OLSR topology',
 	titleKey: 'olsr_viz.nav',
 	component: OlsrViz,
 	css,

@@ -14,6 +14,7 @@ describe('scale helpers', () => {
 		expect(compact(950)).toBe('950');
 		expect(compact(1200)).toBe('1.2K');
 		expect(compact(3_400_000)).toBe('3.4M');
+		expect(compact(12_300)).toBe('12K');
 		expect(compact(0.25)).toBe('0.25');
 	});
 });

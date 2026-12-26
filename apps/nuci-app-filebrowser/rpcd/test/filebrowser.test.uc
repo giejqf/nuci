@@ -2,8 +2,8 @@
 'use strict';
 import {mkdtemp,mkdir,open,writefile,readfile,lstat,lsdir,rmdir,unlink,symlink} from 'fs';
 import {test,eq,ok,done} from 'harness';
-import {ROOT,CHUNK,MAX_FILE,normalize,name_ok,readable,writable,version,mode_number} from 'nuci.app.filebrowser-paths';
-import {records,load,prune,save} from 'nuci.app.filebrowser-state';
+import {ROOT,CHUNK,MAX_FILE,join_path,normalize,name_ok,readable,writable,version,mode_number} from 'nuci.app.filebrowser-paths';
+import {records,load,prune,save,token,sid_ok} from 'nuci.app.filebrowser-state';
 import {worker} from 'nuci.app.filebrowser-io';
 import {list,info,read_range,upload_begin,upload_chunk,upload_finish,upload_abort,remove,make_directory,move} from 'nuci.app.filebrowser';
 let root=mkdtemp('/tmp/nuci-fbrowser-test-XXXXXX');
@@ -20,6 +20,12 @@ test('canonical paths protect UCI/overlay/virtual/internal paths and their symli
 });
 test('directory listing includes hidden files and bounded metadata without following virtual links',()=>{
  writefile(root+'/mnt/data/'+b64dec('/w=='),'unsupported name');writefile(root+'/mnt/data/.hidden','secret');writefile(root+'/mnt/data/plain','hello');symlink(root+'/proc',root+'/mnt/data/processes');let r=list(ctx,'/mnt/data');ok(length(r.entries)>=3);eq(r.entries[0].name!=null,true);let hidden=filter(r.entries,x=>x.name=='.hidden')[0];eq(hidden.size,6);eq(filter(r.entries,x=>x.name=='processes')[0].readable,false);eq(r.truncated,false);for(let entry in r.entries)eq(name_ok(entry.name),true);eq(info(ctx,'/mnt/data/plain').size,5);
+});
+test('a listing answers what a fresh check of each entry answers',()=>{
+ dir('/mnt/list/inner');for(let l in [['/etc/config','config'],['/etc','parent'],['/overlay','overlay'],['/proc','proc'],['/mnt/data/plain','file'],['/mnt/missing','broken'],['/mnt/list/inner','inner-link']])symlink(root+l[0],root+'/mnt/list/'+l[1]);symlink('/etc',root+'/mnt/list/outside');writefile(root+'/mnt/list/plain','x');
+ for(let path in ['/mnt/list','/','/etc','/tmp']){let r=list(ctx,path);for(let e in r.entries){let p=join_path(path,e.name);eq([p,e.writable],[p,writable(ctx,p,e.type=='directory')!=null]);eq([p,e.readable],[p,readable(ctx,p)!=null]);}}
+ let flags={};for(let e in list(ctx,'/mnt/list').entries)flags[e.name]=[e.readable,e.writable,e.directory];eq(flags.plain,[true,true,false]);eq(flags.config,[true,false,true]);eq(flags.proc,[false,false,false]);eq(flags.outside,[false,true,false]);eq(flags['inner-link'],[true,true,true]);
+ flags={};for(let e in list(ctx,'/').entries)flags[e.name]=[e.readable,e.writable];eq(flags.etc,[true,false]);eq(flags.mnt,[true,true]);eq(flags.overlay,[true,false]);eq(flags.proc,[false,false]);eq(filter(list(ctx,'/etc').entries,x=>x.name=='config')[0].writable,false);
 });
 let first=null;
 test('uploads preserve old contents until atomic finish and bind every transfer to its session',()=>{
@@ -48,6 +54,15 @@ test('quotas and expiry clean only owned inactive staging files',()=>{
 });
 test('moving a physical ancestor of a symlinked UCI root is refused',()=>{
  for(let path in ['/alt/etc','/alt/mnt/config-store','/alt/tmp'])dir(path);symlink(root+'/alt/mnt/config-store',root+'/alt/etc/config');let other={root:root+'/alt'};eq(writable(other,'/mnt/config-store/network',false),null);eq(writable(other,'/mnt',true),null);
+});
+test('no argument passes with a valid line and more text after a line break',()=>{
+ for(let v in ['transfer-abcdef\n','transfer-abcdef\n/../x','../../etc\ntransfer-abcdef'])eq(token(v),false);for(let v in [one+'\n',one+'\nx','x\n'+one])eq(sid_ok(v),false);
+ for(let v in ['755\n','755\n4755'])eq(mode_number(v),null);for(let v in ['/mnt/data\n','/mnt\n/data','/mnt/data/plain\n/etc/config/network','/etc/config\n/x']){eq(normalize(v),null);eq(readable(ctx,v),null);eq(writable(ctx,v,false),null);}
+ for(let v in ['a\nb','\n','a\r','.nuci-upload-x\n'])eq(name_ok(v),false);eq(list(ctx,'/mnt/data','0\n'),2);eq(list(ctx,'/mnt/data','0\nx'),2);
+ eq(upload_begin(ctx,one,'/mnt/data/nl',1,false,'600\n'),2);eq(upload_begin(ctx,one+'\n','/mnt/data/nl',1,false,'600'),2);eq(make_directory(ctx,'/mnt/data/a\nb'),6);
+});
+test('a transfer is never open to a call without a session',()=>{
+ let u=upload_begin(ctx,one,'/mnt/data/session',1,false,'600');ok(u.id);for(let sid in [null,'','00000000000000000000000000000000']){eq(upload_chunk(ctx,sid,u.id,0,b64enc('x')),2);eq(upload_finish(ctx,sid,u.id),2);eq(upload_abort(ctx,sid,u.id),2);}eq(upload_abort(ctx,one,u.id),{});
 });
 function clean(path){let s=lstat(path);if(s?.type=='directory'){for(let n in lsdir(path)??[])clean(path+'/'+n);rmdir(path);}else if(s)unlink(path);}
 clean(root);done();

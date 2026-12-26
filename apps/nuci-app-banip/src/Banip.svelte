@@ -6,24 +6,34 @@
 	allow- and blocklists are files saved directly, followed by a reload.
 -->
 <script lang="ts">
+	import { FileText, RefreshCw, Search } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { FileText, Play, RefreshCw, Search, Square } from '@lucide/svelte';
 	import {
+		Alert,
+		Badge,
+		Button,
 		DataTable,
 		DynamicList,
+		Fields,
+		Form,
 		getNuciContext,
 		ListField,
+		Loading,
+		Output,
 		poll,
 		Section,
 		Select,
+		ServiceControls,
 		Stat,
 		Tabs,
+		TextArea,
 		TextField,
 		toasts,
 		Toggle,
 		validators,
 		type SelectOption,
+		type ServiceAction,
 		type Validator,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
@@ -42,6 +52,7 @@
 		type ListName,
 		type LogEntry,
 		type Report,
+		type SetReport,
 	} from './api';
 
 	let { host }: { host: HostContext } = $props();
@@ -66,12 +77,25 @@
 	let hitsOnly = $state(false);
 	let busy = $state(false);
 	let error = $state('');
+	let loadError = $state('');
+	let findCountry = $state('');
 
+	const writable = $derived(host.uci.canWrite('banip'));
 	const canWrite = $derived(host.hasAccess('nuci-app-banip', 'write'));
 	const running = $derived(
 		st?.job.running || st?.report_job.running || st?.busy || st?.state === 'processing',
 	);
 	const active = $derived(st?.state === 'active');
+	/** States the running / stopped badge does not tell. */
+	const stateBadge = $derived(
+		st?.state === 'processing'
+			? ('info' as const)
+			: st?.state === 'error'
+				? ('error' as const)
+				: st?.state === 'disabled'
+					? ('neutral' as const)
+					: null,
+	);
 	const loaded = $derived(uci.isLoaded('banip'));
 	const autodetect = $derived(
 		loaded ? uci.get('banip', 'global', 'ban_autodetect') !== '0' : true,
@@ -82,9 +106,15 @@
 	);
 	const counting = $derived(loaded ? uci.get('banip', 'global', 'ban_nftcount') === '1' : false);
 	const logRate = $derived(loaded ? uci.get('banip', 'global', 'ban_logratelimit') : undefined);
-	// Feed-selection options: every feed plus the two local lists.
+	/** banIP does nothing until this is saved as on. */
+	const switchedOn = $derived(
+		loaded && host.uci.getBase('banip', 'global', 'ban_enabled') === '1',
+	);
+	// The direction can be changed for the feeds in use and the two local lists.
 	const feedOptions = $derived([
-		...feeds.map((f) => ({ value: f.name, label: f.name })),
+		...feeds
+			.filter((f) => feedSel.includes(f.name))
+			.map((f) => ({ value: f.name, label: f.name })),
 		{ value: 'allowlist', label: t('banip.local_allow') },
 		{ value: 'blocklist', label: t('banip.local_block') },
 	]);
@@ -98,9 +128,9 @@
 		ph?: string;
 		v?: Validator;
 		options?: SelectOption[];
+		/** The option that banIP uses while none is set. */
+		def?: string;
 		show?: boolean;
-		/** Summary text: the field sits in a collapsed <details>. */
-		fold?: string;
 	}
 	interface Sec {
 		title: string;
@@ -108,7 +138,6 @@
 		show?: boolean;
 		fields: Field[];
 	}
-	const dflt = (v: string) => ({ value: '', label: t('banip.default_value', { value: v }) });
 	const toggle = (opt: string, label: string, d = false, help = true): Field => ({
 		opt,
 		kind: 'toggle',
@@ -117,7 +146,7 @@
 		help: help ? `${label}_help` : undefined,
 	});
 	const nat = (lo: number, hi: number) => validators.integer(lo, hi);
-	const num_field = (
+	const textField = (
 		opt: string,
 		label: string,
 		ph: string,
@@ -163,22 +192,6 @@
 					label: 'banip.regions',
 					options: regions.map((r) => ({ value: r, label: r })),
 				},
-				{
-					opt: 'ban_country',
-					kind: 'multi',
-					label: 'banip.country_label',
-					fold: t('banip.country_list', {
-						count: toList(loaded ? uci.get('banip', 'global', 'ban_country') : [])
-							.length,
-					}),
-					options: countries.map((c) => ({
-						value: c.code,
-						label: t('banip.country_value', {
-							name: c.name,
-							code: c.code.toUpperCase(),
-						}),
-					})),
-				},
 				toggle('ban_countrysplit', 'banip.countrysplit', false, false),
 			],
 		},
@@ -200,13 +213,11 @@
 		{
 			title: 'banip.direction',
 			desc: 'banip.direction_help',
-			show: feeds.length > 0,
 			fields: [
 				['ban_feedin', 'banip.feedin'],
 				['ban_feedout', 'banip.feedout'],
 				['ban_feedinout', 'banip.feedinout'],
 				['ban_feedreset', 'banip.feedreset'],
-				['ban_feedcomplete', 'banip.feedcomplete'],
 			].map(([opt, label]) => ({
 				opt: opt!,
 				kind: 'multi' as const,
@@ -235,19 +246,19 @@
 		{
 			title: 'banip.general',
 			fields: [
+				listField('ban_trigger', 'banip.trigger', 'wan', ifname, 'banip.trigger_help'),
+				textField('ban_triggerdelay', 'banip.triggerdelay', '20', nat(1, 300)),
+				toggle('ban_nftcount', 'banip.nftcount'),
+				toggle('ban_deduplicate', 'banip.deduplicate', true, false),
 				toggle('ban_autodetect', 'banip.autodetect', true),
-				{ ...toggle('ban_protov4', 'banip.protov4', false, false), show: !autodetect },
-				{ ...toggle('ban_protov6', 'banip.protov6', false, false), show: !autodetect },
 				{
 					...listField('ban_dev', 'banip.dev', 'eth1', ifname),
 					show: !autodetect,
 				},
+				{ ...toggle('ban_protov4', 'banip.protov4', false, false), show: !autodetect },
+				{ ...toggle('ban_protov6', 'banip.protov6', false, false), show: !autodetect },
 				{ ...listField('ban_ifv4', 'banip.ifv4', 'wan', ifname), show: !autodetect },
 				{ ...listField('ban_ifv6', 'banip.ifv6', 'wan6', ifname), show: !autodetect },
-				listField('ban_trigger', 'banip.trigger', 'wan', ifname, 'banip.trigger_help'),
-				num_field('ban_triggerdelay', 'banip.triggerdelay', '20', nat(1, 300)),
-				toggle('ban_nftcount', 'banip.nftcount'),
-				toggle('ban_deduplicate', 'banip.deduplicate', true, false),
 			],
 		},
 		{
@@ -258,42 +269,78 @@
 					opt: 'ban_blockpolicy',
 					kind: 'select',
 					label: 'banip.blockpolicy',
+					def: 'drop',
 					options: [
-						dflt('drop'),
 						{ value: 'drop', label: t('banip.policy.drop') },
 						{ value: 'reject', label: t('banip.policy.reject') },
 					],
 				},
-				toggle('ban_bcp38', 'banip.bcp38'),
-				num_field(
+				textField(
 					'ban_allowflag',
 					'banip.allowflag',
 					'tcp 80 443-445',
 					allowflag,
 					'banip.allowflag_help',
 				),
-				num_field(
+				toggle('ban_bcp38', 'banip.bcp38'),
+				toggle('ban_allowlistonly', 'banip.allowlistonly'),
+				textField(
 					'ban_icmplimit',
 					'banip.icmplimit',
 					'25',
 					nat(0, 1000),
 					'banip.limit_help',
 				),
-				num_field('ban_synlimit', 'banip.synlimit', '10', nat(0, 1000), 'banip.limit_help'),
-				num_field(
+				textField(
+					'ban_icmpburstlimit',
+					'banip.icmpburst',
+					'5',
+					nat(1, 1000),
+					'banip.burst_help',
+				),
+				textField('ban_synlimit', 'banip.synlimit', '10', nat(0, 1000), 'banip.limit_help'),
+				textField(
+					'ban_synburstlimit',
+					'banip.synburst',
+					'5',
+					nat(1, 1000),
+					'banip.burst_help',
+				),
+				textField(
 					'ban_udplimit',
 					'banip.udplimit',
 					'100',
 					nat(0, 5000),
 					'banip.limit_help',
 				),
+				textField(
+					'ban_udpburstlimit',
+					'banip.udpburst',
+					'5',
+					nat(1, 1000),
+					'banip.burst_help',
+				),
+				listField(
+					'ban_vlanallow',
+					'banip.vlanallow',
+					'br-lan.20',
+					ifname,
+					'banip.vlanallow_help',
+				),
+				listField(
+					'ban_vlanblock',
+					'banip.vlanblock',
+					'br-lan.30',
+					ifname,
+					'banip.vlanblock_help',
+				),
 				toggle('ban_autoallowlist', 'banip.autoallowlist', true),
 				{
 					opt: 'ban_autoallowuplink',
 					kind: 'select',
 					label: 'banip.autoallowuplink',
+					def: 'subnet',
 					options: [
-						dflt('subnet'),
 						{ value: 'subnet', label: t('banip.uplink_subnet') },
 						{ value: 'ip', label: t('banip.uplink_ip') },
 						{ value: 'disable', label: t('banip.uplink_disable') },
@@ -301,8 +348,7 @@
 				},
 				toggle('ban_autoblocklist', 'banip.autoblocklist', true),
 				toggle('ban_autoblocksubnet', 'banip.autoblocksubnet', false, false),
-				num_field('ban_nftexpiry', 'banip.nftexpiry', '1d', expiry, 'banip.nftexpiry_help'),
-				toggle('ban_allowlistonly', 'banip.allowlistonly'),
+				textField('ban_nftexpiry', 'banip.nftexpiry', '1d', expiry, 'banip.nftexpiry_help'),
 				{
 					...toggle('ban_monitorallowed', 'banip.monitorallowed', false, false),
 					show: allowOnly,
@@ -313,33 +359,33 @@
 			title: 'banip.logging',
 			desc: 'banip.logging_help',
 			fields: [
-				toggle('ban_logprerouting', 'banip.logprerouting', false, false),
-				toggle('ban_loginbound', 'banip.loginbound', false, false),
-				toggle('ban_logoutbound', 'banip.logoutbound', false, false),
+				toggle('ban_logprerouting', 'banip.logprerouting'),
+				toggle('ban_loginbound', 'banip.loginbound'),
+				toggle('ban_logoutbound', 'banip.logoutbound'),
 				{
 					opt: 'ban_nftloglevel',
 					kind: 'select',
 					label: 'banip.nftloglevel',
+					def: 'warn',
 					options: [
-						dflt('warn'),
 						...['emerg', 'alert', 'crit', 'err', 'warn', 'notice', 'info', 'debug'].map(
 							(v) => ({ value: v, label: v }),
 						),
 					],
 				},
-				num_field('ban_logratelimit', 'banip.logratelimit', '10', nat(0, 100)),
+				textField('ban_logratelimit', 'banip.logratelimit', '10', nat(0, 100)),
 				{
-					...num_field('ban_logburstlimit', 'banip.logburstlimit', '5', nat(1, 50)),
+					...textField('ban_logburstlimit', 'banip.logburstlimit', '5', nat(1, 50)),
 					show: logRate !== '0',
 				},
-				num_field(
+				textField(
 					'ban_loglimit',
 					'banip.loglimit',
 					'100',
 					nat(0, 1000),
 					'banip.loglimit_help',
 				),
-				num_field('ban_logcount', 'banip.logcount', '1', nat(1, 10)),
+				textField('ban_logcount', 'banip.logcount', '1', nat(1, 10)),
 				listField('ban_logterm', 'banip.logterm', undefined, logterm, 'banip.logterm_help'),
 			],
 		},
@@ -351,13 +397,13 @@
 					opt: 'ban_nftpolicy',
 					kind: 'select',
 					label: 'banip.nftpolicy',
+					def: 'memory',
 					options: [
-						dflt('memory'),
 						{ value: 'memory', label: t('banip.nftpolicy.memory') },
 						{ value: 'performance', label: t('banip.nftpolicy.performance') },
 					],
 				},
-				num_field('ban_nftpriority', 'banip.nftpriority', '-100', nat(-400, 400)),
+				textField('ban_nftpriority', 'banip.nftpriority', '-100', nat(-400, 400)),
 			],
 		},
 	]);
@@ -369,23 +415,37 @@
 	const invalid = (l: ListName) => rows(text[l]).filter((x) => !validLine(x));
 	const dirty = (l: ListName) => text[l].replace(/\s+$/, '') !== saved[l].replace(/\s+$/, '');
 
-	const stateClass = (s: string | null) =>
-		s === 'active'
-			? 'badge-success'
-			: s === 'error'
-				? 'badge-error'
-				: s === 'processing' || s === 'stopped'
-					? 'badge-warning'
-					: 'badge-ghost';
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+	/** The countries in use, and those the search finds. */
+	const countrySel = $derived(loaded ? toList(uci.get('banip', 'global', 'ban_country')) : []);
+	const countryOptions = $derived.by(() => {
+		const q = findCountry.trim().toLowerCase();
+		return countries
+			.filter(
+				(c) =>
+					countrySel.includes(c.code) ||
+					(q && (c.code === q || c.name.toLowerCase().includes(q))),
+			)
+			.map((c) => ({
+				value: c.code,
+				label: t('banip.country_value', { name: c.name, code: c.code.toUpperCase() }),
+			}));
+	});
 	const num = (n: number | null | undefined) =>
 		n == null ? null : n.toLocaleString(host.locale);
+
+	const direction = (s: SetReport) =>
+		[s.inbound && t('banip.dir.in'), s.outbound && t('banip.dir.out')]
+			.filter(Boolean)
+			.join(', ')
+			.concat(s.port ? ` (${s.port})` : '') || '—';
 
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String((e as Error)?.message ?? e);
+			error = message(e);
 		}
 	}
 	async function refreshLog() {
@@ -413,11 +473,10 @@
 
 	async function act(fn: () => Promise<unknown>) {
 		busy = true;
-		error = '';
 		try {
 			await fn();
 		} catch (e) {
-			error = String((e as Error)?.message ?? e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
@@ -429,6 +488,7 @@
 			await api.run(action);
 			toasts.success(t(`banip.started_${action}`));
 		});
+	const service = (action: ServiceAction) => runAction(action as Action);
 
 	const saveList = (l: ListName) =>
 		act(async () => {
@@ -449,7 +509,10 @@
 		});
 
 	const search = () => act(() => api.search(ip.trim()));
-	const content = () => act(() => api.content(setName.trim(), hitsOnly));
+	const content = () => act(() => api.content(setName, hitsOnly));
+	/** The lookup job runs either "search" or "content". */
+	const lookedUp = (what: 'search' | 'content') =>
+		!!st?.search.command?.startsWith(`/etc/init.d/banip ${what} `);
 
 	// When the report job finishes, show its figures.
 	let reportWas = false;
@@ -460,22 +523,22 @@
 	});
 
 	onMount(() => {
-		void host.uci.load('banip');
+		host.uci.load('banip').catch((e: unknown) => (loadError = message(e)));
 		void api
 			.feeds()
 			.then((f) => {
 				feeds = f.feeds;
 				customFeeds = f.custom;
 			})
-			.catch(() => {});
+			.catch((e: unknown) => (loadError = message(e)));
 		void api
 			.countries()
 			.then((c) => {
 				countries = c.countries;
 				regions = c.regions;
 			})
-			.catch(() => {});
-		void loadLists().catch(() => {});
+			.catch((e: unknown) => (loadError = message(e)));
+		void loadLists().catch((e: unknown) => (loadError = message(e)));
 		void refreshReport();
 		void refreshLog();
 		const stop = poll(refresh, 3000);
@@ -487,424 +550,349 @@
 	});
 </script>
 
-{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{error || loadError}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('banip.help')} testid="banip-status">
+	{#if st}
+		<ServiceControls
+			testid="banip"
+			running={active || st.state === 'processing'}
+			enabled={st.autostart}
+			canControl={canWrite}
+			busy={busy || uci.busy || running}
+			blocked={!switchedOn}
+			rc={st.job.rc === 1 ? null : st.job.rc}
+			onaction={service}
+		>
+			{#snippet badges()}
+				{#if stateBadge}
+					<Badge kind={stateBadge} testid="banip-state"
+						>{t(`banip.state.${st!.state}`)}</Badge
+					>
+				{/if}
+			{/snippet}
+			<Button
+				kind="ghost"
+				icon={RefreshCw}
+				disabled={busy || uci.busy || running || !active}
+				onclick={() => runAction('reload')}
+				testid="banip-reload">{t('banip.reload')}</Button
+			>
+		</ServiceControls>
+		{#if !st.job.running && st.job.rc === 1}
+			<Alert kind="warning">{t('banip.busy')}</Alert>
+		{/if}
+		{#if st.state === 'error'}<Alert kind="error">{t('banip.error_help')}</Alert>{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
+	{#if loaded}
+		<Toggle
+			label={t('banip.enabled')}
+			uci="{G}.ban_enabled"
+			default={false}
+			description={t('banip.enabled_help')}
+			testid="banip-enabled"
+		/>
+	{/if}
+</Section>
 
 <Tabs
-	tabs={[
-		{ id: 'overview', label: t('banip.tab.overview') },
-		{ id: 'feeds', label: t('banip.tab.feeds') },
-		{ id: 'settings', label: t('banip.tab.settings') },
-		{ id: 'lists', label: t('banip.tab.lists') },
-		{ id: 'tools', label: t('banip.tab.tools') },
-	]}
+	tabs={['overview', 'feeds', 'settings', 'lists', 'tools'].map((id) => ({
+		id,
+		label: t(`banip.tab.${id}`),
+	}))}
 	bind:active={tab}
 >
-	{#snippet children(active_tab)}
-		<div class="flex flex-col gap-4">
-			{#if active_tab === 'overview'}
-				<Section
-					title={t('banip.title')}
-					description={t('banip.help')}
-					testid="banip-status"
-				>
-					{#snippet actions()}
-						{#if st}
-							<span class="badge {stateClass(st.state)}" data-testid="banip-state"
-								>{st.state
-									? t(`banip.state.${st.state}`)
-									: t('banip.state.none')}</span
-							>
-						{/if}
-					{/snippet}
-					{#if loaded}
-						<Toggle
-							label={t('banip.enabled')}
-							uci="{G}.ban_enabled"
-							default={false}
-							description={t('banip.enabled_help')}
-							testid="banip-enabled"
-						/>
-					{/if}
-					<dl class="max-w-xl">
-						<Stat
-							label={t('banip.elements')}
-							value={num(st?.elements)}
-							testid="banip-elements"
-						/>
-						<Stat label={t('banip.sets')} value={num(st?.sets)} testid="banip-sets" />
-						<Stat
-							label={t('banip.chains_rules')}
-							value={st?.chains != null
-								? t('banip.chains_rules_value', {
-										chains: st.chains,
-										rules: st.rules ?? 0,
-									})
-								: null}
-						/>
-						<Stat
-							label={t('banip.wan')}
-							value={st?.wan_devices.length ? st.wan_devices.join(', ') : null}
-						/>
-						<Stat
-							label={t('banip.uplink')}
-							value={st?.uplink.length ? st.uplink.join(', ') : null}
-						/>
-						<Stat
-							label={t('banip.last_run')}
-							value={st?.last_run
-								? t('banip.last_run_value', {
-										time: st.last_run.time,
-										seconds: st.last_run.duration,
-									})
-								: null}
-						/>
-						<Stat label={t('banip.version')} value={st?.version ?? null} />
-					</dl>
-					{#if canWrite}
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="button"
-								class="btn btn-sm"
-								disabled={busy || running}
-								onclick={() => runAction('reload')}
-								data-testid="banip-reload"
-								><RefreshCw size={16} aria-hidden="true" />{t(
-									'banip.reload',
-								)}</button
-							>
-							{#if active}
-								<button
-									type="button"
-									class="btn btn-sm"
-									disabled={busy || running}
-									onclick={() => runAction('restart')}
-									data-testid="banip-restart"
-									><RefreshCw size={16} aria-hidden="true" />{t(
-										'banip.restart',
-									)}</button
-								>
-								<button
-									type="button"
-									class="btn btn-sm"
-									disabled={busy || running}
-									onclick={() => runAction('stop')}
-									data-testid="banip-stop"
-									><Square size={16} aria-hidden="true" />{t(
-										'banip.stop',
-									)}</button
-								>
+	{#snippet children(shown)}
+		{#if shown === 'overview'}
+			{@render overview()}
+		{:else if shown === 'feeds' || shown === 'settings'}
+			{#if loaded}
+				{#each shown === 'feeds' ? feedSections : settingSections as s (s.title)}
+					{#if s.show !== false}
+						<Section title={t(s.title)} description={s.desc ? t(s.desc) : undefined}>
+							{#if s.fields.some((f) => f.kind === 'multi')}
+								{#each s.fields as f (f.opt)}{@render field(f)}{/each}
 							{:else}
-								<button
-									type="button"
-									class="btn btn-sm"
-									disabled={busy || running}
-									onclick={() => runAction('start')}
-									data-testid="banip-start"
-									><Play size={16} aria-hidden="true" />{t('banip.start')}</button
-								>
+								<Fields>
+									{#each s.fields as f (f.opt)}
+										{#if f.show !== false}{@render field(f)}{/if}
+									{/each}
+								</Fields>
 							{/if}
-						</div>
+							{#if s.title === 'banip.countries'}{@render countryPicker()}{/if}
+						</Section>
 					{/if}
-					{#if st && !st.job.running && st.job.rc != null && st.job.rc !== 0}
-						<div role="alert" class="alert alert-warning text-sm">
-							{t('banip.busy')}
-						</div>
-					{/if}
-					{#if st && !st.autostart}
-						<div role="status" class="alert alert-info text-sm">
-							{t('banip.no_autostart')}
-						</div>
-					{/if}
-				</Section>
-
-				<Section title={t('banip.log')} description={t('banip.log_help')}>
-					{#if log.length}
-						<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<pre
-							class="bg-base-200 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-							role="region"
-							tabindex="0"
-							aria-label={t('banip.log')}
-							data-testid="banip-log">{log
-								.map((l) => `${l.time} ${l.level} ${l.text}`)
-								.join('\n')}</pre>
-					{:else}
-						<p class="text-base-content/70 text-sm">{t('banip.log_empty')}</p>
-					{/if}
-				</Section>
-			{:else if active_tab === 'feeds' || active_tab === 'settings'}
-				{#if loaded}
-					{#each active_tab === 'feeds' ? feedSections : settingSections as s (s.title)}
-						{#if s.show !== false}
-							<Section
-								title={t(s.title)}
-								description={s.desc ? t(s.desc) : undefined}
-							>
-								{#each s.fields as f (f.opt)}
-									{#if f.show !== false}
-										{#if f.fold}
-											<details>
-												<summary class="cursor-pointer text-sm"
-													>{f.fold}</summary
-												>
-												<div class="mt-2">{@render field(f)}</div>
-											</details>
-										{:else}
-											{@render field(f)}
-										{/if}
-									{/if}
-								{/each}
-							</Section>
-						{/if}
-					{/each}
-				{:else}
-					<span
-						class="loading loading-spinner"
-						role="status"
-						aria-label={t('banip.loading')}
-					></span>
-				{/if}
-			{:else if active_tab === 'lists'}
-				{#each ['block', 'allow'] as const as l (l)}
-					<Section
-						title={t(`banip.list_${l}`)}
-						description={t(`banip.list_${l}_help`)}
-						testid="banip-list-{l}-section"
-					>
-						<label class="fieldset">
-							<span class="fieldset-legend">{t('banip.entries')}</span>
-							<textarea
-								class="textarea h-44 w-full font-mono text-sm"
-								bind:value={text[l]}
-								readonly={!canWrite || limited[l]}
-								spellcheck="false"
-								autocapitalize="off"
-								placeholder="203.0.113.7"
-								data-testid="banip-list-{l}"></textarea>
-						</label>
-						<p class="text-base-content/70 text-sm">{t('banip.entries_help')}</p>
-						{#if limited[l]}
-							<p class="text-warning text-sm" role="alert">
-								{t('banip.list_too_big')}
-							</p>
-						{:else if invalid(l).length}
-							<p class="text-error text-sm" role="alert">
-								{t('banip.invalid_lines', {
-									lines: invalid(l)
-										.slice(0, 3)
-										.map((x) => `“${x.trim().slice(0, 40)}”`)
-										.join(', '),
-								})}
-							</p>
-						{/if}
-						{#if canWrite}
-							<div>
-								<button
-									type="button"
-									class="btn btn-sm btn-primary"
-									disabled={busy ||
-										limited[l] ||
-										!dirty(l) ||
-										invalid(l).length > 0}
-									onclick={() => saveList(l)}
-									data-testid="banip-save-{l}"
-									>{saving === l
-										? t('banip.saving')
-										: t('banip.save_list')}</button
-								>
-							</div>
-						{/if}
-					</Section>
 				{/each}
-			{:else}
-				<Section
-					title={t('banip.report')}
-					description={t('banip.report_help')}
-					testid="banip-report"
-				>
-					{#snippet actions()}
-						{#if canWrite}
-							<button
-								type="button"
-								class="btn btn-sm"
-								disabled={busy || running || !active}
-								onclick={() => runAction('report')}
-								data-testid="banip-report-run"
-								><FileText size={16} aria-hidden="true" />{t(
-									'banip.report_run',
-								)}</button
-							>
-						{/if}
-					{/snippet}
-					{#if report?.available}
-						<p class="text-base-content/70 text-sm">
-							{t('banip.report_time', { time: report.time ?? '—' })}
-							{#if !counting}{t('banip.report_nocount')}{/if}
-						</p>
-						<DataTable
-							testid="banip-sets-table"
-							rows={report.sets}
-							rowKey={(s) => s.name}
-							filter
-							sortKey="elements"
-							sortDir="desc"
-							empty={t('banip.report_empty')}
-							columns={[
-								{ key: 'name', label: t('banip.set'), sortable: true },
-								{
-									key: 'elements',
-									label: t('banip.set_elements'),
-									align: 'right',
-									sortable: true,
-								},
-								{ key: 'dir', label: t('banip.set_chains') },
-								{
-									key: 'in_hits',
-									label: t('banip.set_in_hits'),
-									align: 'right',
-									sortable: true,
-									value: (s) => s.in_hits ?? -1,
-								},
-								{
-									key: 'out_hits',
-									label: t('banip.set_out_hits'),
-									align: 'right',
-									sortable: true,
-									value: (s) => s.out_hits ?? -1,
-								},
-							]}
-						>
-							{#snippet cell(s, col)}
-								{#if col.key === 'name'}<span class="font-mono text-xs"
-										>{s.name}</span
-									>
-								{:else if col.key === 'elements'}{num(s.elements) ?? '—'}
-								{:else if col.key === 'dir'}
-									{[
-										s.inbound ? t('banip.dir.in') : '',
-										s.outbound ? t('banip.dir.out') : '',
-									]
-										.filter(Boolean)
-										.join(', ') || '—'}{s.port ? ` (${s.port})` : ''}
-								{:else if col.key === 'in_hits'}{num(s.in_hits) ?? '—'}
-								{:else}{num(s.out_hits) ?? '—'}{/if}
-							{/snippet}
-						</DataTable>
-					{:else if st?.report_job.running}
-						<span
-							class="loading loading-dots loading-sm"
-							role="status"
-							aria-label={t('banip.loading')}
-						></span>
-					{:else}
-						<p class="text-base-content/70 text-sm">{t('banip.report_none')}</p>
-					{/if}
-				</Section>
-
-				{#if canWrite}
-					<Section title={t('banip.lookup')} description={t('banip.lookup_help')}>
-						<form
-							class="flex flex-wrap items-end gap-2"
-							onsubmit={(e) => {
-								e.preventDefault();
-								void search();
-							}}
-						>
-							<label class="fieldset">
-								<span class="fieldset-legend">{t('banip.address')}</span>
-								<input
-									class="input input-sm w-64"
-									bind:value={ip}
-									spellcheck="false"
-									autocapitalize="off"
-									placeholder="203.0.113.7"
-									data-testid="banip-lookup"
-								/>
-							</label>
-							<button
-								type="submit"
-								class="btn btn-sm"
-								disabled={busy ||
-									running ||
-									st?.search.running ||
-									!validNet(ip.trim())}
-								data-testid="banip-lookup-go"
-								><Search size={16} aria-hidden="true" />{t(
-									'banip.lookup_go',
-								)}</button
-							>
-						</form>
-						<form
-							class="flex flex-wrap items-end gap-2"
-							onsubmit={(e) => {
-								e.preventDefault();
-								void content();
-							}}
-						>
-							<label class="fieldset">
-								<span class="fieldset-legend">{t('banip.set')}</span>
-								<input
-									class="input input-sm w-64"
-									bind:value={setName}
-									list="banip-set-names"
-									spellcheck="false"
-									autocapitalize="off"
-									placeholder="blocklist.v4"
-									data-testid="banip-content"
-								/>
-								<datalist id="banip-set-names">
-									{#each st?.active_sets ?? [] as s (s)}<option value={s}
-										></option>{/each}
-								</datalist>
-							</label>
-							<label class="label cursor-pointer gap-2 pb-1 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									bind:checked={hitsOnly}
-								/>
-								<span class="text-base-content">{t('banip.hits_only')}</span>
-							</label>
-							<button
-								type="submit"
-								class="btn btn-sm"
-								disabled={busy ||
-									running ||
-									st?.search.running ||
-									!/^[A-Za-z0-9_.]{1,64}$/.test(setName.trim())}
-								data-testid="banip-content-go"
-								><Search size={16} aria-hidden="true" />{t(
-									'banip.content_go',
-								)}</button
-							>
-						</form>
-						{#if st?.search.command}
-							{#if st.search.running}<span
-									class="loading loading-dots loading-sm"
-									role="status"
-									aria-label={t('banip.loading')}
-								></span>{/if}
-							<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-							<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-							<pre
-								class="bg-base-200 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-								role="region"
-								tabindex="0"
-								aria-label={t('banip.lookup')}
-								data-testid="banip-lookup-result">{st.search.log ?? ''}</pre>
-							{#if !st.search.running && st.search.rc}
-								<div role="alert" class="alert alert-warning text-sm">
-									{t('banip.search_busy')}
-								</div>
-							{/if}
-						{/if}
-					</Section>
-				{/if}
+			{:else if !loadError}
+				<Loading />
 			{/if}
-		</div>
+		{:else if shown === 'lists'}
+			{#each ['block', 'allow'] as const as l (l)}{@render ownList(l)}{/each}
+		{:else}
+			{@render setReport()}
+			{#if canWrite}
+				{@render lookup()}
+				{@render setEntries()}
+			{/if}
+		{/if}
 	{/snippet}
 </Tabs>
+
+{#snippet overview()}
+	<Section title={t('banip.figures')}>
+		{#if st}
+			<dl class="max-w-2xl">
+				<Stat
+					label={t('banip.elements')}
+					value={num(st.elements)}
+					testid="banip-elements"
+				/>
+				<Stat label={t('banip.sets')} value={num(st.sets)} testid="banip-sets" />
+				<Stat
+					label={t('banip.chains_rules')}
+					value={st.chains == null
+						? null
+						: t('banip.chains_rules_value', {
+								chains: st.chains,
+								rules: st.rules ?? 0,
+							})}
+				/>
+				<Stat label={t('banip.wan')} value={st.wan_devices.join(', ') || null} />
+				<Stat label={t('banip.uplink')} value={st.uplink.join(', ') || null} />
+				<Stat
+					label={t('banip.last_run')}
+					value={st.last_run &&
+						t('banip.last_run_value', {
+							time: st.last_run.time,
+							seconds: st.last_run.duration,
+						})}
+				/>
+				<Stat label={t('banip.version')} value={st.version} />
+			</dl>
+		{:else}
+			<Loading />
+		{/if}
+	</Section>
+	<Section title={t('banip.log')} description={t('banip.log_help')}>
+		<Output
+			text={log.map((l) => `${l.time} ${l.level} ${l.text}`).join('\n')}
+			label={t('banip.log')}
+			empty={t('banip.log_empty')}
+			testid="banip-log"
+		/>
+	</Section>
+{/snippet}
+
+{#snippet countryPicker()}
+	{#if writable}
+		<Fields>
+			<TextField
+				label={t('banip.find_country')}
+				bind:value={findCountry}
+				type="search"
+				description={t('banip.find_country_help')}
+				testid="banip-find-country"
+			/>
+		</Fields>
+	{/if}
+	{#if countryOptions.length || countrySel.length}
+		<ListField
+			label={t('banip.country_label')}
+			uci="{G}.ban_country"
+			options={countryOptions}
+			testid="banip-ban_country"
+		/>
+	{/if}
+{/snippet}
+
+{#snippet ownList(l: ListName)}
+	<Section
+		title={t(`banip.list_${l}`)}
+		description={t(`banip.list_${l}_help`)}
+		testid="banip-list-{l}-section"
+	>
+		<TextArea
+			label={t('banip.entries')}
+			bind:value={text[l]}
+			readonly={!canWrite || limited[l]}
+			placeholder="203.0.113.7"
+			description={t('banip.entries_help')}
+			rows={8}
+			testid="banip-list-{l}"
+		/>
+		{#if limited[l]}
+			<Alert kind="warning">{t('banip.list_too_big')}</Alert>
+		{:else if invalid(l).length}
+			<Alert kind="error">
+				{t('banip.invalid_lines', {
+					lines: invalid(l)
+						.slice(0, 3)
+						.map((x) => `“${x.trim().slice(0, 40)}”`)
+						.join(', '),
+				})}
+			</Alert>
+		{/if}
+		{#if canWrite}
+			<div>
+				<Button
+					kind="primary"
+					busy={saving === l}
+					disabled={busy || limited[l] || !dirty(l) || invalid(l).length > 0}
+					onclick={() => saveList(l)}
+					testid="banip-save-{l}">{t('banip.save_list')}</Button
+				>
+			</div>
+		{/if}
+	</Section>
+{/snippet}
+
+{#snippet setReport()}
+	<Section title={t('banip.report')} description={t('banip.report_help')} testid="banip-report">
+		{#snippet actions()}
+			{#if canWrite}
+				<Button
+					icon={FileText}
+					busy={st?.report_job.running}
+					disabled={busy || running || !active}
+					onclick={() => runAction('report')}
+					testid="banip-report-run">{t('banip.report_run')}</Button
+				>
+			{/if}
+		{/snippet}
+		{#if report?.available}
+			<p class="text-base-content/70 text-sm">
+				{t('banip.report_time', { time: report.time ?? '—' })}
+				{#if !counting}{t('banip.report_nocount')}{/if}
+			</p>
+			<DataTable
+				testid="banip-sets-table"
+				rows={report.sets}
+				rowKey={(s) => s.name}
+				filter
+				sortKey="elements"
+				sortDir="desc"
+				empty={t('banip.report_empty')}
+				columns={[
+					{ key: 'name', label: t('banip.set'), sortable: true, mono: true },
+					{
+						key: 'elements',
+						label: t('banip.set_elements'),
+						align: 'right',
+						sortable: true,
+						value: (s) => s.elements ?? -1,
+					},
+					{ key: 'dir', label: t('banip.set_chains'), value: direction },
+					{
+						key: 'in_hits',
+						label: t('banip.set_in_hits'),
+						align: 'right',
+						sortable: true,
+						value: (s) => s.in_hits ?? -1,
+					},
+					{
+						key: 'out_hits',
+						label: t('banip.set_out_hits'),
+						align: 'right',
+						sortable: true,
+						value: (s) => s.out_hits ?? -1,
+					},
+				]}
+			>
+				{#snippet cell(s, col)}
+					{#if col.key === 'name'}{s.name}
+					{:else if col.key === 'elements'}{num(s.elements) ?? '—'}
+					{:else if col.key === 'dir'}{direction(s)}
+					{:else if col.key === 'in_hits'}{num(s.in_hits) ?? '—'}
+					{:else}{num(s.out_hits) ?? '—'}{/if}
+				{/snippet}
+			</DataTable>
+		{:else}
+			<p class="text-base-content/70 text-sm">
+				{t(st?.report_job.running ? 'banip.report_running' : 'banip.report_none')}
+			</p>
+		{/if}
+	</Section>
+{/snippet}
+
+{#snippet lookup()}
+	<Section title={t('banip.lookup')} description={t('banip.lookup_help')}>
+		<Form onsubmit={search} class="flex flex-col gap-3">
+			<Fields>
+				<TextField
+					label={t('banip.address')}
+					bind:value={ip}
+					placeholder="203.0.113.7"
+					validate={(v) => (validNet(v.trim()) ? null : 'banip.address_invalid')}
+					testid="banip-lookup"
+				/>
+			</Fields>
+			<div>
+				<Button
+					type="submit"
+					icon={Search}
+					busy={st?.search.running && lookedUp('search')}
+					disabled={busy || running || st?.search.running || !active}
+					testid="banip-lookup-go">{t('banip.lookup_go')}</Button
+				>
+			</div>
+		</Form>
+		{#if lookedUp('search')}{@render searchResult(
+				'banip-lookup-result',
+				t('banip.lookup'),
+			)}{/if}
+	</Section>
+{/snippet}
+
+{#snippet setEntries()}
+	<Section title={t('banip.set_list')} description={t('banip.set_list_help')}>
+		<Form onsubmit={content} class="flex flex-col gap-3">
+			<Fields>
+				<Select
+					label={t('banip.set')}
+					bind:value={setName}
+					options={(st?.active_sets ?? []).map((s) => ({ value: s, label: s }))}
+					placeholder={t('banip.set_choose')}
+					validate={(v) => (v ? null : 'banip.set_choose')}
+					testid="banip-content"
+				/>
+				<Toggle
+					label={t('banip.hits_only')}
+					bind:checked={hitsOnly}
+					description={counting ? undefined : t('banip.report_nocount')}
+				/>
+			</Fields>
+			<div>
+				<Button
+					type="submit"
+					icon={Search}
+					busy={st?.search.running && lookedUp('content')}
+					disabled={busy || running || st?.search.running || !active}
+					testid="banip-content-go">{t('banip.content_go')}</Button
+				>
+			</div>
+		</Form>
+		{#if lookedUp('content')}{@render searchResult(
+				'banip-content-result',
+				t('banip.set_list'),
+			)}{/if}
+	</Section>
+{/snippet}
+
+{#snippet searchResult(testid: string, label: string)}
+	{#if !st?.search.running && st?.search.rc}
+		<Alert kind="warning">{t('banip.search_busy')}</Alert>
+	{:else}
+		<Output
+			text={st?.search.log ?? ''}
+			{label}
+			empty={t(st?.search.running ? 'banip.searching' : 'banip.no_output')}
+			{testid}
+		/>
+	{/if}
+{/snippet}
 
 {#snippet field(f: Field)}
 	{#if f.kind === 'toggle'}
@@ -929,6 +917,7 @@
 			label={t(f.label)}
 			uci="{G}.{f.opt}"
 			options={f.options ?? []}
+			default={f.def}
 			description={f.help ? t(f.help) : undefined}
 			testid="banip-{f.opt}"
 		/>

@@ -1,29 +1,53 @@
 {
 	"object": "nuci.p910nd",
-	"package": "nuci-app-p910nd",
-	"methods": {
-		"status": {
-			"access": "read",
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"instances": "object[]",
-				"devices": "string[]",
-				"addresses": "object[]",
-				"job": "object"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"instances": [],
+				"devices": [],
+				"addresses": [
+					{
+						"address": "192.168.1.1",
+						"iface": "lan"
+					},
+					{
+						"address": "127.0.0.1",
+						"iface": "loopback"
+					},
+					{
+						"address": "10.0.2.15",
+						"iface": "wan"
+					}
+				],
+				"job": {
+					"name": "p910nd",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"access": "write",
+		{
+			"method": "service",
 			"args": {
-				"action": "start|stop|restart|reload|enable|disable"
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"status": 2
 		}
-	}
+	]
 }

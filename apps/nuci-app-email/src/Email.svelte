@@ -1,272 +1,249 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → E-MailRelay: the service, its instances (uci emailrelay) and the
+	private files they use. Credentials and messages never reach the browser.
+-->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { Trash2 } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { Section, TextField, Toggle, Select, getNuciContext, poll } from '@nuci/ui';
 	import {
-		emailApi,
-		bytesBase64,
-		fileRoles,
-		type FileRole,
-		type Status,
-		type Action,
-	} from './api';
-	import { fields, groups, modes, lines, argumentsList, validate } from './validate';
+		Alert,
+		Badge,
+		Button,
+		formatBytes,
+		getNuciContext,
+		Loading,
+		Modal,
+		poll,
+		Section,
+		SectionList,
+		ServiceControls,
+		Stat,
+		toasts,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { emailApi, fileRoles, type Action, type Status } from './api';
+	import InstanceEditor from './InstanceEditor.svelte';
+	import { connection, sectionName } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(emailApi(host)),
-		canRun = $derived(host.hasAccess('nuci-app-email', 'write')),
-		canUpload = $derived(host.hasAccess('nuci-email-files', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		busy = $state(false),
-		confirmPrune = $state(false);
-	const sections = $derived(uci.sections('emailrelay', 'emailrelay')),
-		working = $derived(busy || uci.busy || !!st?.job.running);
-	const dirtyFiles = $derived(
-		sections.some((s) =>
-			fileRoles.some(
-				(key) =>
-					uci.get('emailrelay', s['.name'], key) !==
-					uci.getBase('emailrelay', s['.name'], key),
+	const uci = getNuciContext().uci;
+	const api = $derived(emailApi(host));
+	const canUpload = $derived(host.hasAccess('nuci-email-files', 'write'));
+
+	let st = $state<Status | null>(null);
+	let error = $state('');
+	let loadError = $state('');
+	let busy = $state(false);
+	let pruning = $state(false);
+
+	const working = $derived(busy || uci.busy || !!st?.job.running);
+	/** Uploads that only a staged change refers to must not be deleted. */
+	const stagedFiles = $derived(
+		uci
+			.sections('emailrelay', 'emailrelay')
+			.some((s) =>
+				fileRoles.some(
+					(key) =>
+						uci.get('emailrelay', s['.name'], key) !==
+						uci.getBase('emailrelay', s['.name'], key),
+				),
 			),
-		),
 	);
+	/** Port and folders of their own, so a new instance does not collide. */
+	const next = $derived.by(() => {
+		let n = 1;
+		while (uci.getSection('emailrelay', `instance${n}`)) n++;
+		return n;
+	});
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+	const infoOf = (name: string) => st?.instances.find((i) => i.name === name);
+	const count = (n: number) => new Intl.NumberFormat(host.locale).format(n);
+
 	async function refresh() {
 		try {
 			st = await api.status();
+			error = '';
 		} catch (e) {
-			error = String(e);
+			error = message(e);
 		}
 	}
 	onMount(() => {
-		void uci.load('emailrelay').catch((e) => (error = String(e)));
+		host.uci.load('emailrelay').catch((e) => (loadError = message(e)));
 		return poll(refresh, 3000);
 	});
-	async function run(action: Action) {
+
+	async function attempt(work: () => Promise<unknown>) {
 		busy = true;
-		error = '';
 		try {
-			await api.service(action);
+			await work();
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
-	async function upload(section: string, role: string, file: File | null) {
-		if (!file) return;
-		busy = true;
-		error = '';
-		try {
-			if (file.size < 1 || file.size > 32768) throw new Error(t('email.file_limit'));
-			const result = await api.upload(
-				section,
-				role as FileRole,
-				bytesBase64(new Uint8Array(await file.arrayBuffer())),
-			);
-			uci.set('emailrelay', section, role, result.path);
-			host.notify('success', t('email.uploaded'));
-			await refresh();
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
-		}
-	}
-	async function prune() {
-		busy = true;
-		error = '';
-		try {
-			const result = await api.prune();
-			host.notify('success', t('email.pruned', { count: result.removed }));
-			confirmPrune = false;
-			await refresh();
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
-		}
-	}
-	function add() {
-		let i = 1;
-		while (uci.getSection('emailrelay', `instance${i}`)) i++;
-		const name = `instance${i}`;
-		uci.add('emailrelay', 'emailrelay', name, {
-			enabled: '0',
-			mode: 'server',
-			port: String(2525 + i),
-			smtp_server_interface: ['127.0.0.1'],
-			spool_dir: `/var/spool/emailrelay-${name}`,
-			delivery_dir: `/var/spool/emailrelay-${name}/in`,
+	const run = (action: Action) => attempt(() => api.service(action));
+	const prune = () =>
+		attempt(async () => {
+			const { removed } = await api.prune();
+			toasts.success(t('email.pruned', { count: count(removed) }));
+			pruning = false;
 		});
-	}
-	function arrayValue(name: string, key: string): string {
-		const value = uci.get('emailrelay', name, key);
-		return (key === 'extra_cmdline' ? argumentsList(value) : lines(value)).join('\n');
-	}
-	function setArray(name: string, key: string, value: string) {
-		const rows = value
-			.split('\n')
-			.map((v) => v.trim())
-			.filter(Boolean);
-		uci.set('emailrelay', name, key, rows.length ? rows : null);
-	}
-	const number = (value: number | null) =>
-		value == null ? '—' : new Intl.NumberFormat(host.locale).format(value);
 </script>
 
-<Section title={t('email.nav')} description={t('email.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !host.uci.canWrite('emailrelay')}<p>{t('email.read_only')}</p>{/if}
+{#if !host.uci.canWrite('emailrelay')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{error || loadError}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('email.help')}>
 	{#if st}
-		<p data-testid="email-running">
-			{t(st.running ? 'email.running' : 'email.stopped')} · {st.version} · {t(
-				st.tls ? 'email.tls_available' : 'email.tls_unavailable',
-			)}
-		</p>
-		<p data-testid="email-boot">{t(st.boot ? 'email.boot_on' : 'email.boot_off')}</p>
-		{#if !st.config_valid}<p role="status">{t('email.invalid_config')}</p>{/if}
-		<div class="flex flex-wrap gap-2">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as action (action)}<button
-					class="btn btn-sm"
-					data-testid="email-{action}"
-					disabled={!canRun || working}
-					onclick={() => run(action as Action)}>{t(`email.${action}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.rc}<p role="alert">{t('email.failed', { code: st.job.rc })}</p>{/if}
-	{:else}<span role="status" aria-label={t('email.loading')} class="loading loading-spinner"
-		></span>{/if}
+		<ServiceControls
+			testid="email"
+			running={st.running}
+			enabled={st.boot}
+			canControl={host.hasAccess('nuci-app-email', 'write')}
+			busy={working}
+			blocked={!st.config_valid}
+			rc={st.job.rc}
+			onaction={(action) => run(action as Action)}
+		>
+			{#snippet badges()}
+				{#if st?.version}<Badge mono>{st.version}</Badge>{/if}
+			{/snippet}
+		</ServiceControls>
+		{#if !st.tls}<Alert kind="warning">{t('email.tls_unavailable')}</Alert>{/if}
+		{#if !st.config_valid}
+			<Alert kind="warning" testid="email-invalid">{t('email.invalid_config')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
-{#each st?.instances ?? [] as instance (instance.name)}
-	<Section title={instance.name} description={t(`email.mode.${instance.mode}`)}>
-		<p data-testid="email-{instance.name}-state">
-			{t(
-				instance.running
-					? 'email.running'
-					: instance.enabled
-						? 'email.not_running'
-						: 'email.disabled',
-			)}
-		</p>
-		{#if !instance.config_valid}<p>{t('email.invalid_config')}</p>{/if}
-		{#if instance.exit_code !== null}<p>{t('email.exit', { code: instance.exit_code })}</p>{/if}
-		<dl class="grid grid-cols-2 gap-2" data-testid="email-{instance.name}-queue">
-			{#each ['queued', 'failed', 'busy', 'bytes'] as key (key)}<dt>
-					{t(`email.queue.${key}`)}
-				</dt>
-				<dd>
-					{number(instance.queue[key as 'queued' | 'failed' | 'busy' | 'bytes'])}
-				</dd>{/each}
-		</dl>
-		{#if instance.queue.truncated}<p role="status">{t('email.truncated')}</p>{/if}
-	</Section>
-{/each}
-<Section title={t('email.settings')} description={t('email.settings_help')}>
-	<p>{t('email.storage_help')}</p>
-	<p>{t('email.privileged_help')}</p>
-	<button class="btn btn-sm" disabled={!host.uci.canWrite('emailrelay') || working} onclick={add}
-		>{t('email.add')}</button
-	>
-	{#each sections as section (section['.name'])}
-		{@const name = section['.name']}
-		<fieldset class="fieldset border border-base-300 rounded-box p-3 my-3">
-			<legend>{name}</legend>
-			{#each groups as group (group)}<details open={group === 'main'}>
-					<summary>{t(`email.group.${group}`)}</summary>
-					{#if group === 'advanced'}<p>{t('email.extra_help')}</p>{/if}
-					{#if group === 'server'}<p>{t('email.bind_help')}</p>{/if}
-					{#if group === 'client'}<p>{t('email.verify_help')}</p>{/if}
-					{#each fields.filter((f) => f.group === group) as field (field.key)}
-						{#if field.kind === 'bool'}<Toggle
-								label={t(`email.field.${field.key}`)}
-								uci={`emailrelay.${name}.${field.key}`}
-							/>
-						{:else if field.kind === 'mode'}<Select
-								label={t(`email.field.${field.key}`)}
-								uci={`emailrelay.${name}.${field.key}`}
-								options={modes.map((value) => ({
-									value,
-									label: t(`email.mode.${value}`),
-								}))}
-							/>
-						{:else if ['ips', 'programs', 'list', 'argv'].includes(field.kind)}<label
-								class="block my-3"
-								><span class="label">{t(`email.field.${field.key}`)}</span><textarea
-									class="textarea w-full"
-									data-testid={`email-${name}-${field.key}`}
-									disabled={!host.uci.canWrite('emailrelay') || working}
-									value={arrayValue(name, field.key)}
-									oninput={(e) =>
-										setArray(name, field.key, e.currentTarget.value)}
-								></textarea></label
-							>
-						{:else}<TextField
-								label={t(`email.field.${field.key}`)}
-								uci={`emailrelay.${name}.${field.key}`}
-								validate={(v) =>
-									uci.get('emailrelay', name, 'enabled') === '1'
-										? validate(field, v)
-										: null}
-								testid={`email-${name}-${field.key}`}
-							/>{/if}
-						{#if fileRoles.includes(field.key as FileRole)}
-							{@const info = st?.instances.find((i) => i.name === name)?.files[
-								field.key as FileRole
-							]}
-							{#if info?.present}<p class="text-sm">
-									{t('email.file_present', {
-										size: number(info.size),
-									})}{#if (field.key.includes('_auth') || field.key.endsWith('_key')) && !info.private}
-										· {t('email.file_not_private')}{/if}
-								</p>{/if}
-							<label class="block my-2"
-								><span class="label"
-									>{t('email.upload_label', {
-										name: t(`email.field.${field.key}`),
-									})}</span
-								><input
-									class="file-input w-full"
-									type="file"
-									data-testid={`email-${name}-upload-${field.key}`}
-									disabled={!canUpload ||
-										!host.uci.canWrite('emailrelay') ||
-										working}
-									onchange={(e) => {
-										void upload(
-											name,
-											field.key,
-											e.currentTarget.files?.[0] ?? null,
-										);
-										e.currentTarget.value = '';
-									}}
-								/></label
-							>
-						{/if}
-					{/each}
-				</details>{/each}
-			<button
-				class="btn btn-sm"
-				disabled={!host.uci.canWrite('emailrelay') || working}
-				onclick={() => uci.remove('emailrelay', name)}>{t('email.remove')}</button
+
+<Section title={t('email.instances')} description={t('email.instances_help')}>
+	{#if uci.isLoaded('emailrelay')}
+		<SectionList
+			config="emailrelay"
+			type="emailrelay"
+			testid="email-instances"
+			columns={[
+				{ option: '.name', label: t('email.name') },
+				{ option: 'mode', label: t('email.field.mode') },
+				{ option: 'port', label: t('email.connection'), mono: true },
+				{ option: 'enabled', label: t('email.state') },
+				{ option: 'spool_dir', label: t('email.messages') },
+			]}
+			named={{
+				label: t('email.name'),
+				validate: sectionName,
+				suggest: () => `instance${next}`,
+			}}
+			defaults={{
+				enabled: '0',
+				mode: 'server',
+				port: String(2524 + next),
+				smtp_server_interface: ['127.0.0.1'],
+				spool_dir: `/var/spool/emailrelay-instance${next}`,
+				delivery_dir: `/var/spool/emailrelay-instance${next}/in`,
+			}}
+			addLabel={t('email.add')}
+			editTitle={t('email.instance')}
+			empty={t('email.instances_empty')}
+		>
+			{#snippet cell(c, name)}
+				{@const get = (option: string) => uci.get('emailrelay', name, option)}
+				{#if c.option === '.name'}{name}
+				{:else if c.option === 'mode'}{t(`email.mode.${get('mode') ?? 'server'}`)}
+				{:else if c.option === 'port'}{connection(get)}
+				{:else if c.option === 'enabled'}{@render state(name)}
+				{:else}{@render queue(name)}{/if}
+			{/snippet}
+			{#snippet editor(name)}
+				<InstanceEditor
+					{host}
+					{name}
+					files={infoOf(name)?.files}
+					canUpload={canUpload && !working}
+					onupload={refresh}
+				/>
+			{/snippet}
+		</SectionList>
+	{:else if !loadError}
+		<Loading />
+	{/if}
+</Section>
+
+{#if canUpload && st?.managed_files}
+	<Section title={t('email.uploads')} description={t('email.uploads_help')}>
+		<dl><Stat label={t('email.file_count')}>{count(st.managed_files)}</Stat></dl>
+		<div>
+			<Button
+				icon={Trash2}
+				disabled={working || stagedFiles}
+				onclick={() => (pruning = true)}
+				testid="email-prune">{t('email.prune')}</Button
 			>
-		</fieldset>
-	{/each}
-</Section>
-{#if canUpload}<Section title={t('email.uploads')} description={t('email.upload_help')}>
-		<p>{t('email.file_count', { count: st?.managed_files ?? 0 })}</p>
-		<label class="flex gap-2 my-3"
-			><input
-				class="checkbox"
-				type="checkbox"
-				bind:checked={confirmPrune}
-				disabled={working || dirtyFiles}
-			/>{t('email.prune_confirm')}</label
+		</div>
+		{#if stagedFiles}<Alert>{t('email.prune_staged')}</Alert>{/if}
+	</Section>
+{/if}
+
+<Modal bind:open={pruning} title={t('email.prune')} locked={working} testid="email-prune-modal">
+	<p class="text-sm">{t('email.prune_confirm')}</p>
+	{#snippet actions()}
+		<Button kind="ghost" disabled={working} onclick={() => (pruning = false)}
+			>{t('ui.cancel')}</Button
 		>
-		<button class="btn" disabled={!confirmPrune || working || dirtyFiles} onclick={prune}
-			>{t('email.prune')}</button
+		<Button kind="danger" busy={working} onclick={prune} testid="email-prune-confirm"
+			>{t('ui.delete')}</Button
 		>
-	</Section>{/if}
+	{/snippet}
+</Modal>
+
+{#snippet state(name: string)}
+	{@const i = infoOf(name)}
+	{@const enabled = uci.get('emailrelay', name, 'enabled') === '1'}
+	<div class="flex flex-col items-start gap-1 max-md:items-end">
+		<Badge
+			kind={i?.running ? 'success' : enabled ? 'warning' : 'neutral'}
+			testid="email-{name}-state"
+			>{t(
+				i?.running
+					? 'ui.service.running'
+					: enabled
+						? 'ui.service.stopped'
+						: 'email.disabled',
+			)}</Badge
+		>
+		{#if i?.enabled && !i.config_valid}
+			<span class="text-error text-xs">{t('email.incomplete')}</span>
+		{/if}
+		{#if i?.enabled && i.exit_code}
+			<span class="text-error text-xs">{t('email.exit', { code: i.exit_code })}</span>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet queue(name: string)}
+	{@const cmdline = uci.get('emailrelay', name, 'mode') === 'cmdline'}
+	{@const q = cmdline ? undefined : infoOf(name)?.queue}
+	{#if q}
+		<div
+			class="flex flex-col items-start gap-1 max-md:items-end"
+			data-testid="email-{name}-queue"
+		>
+			<span
+				>{t(q.truncated ? 'email.queued_more' : 'email.queued', {
+					count: count(q.queued + q.busy),
+					size: formatBytes(q.bytes),
+				})}</span
+			>
+			{#if q.failed}
+				<Badge kind="error">{t('email.failed', { count: count(q.failed) })}</Badge>
+			{/if}
+		</div>
+	{:else}—{/if}
+{/snippet}

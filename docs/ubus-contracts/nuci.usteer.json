@@ -1,27 +1,96 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.usteer",
-	"description": "Usteer Wi-Fi roaming & band steering live ubus status, remote hosts, AP info, hearing map, and detached service lifecycle.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"ubus_available": "boolean",
-				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
-				"remote_hosts": "object",
-				"local_info": "object",
-				"remote_info": "object",
-				"clients": "object",
-				"active_config": "object",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"ubus_available": true,
+				"instances": [
+					{
+						"name": "instance1",
+						"running": true,
+						"pid": 3231
+					}
+				],
+				"remote_hosts": {},
+				"local_info": {},
+				"remote_info": {},
+				"clients": {},
+				"truncated": false,
+				"active_config": {
+					"syslog": true,
+					"debug_level": 2,
+					"ipv6": false,
+					"local_mode": false,
+					"sta_block_timeout": 30000,
+					"local_sta_timeout": 120000,
+					"local_sta_update": 1000,
+					"max_neighbor_reports": 8,
+					"max_retry_band": 5,
+					"seen_policy_timeout": 30000,
+					"measurement_report_timeout": 120000,
+					"load_balancing_threshold": 0,
+					"band_steering_threshold": 5,
+					"remote_update_interval": 1000,
+					"remote_node_timeout": 10,
+					"assoc_steering": false,
+					"aggressiveness": 3,
+					"aggressive_disassoc_timer": 0,
+					"min_connect_snr": 0,
+					"min_snr": 0,
+					"min_snr_kick_delay": 5000,
+					"steer_reject_timeout": 60000,
+					"roam_process_timeout": 5000,
+					"roam_scan_snr": 0,
+					"roam_scan_tries": 3,
+					"roam_scan_timeout": 0,
+					"roam_scan_interval": 10000,
+					"roam_trigger_snr": 0,
+					"roam_trigger_interval": 60000,
+					"roam_kick_delay": 10000,
+					"signal_diff_threshold": 0,
+					"initial_connect_delay": 0,
+					"load_kick_enabled": false,
+					"load_kick_threshold": 75,
+					"load_kick_delay": 10000,
+					"load_kick_min_clients": 10,
+					"load_kick_reason_code": 5,
+					"band_steering_interval": 30000,
+					"band_steering_min_snr": -60,
+					"link_measurement_interval": 30000,
+					"interfaces": [
+						"br-lan"
+					],
+					"event_log_types": []
+				},
+				"job": {
+					"name": "usteer",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

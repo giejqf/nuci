@@ -1,46 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Validator } from '@nuci/ui';
 
-const DEV_RE = /^\/[A-Za-z0-9._/+-]{1,255}$/;
-const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-const IPV6_RE = /^[0-9a-fA-F:]+$/;
+/** The daemon listens on 9100 plus this number; its command line takes one digit. */
+export const PORTS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-export function devicePathOk(v: string): boolean {
-	const s = v.trim();
-	return DEV_RE.test(s) && !s.includes('..');
-}
+/** The first port no other printer uses. */
+export const freePort = (used: string[]): string =>
+	PORTS.find((n) => !used.some((u) => (u || '0') === n)) ?? '0';
 
-export function portIndexOk(v: string): boolean {
-	return /^[0-9]$/.test(v.trim());
-}
+/** The init script splits its arguments at spaces, so the path must not contain any. */
+export const devicePath: Validator = (v) =>
+	v === '' || (/^\/[A-Za-z0-9._:@,%/+-]{1,255}$/.test(v) && !v.split('/').includes('..'))
+		? null
+		: 'p910nd.err_device';
 
-export function bindIpOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	const m = IPV4_RE.exec(s);
-	if (m) return [m[1], m[2], m[3], m[4]].every((o) => Number(o) <= 255);
-	if (s.includes(':') && IPV6_RE.test(s) && s.split('::').length <= 2) {
-		const groups = s.split(':').filter((g) => g.length > 0);
-		return groups.length <= 8 && groups.every((g) => g.length <= 4);
-	}
-	return false;
-}
+/** PostScript product string, parentheses included (Bonjour Printing Specification). */
+export const ieeeProduct: Validator = (v) =>
+	v === '' || /^\(.+\)$/.test(v) ? null : 'p910nd.err_product';
 
-export function normalizeMdnsProduct(v: string): string {
-	const s = v.trim();
-	if (!s || s === '()') return '';
-	const wrapped = `${s.startsWith('(') ? '' : '('}${s}${s.endsWith(')') ? '' : ')'}`;
-	return wrapped === '()' ? '' : wrapped;
-}
-
-export function normalizeMdnsCmd(v: string): string {
-	const parts = v
-		.split(',')
-		.map((s) => s.trim())
-		.filter((s) => s.length > 0);
-	const unique: string[] = [];
-	for (const p of parts) {
-		if (!unique.includes(p)) unique.push(p);
-	}
-	unique.sort();
-	return unique.join(',');
-}
+/** IEEE 1284 command set: names separated by commas, without spaces around them. */
+export const ieeeCommands: Validator = (v) =>
+	v === '' || v.split(',').every((c) => c !== '' && c === c.trim()) ? null : 'p910nd.err_cmd';

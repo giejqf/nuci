@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -16,8 +15,6 @@ export interface OcctlStatus {
 	total_sessions: number;
 	auth_failures: number;
 	banned_ips: number;
-	rx: string;
-	tx: string;
 }
 
 export interface ActiveUser {
@@ -28,11 +25,13 @@ export interface ActiveUser {
 	vpn_ipv6: string;
 	remote_ip: string;
 	device: string;
-	connected_at: string;
+	/** Seconds since the epoch. */
+	connected_at: number | null;
 	cipher: string;
 	status: string;
-	rx: string;
-	tx: string;
+	/** Of the session's tunnel device: rx is what the client sent. */
+	rx_bytes: number | null;
+	tx_bytes: number | null;
 }
 
 export interface Status {
@@ -41,7 +40,6 @@ export interface Status {
 	running: boolean;
 	pid: number | null;
 	has_ipv6: boolean;
-	zones: string[];
 	occtl: OcctlStatus | null;
 	users: ActiveUser[];
 	ca_pem: string;
@@ -60,7 +58,7 @@ export const ocservApi = (host: HostContext) => ({
 	template: () => host.call<TemplateResult>('nuci.ocserv', 'template'),
 	writeTemplate: (content: string) =>
 		host.call<{ ok: boolean; size: number }>('nuci.ocserv', 'write_template', { content }),
-	service: (action: Action) => host.call<Job>('nuci.ocserv', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.ocserv', 'service', { action }),
 	disconnect: (id: number) =>
 		host.call<{ ok: boolean; id: number }>('nuci.ocserv', 'disconnect', { id }),
 	hashPassword: (username: string, password: string) =>

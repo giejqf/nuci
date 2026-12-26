@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# tailscale-cli SECONDS ARGS...: runs the Tailscale CLI for a limited time.
+# `tailscale up` waits until somebody has signed in, and any command waits for
+# a daemon that hangs; the router has no `timeout`.
+limit="$1"
+shift
+tailscale "$@" &
+cli=$!
+(sleep "$limit" && kill "$cli") >/dev/null 2>&1 &
+timer=$!
+wait "$cli"
+rc=$?
+kill "$timer" 2>/dev/null
+# Ended while waiting for the sign-in: the daemon goes on with it.
+[ "$1" = up ] && [ "$rc" = 143 ] && rc=0
+exit "$rc"

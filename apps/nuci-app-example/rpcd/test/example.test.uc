@@ -1,17 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
-import {test,eq,ok,done} from 'harness';
-import {uci_stub} from 'stubs';
-import {bounded_number,sample,dataset,echo} from 'nuci.app.example';
-let data={nuci_example:{animals:{'.type':'animals',num_cats:'0',num_dogs:'12',num_parakeets:'9999999'},third:{'.type':'third',password_option:'synthetic-private-example'}}},ctx={uci:uci_stub(data)};
-test('public projection handles zero, invalid and missing counters without exposing the demo password',()=>{
- eq(sample(ctx),{counts:{cats:0,dogs:12,parakeets:null},synthetic:true,missing:null});eq(index(sprintf('%J',sample(ctx)),'synthetic-private'),-1);data.nuci_example.animals.num_dogs='42';eq(sample(ctx).counts.dogs,42);eq(sample({}).counts,{cats:null,dogs:null,parakeets:null});
- for(let v in ['-1','01','1000001','1\n',{},null])eq(bounded_number(v),null);eq(bounded_number('1000000'),1000000);
+
+import { test, eq, done } from 'harness';
+import { uci_stub } from 'stubs';
+import { STATUS } from 'nuci.rpc';
+import { devices, echo } from 'nuci.app.example';
+
+function device(options) {
+	return devices({ uci: uci_stub({ nuci_example: { cfg1: { '.type': 'device', ...options } } }) }).devices[0];
+}
+
+test('devices: names what it returns and nothing else', () => {
+	eq(device({ name: 'Laptop', kind: 'computer', address: '192.168.1.20', quota: '2048', password: 'secret' }), {
+		id: 'cfg1', name: 'Laptop', kind: 'computer', address: '192.168.1.20', quota: 2048
+	});
+	eq(device({}), { id: 'cfg1', name: '', kind: 'other', address: '', quota: null });
+	eq(devices({}), { devices: [] });
 });
-test('structured sample preserves mixed scalar/list types and returns a fresh bounded dataset',()=>{
- let d=dataset();eq(length(d.entries),2);eq(type(d.entries[0].value),'string');eq(type(d.entries[1].value),'int');eq(d.entries[1].items,[1,2,3]);d.entries[0].items=[];ok(length(dataset().entries[0].items)>0);
+
+test('devices: a quota is a whole number', () => {
+	eq(device({ quota: '0' }).quota, 0);
+	for (let v in [ '-1', '01', '12345678', '5\n', '5\nx', 'x\n5', [ '5' ] ])
+		eq(device({ quota: v }).quota, null);
 });
-test('echo preserves text literally and validates UTF-8 byte limits and controls server-side',()=>{
- eq(echo('<script>synthetic</script>'),{text:'<script>synthetic</script>',bytes:26});eq(echo('路'),{text:'路',bytes:3});eq(echo(''),{text:'',bytes:0});for(let v in [null,{},'x\n','x\r','x\u0000',join('',map([1,2,3,4,5,6,7,8,9,10,11],x=>'1234567890123456'))])eq(echo(v),2);
+
+test('echo: returns the text as it is, within limits', () => {
+	eq(echo('<b>路</b>'), { text: '<b>路</b>', bytes: 10 });
+	let long = '';
+	while (length(long) <= 160)
+		long += 'x';
+	for (let v in [ null, {}, 'x\n', 'x\r', long ])
+		eq(echo(v), STATUS.INVALID_ARGUMENT);
 });
+
 done();

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { SDK_VERSION } from '@nuci/app-sdk';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 import { slow } from '../lib/timing';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
@@ -25,10 +25,9 @@ test('overview shows live data from the router', async ({ page }) => {
 	await expect(page.getByTestId('overview-firmware')).toContainText('OpenWrt 25.12');
 
 	const interfaces = page.getByTestId('overview-interfaces');
-	const row = (name: string) =>
-		interfaces.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) });
+	const row = (name: string) => interfaces.getByRole('row', { name: new RegExp(`^${name}\\b`) });
 	await expect(row('lan')).toContainText('192.168.1.1/24');
-	await expect(row('wan')).toContainText('dhcp');
+	await expect(row('wan')).toContainText('DHCP client');
 
 	// stats stream: CPU usage needs two samples, uptime keeps moving
 	await expect(page.getByTestId('overview-cpu')).toContainText('%', { timeout: slow(20_000) });
@@ -88,11 +87,7 @@ test('a nuci-app edits uci through the host: change review and apply with rollba
 	await expect(page.getByTestId('change-list')).toContainText(`.description = '${value}'`);
 	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('apply-review-modal')).toBeHidden();
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
+	await saveAndApply(page, { countdown: true });
 
 	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
 	await rpc.session.login('root', rootPassword());
@@ -102,5 +97,31 @@ test('a nuci-app edits uci through the host: change review and apply with rollba
 	// Clean up through the app as well.
 	await field.fill('');
 	await page.getByTestId('apply-apply').click();
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
+	// Not the toast: the first one can still be on screen.
+	await expect(page.getByTestId('apply-bar')).toBeHidden({ timeout: slow(120_000) });
+});
+
+test('an app page waits for slow apps and says when they cannot be read', async ({ page }) => {
+	await login(page);
+	await page.route('**/nuci/apps/**', async (route) => {
+		await new Promise((r) => setTimeout(r, 2000));
+		await route.continue();
+	});
+	await page.goto('/nuci/#/services/hello');
+	await page.reload();
+	await expect(page.locator('main .loading')).toBeVisible();
+	await expect(page.getByTestId('not-found')).toHaveCount(0);
+	await expect(page.getByTestId('hello-greeting')).toBeVisible();
+
+	// The list itself fails: the shell says so and can try again.
+	let down = true;
+	await page.route('**/ubus', async (route) => {
+		if (down && route.request().postData()?.includes('nuci.apps')) await route.abort();
+		else await route.continue();
+	});
+	await page.reload();
+	await expect(page.getByTestId('apps-failed')).toBeVisible();
+	down = false;
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByTestId('hello-greeting')).toBeVisible();
 });

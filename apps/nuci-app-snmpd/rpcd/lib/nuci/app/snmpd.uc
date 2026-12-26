@@ -8,22 +8,13 @@ import { start, status as job_status } from 'nuci.job';
 
 const INIT = '/etc/init.d/snmpd';
 const DAEMON = '/usr/sbin/snmpd';
-const APK_DB = '/lib/apk/db/installed';
+// apk writes this list for the snmpd build with OpenSSL (SHA and encryption).
+const SSL_LIST = '/lib/apk/packages/snmpd-ssl.list';
 const MIB_DIR = '/usr/share/snmp/mibs';
-const MIB_RE = /^[A-Za-z0-9._-]+MIB\.(mib|my|txt)$/i;
+const MIB_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(mib|my|txt)$/is;
+const MAX_MIBS = 1000;
 const MAX_MIB_BYTES = 524288;
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
-
-function detect_ssl_v3(root) {
-	let raw = readfile(`${root}${APK_DB}`);
-	if (type(raw) != 'string')
-		return false;
-	for (let line in split(raw, '\n')) {
-		if (line == 'P:snmpd-ssl' || line == 'P:libnetsnmp-ssl')
-			return true;
-	}
-	return false;
-}
 
 function list_mibs(root) {
 	let out = [];
@@ -35,7 +26,7 @@ function list_mibs(root) {
 		if (st && st.type == 'file')
 			push(out, entry);
 	}
-	return sort(out);
+	return slice(sort(out), 0, MAX_MIBS);
 }
 
 function status(ctx) {
@@ -58,7 +49,7 @@ function status(ctx) {
 		enabled,
 		running,
 		pid,
-		has_ssl_v3: detect_ssl_v3(c.root),
+		has_ssl_v3: !!stat(`${c.root}${SSL_LIST}`),
 		mibs: list_mibs(c.root),
 		job
 	};

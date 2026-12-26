@@ -35,3 +35,12 @@ export function prepareDocker(uci: Model, canWrite: (config: string) => boolean)
 		});
 	return null;
 }
+
+/** The docker0 bridge, its interface and its firewall zone all exist already. */
+export function networkPrepared(uci: Pick<HostUci, 'sections' | 'getSection'>): boolean {
+	return (
+		uci.sections('network', 'device').some((s) => s.name === 'docker0') &&
+		!!uci.getSection('network', 'docker') &&
+		!!uci.getSection('firewall', 'docker')
+	);
+}

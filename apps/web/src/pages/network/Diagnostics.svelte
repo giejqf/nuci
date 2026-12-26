@@ -4,9 +4,22 @@
 	import { Play } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
 	import { isRpcError, type JobStatus } from '@nuci/rpc';
-	import { Page, Section, Select, TextField, validators } from '@nuci/ui';
+	import {
+		Alert,
+		Badge,
+		Button,
+		errorText,
+		Fields,
+		Output,
+		Page,
+		Section,
+		Select,
+		TextField,
+		validators,
+	} from '@nuci/ui';
 	import { rpc } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
+	import { hostOrAddress } from '../../lib/validate';
 
 	let tool = $state<'ping' | 'traceroute' | 'nslookup'>('ping');
 	let host = $state('openwrt.org');
@@ -16,13 +29,7 @@
 	let error = $state('');
 	let running = $state(false);
 
-	const hostError = $derived(
-		host === ''
-			? 'validate.required'
-			: validators.hostname(host) && validators.ipaddr(host)
-				? 'diag.host_invalid'
-				: null,
-	);
+	const hostError = $derived(host === '' ? 'validate.required' : hostOrAddress(host));
 
 	async function run(e: SubmitEvent) {
 		e.preventDefault();
@@ -42,12 +49,7 @@
 				job = await rpc.nuci.diag.status();
 			}
 		} catch (err) {
-			error =
-				isRpcError(err) && err.code === 6
-					? t('diag.busy')
-					: isRpcError(err)
-						? t(err.messageKey)
-						: String(err);
+			error = isRpcError(err) && err.code === 6 ? t('diag.busy') : errorText(err);
 		} finally {
 			running = false;
 		}
@@ -56,8 +58,8 @@
 
 <Page title={t('diag.title')} description={t('diag.description')}>
 	<Section>
-		<form class="flex flex-wrap items-end gap-3" onsubmit={run} data-testid="diag-form">
-			<div class="w-full sm:w-40">
+		<form class="flex flex-col gap-3" onsubmit={run} data-testid="diag-form">
+			<Fields columns={3}>
 				<Select
 					label={t('diag.tool')}
 					bind:value={tool}
@@ -67,26 +69,20 @@
 					}))}
 					testid="diag-tool"
 				/>
-			</div>
-			<div class="w-full sm:w-72">
 				<TextField
 					label={t('diag.host')}
 					bind:value={host}
 					validate={() => hostError}
 					testid="diag-host"
 				/>
-			</div>
-			{#if tool === 'nslookup'}
-				<div class="w-48">
+				{#if tool === 'nslookup'}
 					<TextField
 						label={t('diag.server')}
 						bind:value={server}
 						validate={validators.ipaddr}
 						placeholder={t('diag.server_default')}
 					/>
-				</div>
-			{:else}
-				<div class="w-32">
+				{:else}
 					<Select
 						label={t('diag.family')}
 						bind:value={family}
@@ -96,31 +92,33 @@
 							{ value: '6', label: 'IPv6' },
 						]}
 					/>
-				</div>
-			{/if}
-			<button
-				type="submit"
-				class="btn btn-primary mb-1"
-				disabled={running || !!hostError || !session.acl.canCall('nuci.diag', tool)}
-				data-testid="diag-run"
-			>
-				{#if running}<span class="loading loading-spinner loading-xs" aria-hidden="true"
-					></span>{:else}<Play size={16} aria-hidden="true" />{/if}{t('diag.run')}
-			</button>
+				{/if}
+			</Fields>
+			<div>
+				<Button
+					kind="primary"
+					type="submit"
+					icon={Play}
+					busy={running}
+					disabled={!!hostError ||
+						(tool === 'nslookup' && !!validators.ipaddr(server)) ||
+						!session.acl.canCall('nuci.diag', tool)}
+					testid="diag-run">{t('diag.run')}</Button
+				>
+			</div>
 		</form>
-		{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+		{#if error}<Alert kind="error">{error}</Alert>{/if}
 		{#if job}
-			<pre
-				class="bg-base-200 rounded-box max-h-[60vh] overflow-auto p-3 text-xs"
-				aria-live="polite"
-				data-testid="diag-output">{job.log || '…'}</pre>
-			{#if !job.running && job.rc !== undefined}
-				<p class="text-sm">
-					<span class="badge badge-sm {job.rc === 0 ? 'badge-success' : 'badge-warning'}"
-						>{t('diag.exit', { rc: job.rc })}</span
-					>
-				</p>
-			{/if}
+			<div class="flex flex-col gap-2" aria-live="polite">
+				<Output text={job.log || '…'} label={t('diag.output')} testid="diag-output" />
+				{#if !job.running && job.rc != null}
+					<div>
+						<Badge kind={job.rc === 0 ? 'success' : 'warning'}
+							>{t('diag.exit', { rc: job.rc })}</Badge
+						>
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</Section>
 </Page>

@@ -1,757 +1,459 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → Tailscale: service, connection, devices, preferences and daemon settings. -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { Check, Link, LogOut, Unplug } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs } from '@nuci/ui';
-	import { LogOut, Play, Power, RefreshCw, RotateCw, Save, Square } from '@lucide/svelte';
+	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		DynamicList,
+		Fields,
+		formatBytes,
+		formatDateTime,
+		getNuciContext,
+		Loading,
+		Modal,
+		poll,
+		Section,
+		Select,
+		ServiceControls,
+		Stat,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
 	import {
 		tailscaleApi,
 		type TailscaleOp,
 		type TailscalePrefs,
-		type TailscaleServiceAction,
 		type TailscaleStatus,
 	} from './api';
-	import { formatBytes, parseCidrRoutes, validateUdpPort } from './tailscale';
+	import { lastSeen, listenPort, path, subnet } from './tailscale';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(tailscaleApi(host));
-	const canWriteUci = $derived(host.uci.canWrite('tailscale'));
 	const canControl = $derived(host.hasAccess('nuci-app-tailscale-community', 'write'));
 
 	let status = $state<TailscaleStatus | null>(null);
-	let loading = $state(true);
-	let refreshing = $state(false);
-	let busyAction = $state<string | null>(null);
-	let error = $state<string | null>(null);
-	let notice = $state<string | null>(null);
-	let activeTab = $state('status');
+	let busy = $state(false);
+	let error = $state('');
+	let tab = $state('status');
+	let loginUrl = $state('');
+	/** The question that is open: leaving the tailnet can cut off this browser. */
+	let asking = $state<'down' | 'logout' | null>(null);
+	let question = $state<'down' | 'logout'>('down');
 
-	let prefsDraft = $state<TailscalePrefs>({
-		accept_routes: false,
-		advertise_exit_node: false,
-		advertise_routes: [],
-		exit_node: '',
-		exit_node_allow_lan_access: false,
-		shields_up: false,
-		ssh: false,
-		run_webclient: false,
-		snat_subnet_routes: true,
-		accept_dns: true,
-	});
-	let routesText = $state('');
-	let routesError = $state<string | null>(null);
-	let prefsDirty = $state(false);
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
-	let disposed = false;
+	const working = $derived(busy || !!status?.job.running || !!status?.cli.running);
+	const connected = $derived(status?.backend_state === 'Running');
+	const signedIn = $derived(!['', 'NoState', 'NeedsLogin'].includes(status?.backend_state ?? ''));
 
-	const uciSec = $derived(uci.getSection('tailscale', 'settings'));
-	const portVal = $derived(String(uciSec?.port ?? '41641'));
-	const fwModeVal = $derived(String(uciSec?.fw_mode ?? 'nftables'));
-	const stateFileVal = $derived(String(uciSec?.state_file ?? '/etc/tailscale/tailscaled.state'));
-	const logStdoutVal = $derived(String(uciSec?.log_stdout ?? '1') !== '0');
-	const logStderrVal = $derived(String(uciSec?.log_stderr ?? '1') !== '0');
-	const portValid = $derived(validateUdpPort(portVal));
-
-	const tabs = $derived([
-		{ id: 'status', label: t('app.tailscale.tabStatus') },
-		{ id: 'prefs', label: t('app.tailscale.tabPrefs') },
-		{ id: 'daemon', label: t('app.tailscale.tabDaemon') },
+	/** Preferences changed here; Tailscale keeps them itself, not uci. */
+	let edits = $state<Partial<TailscalePrefs>>({});
+	const current = $derived(status?.prefs ? { ...status.prefs, ...edits } : null);
+	const changed = $derived(
+		Object.fromEntries(
+			Object.entries(edits).filter(
+				([key, value]) =>
+					String(value) !== String(status?.prefs?.[key as keyof TailscalePrefs]),
+			),
+		) as Partial<TailscalePrefs>,
+	);
+	const dirty = $derived(Object.keys(changed).length > 0);
+	const routesOk = $derived((current?.advertise_routes ?? []).every((r) => subnet(r) === null));
+	const exitNodes = $derived([
+		{ value: '', label: t('app.tailscale.prefs.exit_none') },
+		{ value: 'auto:any', label: t('app.tailscale.prefs.exit_auto') },
+		...(status?.peers ?? [])
+			.filter((p) => p.exit_node_option && p.ips[0])
+			.map((p) => ({ value: p.ips[0]!, label: `${p.hostname} (${p.ips[0]})` })),
 	]);
 
-	function setUciOpt(key: string, val: string) {
-		if (!canWriteUci) return;
-		const trimmed = val.trim();
-		uci.set('tailscale', 'settings', key, trimmed === '' ? undefined : trimmed);
-	}
-
-	function clearPoll() {
-		if (pollTimer !== null) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadStatus(silent = false) {
-		if (!silent) refreshing = true;
+	async function refresh() {
 		try {
-			const next = await api.status();
-			if (disposed) return;
-			status = next;
-			if (!prefsDirty && next.prefs) {
-				prefsDraft = {
-					...next.prefs,
-					advertise_routes: [...(next.prefs.advertise_routes ?? [])],
-				};
-				routesText = (next.prefs.advertise_routes ?? []).join(', ');
-			}
-			error = null;
-			if (next.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void loadStatus(true), 700);
-			}
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
-		} finally {
-			if (!disposed) {
-				loading = false;
-				refreshing = false;
-			}
+			status = await api.status();
+			loginUrl = status.login_pending && canControl ? (await api.loginUrl()).url : '';
+			error = '';
+		} catch (e) {
+			error = String((e as Error).message ?? e);
 		}
 	}
 
-	async function handleService(act: TailscaleServiceAction) {
-		if (!canControl || busyAction) return;
-		busyAction = act;
-		error = null;
-		notice = null;
-		try {
-			await api.service(act);
-			for (let i = 0; i < 8; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (status?.job?.running) continue;
-				if (act === 'start' && status?.running) break;
-				if (act === 'stop' && !status?.running) break;
-				if (act !== 'start' && act !== 'stop') break;
-			}
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			busyAction = null;
-		}
-	}
-
-	async function handleOp(op: TailscaleOp) {
-		if (!canControl || busyAction) return;
-		busyAction = op;
-		error = null;
-		notice = null;
-		try {
-			await api.action(op);
-			for (let i = 0; i < 6; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (!status?.job?.running) break;
-			}
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			busyAction = null;
-		}
-	}
-
-	async function handleApplyPrefs(event: SubmitEvent) {
-		event.preventDefault();
-		if (!canControl || busyAction) return;
-		const parsed = parseCidrRoutes(routesText);
-		if (parsed.invalid.length > 0) {
-			routesError = t('app.tailscale.routesInvalid', { list: parsed.invalid.join(', ') });
-			return;
-		}
-		routesError = null;
-		busyAction = 'apply_prefs';
-		error = null;
-		notice = null;
-		try {
-			await api.applyPrefs({ ...prefsDraft, advertise_routes: parsed.routes });
-			prefsDirty = false;
-			for (let i = 0; i < 6; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (!status?.job?.running) break;
-			}
-			notice = t('app.tailscale.prefsApplied');
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			busyAction = null;
-		}
-	}
-
-	onMount(async () => {
-		try {
-			await uci.load('tailscale');
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		}
-		await loadStatus();
+	onMount(() => {
+		host.uci.load('tailscale').catch((e) => (error = String((e as Error).message ?? e)));
+		return poll(refresh, 3000);
 	});
 
-	onDestroy(() => {
-		disposed = true;
-		clearPoll();
-	});
+	/** Start a job and follow it to its end; true when it succeeded. */
+	async function follow(start: () => Promise<unknown>, job: 'job' | 'cli'): Promise<boolean> {
+		busy = true;
+		try {
+			await start();
+			do {
+				await new Promise((r) => setTimeout(r, 500));
+				await refresh();
+			} while (!error && status?.[job].running);
+			return !error && status?.[job].rc === 0;
+		} catch (e) {
+			toasts.error(String((e as Error).message ?? e));
+			return false;
+		} finally {
+			busy = false;
+		}
+	}
+
+	const service = (action: ServiceAction) => follow(() => api.service(action), 'job');
+
+	function connection(op: TailscaleOp) {
+		asking = null;
+		void follow(() => api.action(op), 'cli');
+	}
+
+	async function savePrefs() {
+		const sent = $state.snapshot(changed) as Partial<TailscalePrefs>;
+		if (await follow(() => api.applyPrefs(sent), 'cli')) {
+			// Keep what was changed while this was being saved.
+			edits = Object.fromEntries(
+				Object.entries(edits).filter(
+					([key, value]) => String(value) !== String(sent[key as keyof TailscalePrefs]),
+				),
+			);
+			toasts.success(t('app.tailscale.prefs.saved'));
+		}
+	}
+
+	function ask(op: 'down' | 'logout') {
+		question = op;
+		asking = op;
+	}
+
+	const STATES = ['NoState', 'NeedsLogin', 'NeedsMachineAuth', 'Stopped', 'Starting', 'Running'];
+	const stateLabel = (state: string) =>
+		!state || STATES.includes(state) ? t(`app.tailscale.is.${state || 'NoState'}`) : state;
+	const HELP = ['accept_dns', 'ssh', 'run_webclient', 'shields_up', 'snat_subnet_routes'];
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-bold">{t('app.tailscale.title')}</h1>
-			<p class="text-base-content/70 mt-1 text-sm">{t('app.tailscale.subtitle')}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if status?.version}
-				<span class="badge badge-outline font-mono">v{status.version}</span>
-			{/if}
-			{#if status}
-				{#if status.running}
-					<span class="badge badge-success">
-						{t('app.tailscale.runningPid', { pid: String(status.pid ?? '') })}
-					</span>
-				{:else}
-					<span class="badge badge-ghost">{t('app.tailscale.stopped')}</span>
-				{/if}
-			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				onclick={() => void loadStatus()}
-				disabled={refreshing}
-				data-testid="tailscale-refresh"
-			>
-				<RefreshCw class="h-4 w-4 {refreshing ? 'animate-spin' : ''}" />
-				{t('app.tailscale.refresh')}
-			</button>
-		</div>
-	</div>
+{#if !canControl}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-	{#if error}
-		<div role="alert" class="alert alert-error text-sm">{error}</div>
-	{/if}
-
-	{#if notice}
-		<div role="status" class="alert alert-success text-sm">{notice}</div>
-	{/if}
-
-	{#if loading && !status}
-		<div class="flex items-center gap-3 py-8 text-sm">
-			<span class="loading loading-spinner loading-md"></span>
-			<span>{t('app.tailscale.loading')}</span>
-		</div>
-	{:else if status && !status.installed}
-		<div role="alert" class="alert alert-warning text-sm">
-			{t('app.tailscale.notInstalled')}
-		</div>
-	{:else if status}
-		<Section title={t('app.tailscale.serviceSection')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="badge {status.running ? 'badge-success' : 'badge-ghost'}">
-						{status.running
-							? t('app.tailscale.statusRunning')
-							: t('app.tailscale.stopped')}
-					</span>
-					<span class="badge {status.enabled ? 'badge-info' : 'badge-ghost'}">
-						{status.enabled
-							? t('app.tailscale.bootEnabled')
-							: t('app.tailscale.bootDisabled')}
-					</span>
-					{#if status.running && status.backend_state}
-						<span
-							class="badge badge-outline font-mono"
-							data-testid="tailscale-backend-state"
-						>
-							{status.backend_state}
-						</span>
-					{/if}
-					{#if status.job?.running}
-						<span class="badge badge-warning">{t('app.tailscale.jobRunning')}</span>
-					{/if}
-				</div>
-				{#if canControl}
-					<div class="flex flex-wrap gap-2">
-						{#if status.running}
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('restart')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tailscale-restart"
-							>
-								<RotateCw class="h-4 w-4" />
-								{t('app.tailscale.restart')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-error btn-outline"
-								onclick={() => void handleService('stop')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tailscale-stop"
-							>
-								<Square class="h-4 w-4" />
-								{t('app.tailscale.stop')}
-							</button>
-						{:else}
-							<button
-								type="button"
-								class="btn btn-sm btn-primary"
-								onclick={() => void handleService('start')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tailscale-start"
-							>
-								<Play class="h-4 w-4" />
-								{t('app.tailscale.start')}
-							</button>
-						{/if}
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost"
-							onclick={() =>
-								void handleService(status?.enabled ? 'disable' : 'enable')}
-							disabled={busyAction !== null || status.job?.running}
-							data-testid="tailscale-boot-toggle"
-						>
-							<Power class="h-4 w-4" />
-							{status.enabled
-								? t('app.tailscale.disableBoot')
-								: t('app.tailscale.enableBoot')}
-						</button>
-					</div>
-				{:else}
-					<span class="text-base-content/70 text-sm"
-						>{t('app.tailscale.readOnlyNotice')}</span
-					>
-				{/if}
-			</div>
-		</Section>
-
-		<Tabs {tabs} bind:active={activeTab}>
-			{#snippet children(tab)}
-				{#if tab === 'status'}
-					<div class="space-y-6">
-						<Section title={t('app.tailscale.nodeSummary')}>
-							<dl
-								class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 md:grid-cols-3"
-								data-testid="tailscale-summary"
-							>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.backendState')}
-									</dt>
-									<dd class="font-mono font-medium">
-										{status?.backend_state || '—'}
-									</dd>
-								</div>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.version')}
-									</dt>
-									<dd class="font-mono font-medium">{status?.version || '—'}</dd>
-								</div>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.tailnet')}
-									</dt>
-									<dd class="font-mono font-medium">{status?.tailnet || '—'}</dd>
-								</div>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.ipv4')}
-									</dt>
-									<dd class="font-mono font-medium">{status?.ipv4 || '—'}</dd>
-								</div>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.ipv6')}
-									</dt>
-									<dd class="font-mono font-medium break-all">
-										{status?.ipv6 || '—'}
-									</dd>
-								</div>
-								<div>
-									<dt class="text-base-content/70 text-xs">
-										{t('app.tailscale.tunMode')}
-									</dt>
-									<dd class="font-mono font-medium">
-										{status?.tun
-											? t('app.tailscale.tunActive')
-											: t('app.tailscale.tunUserspace')}
-									</dd>
-								</div>
-							</dl>
-
-							{#if status?.auth_url && status.auth_url.startsWith('https://')}
-								<div class="mt-4">
-									<a
-										href={status.auth_url}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="btn btn-sm btn-primary"
-									>
-										{t('app.tailscale.authLink')}
-									</a>
-								</div>
-							{/if}
-
-							{#if (status?.health ?? []).length > 0}
-								<div role="alert" class="alert alert-warning mt-4 text-xs">
-									<ul class="list-disc pl-4">
-										{#each status?.health ?? [] as msg, idx (idx)}
-											<li>{msg}</li>
-										{/each}
-									</ul>
-								</div>
-							{/if}
-
-							{#if canControl && status?.running}
-								<div
-									class="border-base-300 mt-4 flex flex-wrap gap-2 border-t pt-4"
-								>
-									<button
-										type="button"
-										class="btn btn-sm btn-outline"
-										onclick={() => void handleOp('up')}
-										disabled={busyAction !== null || status?.job?.running}
-									>
-										<Play class="h-4 w-4" />
-										{t('app.tailscale.connect')}
-									</button>
-									<button
-										type="button"
-										class="btn btn-sm btn-outline"
-										onclick={() => void handleOp('down')}
-										disabled={busyAction !== null || status?.job?.running}
-									>
-										<Square class="h-4 w-4" />
-										{t('app.tailscale.disconnect')}
-									</button>
-									<button
-										type="button"
-										class="btn btn-sm btn-error btn-outline"
-										onclick={() => void handleOp('logout')}
-										disabled={busyAction !== null || status?.job?.running}
-									>
-										<LogOut class="h-4 w-4" />
-										{t('app.tailscale.logout')}
-									</button>
-								</div>
-							{/if}
-						</Section>
-
-						<Section title={t('app.tailscale.peersTitle')}>
-							{#if (status?.peers ?? []).length === 0}
-								<p class="text-base-content/70 text-sm">
-									{t('app.tailscale.noPeers')}
-								</p>
-							{:else}
-								<div class="overflow-x-auto">
-									<table class="table-sm table">
-										<thead>
-											<tr>
-												<th>{t('app.tailscale.colHost')}</th>
-												<th>{t('app.tailscale.colIp')}</th>
-												<th>{t('app.tailscale.colOs')}</th>
-												<th>{t('app.tailscale.colEndpoint')}</th>
-												<th>{t('app.tailscale.colStatus')}</th>
-												<th>{t('app.tailscale.colTraffic')}</th>
-											</tr>
-										</thead>
-										<tbody>
-											{#each status?.peers ?? [] as peer (peer.id)}
-												<tr>
-													<td class="font-mono font-medium"
-														>{peer.hostname}</td
-													>
-													<td class="font-mono text-xs"
-														>{peer.ips.join(', ')}</td
-													>
-													<td class="text-xs">{peer.os}</td>
-													<td class="font-mono text-xs"
-														>{peer.endpoint || '—'}</td
-													>
-													<td>
-														<span
-															class="badge {peer.online
-																? 'badge-success'
-																: 'badge-ghost'}"
-														>
-															{peer.online
-																? t('app.tailscale.online')
-																: t('app.tailscale.offline')}
-														</span>
-													</td>
-													<td class="font-mono text-xs">
-														{formatBytes(peer.rx_bytes)} / {formatBytes(
-															peer.tx_bytes,
-														)}
-													</td>
-												</tr>
-											{/each}
-										</tbody>
-									</table>
-								</div>
-							{/if}
-						</Section>
-					</div>
-				{:else if tab === 'prefs'}
-					<Section title={t('app.tailscale.prefsTitle')}>
-						{#if !status?.running}
-							<p class="text-base-content/70 text-sm">
-								{t('app.tailscale.prefsStoppedHint')}
-							</p>
-						{:else}
-							<form class="space-y-4" onsubmit={handleApplyPrefs}>
-								<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.accept_routes}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.acceptRoutes')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.advertise_exit_node}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.advertiseExitNode')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.exit_node_allow_lan_access}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.exitNodeAllowLan')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.shields_up}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.shieldsUp')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.ssh}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.ssh')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.run_webclient}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.runWebclient')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.snat_subnet_routes}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.snatSubnet')}</span>
-									</label>
-									<label
-										class="inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											bind:checked={prefsDraft.accept_dns}
-											disabled={!canControl}
-											onchange={() => {
-												prefsDirty = true;
-											}}
-										/>
-										<span>{t('app.tailscale.acceptDns')}</span>
-									</label>
-								</div>
-
-								<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-									<div>
-										<label
-											for="ts-routes"
-											class="mb-1 block text-sm font-medium"
-										>
-											{t('app.tailscale.advertiseRoutes')}
-										</label>
-										<input
-											id="ts-routes"
-											type="text"
-											class="input input-sm input-bordered w-full font-mono"
-											bind:value={routesText}
-											placeholder="192.168.1.0/24"
-											disabled={!canControl}
-											oninput={() => {
-												prefsDirty = true;
-												routesError = null;
-											}}
-										/>
-										{#if routesError}
-											<p class="text-error mt-1 text-xs">{routesError}</p>
-										{/if}
-									</div>
-									<div>
-										<label for="ts-exit" class="mb-1 block text-sm font-medium">
-											{t('app.tailscale.exitNode')}
-										</label>
-										<input
-											id="ts-exit"
-											type="text"
-											class="input input-sm input-bordered w-full font-mono"
-											bind:value={prefsDraft.exit_node}
-											disabled={!canControl}
-											oninput={() => {
-												prefsDirty = true;
-											}}
-										/>
-									</div>
-								</div>
-
-								{#if canControl}
-									<div class="flex justify-end">
-										<button
-											type="submit"
-											class="btn btn-sm btn-primary"
-											disabled={busyAction !== null || status?.job?.running}
-											data-testid="tailscale-apply-prefs"
-										>
-											<Save class="h-4 w-4" />
-											{t('app.tailscale.applyPrefs')}
-										</button>
-									</div>
-								{/if}
-							</form>
-						{/if}
-					</Section>
-				{:else}
-					<Section title={t('app.tailscale.daemonTitle')}>
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-							<div>
-								<label for="ts-port" class="mb-1 block text-sm font-medium">
-									{t('app.tailscale.udpPort')}
-								</label>
-								<input
-									id="ts-port"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={portVal}
-									disabled={!canWriteUci}
-									oninput={(e) => setUciOpt('port', e.currentTarget.value)}
-									data-testid="tailscale-port"
-								/>
-								{#if !portValid}
-									<p class="text-error mt-1 text-xs">
-										{t('app.tailscale.portInvalid')}
-									</p>
-								{/if}
-							</div>
-							<div>
-								<label for="ts-fw" class="mb-1 block text-sm font-medium">
-									{t('app.tailscale.fwMode')}
-								</label>
-								<select
-									id="ts-fw"
-									class="select select-sm select-bordered w-full"
-									value={fwModeVal}
-									disabled={!canWriteUci}
-									onchange={(e) => setUciOpt('fw_mode', e.currentTarget.value)}
-									data-testid="tailscale-fw-mode"
-								>
-									<option value="nftables">nftables</option>
-									<option value="iptables">iptables</option>
-								</select>
-							</div>
-							<div class="md:col-span-2">
-								<label for="ts-state" class="mb-1 block text-sm font-medium">
-									{t('app.tailscale.stateFile')}
-								</label>
-								<input
-									id="ts-state"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={stateFileVal}
-									disabled={!canWriteUci}
-									oninput={(e) => setUciOpt('state_file', e.currentTarget.value)}
-								/>
-							</div>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={logStdoutVal}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										uci.set(
-											'tailscale',
-											'settings',
-											'log_stdout',
-											e.currentTarget.checked ? '1' : '0',
-										)}
-								/>
-								<span>{t('app.tailscale.logStdout')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={logStderrVal}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										uci.set(
-											'tailscale',
-											'settings',
-											'log_stderr',
-											e.currentTarget.checked ? '1' : '0',
-										)}
-								/>
-								<span>{t('app.tailscale.logStderr')}</span>
-							</label>
-						</div>
-					</Section>
+<Section title={t('ui.service.title')} description={t('app.tailscale.subtitle')}>
+	{#if status}
+		<ServiceControls
+			testid="tailscale"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			{canControl}
+			busy={working || uci.busy}
+			rc={status.job.rc}
+			onaction={(action) => void service(action)}
+		>
+			{#snippet badges()}
+				{#if status?.version}
+					<Badge mono testid="tailscale-version">{status.version}</Badge>
 				{/if}
 			{/snippet}
-		</Tabs>
+		</ServiceControls>
+	{:else if !error}
+		<Loading />
 	{/if}
-</div>
+</Section>
+
+{#if status?.installed}
+	<Tabs
+		bind:active={tab}
+		tabs={['status', 'prefs', 'daemon'].map((id) => ({
+			id,
+			label: t(`app.tailscale.tab.${id}`),
+		}))}
+	>
+		{#if tab === 'status'}{@render connectionTab(status)}
+		{:else if tab === 'prefs'}{@render prefsTab()}
+		{:else}{@render daemonTab()}{/if}
+	</Tabs>
+{/if}
+
+{#snippet connectionTab(st: TailscaleStatus)}
+	<Section title={t('app.tailscale.connection')}>
+		{#if !st.running}
+			<Alert>{t('app.tailscale.not_running')}</Alert>
+		{:else}
+			{#if loginUrl}
+				<Alert>
+					{t('app.tailscale.login_help')}
+					{#snippet actions()}
+						<Button kind="primary" icon={Link} href={loginUrl} external
+							>{t('app.tailscale.login')}</Button
+						>
+					{/snippet}
+				</Alert>
+			{/if}
+			{#if st.cli.error}
+				<Alert kind="error" testid="tailscale-cli-error">{st.cli.error}</Alert>
+			{/if}
+			{#each st.health as message (message)}
+				<Alert kind="warning">{message}</Alert>
+			{/each}
+			<dl class="max-w-2xl" data-testid="tailscale-summary">
+				<Stat
+					label={t('app.tailscale.state')}
+					value={stateLabel(st.backend_state)}
+					testid="tailscale-backend-state"
+				/>
+				<Stat label={t('app.tailscale.tailnet')} value={st.tailnet || '—'} />
+				<Stat label={t('app.tailscale.addresses')}>
+					{#each st.ips as ip (ip)}
+						<div class="font-mono text-xs leading-5">{ip}</div>
+					{:else}—{/each}
+				</Stat>
+				<Stat
+					label={t('app.tailscale.tun')}
+					value={t(st.tun ? 'app.tailscale.tun_kernel' : 'app.tailscale.tun_userspace')}
+				/>
+			</dl>
+			{#if canControl}
+				<div class="flex flex-wrap gap-2">
+					<Button
+						icon={Link}
+						disabled={working || connected}
+						onclick={() => connection('up')}
+						testid="tailscale-up">{t('app.tailscale.connect')}</Button
+					>
+					<Button
+						icon={Unplug}
+						disabled={working || !connected}
+						onclick={() => ask('down')}
+						testid="tailscale-down">{t('app.tailscale.disconnect')}</Button
+					>
+					<Button
+						kind="ghost"
+						icon={LogOut}
+						disabled={working || !signedIn}
+						onclick={() => ask('logout')}
+						testid="tailscale-logout">{t('app.tailscale.logout')}</Button
+					>
+				</div>
+			{/if}
+		{/if}
+	</Section>
+	{#if st.running}
+		<Section title={t('app.tailscale.devices')}>
+			{#if st.peer_count > st.peers.length}
+				<Alert>
+					{t('app.tailscale.devices_cut', {
+						shown: st.peers.length,
+						total: st.peer_count,
+					})}
+				</Alert>
+			{/if}
+			<DataTable
+				testid="tailscale-peers"
+				rows={st.peers}
+				rowKey={(p) => p.id}
+				filter={st.peers.length > 5}
+				empty={t('app.tailscale.devices_none')}
+				columns={[
+					{
+						key: 'hostname',
+						label: t('app.tailscale.name'),
+						sortable: true,
+						value: (p) => `${p.hostname} ${p.ips[0] ?? ''}`,
+					},
+					{ key: 'os', label: t('app.tailscale.os'), sortable: true },
+					{
+						key: 'online',
+						label: t('app.tailscale.state'),
+						sortable: true,
+						value: (p) => (p.online ? Infinity : (lastSeen(p.last_seen) ?? 0)),
+					},
+					{ key: 'address', label: t('app.tailscale.path') },
+					{
+						key: 'rx_bytes',
+						label: t('app.tailscale.received'),
+						align: 'right',
+						sortable: true,
+					},
+					{
+						key: 'tx_bytes',
+						label: t('app.tailscale.sent'),
+						align: 'right',
+						sortable: true,
+					},
+				]}
+			>
+				{#snippet cell(p, column)}
+					{#if column.key === 'hostname'}
+						<div>{p.hostname || '—'}</div>
+						<div class="font-mono text-xs">{p.ips[0]}</div>
+					{:else if column.key === 'online'}
+						{#if p.online}
+							<Badge kind="success">{t('app.tailscale.online')}</Badge>
+						{:else if lastSeen(p.last_seen)}
+							{t('app.tailscale.last_seen', {
+								time: formatDateTime(lastSeen(p.last_seen)),
+							})}
+						{:else}
+							{t('app.tailscale.offline')}
+						{/if}
+					{:else if column.key === 'address'}
+						{#if p.address}
+							<span class="font-mono text-xs">{p.address}</span>
+						{:else if p.relay && p.online}
+							{t('app.tailscale.relay', { name: p.relay })}
+						{:else}
+							—
+						{/if}
+					{:else if column.key === 'rx_bytes'}
+						{formatBytes(p.rx_bytes)}
+					{:else if column.key === 'tx_bytes'}
+						{formatBytes(p.tx_bytes)}
+					{:else}
+						{p.os || '—'}
+					{/if}
+				{/snippet}
+			</DataTable>
+		</Section>
+	{/if}
+{/snippet}
+
+{#snippet flag(
+	key: Exclude<keyof TailscalePrefs, 'exit_node' | 'advertise_routes'>,
+	locked = false,
+)}
+	<Toggle
+		label={t(`app.tailscale.prefs.${key}`)}
+		description={HELP.includes(key) ? t(`app.tailscale.prefs.${key}_help`) : undefined}
+		bind:checked={() => !!current?.[key], (v) => (edits[key] = v)}
+		readonly={!canControl || locked}
+		testid="tailscale-pref-{key}"
+	/>
+{/snippet}
+
+{#snippet prefsTab()}
+	{#if !current}
+		<Section title={t('app.tailscale.tab.prefs')}>
+			<Alert>{t('app.tailscale.not_running')}</Alert>
+		</Section>
+	{:else}
+		<Section title={t('app.tailscale.prefs.this')} description={t('app.tailscale.prefs.help')}>
+			<Fields>
+				{@render flag('accept_dns')}
+				{@render flag('ssh')}
+				{@render flag('run_webclient')}
+				{@render flag('shields_up')}
+			</Fields>
+		</Section>
+		<Section title={t('app.tailscale.prefs.routing')}>
+			<Fields>
+				<DynamicList
+					label={t('app.tailscale.prefs.advertise_routes')}
+					description={t('app.tailscale.prefs.advertise_routes_help')}
+					bind:values={
+						() => current?.advertise_routes ?? [], (v) => (edits.advertise_routes = v)
+					}
+					placeholder="192.168.1.0/24"
+					validate={subnet}
+					readonly={!canControl}
+					testid="tailscale-pref-routes"
+				/>
+				<Select
+					label={t('app.tailscale.prefs.exit_node')}
+					description={t('app.tailscale.prefs.exit_node_help')}
+					options={exitNodes}
+					bind:value={() => current?.exit_node ?? '', (v) => (edits.exit_node = v)}
+					readonly={!canControl || current.advertise_exit_node}
+					testid="tailscale-pref-exit-node"
+				/>
+				{@render flag('accept_routes')}
+				{@render flag('exit_node_allow_lan_access')}
+				{@render flag('snat_subnet_routes')}
+				{@render flag('advertise_exit_node', current.exit_node !== '')}
+			</Fields>
+		</Section>
+		{#if status?.cli.error}
+			<Alert kind="error">{status.cli.error}</Alert>
+		{/if}
+		{#if canControl}
+			<div class="flex flex-wrap justify-end gap-2">
+				<Button kind="ghost" disabled={!dirty || working} onclick={() => (edits = {})}
+					>{t('app.tailscale.prefs.discard')}</Button
+				>
+				<Button
+					kind="primary"
+					icon={Check}
+					busy={working && dirty}
+					disabled={!dirty || !routesOk || working}
+					onclick={() => void savePrefs()}
+					testid="tailscale-apply-prefs">{t('app.tailscale.prefs.save')}</Button
+				>
+			</div>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet daemonTab()}
+	<Section title={t('app.tailscale.tab.daemon')} description={t('app.tailscale.daemon.help')}>
+		{#if uci.isLoaded('tailscale')}
+			<Fields>
+				<TextField
+					label={t('app.tailscale.daemon.port')}
+					description={t('app.tailscale.daemon.port_help')}
+					uci="tailscale.settings.port"
+					placeholder="41641"
+					validate={listenPort}
+					testid="tailscale-port"
+				/>
+				<Select
+					label={t('app.tailscale.daemon.firewall')}
+					uci="tailscale.settings.fw_mode"
+					default="nftables"
+					options={[
+						{ value: 'nftables', label: 'nftables' },
+						{ value: 'iptables', label: 'iptables' },
+					]}
+					testid="tailscale-fw-mode"
+				/>
+				<TextField
+					label={t('app.tailscale.daemon.state_file')}
+					description={t('app.tailscale.daemon.state_file_help')}
+					uci="tailscale.settings.state_file"
+					placeholder="/etc/tailscale/tailscaled.state"
+					validate={path}
+				/>
+				<Toggle
+					label={t('app.tailscale.daemon.log')}
+					uci="tailscale.settings.log_stdout"
+					default={true}
+				/>
+				<Toggle
+					label={t('app.tailscale.daemon.log_errors')}
+					uci="tailscale.settings.log_stderr"
+					default={true}
+				/>
+			</Fields>
+		{:else if !error}
+			<Loading />
+		{/if}
+	</Section>
+{/snippet}
+
+<Modal
+	open={asking !== null}
+	title={t(`app.tailscale.${question}_title`)}
+	onclose={() => (asking = null)}
+	testid="tailscale-confirm"
+>
+	{t(`app.tailscale.${question}_text`)}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (asking = null)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={() => connection(question)} testid="tailscale-confirm-do"
+			>{t(question === 'down' ? 'app.tailscale.disconnect' : 'app.tailscale.logout')}</Button
+		>
+	{/snippet}
+</Modal>

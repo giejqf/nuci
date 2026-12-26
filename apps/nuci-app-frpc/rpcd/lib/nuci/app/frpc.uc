@@ -17,12 +17,12 @@ const ACTIONS = {
 	start: [ INIT, 'start' ],
 	stop: [ INIT, 'stop' ],
 	restart: [ INIT, 'restart' ],
-	enable: [ '/bin/sh', '-c', `${INIT} enable && ${INIT} start` ],
-	disable: [ '/bin/sh', '-c', `${INIT} stop; ${INIT} disable` ],
+	enable: [ INIT, 'enable' ],
+	disable: [ INIT, 'disable' ],
 };
 const LOG_LINES = 40;
-const IPV4_RE = /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/;
-const IPV6_RE = /^[0-9a-fA-F:]+$/;
+const IPV4_RE = /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/s;
+const IPV6_RE = /^[0-9a-fA-F:]+$/s;
 
 function parse_json(text) {
 	try {
@@ -37,7 +37,7 @@ function parse_json(text) {
 function admin_url(c) {
 	let port = c.uci?.get('frpc', 'common', 'admin_port');
 
-	if (!match(`${port ?? ''}`, /^[0-9]{1,5}$/) || +port < 1 || +port > 65535)
+	if (!match(`${port ?? ''}`, /^[0-9]{1,5}$/s) || +port < 1 || +port > 65535)
 		return null;
 
 	let addr = c.uci?.get('frpc', 'common', 'admin_addr') ?? '';
@@ -74,23 +74,34 @@ function parse_proxies(text) {
 	return sort(out, (a, b) => (a.name < b.name) ? -1 : (a.name > b.name) ? 1 : 0);
 }
 
-// logread lines: "<date> daemon.info frpc[pid]: \e[1;34m2026-10-14 00:56:04.249 [I] [file.go:172] text"
+const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+
+// logread lines: "Wed Oct 14 00:56:04 2026 daemon.info frpc[pid]: \e[1;34m2026-10-14 00:56:04.249 [I] [file.go:172] text"
+// frpc logs every request to its admin API, that is this page's own polling: left out.
 function parse_log(text) {
 	let out = [];
 
 	for (let l in lines(text)) {
 		let i = index(l, ']: ');
 
-		if (i < 0)
+		if (i < 0 || index(l, '[/api/status]') >= 0)
 			continue;
 
-		let msg = trim(replace(substr(l, i + 3), /\x1b\[[0-9;]*m/g, ''));
-		let m = match(msg, /^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8})(\.[0-9]+)? \[([A-Z])\] \[[^\]]*\] (.*)$/);
+		let msg = trim(replace(substr(l, i + 3), /\x1b\[[0-9;]*m/gs, ''));
+		let m = match(msg, /^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8})(\.[0-9]+)? \[([A-Z])\] \[[^\]]*\] (.*)$/s);
 
-		if (m)
+		if (m) {
 			push(out, { time: m[1], level: m[3], text: m[4] });
-		else if (length(msg))
-			push(out, { time: null, level: null, text: msg });
+		}
+		else if (length(msg)) {
+			let d = match(l, /^[A-Za-z]{3} ([A-Za-z]{3}) +([0-9]{1,2}) ([0-9:]{8}) ([0-9]{4}) /s);
+
+			push(out, {
+				time: MONTHS[d?.[1]] ? sprintf('%s-%02d-%02d %s', d[4], MONTHS[d[1]], +d[2], d[3]) : null,
+				level: null,
+				text: msg,
+			});
+		}
 	}
 
 	return slice(out, -LOG_LINES);
@@ -122,12 +133,13 @@ function status(ctx) {
 	}
 
 	return {
-		enabled: length(glob(`${c.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
 		running,
 		// null: no admin API configured (or not answering), so no proxy states
 		admin: url != null,
 		proxies,
-		log: parse_log(c.run([ '/sbin/logread', '-l', '200', '-e', NAME ])),
+		// not with -l, which counts the lines of every other service too
+		log: parse_log(c.run([ '/sbin/logread', '-e', `^${NAME}\\[` ])),
 		job: job_status(c, NAME),
 	};
 }

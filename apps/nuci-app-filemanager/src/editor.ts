@@ -28,6 +28,18 @@ export function text(bytes: Uint8Array): { value: string; bom: boolean } {
 export function encode(value: string, bom: boolean): Uint8Array {
 	return new TextEncoder().encode((bom ? '\ufeff' : '') + value);
 }
+/** Where matches are: line numbers of a text, hexadecimal offsets otherwise. */
+export function places(data: Uint8Array, offsets: number[], asHex: boolean): string {
+	if (asHex) return offsets.map((n) => n.toString(16).padStart(8, '0')).join(', ');
+	const lines = new Set<number>();
+	let line = 1,
+		at = 0;
+	for (const offset of offsets) {
+		for (; at < offset; at++) if (data[at] === 10) line++;
+		lines.add(line);
+	}
+	return [...lines].join(', ');
+}
 export interface Layout {
 	height: number;
 	editorHeight: number;
@@ -37,27 +49,30 @@ export interface Layout {
 	hidden: boolean;
 }
 export const defaults: Layout = {
-	height: 400,
-	editorHeight: 400,
+	height: 480,
+	editorHeight: 480,
 	nameWidth: 220,
-	sizeWidth: 140,
+	sizeWidth: 110,
 	lineNumbers: true,
 	hidden: true,
 };
+export const SIZES = ['height', 'editorHeight', 'nameWidth', 'sizeWidth'] as const;
+/** Smallest and largest number of pixels. */
+export const bounds = (key: (typeof SIZES)[number]): [number, number] =>
+	key.endsWith('Width') ? [80, 800] : [160, 1200];
+
+/** Stored preferences may be missing, old or damaged: take what is usable. */
 export function layout(value: unknown): Layout {
 	const out = { ...defaults };
 	if (typeof value !== 'object' || value === null) return out;
-	for (const k of ['height', 'editorHeight', 'nameWidth', 'sizeWidth'] as const) {
-		const v = (value as Partial<Layout>)[k];
+	const stored = value as Partial<Layout>;
+	for (const key of SIZES) {
+		const [min, max] = bounds(key);
+		const v = stored[key];
 		if (typeof v === 'number' && Number.isFinite(v))
-			out[k] = Math.round(
-				Math.max(
-					k.includes('Width') ? 80 : 160,
-					Math.min(k.includes('Width') ? 800 : 1200, v),
-				),
-			);
+			out[key] = Math.round(Math.max(min, Math.min(max, v)));
 	}
-	for (const k of ['lineNumbers', 'hidden'] as const)
-		if (typeof (value as Partial<Layout>)[k] === 'boolean') out[k] = (value as Layout)[k];
+	for (const key of ['lineNumbers', 'hidden'] as const)
+		if (typeof stored[key] === 'boolean') out[key] = stored[key];
 	return out;
 }

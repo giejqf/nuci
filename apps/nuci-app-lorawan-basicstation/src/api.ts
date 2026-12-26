@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
+
+export type { ServiceAction };
+export type CertificateKind = 'trust' | 'crt';
+
+export interface Issue {
+	id: string;
+	field: string;
+	code: string;
+}
 export interface Status {
 	running: boolean;
 	pid: number | null;
@@ -8,7 +17,7 @@ export interface Status {
 	native_running: boolean;
 	managed: boolean;
 	boot: boolean;
-	issues: { id: string; field: string; code: string }[];
+	issues: Issue[];
 	station_id: string;
 	devices: { name: string; mac: string; physical: boolean }[];
 	radio_present: boolean;
@@ -34,9 +43,11 @@ export interface Log {
 export const basicstationApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.basicstation', 'status'),
 	log: () => host.call<Log>('nuci.basicstation', 'log'),
-	service: (action: Action) => host.call('nuci.basicstation', 'service', { action }),
-	certificateGet: (kind: 'trust' | 'crt') =>
+	service: (action: ServiceAction) => host.call('nuci.basicstation', 'service', { action }),
+	certificateGet: (kind: CertificateKind) =>
 		host.call<Certificate>('nuci.basicstation', 'certificate_get', { kind }),
-	certificateSet: (kind: 'trust' | 'crt', text: string, revision: string) =>
+	certificateSet: (kind: CertificateKind, text: string, revision: string) =>
 		host.call<Certificate>('nuci.basicstation', 'certificate_set', { kind, text, revision }),
 });
+
+export type Api = ReturnType<typeof basicstationApi>;

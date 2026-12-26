@@ -69,26 +69,43 @@ uci commit qosify
 		await login(page, 'network/qosify');
 		await expect(page.getByTestId('qosify-ready')).toBeVisible();
 
-		// Edit Defaults + WAN interface bandwidth.
-		await page.getByRole('tab', { name: 'Interfaces & Defaults', exact: true }).click();
-		await page.getByTestId('qosify-prio-len').fill('600');
-		await page.getByTestId('qosify-iface-wan-down').fill('200mbit');
+		// Shape the wan interface; a rate without a unit would mean bits per second.
+		const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+		await page.locator('[data-section="wan"]').getByRole('button', { name: /^Edit/ }).click();
+		await page.getByTestId('qosify-interface-enabled').check();
+		await page.getByTestId('qosify-interface-down').fill('200');
+		await page.getByTestId('qosify-interfaces-done').click();
+		await expect(page.getByTestId('qosify-interfaces-editor')).toContainText(
+			'Enter a rate with its unit',
+		);
+		await page.getByTestId('qosify-interface-down').fill('200mbit');
+		await page.getByTestId('qosify-interface-overhead').selectOption('manual');
+		await page.getByTestId('qosify-interface-overhead-bytes').fill('38');
+		await page.getByTestId('qosify-interfaces-done').click();
+		await expect(page.getByTestId('qosify-interfaces')).toContainText('200mbit');
 
-		// Add custom DSCP class.
-		await page.getByRole('tab', { name: 'Classes', exact: true }).click();
-		await page.getByTestId('qosify-class-name').fill('gaming');
-		await page.getByTestId('qosify-class-in').fill('CS4');
-		await page.getByTestId('qosify-class-out').fill('CS4');
-		await page.getByTestId('qosify-class-add').click();
-		await expect(page.getByTestId('qosify-classes-table')).toContainText('gaming');
+		// Defaults, and a class of its own.
+		await tab('Classes');
+		await page.getByTestId('qosify-prio-len').fill('600');
+		await page.getByTestId('qosify-classes-add').click();
+		await page.getByTestId('qosify-classes-name').fill('gaming');
+		await page.getByTestId('qosify-class-in').selectOption('CS4');
+		await page.getByTestId('qosify-class-out').selectOption('CS4');
+		await page.getByTestId('qosify-classes-done').click();
+		await expect(page.getByTestId('qosify-classes')).toContainText('gaming');
 
 		await apply();
 
 		// Edit Rules file and save.
-		await page.getByRole('tab', { name: 'Rules File', exact: true }).click();
+		await tab('Rules');
 		const editor = page.getByTestId('qosify-rules-editor');
 		await expect(editor).toHaveValue(/tcp:53/);
 		const before = await editor.inputValue();
+		// qosify skips a rule whose class it does not know: say so instead of saving it.
+		await editor.fill(before + '\nudp:3074\tgamnig\n');
+		await page.getByTestId('qosify-rules-save').click();
+		await expect(page.getByText('there is no class “gamnig”')).toBeVisible();
+		expect(await ssh('cat /etc/qosify/00-defaults.conf')).toBe(before);
 		await editor.fill(before + '\nudp:3074\tgaming\n');
 		await page.getByTestId('qosify-rules-save').click();
 		await expect(editor).toHaveValue(/udp:3074/);
@@ -101,12 +118,25 @@ uci commit qosify
 			.toBe(true);
 		await expect(page.getByTestId('qosify-running')).toContainText('Running');
 
-		await page.getByRole('tab', { name: 'Overview & Map', exact: true }).click();
-		await page.getByTestId('qosify-refresh').click();
-		await expect(page.getByTestId('qosify-map-table')).toContainText('3074', {
+		await tab('Activity');
+		await expect(page.getByTestId('qosify-map')).toContainText('3074', {
 			timeout: slow(20000),
 		});
-		await expect(page.getByTestId('qosify-map-table')).toContainText('gaming');
+		await expect(page.getByTestId('qosify-map')).toContainText('gaming');
+		await expect(page.getByTestId('qosify-stats')).toContainText('gaming');
+		await expect(page.getByTestId('qosify-shaped')).toContainText('Active');
+		expect(await ssh('tc qdisc show dev ifb-eth1')).toMatch(
+			/qdisc cake .*bandwidth 200Mbit .*overhead 38/,
+		);
+
+		// A class that a loaded rule uses stays.
+		await tab('Classes');
+		await page
+			.locator('[data-section="gaming"]')
+			.getByRole('button', { name: /^Delete/ })
+			.click();
+		await expect(page.getByText('loaded rules use this class')).toBeVisible();
+		await page.keyboard.press('Escape');
 
 		const check = await ssh(`set -eu
 [ "$(uci get qosify.@defaults[0].nuci_unknown)" = "preserved" ]
@@ -146,7 +176,11 @@ appChecks({
 	route: 'network/qosify',
 	username: 'nuciqosifyview',
 	ready: 'qosify-ready',
+	readonlyControls: ['qosify-start', 'qosify-stop', 'qosify-restart', 'qosify-interfaces-add'],
 	control: { object: 'nuci.qosify', method: 'service', args: { action: 'restart' } },
+	extraDenied: [
+		{ object: 'nuci.qosify', method: 'write_rules', args: { content: 'tcp:53 voice\n' } },
+	],
 	config: {
 		name: 'qosify',
 		section: '@defaults[0]',

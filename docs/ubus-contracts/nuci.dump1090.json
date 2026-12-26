@@ -1,10 +1,10 @@
 {
 	"object": "nuci.dump1090",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
-		"backend": "dump1090 10.2-r1; FlightAware decoder 10.2; network-only mode without SDR hardware"
+		"backend": "dump1090 10.2-r1; network-only mode without SDR hardware"
 	},
 	"signature": {
 		"status": {},
@@ -19,39 +19,132 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"running": false,
-				"running_instances": 0,
-				"boot": false,
+				"running": true,
+				"running_instances": 1,
+				"boot": true,
 				"config_valid": true,
 				"instances": [
+					{
+						"name": "rooftop_antenna_with_a_long_name",
+						"disabled": true,
+						"available": false,
+						"updated": null,
+						"messages": null,
+						"aircraft": [],
+						"receiver": null,
+						"stats": null,
+						"truncated": false,
+						"stale": true
+					},
 					{
 						"name": "main",
 						"disabled": false,
 						"available": true,
-						"updated": 1794533585.5,
-						"messages": 0,
-						"aircraft": [],
+						"updated": 1798192385.7,
+						"messages": 83,
+						"aircraft": [
+							{
+								"hex": "a05f21",
+								"flight": "",
+								"squawk": "",
+								"altitude": null,
+								"ground": false,
+								"speed": null,
+								"track": null,
+								"lat": null,
+								"lon": null,
+								"messages": 13,
+								"seen": 5.8,
+								"rssi": -49.5,
+								"category": "",
+								"emergency": ""
+							},
+							{
+								"hex": "406b90",
+								"flight": "EZY85MH",
+								"squawk": "",
+								"altitude": null,
+								"ground": false,
+								"speed": null,
+								"track": null,
+								"lat": null,
+								"lon": null,
+								"messages": 14,
+								"seen": 0.8,
+								"rssi": -49.5,
+								"category": "A0",
+								"emergency": ""
+							},
+							{
+								"hex": "485020",
+								"flight": "",
+								"squawk": "",
+								"altitude": null,
+								"ground": false,
+								"speed": 159.2,
+								"track": 182.9,
+								"lat": null,
+								"lon": null,
+								"messages": 14,
+								"seen": 1.8,
+								"rssi": -49.5,
+								"category": "",
+								"emergency": ""
+							},
+							{
+								"hex": "4840d6",
+								"flight": "KLM1023",
+								"squawk": "",
+								"altitude": null,
+								"ground": false,
+								"speed": null,
+								"track": null,
+								"lat": null,
+								"lon": null,
+								"messages": 14,
+								"seen": 2.8,
+								"rssi": -49.5,
+								"category": "A0",
+								"emergency": ""
+							},
+							{
+								"hex": "40621d",
+								"flight": "",
+								"squawk": "",
+								"altitude": 38000,
+								"ground": false,
+								"speed": null,
+								"track": null,
+								"lat": null,
+								"lon": null,
+								"messages": 28,
+								"seen": 3.8,
+								"rssi": -49.5,
+								"category": "",
+								"emergency": ""
+							}
+						],
 						"receiver": {
 							"version": "10.2",
 							"refresh": 1000,
-							"lat": 52,
-							"lon": 4
+							"lat": 52.26,
+							"lon": 3.92
 						},
 						"stats": {
-							"start": 1794533188.3,
-							"end": 1794533586.2,
-							"messages": 0,
-							"tracks_all": 0,
+							"start": 1798192300.5,
+							"end": 1798192360.6,
+							"messages": 58,
+							"tracks_all": 5,
 							"tracks_single": 0,
 							"remote_accepted": [
-								0
+								58
 							],
 							"remote_bad": 0,
 							"cpr_global_ok": 0,
-							"cpr_local_ok": 0
+							"cpr_local_ok": 10
 						},
 						"truncated": false,
-						"stale": true
+						"stale": false
 					}
 				],
 				"job": {
@@ -72,7 +165,7 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"text": "Fri Nov 13 01:26:05 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:05 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:05 2026 daemon.err dump1090[22084]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:05 2026 daemon.err dump1090[22083]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:17 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]:\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22084]: Fri Nov 13 01:26:17 2026 GMT  Normal exit.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:17 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:17 2026 daemon.err dump1090[22207]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:27 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]:\nFri Nov 13 01:26:27 2026 daemon.err dump1090[22207]: Fri Nov 13 01:26:27 2026 GMT  Normal exit.\nFri Nov 13 01:26:28 2026 daemon.err dump1090[22423]: Fri Nov 13 01:26:28 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:26:28 2026 daemon.err dump1090[22423]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]: Fri Nov 13 01:33:06 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]:\nFri Nov 13 01:33:06 2026 daemon.err dump1090[22423]: Fri Nov 13 01:33:06 2026 GMT  Normal exit.\nFri Nov 13 01:33:26 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:26 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:26 2026 daemon.err dump1090[23600]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:41 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]:\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23600]: Fri Nov 13 01:33:41 2026 GMT  Normal exit.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:41 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:41 2026 daemon.err dump1090[23758]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:53 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]:\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23758]: Fri Nov 13 01:33:53 2026 GMT  Normal exit.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23923]: Fri Nov 13 01:33:53 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23924]: Fri Nov 13 01:33:53 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:33:53 2026 daemon.err dump1090[23923]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:33:54 2026 daemon.err dump1090[23924]: Net-only mode, no SDR device or file open.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]: Fri Nov 13 01:34:05 2026 GMT  Caught SIGTERM, shutting down..\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]:\nFri Nov 13 01:34:05 2026 daemon.err dump1090[23924]: Fri Nov 13 01:34:05 2026 GMT  Normal exit.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[24046]: Fri Nov 13 01:34:05 2026 GMT  dump1090-fa 10.2 starting up.\nFri Nov 13 01:34:05 2026 daemon.err dump1090[24046]: Net-only mode, no SDR device or file open.\n",
+				"text": "Fri Dec 25 09:51:40 2026 daemon.err dump1090[17303]: Fri Dec 25 09:51:40 2026 GMT  dump1090-fa 10.2 starting up.\nFri Dec 25 09:51:40 2026 daemon.err dump1090[17303]: Net-only mode, no SDR device or file open.\n",
 				"truncated": false
 			}
 		}

@@ -173,6 +173,24 @@ describe('EventHub', () => {
 		expect(poll).toHaveBeenCalledTimes(2);
 	});
 
+	it('keeps one poll loop when polling stops and starts during a request', async () => {
+		const poll = vi.fn(async () => {
+			await new Promise((r) => setTimeout(r, 500));
+			return {};
+		});
+		const { h, doc } = hub({ ES: null, pollers: { stats: poll } });
+		h.subscribe('stats', () => {});
+		await flush();
+		doc.set('hidden');
+		await flush();
+		doc.set('visible');
+		await flush();
+		await vi.advanceTimersByTimeAsync(500);
+		poll.mockClear();
+		await vi.advanceTimersByTimeAsync(2500 * 4); // interval 2 s + 500 ms per request
+		expect(poll).toHaveBeenCalledTimes(4);
+	});
+
 	it('closes the stream when the last subscriber leaves', async () => {
 		const { h } = hub();
 		const off = h.subscribe('stats', () => {});

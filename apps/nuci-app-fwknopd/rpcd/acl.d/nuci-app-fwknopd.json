@@ -7,9 +7,7 @@
 			],
 			"ubus": {
 				"nuci.fwknopd": [
-					"status",
-					"custom",
-					"qr"
+					"status"
 				]
 			}
 		},
@@ -20,7 +18,9 @@
 			"ubus": {
 				"nuci.fwknopd": [
 					"service",
-					"genkey"
+					"genkey",
+					"custom",
+					"qr"
 				]
 			}
 		}

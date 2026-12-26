@@ -69,7 +69,6 @@ if [ "$1" = "--version" ]; then echo "hbbs-stub 1.1.14"; exit 0; fi
 if [ ! -f ./id_ed25519.pub ]; then
 	tok="NUCI_PUB_$(date +%s)_$$"
 	echo "PRIVATE_DO_NOT_LEAK" > ./id_ed25519
-	chmod 600 ./id_ed25519
 	echo "$tok" > ./id_ed25519.pub
 fi
 logger -t hbbs "rustdesk hbbs stub started args=$*"
@@ -90,13 +89,17 @@ uci commit rustdesk-server
 		await expect(page.getByTestId('rustdesk-row-hbbs')).toContainText('hbbs-stub 1.1.14');
 
 		// Configure HBBS and HBBR
-		await page.getByTestId('rustdesk-hbbs-enabled').click();
+		await expect(page.getByTestId('rustdesk-start')).toBeDisabled();
+		await page.getByTestId('rustdesk-hbbs-enabled').check();
+		await page.getByTestId('rustdesk-server-key').fill('not a key');
+		await expect(page.getByText('Enter a base64 key')).toBeVisible();
+		await page.getByTestId('rustdesk-server-key').fill('_');
 		await page.getByTestId('rustdesk-server-port').fill('21126');
 		await page.getByTestId('rustdesk-server-mask').fill('192.168.1.0/24');
 		await page.getByTestId('rustdesk-server-log').selectOption('info');
 
-		await page.getByRole('tab', { name: 'Relay Server (hbbr)' }).click();
-		await page.getByTestId('rustdesk-hbbr-enabled').click();
+		await page.getByRole('tab', { name: 'Relay server' }).click();
+		await page.getByTestId('rustdesk-hbbr-enabled').check();
 		await page.getByTestId('rustdesk-relay-port').fill('21127');
 
 		await apply();
@@ -106,6 +109,7 @@ uci commit rustdesk-server
 		expect(uciDump).toContain("enabled_relay='1'");
 		expect(uciDump).toContain("server_port='21126'");
 		expect(uciDump).toContain("relay_port='21127'");
+		expect(uciDump).toContain("server_key='_'");
 		expect(uciDump).toContain("nuci_unknown='preserved'");
 
 		// Start service via UI and check live procd instances & generated public key
@@ -113,7 +117,9 @@ uci commit rustdesk-server
 		await waitJob();
 		await expect.poll(async () => (await status()).hbbs.running).toBe(true);
 		await expect.poll(async () => (await status()).hbbr.running).toBe(true);
-		await page.getByTestId('rustdesk-refresh').click();
+		await expect(page.getByTestId('rustdesk-row-hbbs')).toContainText('Running');
+		await expect(page.getByTestId('rustdesk-pubkey')).toBeVisible();
+		await expect(page.getByTestId('rustdesk-ports')).toContainText('21125');
 
 		const pub1 = (await page.getByTestId('rustdesk-pubkey').textContent())?.trim() ?? '';
 		expect(pub1).toMatch(/^NUCI_PUB_/);
@@ -131,8 +137,13 @@ uci commit rustdesk-server
 			.not.toBe(pub1);
 
 		// Logs tab displays hbbs/hbbr syslog entries
-		await page.getByRole('tab', { name: 'Logs' }).click();
+		await page.getByRole('tab', { name: 'Log' }).click();
 		await expect(page.getByTestId('rustdesk-logs-output')).toContainText('rustdesk hbbs stub');
+		expect(await ssh('ls -l /etc/rustdesk/id_ed25519')).toMatch(/^-rw------- /);
+		// Applied changes restart the service with the new arguments.
+		expect(await ssh('ubus call service list \'{"name":"rustdesk-server"}\'')).toContain(
+			'192.168.1.0/24',
+		);
 
 		// Boot toggle & stop
 		const bootBtn = page.getByTestId(initial.enabled ? 'rustdesk-disable' : 'rustdesk-enable');
@@ -161,7 +172,8 @@ appChecks({
 	id: 'rustdesk-server',
 	route: 'services/rustdesk-server',
 	username: 'nucirdview',
-	ready: 'rustdesk-start',
+	ready: 'rustdesk-running',
+	readonlyControls: ['rustdesk-start', 'rustdesk-regen-btn'],
 	control: { object: 'nuci.rustdesk-server', method: 'service', args: { action: 'restart' } },
 	extraDenied: [{ object: 'nuci.rustdesk-server', method: 'regenerate_key', args: {} }],
 	config: {

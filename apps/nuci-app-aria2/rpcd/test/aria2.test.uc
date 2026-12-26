@@ -16,6 +16,20 @@ test('standalone option validators reject newlines, invalid ranges, paths and li
  for(let pair in [['rpc_listen_port','6800'],['max_connection_per_server','16'],['min_split_size','20M'],['listen_port','6881-6999,7100'],['seed_ratio','1.5'],['header',['Authorization: Bearer fixture']],['extra_settings',['rpc-listen-all=false']]])eq(value_ok(field(pair[0]),pair[1]),true);
  for(let pair in [['rpc_listen_port','80'],['max_connection_per_server','17'],['listen_port','99999'],['listen_port','9-1'],['seed_ratio','-1'],['dir','/tmp/../etc'],['config_dir','/'],['config_dir','/etc/config'],['log','/etc/shadow'],['user','bad;root'],['user_agent','agent\nsecret=value'],['header',['bad header']],['extra_settings',['not an option']],['bt_tracker',['file:///etc/shadow']]])eq(value_ok(field(pair[0]),pair[1]),false);
 });
+test('no option accepts a line break around or inside a valid value',()=>{
+ let valid={enum:'true',path:'/tmp/downloads',integer:'6800',decimal:'1.5',size:'20M',ports:'6881-6999',text:'aria2'};
+ let entries={header:'Name: value',extra_settings:'rpc-listen-all=false',bt_tracker:'http://192.0.2.1/announce'};
+ for(let f in FIELDS){
+  let good=f.kind=='list'?entries[f.key]:f.kind=='enum'?f.choices[0]:f.key=='log'?'/var/log/aria2.log':f.key=='config_dir'?'/var/etc/aria2':valid[f.kind];
+  let given=v=>f.kind=='list'?[v]:v;
+  for(let bad in [good+'\n','\n'+good,good+'\nenable-rpc=false'])eq([f.key,value_ok(f,given(bad))],[f.key,false]);
+ }
+ for(let f in FIELDS)if(f.kind=='text')eq(value_ok(f,'-e x\\nenable-rpc=false'),false);
+ for(let bad in ['main\n','\nmain','main\nx'])eq(name_ok(bad),false);
+ for(let bad in ['start\n','\nstart'])eq(service(ctx(),bad),2);
+ for(let bad in ['config\n','log\nconfig'])eq(report(ctx(),'main',bad),2);
+ eq(report(ctx(),'main\n','config'),2);
+});
 test('service preflight requires directories, usable auth, TLS inputs and unique ports',()=>{
  eq(config_valid(ctx()),true);data.aria2.main.dir='/missing';eq(config_valid(ctx()),false);data.aria2.main.dir='/tmp/downloads';
  data.aria2.main.rpc_secret='';eq(config_valid(ctx()),false);data.aria2.main.rpc_secret='test-secret';

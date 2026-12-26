@@ -19,7 +19,7 @@ function parse_meminfo(text) {
 	let out = {};
 
 	for (let l in lines(text)) {
-		let m = match(l, /^([A-Za-z0-9_()]+):\s+([0-9]+)/);
+		let m = match(l, /^([A-Za-z0-9_()]+):\s+([0-9]+)/s);
 
 		if (m)
 			out[m[1]] = +m[2] * 1024;
@@ -33,7 +33,7 @@ function parse_cpu(text) {
 		if (substr(l, 0, 4) != 'cpu ')
 			continue;
 
-		let f = map(split(trim(substr(l, 4)), /\s+/), n => +n);
+		let f = map(split(trim(substr(l, 4)), /\s+/s), n => +n);
 
 		return {
 			user: f[0] ?? 0, nice: f[1] ?? 0, system: f[2] ?? 0, idle: f[3] ?? 0,
@@ -49,12 +49,12 @@ function parse_net_dev(text) {
 	let out = {};
 
 	for (let l in lines(text)) {
-		let m = match(l, /^\s*([^:\s]+):\s*(.*)$/);
+		let m = match(l, /^\s*([^:\s]+):\s*(.*)$/s);
 
 		if (!m)
 			continue;
 
-		let f = map(split(trim(m[2]), /\s+/), n => +n);
+		let f = map(split(trim(m[2]), /\s+/s), n => +n);
 
 		out[m[1]] = {
 			rx_bytes: f[0], rx_packets: f[1],
@@ -114,7 +114,7 @@ function parse_proc_status(text) {
 	let out = {};
 
 	for (let l in lines(text)) {
-		let m = match(l, /^([A-Za-z]+):\s*(.*)$/);
+		let m = match(l, /^([A-Za-z]+):\s*(.*)$/s);
 
 		if (m)
 			out[m[1]] = m[2];
@@ -143,7 +143,7 @@ function processes(ctx) {
 	let out = [];
 
 	for (let pid in list(ctx, '/proc')) {
-		if (!match(pid, /^[0-9]+$/))
+		if (!match(pid, /^[0-9]+$/s))
 			continue;
 
 		let st = parse_proc_stat(read(ctx, `/proc/${pid}/stat`));
@@ -154,15 +154,15 @@ function processes(ctx) {
 
 		// NUL-separated argv; split() is NUL-safe where replace() and regexes are not.
 		let cmdline = trim(join(' ', split(read(ctx, `/proc/${pid}/cmdline`) ?? '', '\u0000')));
-		let uid = split(status.Uid ?? '0', /\s+/)[0];
+		let uid = split(status.Uid ?? '0', /\s+/s)[0];
 
 		push(out, {
 			pid: +pid,
 			ppid: st.ppid,
 			user: users[uid] ?? uid,
 			state: st.state,
-			rss: +(match(status.VmRSS ?? '', /^([0-9]+)/)?.[1] ?? 0),
-			vsz: +(match(status.VmSize ?? '', /^([0-9]+)/)?.[1] ?? 0),
+			rss: +(match(status.VmRSS ?? '', /^([0-9]+)/s)?.[1] ?? 0),
+			vsz: +(match(status.VmSize ?? '', /^([0-9]+)/s)?.[1] ?? 0),
 			cpu_ticks: st.cpu_ticks,
 			command: length(cmdline) ? cmdline : `[${status.Name ?? '?'}]`,
 		});
@@ -176,7 +176,7 @@ function parse_dmesg(text) {
 	let out = [];
 
 	for (let l in lines(text)) {
-		let m = match(l, /^<([0-9]+)>\[\s*([0-9.]+)\] ?(.*)$/);
+		let m = match(l, /^<([0-9]+)>\[\s*([0-9.]+)\] ?(.*)$/s);
 
 		if (m) {
 			let pri = +m[1];
@@ -220,7 +220,7 @@ function signal(ctx, pid, sig) {
 	if (read(ctx, `/proc/${pid}/stat`) == null)
 		return 4; // NOT_FOUND
 
-	return (ctx.run([ 'kill', `-${sig}`, `${pid}` ]) != null) ? 0 : 9;
+	return (ctx.spawn([ 'kill', `-${sig}`, `${pid}` ]) == 0) ? 0 : 9;
 }
 
 // /proc/net/nf_conntrack -> entries (original direction, both directions' counters summed)
@@ -231,14 +231,14 @@ function parse_conntrack(text, limit) {
 		if (length(out) >= (limit ?? MAX_CONNTRACK))
 			break;
 
-		let f = split(trim(l), /\s+/);
+		let f = split(trim(l), /\s+/s);
 		let e = { family: f[0], protocol: f[2], timeout: +f[4], bytes: 0, packets: 0 };
 
 		for (let i = 5; i < length(f); i++) {
 			let kv = split(f[i], '=', 2);
 
 			if (length(kv) != 2) {
-				if (i == 5 && match(f[i], /^[A-Z_]+$/))
+				if (i == 5 && match(f[i], /^[A-Z_]+$/s))
 					e.state = f[i];
 
 				continue;
@@ -274,7 +274,7 @@ function conntrack_summary(ctx) {
 	let out = { total: 0, tcp: 0, udp: 0, icmp: 0, other: 0 };
 
 	for (let l in lines(read(ctx, '/proc/net/nf_conntrack'))) {
-		let m = match(l, /^\S+\s+\S+\s+(\S+)/);
+		let m = match(l, /^\S+\s+\S+\s+(\S+)/s);
 
 		if (!m)
 			continue;

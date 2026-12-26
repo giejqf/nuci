@@ -1,37 +1,44 @@
 {
 	"object": "nuci.rp-pppoe-server",
-	"app": "nuci-app-rp-pppoe-server",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"server": {
-					"installed": "boolean",
-					"enabled": "boolean",
-					"running": "boolean",
-					"instances": "integer",
-					"pids": "integer[]"
-				},
-				"relay": {
-					"installed": "boolean",
-					"enabled": "boolean",
-					"running": "boolean",
-					"instances": "integer",
-					"pids": "integer[]"
-				},
-				"networks": "string[]",
-				"job": "object"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"instances": 0,
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "rp-pppoe-server",
+					"running": false
+				}
 			}
 		},
-		"service": {
+		{
+			"method": "service",
 			"args": {
-				"target": "server | relay",
-				"action": "start | stop | restart | reload | enable | disable"
+				"target": "server",
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"status": 2
 		}
-	}
+	]
 }

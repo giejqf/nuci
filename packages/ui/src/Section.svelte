@@ -29,7 +29,11 @@
 				{#if actions}<div class="flex flex-wrap gap-2">{@render actions()}</div>{/if}
 			</div>
 		{/if}
-		{#if description}<p class="text-base-content/70 -mt-2 grow-0 text-sm wrap-anywhere">
+		{#if description}<p
+				class="text-base-content/70 grow-0 text-sm wrap-anywhere {title || actions
+					? '-mt-2'
+					: ''} {actions ? 'max-sm:mt-0' : ''}"
+			>
 				{description}
 			</p>{/if}
 		{@render children()}

@@ -7,7 +7,7 @@ import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
 
 function id_ok(v) {
-	return type(v) == 'string' && match(v, /^[a-z][a-z0-9_]{0,23}$/) != null;
+	return type(v) == 'string' && length(v) <= 24 && match(v, /^[a-z][a-z0-9_]*$/s) != null;
 }
 
 function args_ok(v) {
@@ -15,7 +15,7 @@ function args_ok(v) {
 		return false;
 	let total = 0;
 	for (let a in v) {
-		if (type(a) != 'string' || length(a) > 2048 || index(a, '\u0000') >= 0 || match(a, /[\r\n]/))
+		if (type(a) != 'string' || length(a) > 2048 || index(a, '\u0000') >= 0 || match(a, /[\r\n]/s))
 			return false;
 		total += length(a);
 	}
@@ -24,7 +24,7 @@ function args_ok(v) {
 
 function path_ok(p) {
 	return type(p) == 'string' && length(p) <= 512 &&
-		match(p, /^\/(bin|sbin|usr\/bin|usr\/sbin|usr\/libexec|etc\/nuci\/commands)\/[A-Za-z0-9_./+-]+$/) != null &&
+		match(p, /^\/(bin|sbin|usr\/bin|usr\/sbin|usr\/libexec|etc\/nuci\/commands)\/[A-Za-z0-9_./+-]+$/s) != null &&
 		index(split(p, '/'), '..') < 0 && index(split(p, '/'), '.') < 0;
 }
 
@@ -48,7 +48,7 @@ function definition(ctx, id) {
 	if (!s || !executable(ctx, s.executable) || !args_ok(s.args ?? []) ||
 		type(s.timeout ?? '30') != 'string' ||
 		(s.param != null && index(['0', '1'], s.param) < 0) ||
-		!match(s.timeout ?? '30', /^[0-9]{1,3}$/) ||
+		!match(s.timeout ?? '30', /^[0-9]{1,3}$/s) ||
 		+(s.timeout ?? 30) < 1 || +(s.timeout ?? 30) > 300)
 		return null;
 	return s;

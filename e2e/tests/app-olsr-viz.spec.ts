@@ -47,16 +47,20 @@ sleep 2
 
 		await login(page, 'network/olsr-viz');
 		await expect(page.getByTestId('olsr-viz-ready')).toBeVisible();
-		await page.getByTestId('olsr-viz-refresh').click();
 		await expect(page.getByTestId('olsr-viz-svg')).toBeVisible({ timeout: slow(20000) });
 		await expect(page.getByTestId('olsr-viz-svg')).toContainText('192.168.1.1');
 		await expect(page.getByTestId('olsr-viz-table')).toContainText('192.168.1.1');
 
+		await expect(page.getByTestId('olsr-viz-nodes-count')).toContainText('1');
+
+		// Zoom enlarges the drawing, text included, and back.
+		const svg = page.getByTestId('olsr-viz-svg');
+		const width = async () => (await svg.boundingBox())!.width;
+		const before = await width();
 		await page.getByTestId('olsr-viz-zoom-in').click();
-		await expect(page.getByTestId('olsr-viz-svg').locator('g').first()).toHaveAttribute(
-			'transform',
-			/scale\(1\.1\)/,
-		);
+		await expect.poll(async () => (await width()) / before).toBeCloseTo(1.25, 1);
+		await page.getByTestId('olsr-viz-zoom-out').click();
+		await expect.poll(async () => (await width()) / before).toBeCloseTo(1, 1);
 	} finally {
 		await ssh(`set -eu
 /etc/init.d/olsrd stop >/dev/null 2>&1 || true

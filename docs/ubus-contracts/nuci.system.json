@@ -1,9 +1,9 @@
 {
 	"object": "nuci.system",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"timezones": {},
@@ -454,9 +454,9 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"localtime": 1791800995,
+				"localtime": 1798198639,
 				"zonename": "UTC",
-				"timezone": "UTC0"
+				"timezone": "GMT0"
 			}
 		},
 		{
@@ -474,17 +474,12 @@
 			"result": {
 				"devices": [
 					{
-						"device": "/dev/sr0",
-						"size": 2048
-					},
-					{
 						"device": "/dev/vda",
-						"size": 126123520
+						"size": 4294967296
 					},
 					{
 						"device": "/dev/vda1",
-						"size": 16777216,
-						"mount": "/boot"
+						"size": 134217728
 					},
 					{
 						"device": "/dev/vda128",
@@ -492,7 +487,7 @@
 					},
 					{
 						"device": "/dev/vda2",
-						"size": 109051904
+						"size": 4160470528
 					}
 				]
 			}
@@ -505,8 +500,8 @@
 				"mounts": [
 					{
 						"device": "/dev/root",
-						"size": 6912,
-						"used": 6912,
+						"size": 4608,
+						"used": 4608,
 						"avail": 0,
 						"mount": "/rom",
 						"type": "squashfs",
@@ -517,10 +512,25 @@
 						]
 					},
 					{
+						"device": "efivars",
+						"size": 256,
+						"used": 14,
+						"avail": 242,
+						"mount": "/sys/firmware/efi/efivars",
+						"type": "efivarfs",
+						"options": [
+							"rw",
+							"nosuid",
+							"nodev",
+							"noexec",
+							"relatime"
+						]
+					},
+					{
 						"device": "tmpfs",
-						"size": 247224,
-						"used": 2072,
-						"avail": 245152,
+						"size": 500448,
+						"used": 1784,
+						"avail": 498664,
 						"mount": "/tmp",
 						"type": "tmpfs",
 						"options": [
@@ -532,21 +542,41 @@
 					},
 					{
 						"device": "/dev/loop0",
-						"size": 87737,
-						"used": 4227,
-						"avail": 76536,
+						"size": 4056364,
+						"used": 190232,
+						"avail": 3866132,
 						"mount": "/overlay",
-						"type": "ext4",
+						"type": "f2fs",
 						"options": [
 							"rw",
-							"noatime"
+							"lazytime",
+							"noatime",
+							"background_gc=on",
+							"nogc_merge",
+							"discard",
+							"discard_unit=block",
+							"user_xattr",
+							"inline_xattr",
+							"acl",
+							"inline_data",
+							"inline_dentry",
+							"flush_merge",
+							"barrier",
+							"extent_cache",
+							"mode=adaptive",
+							"active_logs=6",
+							"alloc_mode=reuse",
+							"checkpoint_merge",
+							"fsync_mode=posix",
+							"memory=normal",
+							"errors=continue"
 						]
 					},
 					{
 						"device": "overlayfs:/overlay",
-						"size": 87737,
-						"used": 4227,
-						"avail": 76536,
+						"size": 4056364,
+						"used": 190232,
+						"avail": 3866132,
 						"mount": "/",
 						"type": "overlay",
 						"options": [
@@ -556,42 +586,6 @@
 							"upperdir=/overlay/upper",
 							"workdir=/overlay/work",
 							"xino=off"
-						]
-					},
-					{
-						"device": "/dev/vda1",
-						"size": 16334,
-						"used": 6330,
-						"avail": 10004,
-						"mount": "/boot",
-						"type": "vfat",
-						"options": [
-							"rw",
-							"noatime",
-							"fmask=0022",
-							"dmask=0022",
-							"codepage=437",
-							"iocharset=iso8859-1",
-							"shortname=mixed",
-							"errors=remount-ro"
-						]
-					},
-					{
-						"device": "/dev/vda1",
-						"size": 16334,
-						"used": 6330,
-						"avail": 10004,
-						"mount": "/boot",
-						"type": "vfat",
-						"options": [
-							"rw",
-							"noatime",
-							"fmask=0022",
-							"dmask=0022",
-							"codepage=437",
-							"iocharset=iso8859-1",
-							"shortname=mixed",
-							"errors=remount-ro"
 						]
 					},
 					{
@@ -622,20 +616,20 @@
 			}
 		},
 		{
+			"method": "setup_status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"root_password": true
+			}
+		},
+		{
 			"method": "backup_status",
 			"args": {},
 			"status": 0,
 			"result": {
 				"name": "backup",
 				"running": false
-			}
-		},
-		{
-			"method": "setup_status",
-			"args": {},
-			"status": 0,
-			"result": {
-				"root_password": true
 			}
 		}
 	]

@@ -28,7 +28,7 @@ function ctx(value) {
 	return { ...c, exec: value?.exec ?? (c.root ? () => ({rc: 1, out: ''}) : default_exec) };
 }
 function parse_json(value) { try { return json(value); } catch (e) { return null; } }
-function node_name(value) { return type(value) == 'string' && match(value, /^(mtd[0-9]+|mmcblk[0-9]+p[0-9]+)$/) != null; }
+function node_name(value) { return type(value) == 'string' && match(value, /^(mtd[0-9]+|mmcblk[0-9]+p[0-9]+)$/s) != null; }
 function valid_profile(p) {
 	if (type(p) != 'object' || type(p.boards) != 'array' || type(p.name) != 'string' ||
 		index(SELECTORS, p.selector) < 0 || type(p.variables) != 'array' || type(p.slots) != 'array' || length(p.slots) != 2) return false;
@@ -55,7 +55,7 @@ function profile(c, board) {
 function partitions(c) {
 	let out = {};
 	for (let line in split(read(c, '/proc/mtd') ?? '', '\n')) {
-		let m = match(trim(line), /^mtd([0-9]+): [0-9a-fA-F]+ [0-9a-fA-F]+ "([^"]+)"$/);
+		let m = match(trim(line), /^mtd([0-9]+): [0-9a-fA-F]+ [0-9a-fA-F]+ "([^"]+)"$/s);
 		if (m) out['mtd' + m[1]] = m[2];
 	}
 	return out;
@@ -185,21 +185,21 @@ function selected(c, p, mtd) {
 	return null;
 }
 function active(c, p) {
-	let cmd = read(c, '/proc/cmdline') ?? '';
+	let cmd = trim(read(c, '/proc/cmdline') ?? '');
 	// eMMC devices keep rootfs immediately after the kernel partition.
-	for (let s in p.slots) if (s.kernel && match(s.kernel, /^mmcblk[0-9]+p[0-9]+$/)) {
-		let m = match(s.kernel, /^(mmcblk[0-9]+p)([0-9]+)$/);
+	for (let s in p.slots) if (s.kernel && match(s.kernel, /^mmcblk[0-9]+p[0-9]+$/s)) {
+		let m = match(s.kernel, /^(mmcblk[0-9]+p)([0-9]+)$/s);
 		let root = m[1] + (+m[2] + 1);
-		if (match(cmd, regexp(`(^| )root=/dev/${root}( |$)`))) return s.id;
+		if (match(cmd, regexp(`(^| )root=/dev/${root}( |$)`, 's'))) return s.id;
 	}
-	let root = match(cmd, /root=(\/dev\/)?ubi(block)?([0-9]+)[:_]/);
+	let root = match(cmd, /root=(\/dev\/)?ubi(block)?([0-9]+)[:_]/s);
 	let files = root ? [c.root + '/sys/class/ubi/ubi' + root[3] + '/mtd_num'] : glob(c.root + '/sys/class/ubi/ubi[0-9]*/mtd_num') ?? [];
 	let matches = {};
 	for (let path in files) {
 		let f = open(path, 'r');
 		let number = f ? trim(f.read(32) ?? '') : '';
 		f?.close();
-		if (!match(number, /^[0-9]+$/)) continue;
+		if (!match(number, /^[0-9]+$/s)) continue;
 		for (let slot in p.slots) if (slot.root == 'mtd' + number || slot.kernel == 'mtd' + number) matches[slot.id] = true;
 	}
 	let ids = keys(matches);
@@ -215,7 +215,7 @@ function probe(value) {
 	result.reason = 'layout';
 	for (let slot in p.slots) for (let name in [slot.kernel, slot.root]) if (name) {
 		if (!stat(c.root + '/dev/' + name)) return result;
-		if (index(name, 'mtd') == 0 && (!mtd[name] || match(mtd[name], /(u-boot|bootloader|u_env|s_env|environment|factory|caldata|bootconfig|persist|dual_flag)/i))) return result;
+		if (index(name, 'mtd') == 0 && (!mtd[name] || match(mtd[name], /(u-boot|bootloader|u_env|s_env|environment|factory|caldata|bootconfig|persist|dual_flag)/is))) return result;
 	}
 	let current = selected(c, p, mtd);
 	result.selected = current;
@@ -223,7 +223,7 @@ function probe(value) {
 	result.reason = 'selector';
 	if (current == null) return result;
 	if (p.selector == 'bootconfig' && bootconfig_state(c, mtd) != current - 1) return result;
-	let description = match(read(c, '/etc/openwrt_release') ?? '', /DISTRIB_DESCRIPTION=['"]([^'"\r\n]+)['"]/ )?.[1] ?? null;
+	let description = match(read(c, '/etc/openwrt_release') ?? '', /DISTRIB_DESCRIPTION=['"]([^'"\r\n]+)['"]/s )?.[1] ?? null;
 	for (let slot in p.slots) push(result.slots, {
 		id: slot.id, selected: current == slot.id, active: result.active == slot.id,
 		kernel: slot.kernel, root: slot.root,
@@ -265,7 +265,7 @@ function inspect(value, bank) {
 function release_info(value) {
 	let fields = {};
 	for (let line in split(value ?? '', '\n')) {
-		let m = match(line, /^(DISTRIB_DESCRIPTION|DISTRIB_RELEASE|PRETTY_NAME|NAME|VERSION_ID)=(.*)$/);
+		let m = match(line, /^(DISTRIB_DESCRIPTION|DISTRIB_RELEASE|PRETTY_NAME|NAME|VERSION_ID)=(.*)$/s);
 		if (!m) continue;
 		let v = trim(m[2]);
 		if ((substr(v, 0, 1) == "'" || substr(v, 0, 1) == '"') && substr(v, -1) == substr(v, 0, 1)) v = substr(v, 1, length(v) - 2);
@@ -277,7 +277,7 @@ function ubi_for(c, device) {
 	let index = substr(device, 3);
 	for (let path in glob(c.root + '/sys/class/ubi/ubi[0-9]*/mtd_num') ?? []) {
 		let f = open(path, 'r'); let number = f ? trim(f.read(32) ?? '') : ''; f?.close();
-		if (number == index) return match(path, /\/ubi([0-9]+)\/mtd_num$/)?.[1];
+		if (number == index) return match(path, /\/ubi([0-9]+)\/mtd_num$/s)?.[1];
 	}
 	return null;
 }
@@ -300,8 +300,8 @@ function execute_inspect(value, bank) {
 		if (!stat(c.root + '/usr/sbin/unsquashfs')) return { error: 'tools' };
 		let root = slot.root;
 		if (p.selector == 'bootconfig') root = find_label(partitions(c), bank == st.selected ? 'rootfs' : 'rootfs_1');
-		if (!root && slot.kernel && match(slot.kernel, /^mmcblk[0-9]+p[0-9]+$/)) {
-			let parts = match(slot.kernel, /^(mmcblk[0-9]+p)([0-9]+)$/);
+		if (!root && slot.kernel && match(slot.kernel, /^mmcblk[0-9]+p[0-9]+$/s)) {
+			let parts = match(slot.kernel, /^(mmcblk[0-9]+p)([0-9]+)$/s);
 			root = parts[1] + (+parts[2] + 1);
 		}
 		if (!root || !node_name(root)) return { error: 'format' };

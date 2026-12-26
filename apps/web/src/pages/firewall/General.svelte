@@ -3,8 +3,20 @@
 <script lang="ts">
 	import { Eye } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { isRpcError } from '@nuci/rpc';
-	import { Form, Modal, Page, Section, Select, Toggle } from '@nuci/ui';
+	import {
+		Alert,
+		Button,
+		errorText,
+		Fields,
+		Form,
+		Loading,
+		Modal,
+		Output,
+		Page,
+		Section,
+		Select,
+		Toggle,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc, uci } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
@@ -16,7 +28,7 @@
 	const d = '@defaults[0]';
 
 	onMount(() => {
-		uci.load('firewall').catch((e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)));
+		uci.load('firewall').catch((e) => (error = errorText(e)));
 	});
 
 	async function show(kind: 'preview' | 'ruleset') {
@@ -25,7 +37,7 @@
 			const r = await rpc.nuci.firewall[kind]();
 			preview = { title: t(`firewall.${kind}_title`), ...r };
 		} catch (e) {
-			error = isRpcError(e) ? t(e.messageKey) : String(e);
+			error = errorText(e);
 		} finally {
 			loading = false;
 		}
@@ -38,69 +50,66 @@
 	readonly={!session.canWriteUci('firewall')}
 >
 	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-sm"
-			disabled={loading}
-			onclick={() => show('preview')}
-			data-testid="fw-preview"
-			><Eye size={16} aria-hidden="true" />{t('firewall.preview')}</button
+		<Button icon={Eye} disabled={loading} onclick={() => show('preview')} testid="fw-preview"
+			>{t('firewall.preview')}</Button
 		>
-		<button
-			type="button"
-			class="btn btn-sm btn-ghost"
-			disabled={loading}
-			onclick={() => show('ruleset')}
-			data-testid="fw-ruleset">{t('firewall.ruleset')}</button
+		<Button icon={Eye} disabled={loading} onclick={() => show('ruleset')} testid="fw-ruleset"
+			>{t('firewall.ruleset')}</Button
 		>
 	{/snippet}
-	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+	{#if error}<Alert kind="error">{error}</Alert>{/if}
 	{#if uci.isLoaded('firewall')}
-		<Form>
+		<Form class="flex flex-col gap-5">
 			<Section title={t('firewall.defaults')}>
-				<Select
-					label={t('firewall.input')}
-					uci="firewall.{d}.input"
-					options={policyOptions()}
-					testid="fw-input"
-				/>
-				<Select
-					label={t('firewall.output')}
-					uci="firewall.{d}.output"
-					options={policyOptions()}
-				/>
-				<Select
-					label={t('firewall.forward')}
-					uci="firewall.{d}.forward"
-					options={policyOptions()}
-					testid="fw-forward"
-				/>
-				<Toggle
-					label={t('firewall.syn_flood')}
-					uci="firewall.{d}.syn_flood"
-					default={false}
-				/>
-				<Toggle
-					label={t('firewall.drop_invalid')}
-					uci="firewall.{d}.drop_invalid"
-					default={false}
-				/>
-			</Section>
-			<Section title={t('firewall.offloading')} description={t('firewall.offloading_help')}>
-				<Toggle
-					label={t('firewall.flow_offloading')}
-					uci="firewall.{d}.flow_offloading"
-					default={false}
-				/>
-				{#if uci.get('firewall', d, 'flow_offloading') === '1'}
+				<Fields columns={3}>
+					<Select
+						label={t('firewall.input')}
+						uci="firewall.{d}.input"
+						options={policyOptions()}
+						testid="fw-input"
+					/>
+					<Select
+						label={t('firewall.output')}
+						uci="firewall.{d}.output"
+						options={policyOptions()}
+					/>
+					<Select
+						label={t('firewall.forward')}
+						uci="firewall.{d}.forward"
+						options={policyOptions()}
+						testid="fw-forward"
+					/>
 					<Toggle
-						label={t('firewall.flow_offloading_hw')}
-						uci="firewall.{d}.flow_offloading_hw"
+						label={t('firewall.syn_flood')}
+						uci="firewall.{d}.syn_flood"
 						default={false}
 					/>
-				{/if}
+					<Toggle
+						label={t('firewall.drop_invalid')}
+						uci="firewall.{d}.drop_invalid"
+						default={false}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('firewall.offloading')} description={t('firewall.offloading_help')}>
+				<Fields>
+					<Toggle
+						label={t('firewall.flow_offloading')}
+						uci="firewall.{d}.flow_offloading"
+						default={false}
+					/>
+					{#if uci.get('firewall', d, 'flow_offloading') === '1'}
+						<Toggle
+							label={t('firewall.flow_offloading_hw')}
+							uci="firewall.{d}.flow_offloading_hw"
+							default={false}
+						/>
+					{/if}
+				</Fields>
 			</Section>
 		</Form>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Page>
 
@@ -111,12 +120,10 @@
 	testid="fw-preview-modal"
 >
 	{#if preview}
-		{#if preview.truncated}<p class="text-warning text-sm">{t('firewall.truncated')}</p>{/if}
-		<pre
-			class="bg-base-200 rounded-box max-h-[60vh] overflow-auto p-3 text-xs"
-			data-testid="fw-preview-text">{preview.text}</pre>
+		{#if preview.truncated}<Alert kind="warning">{t('firewall.truncated')}</Alert>{/if}
+		<Output text={preview.text} label={preview.title} testid="fw-preview-text" />
 	{/if}
 	{#snippet actions()}
-		<button type="button" class="btn" onclick={() => (preview = null)}>{t('ui.close')}</button>
+		<Button kind="ghost" onclick={() => (preview = null)}>{t('ui.close')}</Button>
 	{/snippet}
 </Modal>

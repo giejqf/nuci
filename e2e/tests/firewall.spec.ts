@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
-import { login } from '../lib/ui';
+import { login, saveAndApply } from '../lib/ui';
 import { slow } from '../lib/timing';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
@@ -16,13 +16,7 @@ async function api() {
 	return rpc;
 }
 
-async function applyWithRollback(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
+const applyWithRollback = (page: Page) => saveAndApply(page, { countdown: true });
 
 const liveRuleset = async () => (await (await api()).nuci.firewall.ruleset()).text;
 
@@ -120,15 +114,14 @@ test('zones: a new zone with a forwarding gets its chains', async ({ page }) => 
 	await expect.poll(async () => (await rpc.nuci.firewall.preview()).text).toContain('e2ezone');
 
 	await page.getByTestId('zones').getByRole('button', { name: 'Delete e2ezone' }).click();
-	// Deleting a zone leaves its forwarding behind; remove it as well.
-	const fwd = Object.entries(await rpc.uci.getAll('firewall')).find(
-		([, s]) => s['.type'] === 'forwarding' && s.src === 'e2ezone',
-	);
-	if (fwd) {
-		await rpc.uci.delete('firewall', fwd[0]);
-	}
+	// Its forwarding goes with it.
+	await expect(page.getByTestId('apply-review')).toContainText('2 unsaved');
 	await applyWithRollback(page);
-	await rpc.uci.apply(false).catch(() => {});
+	expect(
+		Object.values(await rpc.uci.getAll('firewall')).filter(
+			(s) => s.src === 'e2ezone' || s.name === 'e2ezone',
+		),
+	).toEqual([]);
 	await expect
 		.poll(async () => (await (await api()).nuci.firewall.preview()).text, {
 			timeout: slow(60_000),

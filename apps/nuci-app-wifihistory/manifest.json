@@ -1,6 +1,6 @@
 {
 	"id": "wifihistory",
-	"title": "Wi-Fi Station History",
+	"title": "Wi-Fi history",
 	"icon": "History",
 	"entry": "apps/wifihistory/index.js",
 	"version": "0.6.0",

@@ -38,5 +38,6 @@ let st = status(mockCtx);
 assert(st.installed === true && st.enabled === true && st.running === true, 'status running');
 assert(length(st.instances) == 1 && st.instances[0].pid === 4141, 'instance parsed');
 assert(service(mockCtx, 'bogus') === STATUS.INVALID_ARGUMENT, 'rejects invalid service action');
+assert(service(mockCtx, 'start\nreboot') === STATUS.INVALID_ARGUMENT, 'rejects text after a line break');
 
 print('ok - ttyd ucode tests\n');

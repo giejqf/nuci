@@ -23,6 +23,9 @@ test('private INI generation preserves configuration and supports zero enabled t
  let before=sprintf('%J',data);eq(render(ctx),'[zeoip7]\nid=200\ndst=127.0.0.1\ndynamic=0\n');eq(prepare(ctx),true);eq(readfile(root+CONF),render(ctx));eq(lstat(root+CONF).perm.group_read,false);eq(sprintf('%J',data),before);
  let empty={...ctx,uci:uci_stub({eoip:{}})};eq(prepare(empty),true);eq(readfile(root+CONF),'');
 });
+test('a valid line does not carry INI text past the checks',()=>{
+ for(let over in [{dst:'127.0.0.1\nid=1'},{dst:'x\n127.0.0.1'},{idtun:'200\n[evil]'},{name:'7\n8'},{vlan:['10\n11']},{'.name':'a\nb'}])eq(valid({'.name':'main',enabled:'1',name:'7',idtun:'200',dst:'127.0.0.1',...over}),false);eq(valid({'.name':'main',enabled:'1',name:'7',idtun:'200',dst:'127.0.0.1'}),true);for(let a in ['start\n','start\nreboot'])eq(service(ctx,a),2);
+});
 function process_(config){config??=CONF;writefile(root+PID,'123\n');writefile(root+'/proc/123/cmdline','/usr/bin/eoip\u0000'+config+'\u0000');writefile(root+'/proc/123/stat','123 (eoip) S '+join(' ',map([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],x=>'0'))+' 98765 0\n');if(!lstat(root+'/proc/123/exe'))symlink('/usr/bin/eoip',root+'/proc/123/exe');}
 test('daemon ownership requires exact executable/config argv and kernel start time',()=>{
  process_();eq(identity(ctx,false),{pid:'123',stamp:'98765'});eq(alive(ctx,'123','98765'),true);eq(alive(ctx,'123','old'),false);process_('/etc/another.cfg');eq(identity(ctx,false),null);process_();writefile(root+'/proc/123/cmdline','/bin/sh\u0000'+CONF+'\u0000');eq(identity(ctx,false),null);process_();

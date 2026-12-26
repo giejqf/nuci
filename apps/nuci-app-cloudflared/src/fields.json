@@ -1,62 +1,95 @@
 [
 	{
 		"key": "enabled",
-		"kind": "bool"
+		"kind": "bool",
+		"group": "tunnel",
+		"help": true
 	},
 	{
 		"key": "token",
-		"kind": "secret"
+		"kind": "secret",
+		"group": "tunnel",
+		"help": true
 	},
 	{
 		"key": "config",
-		"kind": "path"
+		"kind": "credential",
+		"group": "tunnel",
+		"help": true,
+		"placeholder": "/etc/cloudflared/config.yml"
 	},
 	{
 		"key": "origincert",
-		"kind": "path"
+		"kind": "credential",
+		"group": "tunnel",
+		"help": true,
+		"placeholder": "/etc/cloudflared/cert.pem"
 	},
 	{
 		"key": "interfaces",
-		"kind": "interfaces"
-	},
-	{
-		"key": "edge_bind_address",
-		"kind": "ip"
-	},
-	{
-		"key": "edge_ip_version",
-		"kind": "version"
+		"kind": "interfaces",
+		"group": "tunnel",
+		"help": true
 	},
 	{
 		"key": "protocol",
-		"kind": "protocol"
+		"kind": "protocol",
+		"group": "connection"
+	},
+	{
+		"key": "edge_ip_version",
+		"kind": "version",
+		"group": "connection"
+	},
+	{
+		"key": "edge_bind_address",
+		"kind": "ip",
+		"group": "connection",
+		"help": true
 	},
 	{
 		"key": "region",
-		"kind": "region"
-	},
-	{
-		"key": "grace_period",
-		"kind": "duration"
+		"kind": "region",
+		"group": "connection"
 	},
 	{
 		"key": "retries",
-		"kind": "int"
+		"kind": "int",
+		"group": "connection",
+		"placeholder": "5"
+	},
+	{
+		"key": "grace_period",
+		"kind": "duration",
+		"group": "connection",
+		"help": true,
+		"placeholder": "30s"
 	},
 	{
 		"key": "tag",
-		"kind": "tag"
+		"kind": "tag",
+		"group": "connection",
+		"help": true,
+		"placeholder": "site=home"
 	},
 	{
 		"key": "metrics",
-		"kind": "metrics"
+		"kind": "metrics",
+		"group": "diagnostics",
+		"help": true,
+		"placeholder": "127.0.0.1:60123"
 	},
 	{
 		"key": "loglevel",
-		"kind": "loglevel"
+		"kind": "loglevel",
+		"group": "diagnostics",
+		"help": true
 	},
 	{
 		"key": "logfile",
-		"kind": "path"
+		"kind": "path",
+		"group": "diagnostics",
+		"help": true,
+		"placeholder": "/var/log/cloudflared.log"
 	}
 ]

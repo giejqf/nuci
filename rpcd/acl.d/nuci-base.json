@@ -104,11 +104,6 @@
 				"kernlog",
 				"conntrack",
 				"wifi"
-			],
-			"uci": [
-				"dhcp",
-				"network",
-				"wireless"
 			]
 		},
 		"write": {

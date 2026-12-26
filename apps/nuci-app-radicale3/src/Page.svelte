@@ -1,1275 +1,455 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → Radicale3: the CalDAV/CardDAV server's service state, its users
+	and its settings (uci radicale3, rendered to an ini file by the init script).
+-->
 <script lang="ts">
+	import { ExternalLink } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs, toasts } from '@nuci/ui';
 	import {
-		ExternalLink,
-		Pencil,
-		Play,
-		Plus,
-		Power,
-		RefreshCw,
-		RotateCw,
-		Square,
-		Trash2,
-	} from '@lucide/svelte';
-	import { onDestroy, onMount } from 'svelte';
+		Alert,
+		asList,
+		asString,
+		Badge,
+		Button,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { radicale3Api, type HashMethod, type Radicale3Status } from './api';
+	import { draftSections } from './sections.svelte';
+	import Users from './Users.svelte';
 	import {
-		radicale3Api,
-		type HashMethod,
-		type Radicale3Action,
-		type Radicale3Status,
-	} from './api';
-	import {
-		parseWebUrl,
-		validateHostPort,
-		validatePath,
-		validateUInt,
-		validateUsername,
+		absolutePath,
+		charset,
+		decimal,
+		hostPort,
+		isVolatile,
+		tlsProtocols,
+		webLink,
 	} from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(radicale3Api(host));
-	const canWriteUci = $derived(host.uci.canWrite('radicale3'));
-	const canControl = $derived(host.hasAccess('nuci-app-radicale3', 'write'));
+	const writable = $derived(host.uci.canWrite('radicale3'));
 
 	let status = $state<Radicale3Status | null>(null);
-	let loading = $state(true);
-	let error = $state<string | null>(null);
-	let busy = $state<string | null>(null);
+	let error = $state('');
+	let busy = $state(false);
 	let tab = $state('server');
-	let newHost = $state('');
-	let hostError = $state<string | null>(null);
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
-	// User editor state
-	let editingUser = $state<string | null>(null);
-	let userName = $state('');
-	let userMethod = $state<HashMethod>('sha512');
-	let userPass = $state('');
-	let userConfirm = $state('');
-	let userHash = $state('');
-	let userError = $state<string | null>(null);
-	let userSaving = $state(false);
+	const loaded = $derived(uci.isLoaded('radicale3'));
+	const staged = (section: string, key: string) => asString(uci.get('radicale3', section, key));
+	const committed = (section: string, key: string) => uci.getBase('radicale3', section, key);
 
-	function opt(section: string, key: string, fallback = ''): string {
-		const v = uci.get('radicale3', section, key);
-		return typeof v === 'string' ? v : fallback;
-	}
+	const choices = (values: readonly string[], label: (value: string) => string) =>
+		values.map((value) => ({ value, label: label(value) }));
 
-	function optList(section: string, key: string): string[] {
-		const v = uci.get('radicale3', section, key);
-		if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
-		if (typeof v === 'string' && v.trim()) return [v.trim()];
-		return [];
-	}
-
-	function optFlag(section: string, key: string, fallback = false): boolean {
-		const v = uci.get('radicale3', section, key);
-		if (v === undefined || v === null || v === '') return fallback;
-		return v === '1' || v === 'true';
-	}
-
-	function setOpt(section: string, key: string, value: string | string[]): void {
-		if (!canWriteUci) return;
-		if (!uci.getSection('radicale3', section)) {
-			uci.add('radicale3', 'section', section);
-		}
-		if (typeof value === 'string' && value === '') {
-			uci.set('radicale3', section, key, undefined);
-		} else {
-			uci.set('radicale3', section, key, value);
-		}
-	}
-
-	function setFlag(section: string, key: string, enabled: boolean): void {
-		setOpt(section, key, enabled ? '1' : '0');
-	}
-
-	const hosts = $derived(optList('server', 'host'));
-	const sslEnabled = $derived(optFlag('server', 'ssl', false));
-	const authType = $derived(opt('auth', 'type', ''));
-	const authEnc = $derived(opt('auth', 'htpasswd_encryption', 'autodetect'));
-	const rightsType = $derived(opt('rights', 'type', ''));
-	const userSections = $derived(uci.sections('radicale3', 'user'));
-
-	const webInfo = $derived(
-		parseWebUrl(
-			hosts,
-			sslEnabled,
-			typeof window !== 'undefined' ? window.location.hostname : '127.0.0.1',
+	const ssl = $derived(staged('server', 'ssl') === '1');
+	const authType = $derived(staged('auth', 'type') || 'htpasswd');
+	/** The init script compares plain text unless told otherwise. */
+	const hashedAsPlain = $derived(
+		authType === 'htpasswd' &&
+			(staged('auth', 'htpasswd_encryption') || 'plain') === 'plain' &&
+			uci
+				.sections('radicale3', 'user')
+				.some((u) =>
+					/^\$(apr1|5|6|2[aby])\$/.test(asString(u.password as string | undefined)),
+				),
+	);
+	const folder = $derived(staged('storage', 'filesystem_folder'));
+	// From the applied configuration: a staged port has no listener yet.
+	const web = $derived(
+		webLink(
+			asList(committed('server', 'host')),
+			asString(committed('server', 'ssl')) === '1',
+			window.location.hostname,
 		),
 	);
+	const webOff = $derived(asString(committed('web', 'type')) === 'none');
 
-	const encOptions = $derived.by(() => {
-		const caps = status?.capabilities;
-		const items: { value: HashMethod; label: string }[] = [
-			{ value: 'plain', label: t('app.radicale3.auth.encPlain') },
-			{ value: 'md5', label: t('app.radicale3.auth.encMd5') },
-			{ value: 'sha256', label: t('app.radicale3.auth.encSha256') },
-			{ value: 'sha512', label: t('app.radicale3.auth.encSha512') },
-		];
-		if (caps?.bcrypt) items.push({ value: 'bcrypt', label: t('app.radicale3.auth.encBcrypt') });
-		if (caps?.argon2) items.push({ value: 'argon2', label: t('app.radicale3.auth.encArgon2') });
-		return items;
-	});
+	const methods = $derived<HashMethod[]>([
+		'sha512',
+		'sha256',
+		'md5',
+		...(status?.capabilities.bcrypt ? (['bcrypt'] as const) : []),
+		'plain',
+	]);
+	const levels = ['trace', 'debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert'];
 
-	function clearPoll(): void {
-		if (pollTimer) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
+	// Settings Radicale refuses to start with: older pages (and LuCI) offered them.
+	const broken = $derived([
+		...(staged('server', 'ciphers') ? [{ section: 'server', option: 'ciphers' }] : []),
+		...(staged('rights', 'type') === 'none' ? [{ section: 'rights', option: 'type' }] : []),
+	]);
 
-	async function refresh(): Promise<void> {
+	draftSections('radicale3', 'section', [
+		'server',
+		'auth',
+		'rights',
+		'storage',
+		'web',
+		'headers',
+		'encoding',
+		'logging',
+	]);
+
+	async function refresh() {
 		try {
 			status = await api.status();
-			error = null;
-			if (status.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void refresh(), 700);
-			}
+			error = '';
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = String((e as Error).message ?? e);
 		}
 	}
 
-	async function runAction(action: Radicale3Action): Promise<void> {
-		if (!canControl || busy) return;
-		busy = action;
-		error = null;
-		try {
-			await api.service(action);
-			for (let i = 0; i < 40; i++) {
-				await new Promise((r) => setTimeout(r, 400));
-				status = await api.status();
-				if (!status.job?.running) break;
-			}
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-			toasts.error(error);
-		} finally {
-			busy = null;
-		}
-	}
-
-	function addHost(): void {
-		const err = validateHostPort(newHost);
-		if (err) {
-			hostError = t(err);
-			return;
-		}
-		hostError = null;
-		const val = newHost.trim();
-		const next = hosts.includes(val) ? hosts : [...hosts, val];
-		setOpt('server', 'host', next);
-		newHost = '';
-	}
-
-	function removeHost(entry: string): void {
-		const next = hosts.filter((h) => h !== entry);
-		setOpt('server', 'host', next);
-	}
-
-	function startAddUser(): void {
-		editingUser = '__new__';
-		userName = '';
-		const effective = authEnc !== 'autodetect' && authEnc ? (authEnc as HashMethod) : 'sha512';
-		userMethod = effective;
-		userPass = '';
-		userConfirm = '';
-		userHash = '';
-		userError = null;
-	}
-
-	function startEditUser(secId: string): void {
-		editingUser = secId;
-		userName = opt(secId, 'name', '');
-		const effective = authEnc !== 'autodetect' && authEnc ? (authEnc as HashMethod) : 'sha512';
-		userMethod = effective;
-		userPass = '';
-		userConfirm = '';
-		userHash = opt(secId, 'password', '');
-		userError = null;
-	}
-
-	function cancelUser(): void {
-		editingUser = null;
-		userError = null;
-	}
-
-	async function saveUser(): Promise<void> {
-		if (!canWriteUci || !editingUser) return;
-		const existing = userSections
-			.filter((s) => s['.name'] !== editingUser)
-			.map((s) => (typeof s.name === 'string' ? s.name : ''))
-			.filter(Boolean);
-		const nameErr = validateUsername(userName, existing);
-		if (nameErr) {
-			userError = t(nameErr);
-			return;
-		}
-		if (userPass !== userConfirm) {
-			userError = t('app.radicale3.err.passMismatch');
-			return;
-		}
-		let finalHash = userHash.trim();
-		if (userPass.length > 0) {
-			if (!canControl) {
-				userError = t('app.radicale3.err.encryptFailed');
-				return;
-			}
-			const method: HashMethod =
-				authEnc !== 'autodetect' && authEnc ? (authEnc as HashMethod) : userMethod;
-			userSaving = true;
-			userError = null;
-			try {
-				const res = await api.encrypt(method, userPass);
-				finalHash = res.encrypted_password;
-			} catch (e) {
-				userError = e instanceof Error ? e.message : t('app.radicale3.err.encryptFailed');
-				userSaving = false;
-				return;
-			} finally {
-				userSaving = false;
-			}
-		}
-		if (!finalHash) {
-			userError = t('app.radicale3.err.passRequired');
-			return;
-		}
-		if (editingUser === '__new__') {
-			uci.add('radicale3', 'user', undefined, {
-				name: userName.trim(),
-				password: finalHash,
-			});
-		} else {
-			uci.set('radicale3', editingUser, 'name', userName.trim());
-			uci.set('radicale3', editingUser, 'password', finalHash);
-		}
-		editingUser = null;
-		userPass = '';
-		userConfirm = '';
-		userError = null;
-	}
-
-	function deleteUser(secId: string): void {
-		if (!canWriteUci) return;
-		uci.remove('radicale3', secId);
-		if (editingUser === secId) editingUser = null;
-	}
-
-	onMount(async () => {
-		try {
-			await Promise.all([uci.load('radicale3'), refresh()]);
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
-		}
+	onMount(() => {
+		host.uci.load('radicale3').catch((e) => (error = String((e as Error).message ?? e)));
+		return poll(refresh, 3000);
 	});
 
-	onDestroy(clearPoll);
+	async function run(action: ServiceAction) {
+		busy = true;
+		try {
+			await api.service(action);
+			await refresh();
+		} catch (e) {
+			toasts.error(String((e as Error).message ?? e));
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
-<div class="space-y-4">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-semibold">{t('app.radicale3.title')}</h1>
-			<p class="mt-1 text-sm opacity-75">{t('app.radicale3.subtitle')}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if status}
-				<span
-					class="badge {status.running ? 'badge-success' : 'badge-neutral'}"
-					data-testid="radicale3-state"
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if status?.custom_config}
+	<Alert kind="warning" testid="radicale3-custom">{t('app.radicale3.customConfig')}</Alert>
+{/if}
+{#each broken as { section, option } (option)}
+	<Alert kind="error" testid="radicale3-broken-{option}">
+		{t('app.radicale3.broken', {
+			option: `${section}.${option}`,
+			value: staged(section, option),
+		})}
+		{#snippet actions()}
+			{#if writable}
+				<Button onclick={() => uci.set('radicale3', section, option, null)}
+					>{t('app.radicale3.removeOption')}</Button
 				>
-					{status.running
-						? `${t('app.radicale3.state.running')}${status.pid ? ` (${status.pid})` : ''}`
-						: t('app.radicale3.state.stopped')}
-				</span>
 			{/if}
-			{#if status?.running && webInfo.url}
-				<a
-					href={webInfo.url}
-					target="_blank"
-					rel="noreferrer noopener"
-					class="btn btn-sm btn-outline gap-1"
-					data-testid="radicale3-open-web"
-				>
-					<ExternalLink class="h-4 w-4" />
-					{t('app.radicale3.openWeb')}
-				</a>
-			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				aria-label={t('app.radicale3.action.refresh')}
-				onclick={() => void refresh()}
-				disabled={!!busy}
-				data-testid="radicale3-refresh"
-			>
-				<RefreshCw class="h-4 w-4" />
-			</button>
-		</div>
-	</div>
+		{/snippet}
+	</Alert>
+{/each}
 
-	{#if error}
-		<div class="alert alert-error text-sm" role="alert">
-			<span>{error}</span>
-		</div>
-	{/if}
-
-	{#if loading}
-		<div class="flex justify-center py-12">
-			<span class="loading loading-spinner loading-md"></span>
-		</div>
-	{:else if status && !status.installed}
-		<div class="alert alert-warning text-sm" role="status">
-			<span>{t('app.radicale3.notInstalled')}</span>
-		</div>
-	{:else}
-		{#if status?.custom_config}
-			<div class="alert alert-warning text-sm" role="status">
-				<span>{t('app.radicale3.customConfig')}</span>
-			</div>
-		{/if}
-		{#if webInfo.loopbackOnly}
-			<div class="alert alert-info text-sm" role="status">
-				<span>{t('app.radicale3.loopbackNote')}</span>
-			</div>
-		{/if}
-
-		<div class="flex flex-wrap gap-2">
-			<button
-				type="button"
-				class="btn btn-sm btn-primary gap-1"
-				disabled={!canControl || !!busy || status?.running}
-				onclick={() => void runAction('start')}
-				data-testid="radicale3-start"
-			>
-				<Play class="h-4 w-4" />
-				{t('app.radicale3.action.start')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy || !status?.running}
-				onclick={() => void runAction('stop')}
-				data-testid="radicale3-stop"
-			>
-				<Square class="h-4 w-4" />
-				{t('app.radicale3.action.stop')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy}
-				onclick={() => void runAction('restart')}
-				data-testid="radicale3-restart"
-			>
-				<RotateCw class="h-4 w-4" />
-				{t('app.radicale3.action.restart')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy || !status?.running}
-				onclick={() => void runAction('reload')}
-				data-testid="radicale3-reload"
-			>
-				<RefreshCw class="h-4 w-4" />
-				{t('app.radicale3.action.reload')}
-			</button>
-			{#if status?.enabled}
-				<button
-					type="button"
-					class="btn btn-sm btn-outline gap-1"
-					disabled={!canControl || !!busy}
-					onclick={() => void runAction('disable')}
-					data-testid="radicale3-disable"
-				>
-					<Power class="h-4 w-4" />
-					{t('app.radicale3.action.disable')}
-				</button>
-			{:else}
-				<button
-					type="button"
-					class="btn btn-sm btn-outline gap-1"
-					disabled={!canControl || !!busy}
-					onclick={() => void runAction('enable')}
-					data-testid="radicale3-enable"
-				>
-					<Power class="h-4 w-4" />
-					{t('app.radicale3.action.enable')}
-				</button>
-			{/if}
-		</div>
-
-		<Tabs
-			bind:active={tab}
-			tabs={[
-				{ id: 'server', label: t('app.radicale3.tab.server') },
-				{ id: 'auth', label: t('app.radicale3.tab.auth') },
-				{ id: 'storage', label: t('app.radicale3.tab.storage') },
-				{ id: 'web', label: t('app.radicale3.tab.web') },
-			]}
+<Section title={t('ui.service.title')} description={t('app.radicale3.subtitle')}>
+	{#if status}
+		<ServiceControls
+			testid="radicale3"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-radicale3', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={run}
 		>
-			{#if tab === 'server'}
-				<Section title={t('app.radicale3.server.title')}>
-					<div class="space-y-4">
-						<div>
-							<label class="mb-1 block text-sm font-medium" for="rad3-new-host">
-								{t('app.radicale3.server.host')}
-							</label>
-							<p class="mb-2 text-xs opacity-75">
-								{t('app.radicale3.server.hostHelp')}
-							</p>
-							<div class="mb-2 flex flex-wrap gap-2">
-								{#each hosts as entry (entry)}
-									<span class="badge badge-outline gap-2 py-3 font-mono text-xs">
-										{entry}
-										{#if canWriteUci}
-											<button
-												type="button"
-												class="btn btn-ghost btn-xs px-1"
-												aria-label={`Remove ${entry}`}
-												onclick={() => removeHost(entry)}
-											>
-												×
-											</button>
-										{/if}
-									</span>
-								{/each}
-							</div>
-							{#if canWriteUci}
-								<div class="flex gap-2">
-									<input
-										id="rad3-new-host"
-										type="text"
-										class="input input-bordered input-sm w-full max-w-xs font-mono"
-										placeholder="127.0.0.1:5232"
-										bind:value={newHost}
-										data-testid="radicale3-host-input"
-									/>
-									<button
-										type="button"
-										class="btn btn-sm btn-outline"
-										onclick={addHost}
-										data-testid="radicale3-host-add"
-									>
-										<Plus class="h-4 w-4" />
-										{t('app.radicale3.server.hostAdd')}
-									</button>
-								</div>
-								{#if hostError}
-									<p class="mt-1 text-xs text-error">{hostError}</p>
-								{/if}
-							{/if}
-						</div>
-
-						{#if status?.capabilities.ssl}
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="toggle toggle-sm"
-									checked={sslEnabled}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setFlag('server', 'ssl', e.currentTarget.checked)}
-									data-testid="radicale3-ssl"
-								/>
-								<span class="font-medium">{t('app.radicale3.server.ssl')}</span>
-							</label>
-
-							{#if sslEnabled}
-								<div class="grid gap-4 md:grid-cols-2">
-									<div>
-										<label
-											class="mb-1 block text-sm font-medium"
-											for="rad3-cert"
-										>
-											{t('app.radicale3.server.certificate')}
-										</label>
-										<input
-											id="rad3-cert"
-											type="text"
-											class="input input-bordered input-sm w-full font-mono"
-											value={opt('server', 'certificate')}
-											disabled={!canWriteUci}
-											placeholder="/etc/radicale3/cert.pem"
-											oninput={(e) =>
-												setOpt(
-													'server',
-													'certificate',
-													e.currentTarget.value,
-												)}
-											data-testid="radicale3-certificate"
-										/>
-									</div>
-									<div>
-										<label
-											class="mb-1 block text-sm font-medium"
-											for="rad3-key"
-										>
-											{t('app.radicale3.server.key')}
-										</label>
-										<input
-											id="rad3-key"
-											type="text"
-											class="input input-bordered input-sm w-full font-mono"
-											value={opt('server', 'key')}
-											disabled={!canWriteUci}
-											placeholder="/etc/radicale3/key.pem"
-											oninput={(e) =>
-												setOpt('server', 'key', e.currentTarget.value)}
-											data-testid="radicale3-key"
-										/>
-									</div>
-									<div>
-										<label class="mb-1 block text-sm font-medium" for="rad3-ca">
-											{t('app.radicale3.server.ca')}
-										</label>
-										<input
-											id="rad3-ca"
-											type="text"
-											class="input input-bordered input-sm w-full font-mono"
-											value={opt('server', 'certificate_authority')}
-											disabled={!canWriteUci}
-											oninput={(e) =>
-												setOpt(
-													'server',
-													'certificate_authority',
-													e.currentTarget.value,
-												)}
-										/>
-									</div>
-									<div>
-										<label
-											class="mb-1 block text-sm font-medium"
-											for="rad3-protocol"
-										>
-											{t('app.radicale3.server.protocol')}
-										</label>
-										<input
-											id="rad3-protocol"
-											type="text"
-											class="input input-bordered input-sm w-full font-mono"
-											value={opt('server', 'protocol')}
-											disabled={!canWriteUci}
-											placeholder="PROTOCOL_TLSv1_2"
-											oninput={(e) =>
-												setOpt('server', 'protocol', e.currentTarget.value)}
-										/>
-									</div>
-									<div class="md:col-span-2">
-										<label
-											class="mb-1 block text-sm font-medium"
-											for="rad3-ciphers"
-										>
-											{t('app.radicale3.server.ciphers')}
-										</label>
-										<input
-											id="rad3-ciphers"
-											type="text"
-											class="input input-bordered input-sm w-full font-mono"
-											value={opt('server', 'ciphers')}
-											disabled={!canWriteUci}
-											oninput={(e) =>
-												setOpt('server', 'ciphers', e.currentTarget.value)}
-										/>
-									</div>
-								</div>
-							{/if}
-						{:else}
-							<div class="alert alert-info text-sm">
-								<span>{t('app.radicale3.server.noSsl')}</span>
-							</div>
-						{/if}
-
-						<div class="grid gap-4 md:grid-cols-3">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-max-conn">
-									{t('app.radicale3.server.maxConnections')}
-								</label>
-								<input
-									id="rad3-max-conn"
-									type="text"
-									class="input input-bordered input-sm w-full"
-									value={opt('server', 'max_connections')}
-									disabled={!canWriteUci}
-									placeholder="20"
-									oninput={(e) =>
-										setOpt('server', 'max_connections', e.currentTarget.value)}
-									data-testid="radicale3-max-connections"
-								/>
-								{#if validateUInt(opt('server', 'max_connections'))}
-									<p class="mt-1 text-xs text-error">
-										{t(validateUInt(opt('server', 'max_connections'))!)}
-									</p>
-								{/if}
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-max-len">
-									{t('app.radicale3.server.maxContentLength')}
-								</label>
-								<input
-									id="rad3-max-len"
-									type="text"
-									class="input input-bordered input-sm w-full"
-									value={opt('server', 'max_content_length')}
-									disabled={!canWriteUci}
-									placeholder="100000000"
-									oninput={(e) =>
-										setOpt(
-											'server',
-											'max_content_length',
-											e.currentTarget.value,
-										)}
-								/>
-								{#if validateUInt(opt('server', 'max_content_length'))}
-									<p class="mt-1 text-xs text-error">
-										{t(validateUInt(opt('server', 'max_content_length'))!)}
-									</p>
-								{/if}
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-timeout">
-									{t('app.radicale3.server.timeout')}
-								</label>
-								<input
-									id="rad3-timeout"
-									type="text"
-									class="input input-bordered input-sm w-full"
-									value={opt('server', 'timeout')}
-									disabled={!canWriteUci}
-									placeholder="30"
-									oninput={(e) =>
-										setOpt('server', 'timeout', e.currentTarget.value)}
-									data-testid="radicale3-timeout"
-								/>
-								{#if validateUInt(opt('server', 'timeout'))}
-									<p class="mt-1 text-xs text-error">
-										{t(validateUInt(opt('server', 'timeout'))!)}
-									</p>
-								{/if}
-							</div>
-						</div>
-					</div>
-				</Section>
-			{:else if tab === 'auth'}
-				<div class="space-y-4">
-					<Section title={t('app.radicale3.auth.title')}>
-						<div class="grid gap-4 md:grid-cols-2">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-auth-type">
-									{t('app.radicale3.auth.type')}
-								</label>
-								<select
-									id="rad3-auth-type"
-									class="select select-bordered select-sm w-full"
-									value={authType}
-									disabled={!canWriteUci}
-									onchange={(e) => setOpt('auth', 'type', e.currentTarget.value)}
-									data-testid="radicale3-auth-type"
-								>
-									<option value="">{t('app.radicale3.auth.typeDefault')}</option>
-									<option value="htpasswd"
-										>{t('app.radicale3.auth.typeHtpasswd')}</option
-									>
-									<option value="none">{t('app.radicale3.auth.typeNone')}</option>
-									<option value="remote_user"
-										>{t('app.radicale3.auth.typeRemoteUser')}</option
-									>
-									<option value="http_x_remote_user"
-										>{t('app.radicale3.auth.typeXRemoteUser')}</option
-									>
-								</select>
-							</div>
-
-							{#if authType === '' || authType === 'htpasswd'}
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="rad3-auth-enc"
-									>
-										{t('app.radicale3.auth.encryption')}
-									</label>
-									<select
-										id="rad3-auth-enc"
-										class="select select-bordered select-sm w-full"
-										value={authEnc}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setOpt(
-												'auth',
-												'htpasswd_encryption',
-												e.currentTarget.value,
-											)}
-										data-testid="radicale3-auth-encryption"
-									>
-										<option value="autodetect"
-											>{t('app.radicale3.auth.encAutodetect')}</option
-										>
-										{#each encOptions as item (item.value)}
-											<option value={item.value}>{item.label}</option>
-										{/each}
-									</select>
-								</div>
-							{/if}
-
-							{#if authType === 'htpasswd'}
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="rad3-htpasswd-file"
-									>
-										{t('app.radicale3.auth.filename')}
-									</label>
-									<input
-										id="rad3-htpasswd-file"
-										type="text"
-										class="input input-bordered input-sm w-full font-mono"
-										value={opt('auth', 'htpasswd_filename')}
-										disabled={!canWriteUci}
-										placeholder="/etc/radicale3/users"
-										oninput={(e) =>
-											setOpt(
-												'auth',
-												'htpasswd_filename',
-												e.currentTarget.value,
-											)}
-									/>
-								</div>
-							{/if}
-
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-realm">
-									{t('app.radicale3.auth.realm')}
-								</label>
-								<input
-									id="rad3-realm"
-									type="text"
-									class="input input-bordered input-sm w-full"
-									value={opt('auth', 'realm')}
-									disabled={!canWriteUci}
-									placeholder="Radicale - Password Required"
-									oninput={(e) => setOpt('auth', 'realm', e.currentTarget.value)}
-									data-testid="radicale3-realm"
-								/>
-							</div>
-
-							{#if authType !== 'none'}
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="rad3-delay">
-										{t('app.radicale3.auth.delay')}
-									</label>
-									<input
-										id="rad3-delay"
-										type="text"
-										class="input input-bordered input-sm w-full"
-										value={opt('auth', 'delay')}
-										disabled={!canWriteUci}
-										placeholder="1"
-										oninput={(e) =>
-											setOpt('auth', 'delay', e.currentTarget.value)}
-									/>
-									{#if validateUInt(opt('auth', 'delay'))}
-										<p class="mt-1 text-xs text-error">
-											{t(validateUInt(opt('auth', 'delay'))!)}
-										</p>
-									{/if}
-								</div>
-							{/if}
-						</div>
-					</Section>
-
-					{#if authType === '' || authType === 'htpasswd'}
-						<Section title={t('app.radicale3.users.title')}>
-							{#if canWriteUci}
-								<div class="mb-3 flex justify-end">
-									<button
-										type="button"
-										class="btn btn-sm btn-primary gap-1"
-										onclick={startAddUser}
-										data-testid="radicale3-user-add"
-									>
-										<Plus class="h-4 w-4" />
-										{t('app.radicale3.users.add')}
-									</button>
-								</div>
-							{/if}
-
-							{#if editingUser}
-								<div
-									class="mb-4 rounded-box border border-base-300 bg-base-200/40 p-4"
-									data-testid="radicale3-user-form"
-								>
-									<div class="grid gap-3 md:grid-cols-2">
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for="rad3-user-name"
-											>
-												{t('app.radicale3.users.username')}
-											</label>
-											<input
-												id="rad3-user-name"
-												type="text"
-												class="input input-bordered input-sm w-full"
-												bind:value={userName}
-												data-testid="radicale3-user-name"
-											/>
-										</div>
-										{#if authEnc === 'autodetect' || !authEnc}
-											<div>
-												<label
-													class="mb-1 block text-sm font-medium"
-													for="rad3-user-method"
-												>
-													{t('app.radicale3.users.hashMethod')}
-												</label>
-												<select
-													id="rad3-user-method"
-													class="select select-bordered select-sm w-full"
-													bind:value={userMethod}
-													data-testid="radicale3-user-method"
-												>
-													{#each encOptions as item (item.value)}
-														<option value={item.value}
-															>{item.label}</option
-														>
-													{/each}
-												</select>
-											</div>
-										{/if}
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for="rad3-user-pass"
-											>
-												{t('app.radicale3.users.password')}
-											</label>
-											<input
-												id="rad3-user-pass"
-												type="password"
-												class="input input-bordered input-sm w-full"
-												bind:value={userPass}
-												autocomplete="new-password"
-												data-testid="radicale3-user-pass"
-											/>
-										</div>
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for="rad3-user-confirm"
-											>
-												{t('app.radicale3.users.confirm')}
-											</label>
-											<input
-												id="rad3-user-confirm"
-												type="password"
-												class="input input-bordered input-sm w-full"
-												bind:value={userConfirm}
-												autocomplete="new-password"
-												data-testid="radicale3-user-confirm"
-											/>
-										</div>
-										<div class="md:col-span-2">
-											<label
-												class="mb-1 block text-sm font-medium"
-												for="rad3-user-hash"
-											>
-												{t('app.radicale3.users.hash')}
-											</label>
-											<input
-												id="rad3-user-hash"
-												type="password"
-												class="input input-bordered input-sm w-full font-mono"
-												bind:value={userHash}
-												autocomplete="off"
-												data-testid="radicale3-user-hash"
-											/>
-										</div>
-									</div>
-									{#if userError}
-										<p
-											class="mt-2 text-xs text-error"
-											data-testid="radicale3-user-error"
-										>
-											{userError}
-										</p>
-									{/if}
-									<div class="mt-3 flex gap-2">
-										<button
-											type="button"
-											class="btn btn-sm btn-primary"
-											disabled={userSaving}
-											onclick={() => void saveUser()}
-											data-testid="radicale3-user-save"
-										>
-											{userSaving
-												? t('app.radicale3.users.encrypting')
-												: t('app.radicale3.users.saveUser')}
-										</button>
-										<button
-											type="button"
-											class="btn btn-sm btn-ghost"
-											onclick={cancelUser}
-										>
-											{t('app.radicale3.users.cancel')}
-										</button>
-									</div>
-								</div>
-							{/if}
-
-							{#if userSections.length === 0}
-								<p class="text-sm opacity-75">{t('app.radicale3.users.empty')}</p>
-							{:else}
-								<div class="overflow-x-auto">
-									<table class="table table-sm">
-										<thead>
-											<tr>
-												<th>{t('app.radicale3.users.username')}</th>
-												<th>{t('app.radicale3.users.hash')}</th>
-												{#if canWriteUci}
-													<th class="text-right"></th>
-												{/if}
-											</tr>
-										</thead>
-										<tbody>
-											{#each userSections as sec (sec['.name'])}
-												<tr
-													data-testid={`radicale3-user-row-${sec.name ?? sec['.name']}`}
-												>
-													<td class="font-mono font-medium"
-														>{sec.name ?? ''}</td
-													>
-													<td>
-														{#if sec.password}
-															<span
-																class="badge badge-success badge-sm"
-																>{t(
-																	'app.radicale3.users.hashStored',
-																)}</span
-															>
-														{:else}
-															<span
-																class="badge badge-warning badge-sm"
-																>{t(
-																	'app.radicale3.users.hashMissing',
-																)}</span
-															>
-														{/if}
-													</td>
-													{#if canWriteUci}
-														<td class="text-right">
-															<button
-																type="button"
-																class="btn btn-ghost btn-xs"
-																onclick={() =>
-																	startEditUser(sec['.name'])}
-															>
-																<Pencil class="h-3.5 w-3.5" />
-																{t('app.radicale3.users.edit')}
-															</button>
-															<button
-																type="button"
-																class="btn btn-ghost btn-xs text-error"
-																onclick={() =>
-																	deleteUser(sec['.name'])}
-															>
-																<Trash2 class="h-3.5 w-3.5" />
-																{t('app.radicale3.users.delete')}
-															</button>
-														</td>
-													{/if}
-												</tr>
-											{/each}
-										</tbody>
-									</table>
-								</div>
-							{/if}
-						</Section>
-					{/if}
-				</div>
-			{:else if tab === 'storage'}
-				<div class="space-y-4">
-					<Section title={t('app.radicale3.storage.title')}>
-						<div class="grid gap-4 md:grid-cols-2">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-folder">
-									{t('app.radicale3.storage.folder')}
-								</label>
-								<input
-									id="rad3-folder"
-									type="text"
-									class="input input-bordered input-sm w-full font-mono"
-									value={opt('storage', 'filesystem_folder')}
-									disabled={!canWriteUci}
-									placeholder="/var/radicale3/data"
-									oninput={(e) =>
-										setOpt(
-											'storage',
-											'filesystem_folder',
-											e.currentTarget.value,
-										)}
-									data-testid="radicale3-storage-folder"
-								/>
-								{#if validatePath(opt('storage', 'filesystem_folder'))}
-									<p class="mt-1 text-xs text-error">
-										{t(validatePath(opt('storage', 'filesystem_folder'))!)}
-									</p>
-								{/if}
-							</div>
-							<div>
-								<label
-									class="mb-1 block text-sm font-medium"
-									for="rad3-storage-type"
-								>
-									{t('app.radicale3.storage.type')}
-								</label>
-								<select
-									id="rad3-storage-type"
-									class="select select-bordered select-sm w-full"
-									value={opt('storage', 'type')}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setOpt('storage', 'type', e.currentTarget.value)}
-								>
-									<option value=""
-										>{t('app.radicale3.storage.typeDefault')}</option
-									>
-									<option value="multifilesystem"
-										>{t('app.radicale3.storage.typeMulti')}</option
-									>
-									<option value="multifilesystem_nolock"
-										>{t('app.radicale3.storage.typeNoLock')}</option
-									>
-								</select>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-sync-age">
-									{t('app.radicale3.storage.maxSyncAge')}
-								</label>
-								<input
-									id="rad3-sync-age"
-									type="text"
-									class="input input-bordered input-sm w-full"
-									value={opt('storage', 'max_sync_token_age')}
-									disabled={!canWriteUci}
-									placeholder="2592000"
-									oninput={(e) =>
-										setOpt(
-											'storage',
-											'max_sync_token_age',
-											e.currentTarget.value,
-										)}
-								/>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-hook">
-									{t('app.radicale3.storage.hook')}
-								</label>
-								<input
-									id="rad3-hook"
-									type="text"
-									class="input input-bordered input-sm w-full font-mono"
-									value={opt('storage', 'hook')}
-									disabled={!canWriteUci}
-									oninput={(e) =>
-										setOpt('storage', 'hook', e.currentTarget.value)}
-								/>
-							</div>
-						</div>
-					</Section>
-
-					<Section title={t('app.radicale3.rights.title')}>
-						<div class="grid gap-4 md:grid-cols-2">
-							<div>
-								<label
-									class="mb-1 block text-sm font-medium"
-									for="rad3-rights-type"
-								>
-									{t('app.radicale3.rights.type')}
-								</label>
-								<select
-									id="rad3-rights-type"
-									class="select select-bordered select-sm w-full"
-									value={rightsType}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setOpt('rights', 'type', e.currentTarget.value)}
-									data-testid="radicale3-rights-type"
-								>
-									<option value="">{t('app.radicale3.rights.typeDefault')}</option
-									>
-									<option value="owner_only"
-										>{t('app.radicale3.rights.typeOwnerOnly')}</option
-									>
-									<option value="authenticated"
-										>{t('app.radicale3.rights.typeAuthenticated')}</option
-									>
-									<option value="owner_write"
-										>{t('app.radicale3.rights.typeOwnerWrite')}</option
-									>
-									<option value="from_file"
-										>{t('app.radicale3.rights.typeFromFile')}</option
-									>
-									<option value="none"
-										>{t('app.radicale3.rights.typeNone')}</option
-									>
-								</select>
-							</div>
-							{#if rightsType === 'from_file'}
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="rad3-rights-file"
-									>
-										{t('app.radicale3.rights.file')}
-									</label>
-									<input
-										id="rad3-rights-file"
-										type="text"
-										class="input input-bordered input-sm w-full font-mono"
-										value={opt('rights', 'file')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('rights', 'file', e.currentTarget.value)}
-									/>
-								</div>
-							{/if}
-						</div>
-					</Section>
-				</div>
-			{:else if tab === 'web'}
-				<div class="space-y-4">
-					<Section title={t('app.radicale3.web.title')}>
-						<div class="grid gap-4 md:grid-cols-2">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-web-type">
-									{t('app.radicale3.web.type')}
-								</label>
-								<select
-									id="rad3-web-type"
-									class="select select-bordered select-sm w-full"
-									value={opt('web', 'type')}
-									disabled={!canWriteUci}
-									onchange={(e) => setOpt('web', 'type', e.currentTarget.value)}
-									data-testid="radicale3-web-type"
-								>
-									<option value="">{t('app.radicale3.web.typeDefault')}</option>
-									<option value="internal"
-										>{t('app.radicale3.web.typeInternal')}</option
-									>
-									<option value="none">{t('app.radicale3.web.typeNone')}</option>
-								</select>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-cors">
-									{t('app.radicale3.web.cors')}
-								</label>
-								<input
-									id="rad3-cors"
-									type="text"
-									class="input input-bordered input-sm w-full font-mono"
-									value={opt('headers', 'cors')}
-									disabled={!canWriteUci}
-									placeholder="*"
-									oninput={(e) =>
-										setOpt('headers', 'cors', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-enc-req">
-									{t('app.radicale3.web.encRequest')}
-								</label>
-								<input
-									id="rad3-enc-req"
-									type="text"
-									class="input input-bordered input-sm w-full font-mono"
-									value={opt('encoding', 'request')}
-									disabled={!canWriteUci}
-									placeholder="utf-8"
-									oninput={(e) =>
-										setOpt('encoding', 'request', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-enc-stock">
-									{t('app.radicale3.web.encStock')}
-								</label>
-								<input
-									id="rad3-enc-stock"
-									type="text"
-									class="input input-bordered input-sm w-full font-mono"
-									value={opt('encoding', 'stock')}
-									disabled={!canWriteUci}
-									placeholder="utf-8"
-									oninput={(e) =>
-										setOpt('encoding', 'stock', e.currentTarget.value)}
-								/>
-							</div>
-						</div>
-					</Section>
-
-					<Section title={t('app.radicale3.logging.title')}>
-						<div class="grid gap-4 md:grid-cols-2">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="rad3-log-level">
-									{t('app.radicale3.logging.level')}
-								</label>
-								<select
-									id="rad3-log-level"
-									class="select select-bordered select-sm w-full"
-									value={opt('logging', 'level')}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setOpt('logging', 'level', e.currentTarget.value)}
-									data-testid="radicale3-log-level"
-								>
-									<option value=""
-										>{t('app.radicale3.logging.levelDefault')}</option
-									>
-									<option value="trace">trace</option>
-									<option value="debug">debug</option>
-									<option value="info">info</option>
-									<option value="notice">notice</option>
-									<option value="warning">warning</option>
-									<option value="error">error</option>
-									<option value="critical">critical</option>
-									<option value="alert">alert</option>
-								</select>
-							</div>
-							<div class="flex items-end pb-1">
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="toggle toggle-sm"
-										checked={optFlag('logging', 'mask_passwords', true)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setFlag(
-												'logging',
-												'mask_passwords',
-												e.currentTarget.checked,
-											)}
-										data-testid="radicale3-mask-passwords"
-									/>
-									<span class="font-medium"
-										>{t('app.radicale3.logging.maskPasswords')}</span
-									>
-								</label>
-							</div>
-						</div>
-					</Section>
-				</div>
+			{#snippet badges()}
+				{#if status?.pid}<Badge mono>{t('app.radicale3.pid', { pid: status.pid })}</Badge
+					>{/if}
+			{/snippet}
+			{#if status.running && web && !webOff}
+				<Button href={web} external icon={ExternalLink} testid="radicale3-open-web"
+					>{t('app.radicale3.openWeb')}</Button
+				>
 			{/if}
-		</Tabs>
+		</ServiceControls>
+		{#if loaded && !web}<Alert testid="radicale3-loopback"
+				>{t('app.radicale3.loopbackNote')}</Alert
+			>{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
-</div>
+</Section>
+
+{#if loaded}
+	<Tabs
+		bind:active={tab}
+		tabs={['server', 'auth', 'storage', 'web'].map((id) => ({
+			id,
+			label: t(`app.radicale3.tab.${id}`),
+		}))}
+	>
+		{#if tab === 'server'}
+			<Section title={t('app.radicale3.server.title')}>
+				<Fields>
+					<DynamicList
+						label={t('app.radicale3.server.host')}
+						uci="radicale3.server.host"
+						placeholder="192.168.1.1:5232"
+						validate={hostPort}
+						description={t('app.radicale3.server.hostHelp')}
+						testid="radicale3-hosts"
+					/>
+				</Fields>
+				<Fields columns={3}>
+					<TextField
+						label={t('app.radicale3.server.maxConnections')}
+						uci="radicale3.server.max_connections"
+						placeholder="8"
+						validate={validators.integer(0, 65535)}
+						description={t('app.radicale3.server.maxConnectionsHelp')}
+						testid="radicale3-max-connections"
+					/>
+					<TextField
+						label={t('app.radicale3.server.maxContentLength')}
+						uci="radicale3.server.max_content_length"
+						placeholder="100000000"
+						validate={validators.integer(1, 4294967296)}
+						testid="radicale3-max-length"
+					/>
+					<TextField
+						label={t('app.radicale3.server.timeout')}
+						uci="radicale3.server.timeout"
+						placeholder="30"
+						validate={decimal}
+						description={t('app.radicale3.server.timeoutHelp')}
+						testid="radicale3-timeout"
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('app.radicale3.tls.title')} description={t('app.radicale3.tls.help')}>
+				{#if status && !status.capabilities.ssl}
+					<Alert kind="warning">{t('app.radicale3.tls.missing')}</Alert>
+				{/if}
+				<Toggle
+					label={t('app.radicale3.tls.enable')}
+					uci="radicale3.server.ssl"
+					readonly={!ssl && status?.capabilities.ssl === false}
+					testid="radicale3-ssl"
+				/>
+				{#if ssl}
+					<Fields>
+						<TextField
+							label={t('app.radicale3.tls.certificate')}
+							uci="radicale3.server.certificate"
+							placeholder="/etc/ssl/radicale.cert.pem"
+							validate={absolutePath}
+							testid="radicale3-certificate"
+						/>
+						<TextField
+							label={t('app.radicale3.tls.key')}
+							uci="radicale3.server.key"
+							placeholder="/etc/ssl/radicale.key.pem"
+							validate={absolutePath}
+							testid="radicale3-key"
+						/>
+						<TextField
+							label={t('app.radicale3.tls.ca')}
+							uci="radicale3.server.certificate_authority"
+							validate={absolutePath}
+							description={t('app.radicale3.tls.caHelp')}
+						/>
+						<TextField
+							label={t('app.radicale3.tls.protocol')}
+							uci="radicale3.server.protocol"
+							placeholder="ALL -SSLv3 -TLSv1 -TLSv1.1"
+							validate={tlsProtocols}
+							description={t('app.radicale3.tls.protocolHelp')}
+							testid="radicale3-protocol"
+						/>
+					</Fields>
+				{/if}
+			</Section>
+		{:else if tab === 'auth'}
+			<Section title={t('app.radicale3.auth.title')}>
+				<Fields>
+					<Select
+						label={t('app.radicale3.auth.type')}
+						uci="radicale3.auth.type"
+						default="htpasswd"
+						options={choices(
+							[
+								'htpasswd',
+								'http_x_remote_user',
+								'http_remote_user',
+								'remote_user',
+								'none',
+								'denyall',
+							],
+							(v) => t(`app.radicale3.auth.type.${v}`),
+						)}
+						testid="radicale3-auth-type"
+					/>
+					{#if authType === 'htpasswd'}
+						<Select
+							label={t('app.radicale3.auth.encryption')}
+							uci="radicale3.auth.htpasswd_encryption"
+							default="plain"
+							options={choices(['autodetect', ...methods], (v) =>
+								t(`app.radicale3.method.${v}`),
+							)}
+							description={t('app.radicale3.auth.encryptionHelp')}
+							testid="radicale3-auth-encryption"
+						/>
+						<TextField
+							label={t('app.radicale3.auth.filename')}
+							uci="radicale3.auth.htpasswd_filename"
+							placeholder="/etc/radicale3/users"
+							validate={absolutePath}
+							description={t('app.radicale3.auth.filenameHelp')}
+							testid="radicale3-auth-file"
+						/>
+					{/if}
+					<TextField
+						label={t('app.radicale3.auth.realm')}
+						uci="radicale3.auth.realm"
+						placeholder="Radicale - Password Required"
+						testid="radicale3-realm"
+					/>
+					<TextField
+						label={t('app.radicale3.auth.delay')}
+						uci="radicale3.auth.delay"
+						placeholder="1"
+						validate={decimal}
+					/>
+				</Fields>
+				{#if hashedAsPlain}
+					<Alert kind="warning" testid="radicale3-hashed"
+						>{t('app.radicale3.auth.hashed')}</Alert
+					>
+				{/if}
+				{#if authType === 'none'}
+					<Alert kind="warning">{t('app.radicale3.auth.open')}</Alert>
+				{/if}
+			</Section>
+			{#if authType === 'htpasswd' && !staged('auth', 'htpasswd_filename')}
+				<Users {methods} {writable} encrypt={api.encrypt} />
+			{/if}
+		{:else if tab === 'storage'}
+			<Section title={t('app.radicale3.storage.title')}>
+				{#if isVolatile(folder)}
+					<Alert kind="warning" testid="radicale3-volatile"
+						>{t('app.radicale3.storage.volatile')}</Alert
+					>
+				{/if}
+				<Fields>
+					<TextField
+						label={t('app.radicale3.storage.folder')}
+						uci="radicale3.storage.filesystem_folder"
+						placeholder="/var/radicale3/data"
+						validate={absolutePath}
+						description={t('app.radicale3.storage.folderHelp')}
+						testid="radicale3-storage-folder"
+					/>
+					<Select
+						label={t('app.radicale3.storage.type')}
+						uci="radicale3.storage.type"
+						default="multifilesystem"
+						options={choices(['multifilesystem', 'multifilesystem_nolock'], (v) =>
+							t(`app.radicale3.storage.type.${v}`),
+						)}
+					/>
+					<TextField
+						label={t('app.radicale3.storage.maxSyncAge')}
+						uci="radicale3.storage.max_sync_token_age"
+						placeholder="2592000"
+						validate={validators.integer(0)}
+					/>
+					<TextField
+						label={t('app.radicale3.storage.hook')}
+						uci="radicale3.storage.hook"
+						description={t('app.radicale3.storage.hookHelp')}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('app.radicale3.rights.title')}>
+				<Fields>
+					<Select
+						label={t('app.radicale3.rights.type')}
+						uci="radicale3.rights.type"
+						default="owner_only"
+						options={choices(
+							['owner_only', 'owner_write', 'authenticated', 'from_file'],
+							(v) => t(`app.radicale3.rights.type.${v}`),
+						)}
+						testid="radicale3-rights-type"
+					/>
+					{#if staged('rights', 'type') === 'from_file'}
+						<TextField
+							label={t('app.radicale3.rights.file')}
+							uci="radicale3.rights.file"
+							placeholder="/etc/radicale/rights"
+							validate={absolutePath}
+							testid="radicale3-rights-file"
+						/>
+					{/if}
+				</Fields>
+			</Section>
+		{:else}
+			<Section title={t('app.radicale3.web.title')}>
+				<Fields>
+					<Toggle
+						label={t('app.radicale3.web.enable')}
+						uci="radicale3.web.type"
+						on="internal"
+						off="none"
+						default={true}
+						testid="radicale3-web"
+					/>
+					<TextField
+						label={t('app.radicale3.web.cors')}
+						uci="radicale3.headers.cors"
+						placeholder="https://calendar.example.org"
+						description={t('app.radicale3.web.corsHelp')}
+					/>
+					<TextField
+						label={t('app.radicale3.web.encRequest')}
+						uci="radicale3.encoding.request"
+						placeholder="utf-8"
+						validate={charset}
+					/>
+					<TextField
+						label={t('app.radicale3.web.encStock')}
+						uci="radicale3.encoding.stock"
+						placeholder="utf-8"
+						validate={charset}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('app.radicale3.logging.title')}>
+				<Fields>
+					<Select
+						label={t('app.radicale3.logging.level')}
+						uci="radicale3.logging.level"
+						default="info"
+						options={choices(levels, (v) => v)}
+						testid="radicale3-log-level"
+					/>
+					<Toggle
+						label={t('app.radicale3.logging.maskPasswords')}
+						uci="radicale3.logging.mask_passwords"
+						default={true}
+						testid="radicale3-mask-passwords"
+					/>
+				</Fields>
+			</Section>
+		{/if}
+	</Tabs>
+{:else if !error}
+	<Loading />
+{/if}

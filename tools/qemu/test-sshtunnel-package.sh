@@ -14,7 +14,8 @@ home=/tmp/nuci-sshtunnel-package
 [ ! -e "$home" ]
 mkdir -m 700 "$home"
 
-apk add sshtunnel >/dev/null
+# The key below is made with ssh-keygen, which neither package depends on.
+apk add sshtunnel openssh-client openssh-keygen >/dev/null
 
 cp -p /etc/config/sshtunnel "$home/config"
 cp -p /etc/dropbear/authorized_keys "$home/auth" 2>/dev/null || : > "$home/auth"

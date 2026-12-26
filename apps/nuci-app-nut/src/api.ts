@@ -7,6 +7,7 @@ export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disab
 export interface Job {
 	name: string;
 	running: boolean;
+	command?: string;
 	rc?: number | null;
 }
 
@@ -30,6 +31,8 @@ export interface Status {
 	};
 	cgi: {
 		enabled: boolean;
+		/** The status pages have their list of UPSes. */
+		published: boolean;
 	};
 	drivers: string[];
 	ssl: {
@@ -38,6 +41,13 @@ export interface Status {
 	};
 	ups: UpsTelemetry[];
 	job: Job;
+}
+
+/** What the service cards of the tabs share. */
+export interface Services {
+	canControl: boolean;
+	busy: boolean;
+	run: (target: Target, action: Action) => void;
 }
 
 export const nutApi = (host: HostContext) => ({

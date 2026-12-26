@@ -1,197 +1,296 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → DAWN: service, what the access points hear, and the settings (uci dawn). -->
 <script lang="ts">
+	import { Plus } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		getNuciContext,
-		Section,
-		TextField,
-		Select,
-		Toggle,
+		Alert,
+		Button,
+		DataTable,
 		DynamicList,
+		Fields,
+		formatPercent,
+		getNuciContext,
+		Loading,
 		poll,
+		Section,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { dawnApi, type Action, type Status } from './api';
-	import { fields, groups, choices, validate } from './validate';
+	import { dawnApi, type Status } from './api';
+	import {
+		choices,
+		defaultOf,
+		fields,
+		groups,
+		hints,
+		validate,
+		type Field,
+		type Group,
+	} from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(dawnApi(host));
-	const canRun = $derived(host.hasAccess('nuci-app-dawn', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false);
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const sections = $derived(
-		groups.map((g) => ({
-			...g,
-			section: uci
-				.sections('dawn', g.type)
-				.find((s) => g.type !== 'metric' || s['.name'] === g.id)?.['.name'],
-		})),
-	);
+	const uci = getNuciContext().uci;
+	const api = $derived(dawnApi(host));
+	const writable = $derived(host.uci.canWrite('dawn'));
+
+	let status = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let loadError = $state('');
+	let tab = $state('reports');
+
+	const TABS = ['reports', 'connection', 'steering', 'scores', 'times'];
+
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
 			error = '';
 		} catch (e) {
-			error = String(e);
+			error = String((e as Error).message ?? e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('dawn').catch((e: unknown) => (loadError = String(e)));
+		host.uci.load('dawn').catch((e) => (loadError = String((e as Error).message ?? e)));
 		return poll(refresh, 3000);
 	});
-	async function run(a: Action) {
+
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
-			await api.service(a);
+			await api.service(action);
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
-	const num = (v: number | null | undefined) =>
-		v == null ? '—' : new Intl.NumberFormat(host.locale).format(v);
+
+	/** DAWN reads the first section of a type, metrics by name. */
+	const sectionOf = (g: Group) =>
+		uci.sections('dawn', g.type).find((s) => g.type !== 'metric' || s['.name'] === g.id)?.[
+			'.name'
+		];
+	const dbm = (v: number | null) => (v === null ? '—' : t('dawn.dbm', { value: v }));
 </script>
 
-<Section title={t('dawn.nav')} description={t('dawn.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{error || loadError}</p>{/if}
-	{#if !host.uci.canWrite('dawn')}<p>{t('dawn.read_only')}</p>{/if}
-	{#if st}
-		<div class="flex flex-wrap gap-2">
-			<span class="badge" data-testid="dawn-running"
-				>{t(st.running ? 'dawn.running' : 'dawn.stopped')}</span
-			><span class="badge" data-testid="dawn-boot"
-				>{t(st.boot ? 'dawn.boot_on' : 'dawn.boot_off')}</span
-			>
-		</div>
-		{#if !st.config_valid}<p role="status">{t('dawn.invalid_config')}</p>{/if}
-		<div class="flex flex-wrap gap-2">
-			{#each ['start', 'stop', 'restart', 'reload', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					data-testid="dawn-{a}"
-					disabled={!canRun || working}
-					onclick={() => run(a as Action)}>{t(`dawn.${a}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.rc}<p role="alert">{t('dawn.failed', { code: st.job.rc })}</p>{/if}
-	{:else if !error}<span
-			role="status"
-			aria-label={t('dawn.loading')}
-			class="loading loading-spinner"
-		></span>{/if}
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{error || loadError}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('dawn.help')}>
+	{#if status}
+		<ServiceControls
+			testid="dawn"
+			running={status.running}
+			enabled={status.boot}
+			canControl={host.hasAccess('nuci-app-dawn', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			blocked={!status.config_valid}
+			reload
+			rc={status.job.rc}
+			onaction={run}
+		/>
+		{#if !status.config_valid}
+			<Alert kind="warning" testid="dawn-invalid">{t('dawn.invalid_config')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
-{#if st}
-	<Section title={t('dawn.network')}>
-		{#if st.aps.length}<div class="overflow-x-auto">
-				<table class="table table-sm" data-testid="dawn-network">
-					<thead
-						><tr
-							>{#each ['ssid', 'bssid', 'hostname', 'iface', 'channel', 'freq', 'util', 'stations'] as k (k)}<th
-									>{t(`dawn.${k}`)}</th
-								>{/each}</tr
-						></thead
-					><tbody
-						>{#each st.aps as ap (ap.bssid)}<tr
-								><td>{ap.ssid}</td><td>{ap.bssid}</td><td>{ap.hostname}</td><td
-									>{ap.iface}</td
-								><td>{num(ap.channel)}</td><td>{num(ap.freq)}</td><td
-									>{num(ap.utilization)}</td
-								><td>{num(ap.stations)}</td></tr
-							>{/each}</tbody
-					>
-				</table>
-			</div>{:else}<p data-testid="dawn-empty">{t('dawn.empty')}</p>{/if}
-	</Section>
-	<Section title={t('dawn.clients')}
-		><div class="overflow-x-auto">
-			<table class="table table-sm" data-testid="dawn-clients">
-				<thead
-					><tr
-						>{#each ['ssid', 'bssid', 'mac', 'signal', 'rrm'] as k (k)}<th
-								>{t(`dawn.${k}`)}</th
-							>{/each}</tr
-					></thead
-				><tbody
-					>{#each st.clients as c (`${c.bssid}/${c.address}`)}<tr
-							><td>{c.ssid}</td><td>{c.bssid}</td><td>{c.address}</td><td
-								>{num(c.signal)}</td
-							><td>{c.rrm}</td></tr
-						>{/each}</tbody
-				>
-			</table>
-		</div></Section
-	>
-	<Section title={t('dawn.hearing')}
-		><div class="overflow-x-auto">
-			<table class="table table-sm" data-testid="dawn-hearing">
-				<thead
-					><tr
-						>{#each ['ssid', 'mac', 'bssid', 'freq', 'signal', 'score', 'rrm'] as k (k)}<th
-								>{t(`dawn.${k}`)}</th
-							>{/each}</tr
-					></thead
-				><tbody
-					>{#each st.probes as p (`${p.ssid}/${p.address}/${p.bssid}`)}<tr
-							><td>{p.ssid}</td><td>{p.address}</td><td>{p.bssid}</td><td
-								>{num(p.freq)}</td
-							><td>{num(p.signal)}</td><td>{num(p.score)}</td><td>{p.rrm}</td></tr
-						>{/each}</tbody
-				>
-			</table>
-		</div></Section
-	>
-	{#if st.truncated}<p role="status">{t('dawn.truncated')}</p>{/if}
-{/if}
+
 {#if uci.isLoaded('dawn')}
-	{#each sections as g (g.id)}
-		<Section title={t(`dawn.${g.title}`)}>
-			{#if g.section}
-				{#each fields.filter((f) => f.group === (g.id.startsWith('802_') ? 'band' : g.id)) as f (f.key)}
-					{@const ref = `dawn.${g.section}.${f.key}`}
-					{#if f.kind === 'bool'}<Toggle label={t(`dawn.field_${f.key}`)} uci={ref} />
-					{:else if f.kind === 'ssid'}<DynamicList
-							label={t(`dawn.field_${f.key}`)}
-							uci={ref}
-							validate={(v) => validate(f, v)}
-							testid={`dawn-${g.id}-${f.key}`}
-						/>
-					{:else if choices[f.kind]}<Select
-							label={t(`dawn.field_${f.key}`)}
-							uci={ref}
-							options={[
-								{ value: '', label: t('dawn.default') },
-								...choices[f.kind]!.map((v, i) => ({
-									value: String(i),
-									label: f.kind === 'log' ? v : t(`dawn.${v}`),
-								})),
-							]}
-						/>
-					{:else}<TextField
-							label={t(`dawn.field_${f.key}`)}
-							uci={ref}
-							type={f.kind === 'secret' ? 'password' : 'text'}
-							autocomplete={f.kind === 'secret' ? 'new-password' : undefined}
-							validate={(v) => validate(f, v)}
-							testid={`dawn-${g.id}-${f.key}`}
-						/>{/if}
-					{#if f.key === 'duration' && uci.get('dawn', g.section, f.key) === '0'}<p
-							role="status"
-						>
-							{t('dawn.zero_duration')}
-						</p>{/if}
+	<Tabs bind:active={tab} tabs={TABS.map((id) => ({ id, label: t(`dawn.tab_${id}`) }))}>
+		{#snippet children(id)}
+			{#if id === 'reports'}
+				{#if status}{@render reports(status)}{/if}
+			{:else}
+				{#each groups.filter((g) => g.tab === id) as g (g.id)}
+					<Section title={t(`dawn.${g.title}`)} description={t(`dawn.${g.hint}`)}>
+						{@render settings(g, sectionOf(g))}
+					</Section>
 				{/each}
-			{:else}<button
-					class="btn btn-sm"
-					disabled={!host.uci.canWrite('dawn') || working}
-					onclick={() => uci.add('dawn', g.type, g.type === 'metric' ? g.id : undefined)}
-					>{t('dawn.add')}</button
-				>{/if}
-		</Section>
-	{/each}
+			{/if}
+		{/snippet}
+	</Tabs>
 {/if}
+
+{#snippet reports(st: Status)}
+	{#if st.truncated}<Alert kind="warning">{t('dawn.truncated')}</Alert>{/if}
+	<Section title={t('dawn.network')}>
+		{#if st.aps.length}
+			<DataTable
+				testid="dawn-network"
+				rows={st.aps}
+				rowKey={(ap) => `${ap.ssid}/${ap.bssid}`}
+				columns={[
+					{ key: 'ssid', label: t('dawn.ssid'), sortable: true },
+					{ key: 'hostname', label: t('dawn.hostname'), sortable: true },
+					{ key: 'bssid', label: t('dawn.bssid'), mono: true },
+					{ key: 'channel', label: t('dawn.channel'), sortable: true, align: 'right' },
+					{ key: 'utilization', label: t('dawn.util'), sortable: true, align: 'right' },
+					{ key: 'stations', label: t('dawn.stations'), sortable: true, align: 'right' },
+				]}
+			>
+				{#snippet cell(ap, c)}
+					{#if c.key === 'hostname'}
+						{ap.hostname || '—'}{ap.iface ? ` · ${ap.iface}` : ''}
+					{:else if c.key === 'bssid'}{ap.bssid}
+					{:else if c.key === 'channel'}{t('dawn.channel_freq', {
+							channel: ap.channel ?? '—',
+							freq: ap.freq ?? '—',
+						})}
+					{:else if c.key === 'utilization'}{formatPercent(ap.utilization / 255)}
+					{:else if c.key === 'stations'}{ap.stations}
+					{:else}{ap.ssid}{/if}
+				{/snippet}
+			</DataTable>
+		{:else}
+			<Alert testid="dawn-empty">{t(st.running ? 'dawn.empty' : 'dawn.not_running')}</Alert>
+		{/if}
+	</Section>
+	{#if st.aps.length || st.clients.length || st.probes.length}
+		<Section title={t('dawn.clients')} description={t('dawn.clients_hint')}>
+			<DataTable
+				testid="dawn-clients"
+				rows={st.clients}
+				rowKey={(c) => `${c.ssid}/${c.bssid}/${c.address}`}
+				filter={st.clients.length > 10}
+				empty={t('dawn.no_clients')}
+				columns={[
+					{ key: 'address', label: t('dawn.mac'), mono: true },
+					{ key: 'ssid', label: t('dawn.ssid'), sortable: true },
+					{ key: 'bssid', label: t('dawn.bssid'), mono: true },
+					{
+						key: 'signal',
+						label: t('dawn.signal'),
+						sortable: true,
+						align: 'right',
+						value: (c) => c.signal ?? -999,
+					},
+					{ key: 'rrm', label: t('dawn.rrm') },
+				]}
+			>
+				{#snippet cell(client, c)}
+					{#if c.key === 'signal'}{dbm(client.signal)}
+					{:else if c.key === 'ssid'}{client.ssid}
+					{:else if c.key === 'address'}{client.address}
+					{:else if c.key === 'bssid'}{client.bssid}
+					{:else}{client.rrm.replace(/[^PAT]/g, '') || '—'}{/if}
+				{/snippet}
+			</DataTable>
+		</Section>
+		<Section title={t('dawn.hearing')} description={t('dawn.hearing_hint')}>
+			<DataTable
+				testid="dawn-hearing"
+				rows={st.probes}
+				rowKey={(p) => `${p.ssid}/${p.address}/${p.bssid}`}
+				filter={st.probes.length > 10}
+				empty={t('dawn.no_probes')}
+				columns={[
+					{ key: 'address', label: t('dawn.mac'), mono: true },
+					{ key: 'ssid', label: t('dawn.ssid'), sortable: true },
+					{ key: 'bssid', label: t('dawn.bssid'), mono: true },
+					{ key: 'freq', label: t('dawn.freq'), sortable: true, align: 'right' },
+					{
+						key: 'signal',
+						label: t('dawn.signal'),
+						sortable: true,
+						align: 'right',
+						value: (p) => p.signal ?? -999,
+					},
+					{
+						key: 'score',
+						label: t('dawn.score'),
+						sortable: true,
+						align: 'right',
+						value: (p) => p.score ?? 0,
+					},
+				]}
+			>
+				{#snippet cell(probe, c)}
+					{#if c.key === 'signal'}{dbm(probe.signal)}
+					{:else if c.key === 'freq'}{t('dawn.mhz', { value: probe.freq })}
+					{:else if c.key === 'score'}{probe.score ?? '—'}
+					{:else if c.key === 'ssid'}{probe.ssid}
+					{:else if c.key === 'address'}{probe.address}
+					{:else}{probe.bssid}{/if}
+				{/snippet}
+			</DataTable>
+		</Section>
+	{/if}
+{/snippet}
+
+{#snippet settings(g: Group, section: string | undefined)}
+	{#if section}
+		{#if g.id === 'global' && uci.get('dawn', section, 'duration') === '0'}
+			<Alert kind="warning" testid="dawn-zero-duration">{t('dawn.zero_duration')}</Alert>
+		{/if}
+		<Fields columns={g.tab === 'scores' ? 3 : 2}>
+			{#each fields.filter((f) => f.group === (g.tab === 'scores' ? 'band' : g.id)) as f (f.key)}
+				{@render field(f, g, `dawn.${section}.${f.key}`)}
+			{/each}
+		</Fields>
+	{:else}
+		<Alert>
+			{t(g.id === '802_11ax' ? 'dawn.missing_6ghz' : 'dawn.missing')}
+			{#snippet actions()}
+				{#if writable}
+					<Button
+						icon={Plus}
+						onclick={() =>
+							uci.add('dawn', g.type, g.type === 'metric' ? g.id : undefined)}
+						testid="dawn-{g.id}-add">{t('dawn.add')}</Button
+					>
+				{/if}
+			{/snippet}
+		</Alert>
+	{/if}
+{/snippet}
+
+{#snippet field(f: Field, g: Group, ref: string)}
+	{@const label = t(`dawn.field_${f.key}`)}
+	{@const testid = `dawn-${g.id}-${f.key}`}
+	{@const description = hints[f.key] ? t(`dawn.${hints[f.key]}`) : undefined}
+	{#if f.kind === 'bool'}
+		<Toggle {label} uci={ref} {testid} />
+	{:else if f.kind === 'ssid' || f.kind === 'mac'}
+		<DynamicList
+			{label}
+			uci={ref}
+			{description}
+			placeholder={f.kind === 'mac' ? '02:11:22:33:44:55' : undefined}
+			validate={(v) => validate(f, v)}
+			{testid}
+		/>
+	{:else if choices[f.kind]}
+		<Select
+			{label}
+			uci={ref}
+			options={[
+				{ value: '', label: t('dawn.default') },
+				...choices[f.kind]!.map((v, i) => ({ value: String(i), label: t(`dawn.${v}`) })),
+			]}
+			{testid}
+		/>
+	{:else}
+		<TextField
+			{label}
+			uci={ref}
+			type={f.kind === 'secret' ? 'password' : 'text'}
+			autocomplete={f.kind === 'secret' ? 'new-password' : undefined}
+			{description}
+			placeholder={defaultOf(g.id, f.key)}
+			validate={(v) => validate(f, v)}
+			{testid}
+		/>
+	{/if}
+{/snippet}

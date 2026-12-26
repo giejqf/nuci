@@ -11,12 +11,14 @@ test('only allowlisted names with the right method resolve', () => {
 	eq(lookup('restore', 'POST').path, '/tmp/nuci-restore.tar.gz');
 	eq(lookup('../etc/shadow', 'GET'), null);
 	eq(lookup('constructor', 'GET'), null);
+	eq(lookup('backup\n', 'GET'), null);
 });
 
 test('session comes from the header, never null or malformed', () => {
 	eq(session_of({ 'x-nuci-session': 'fdd7a20456c721c148d5bd5d0b1e8e2a' }), 'fdd7a20456c721c148d5bd5d0b1e8e2a');
 	eq(session_of({ 'x-nuci-session': '00000000000000000000000000000000' }), null);
 	eq(session_of({ 'x-nuci-session': 'FDD7' }), null);
+	eq(session_of({ 'x-nuci-session': 'fdd7a20456c721c148d5bd5d0b1e8e2a\nx' }), null);
 	eq(session_of({}), null);
 	eq(session_of(null), null);
 });
@@ -47,6 +49,7 @@ test('download ranges', () => {
 	// Suffix and multi ranges are not supported: the whole file (allowed by RFC 9110).
 	eq(parse_range('bytes=-10', 100), null);
 	eq(parse_range('bytes=0-1,5-6', 100), null);
+	eq(parse_range('bytes=0-1\nx', 100), null);
 });
 
 test('uploads in chunks: offsets must continue the .part file', () => {

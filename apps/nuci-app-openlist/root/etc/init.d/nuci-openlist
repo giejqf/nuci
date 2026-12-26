@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# The stock reload only writes /etc/openlist/config.json: a running OpenList
+# reads it at start and keeps the old settings, because its argv is unchanged.
+START=99
+USE_PROCD=1
+start_service() {
+ procd_open_instance
+ procd_set_param command /bin/true
+ procd_close_instance
+}
+reload_service() {
+ # The marker already holds its own fd 1000 lock. In a subshell, replace it
+ # with the stock service's lock, so its own trigger cannot interleave.
+ # A stopped OpenList stays stopped.
+ (
+  exec 1000>/var/lock/procd_openlist.lock
+  flock 1000 || exit 1
+  if /etc/init.d/openlist running; then
+   /etc/init.d/openlist restart
+  fi
+ )
+}
+service_triggers() {
+ procd_add_reload_trigger openlist
+}

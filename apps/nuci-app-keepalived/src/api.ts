@@ -32,7 +32,9 @@ export interface Status {
 	snapshot_job: Job;
 }
 export interface FileData {
+	/** Empty for a stored private key: the router never sends it back. */
 	text: string;
+	exists: boolean;
 	revision: string;
 	path: string;
 }

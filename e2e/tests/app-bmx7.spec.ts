@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-bmx7/src/api';
 import { appChecks } from '../lib/app-coverage';
@@ -34,6 +33,9 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		return r.stdout ?? '';
 	};
 	const ip = (...a: string[]) => exec('/sbin/ip', a);
+	// ip-full reports a table without routes as an error, BusyBox prints nothing.
+	const table = async () =>
+		(await rpc.file.exec('/sbin/ip', ['-6', 'route', 'show', 'table', '171'])).stdout ?? '';
 	async function run(action: string) {
 		await rpc.client.call('nuci.bmx7', 'service', { action });
 		await expect
@@ -47,13 +49,13 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		expect(Date.now() - began).toBeGreaterThanOrEqual(10000);
 	}
 	try {
-		expect(initial.running).toBe(false);
+		// The package starts the daemon when it is installed.
+		if (initial.running) await run('stop');
+		expect((await status()).running).toBe(false);
 		expect(before.nuci_key).toBeUndefined();
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toMatch(new RegExp(`^${ns}\\b`, 'm'));
-		expect(
-			(await rpc.file.exec('/sbin/ip', ['-6', 'route', 'show', 'table', '171'])).stdout ?? '',
-		).toBe('');
+		expect(await table()).toBe('');
 		expect(await ip('-6', 'rule', 'show')).not.toMatch(/^171:\s/m);
 		expect(
 			await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']),
@@ -121,45 +123,47 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 			'-d0',
 		]);
 		await login(page, 'network/bmx7');
+		const settings = page.getByRole('tab', { name: 'Settings', exact: true });
+		await settings.click();
 		await expect(page.getByTestId('mx-config')).toBeVisible();
-		await page.getByTestId('mx-edit-general').click();
-		await page.getByTestId('mx-field-hostname').fill('Cancelled');
-		await page.getByTestId('mx-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('mx-add-dev').click();
-		await page.getByTestId('mx-name').fill('nuci_cancel');
-		await page.getByTestId('mx-field-dev').fill(dev);
-		await page.getByTestId('mx-cancel').click();
+		const field = (key: string) => page.getByTestId(`mx-field-${key}`);
+		await page.getByTestId('mx-dev-add').click();
+		await page.getByTestId('mx-dev-name').fill('nuci_cancel');
+		await field('dev').fill(dev);
+		await page.getByTestId('mx-dev-editor').getByRole('button', { name: 'Cancel' }).click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		for (const [id, s] of Object.entries(fixtureBefore))
-			if (s['.type'] === 'dev') await page.getByTestId(`mx-remove-${id}`).click();
-		await page.getByTestId('mx-edit-general').click();
-		await page.getByTestId('mx-field-hostname').fill('bad name');
-		await page.getByTestId('mx-done').click();
-		await expect(page.getByTestId('mx-editor')).toBeVisible();
-		await page.getByTestId('mx-field-hostname').fill('NuCI-main');
+			if (s['.type'] === 'dev')
+				await page
+					.getByTestId('mx-dev')
+					.locator(`[data-section="${id}"]`)
+					.getByRole('button', { name: /^Delete/ })
+					.click();
+		await field('hostname').fill('bad name');
+		await field('hostname').blur();
+		await expect(page.getByText('Up to 32 letters, digits')).toBeVisible();
+		await field('hostname').fill('NuCI-main');
 		await page.getByTestId('mx-monitoring').check();
-		await page.getByTestId('mx-field-jsonUpdateInterval').fill('1000');
-		await page.getByTestId('mx-done').click();
-		await page.getByTestId('mx-add-dev').click();
-		await page.getByTestId('mx-name').fill('nuci_mesh');
-		await page.getByTestId('mx-field-dev').fill('bad device');
-		await page.getByTestId('mx-done').click();
-		await expect(page.getByTestId('mx-editor')).toBeVisible();
-		await page.getByTestId('mx-field-dev').fill(dev);
-		await page.getByTestId('mx-field-channel').fill('0');
-		await page.getByTestId('mx-field-rateMax').fill('100M');
-		await page.getByTestId('mx-done').click();
-		await expect(page.getByTestId('mx-editor')).toBeVisible();
-		await page.getByTestId('mx-field-rateMax').fill('100000000');
-		await page.getByTestId('mx-done').click();
-		await page.getByTestId('mx-add-ipVersion').click();
-		await page.getByTestId('mx-field-tableHnas').fill('255');
-		await page.getByTestId('mx-done').click();
-		await expect(page.getByTestId('mx-editor')).toBeVisible();
-		await page.getByTestId('mx-field-tableHnas').fill('171');
-		await page.getByTestId('mx-field-tablePrefHnas').fill('171');
-		await page.getByTestId('mx-done').click();
+		await field('jsonUpdateInterval').fill('1000');
+		await page.getByTestId('mx-dev-add').click();
+		await page.getByTestId('mx-dev-name').fill('nuci_mesh');
+		await field('dev').fill('bad device');
+		await page.getByTestId('mx-dev-done').click();
+		await expect(page.getByTestId('mx-dev-editor')).toBeVisible();
+		await field('dev').fill(dev);
+		await field('channel').fill('0');
+		await field('rateMax').fill('100M');
+		await page.getByTestId('mx-dev-done').click();
+		await expect(page.getByTestId('mx-dev-editor')).toBeVisible();
+		await field('rateMax').fill('100000000');
+		await page.getByTestId('mx-dev-done').click();
+		await expect(page.getByTestId('mx-dev-editor')).toBeHidden();
+		await page.getByTestId('mx-ipVersion-add').click();
+		await field('tableHnas').fill('255');
+		await field('tableHnas').blur();
+		await expect(page.getByText('Enter a whole number in the allowed range')).toBeVisible();
+		await field('tableHnas').fill('171');
+		await field('tablePrefHnas').fill('171');
 		expect(await rpc.uci.getAll('bmx7')).toEqual(fixtureBefore);
 		await apply();
 		await run('start');
@@ -174,38 +178,31 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 			})
 			.toBe(true);
 		await expect
-			.poll(
-				async () =>
-					(await ip('-6', 'route', 'show', 'table', '171')).includes('fd42:7::/64'),
-				{ timeout: slow(45000) },
-			)
+			.poll(async () => (await table()).includes('fd42:7::/64'), { timeout: slow(45000) })
 			.toBe(true);
 		expect(
 			(await rpc.file.exec('/bin/ping', ['-6', '-c', '1', '-W', '1', 'fd42:7::1'])).code,
 		).toBe(0);
+		await page.getByRole('tab', { name: 'This node' }).click();
 		await expect(
 			page.getByTestId('mx-runtime-links').filter({ hasText: 'NuCI-peer' }),
 		).toContainText(dev);
+		await page.getByRole('tab', { name: 'Mesh', exact: true }).click();
 		await expect(
 			page.getByTestId('mx-runtime-routes').filter({ hasText: 'NuCI-peer' }),
 		).toContainText(dev);
-		writeFileSync(
-			'/tmp/nuci-bmx7-browser-live.json',
-			JSON.stringify(await status(), null, 2) + '\n',
-		);
 		const id = (await status()).info.shortId;
-		await page.getByTestId('mx-edit-general').click();
-		await page.getByTestId('mx-field-hostname').fill('NuCI-updated');
-		await page.getByTestId('mx-done').click();
+		await settings.click();
+		await field('hostname').fill('NuCI-updated');
 		await apply();
 		await expect
 			.poll(async () => (await status()).info.name, { timeout: slow(45000) })
 			.toBe('NuCI-updated');
 		expect((await status()).info.shortId).toBe(id);
-		await page.getByTestId('mx-add-unicastHna').click();
-		await page.getByTestId('mx-name').fill('nuci_advert');
-		await page.getByTestId('mx-field-unicastHna').fill('fd42:8::/64');
-		await page.getByTestId('mx-done').click();
+		await page.getByTestId('mx-unicastHna-add').click();
+		await page.getByTestId('mx-unicastHna-name').fill('nuci_advert');
+		await field('unicastHna').fill('fd42:8::/64');
+		await page.getByTestId('mx-unicastHna-done').click();
 		await apply();
 		await expect
 			.poll(
@@ -232,7 +229,11 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 				])
 			).code,
 		).toBe(0);
-		await page.getByTestId('mx-remove-nuci_advert').click();
+		await page
+			.getByTestId('mx-unicastHna')
+			.locator('[data-section="nuci_advert"]')
+			.getByRole('button', { name: /^Delete/ })
+			.click();
 		await apply();
 		await expect
 			.poll(
@@ -245,6 +246,7 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 			.toBe(false);
 		await page.getByTestId('mx-log').click();
 		await expect(page.getByTestId('mx-log-text')).toBeVisible();
+		await page.getByTestId('mx-log-modal').getByRole('button', { name: 'Close' }).click();
 		await run('enable');
 		expect((await status()).boot).toBe(true);
 		await run('disable');
@@ -298,8 +300,8 @@ appChecks({
 	id: 'bmx7',
 	route: 'network/bmx7',
 	username: 'e2emxview',
-	ready: 'mx-config',
-	readonlyDialog: { open: 'mx-edit-general', field: 'mx-field-hostname' },
+	ready: 'mx-running',
+	readonlyControls: ['mx-start', 'mx-stop', 'mx-restart', 'mx-reload'],
 	control: { object: 'nuci.bmx7', method: 'service', args: { action: 'stop' } },
 	config: { name: 'bmx7', section: 'general', option: 'hostname', value: 'changed' },
 });

@@ -15,8 +15,8 @@ return {
 			call: () => status({ uci: cursor(), ubus: bus })
 		},
 		info: {
-			args: { table: 'all' },
-			call: (args) => info({ uci: cursor(), ubus: bus }, args.table)
+			args: {},
+			call: () => info({ uci: cursor(), ubus: bus })
 		},
 		service: {
 			args: { target: 'olsrd', action: 'start' },

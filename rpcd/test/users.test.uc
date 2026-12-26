@@ -46,11 +46,17 @@ test('groups come from the installed ACL files', () => {
 	eq(groups(ctx), { 'nuci-network': '', 'nuci-status': 'Status' });
 });
 
+test('an ACL file that is not JSON does not hide the other groups', () => {
+	let ctx = setup().ctx;
+	writefile(ctx.root + '/usr/share/rpcd/acl.d/broken.json', '{ "nuci-x": ');
+	eq(keys(groups(ctx)), [ 'nuci-network', 'nuci-status' ]);
+});
+
 test('create: system account without a shell, password via passwd, login section', () => {
 	let st = setup(), ctx = st.ctx, pws = st.pws;
 	eq(create(ctx, { username: 'viewer', password: 'S3cret-pw', read: [ 'nuci-status' ], write: [] }), { username: 'viewer' });
 	ok(index(readfile(ctx.root + '/etc/passwd'), 'viewer:x:1000:65534:NuCI user:/var:/bin/false\n') >= 0, 'passwd line');
-	ok(match(readfile(ctx.root + '/etc/shadow'), /\nviewer:\*:[0-9]+:0:99999:7:::\n/), 'shadow line');
+	ok(match(readfile(ctx.root + '/etc/shadow'), /\nviewer:\*:[0-9]+:0:99999:7:::\n/s), 'shadow line');
 	eq(pws, { viewer: 'S3cret-pw' });
 	let u = filter(list(ctx).users, (x) => x.username == 'viewer')[0];
 	eq(u, { username: 'viewer', read: [ 'nuci-status' ], write: [], builtin: false, managed: true });
@@ -64,6 +70,7 @@ test('create refuses root, existing accounts, bad names, weak passwords and unkn
 	eq(create(ctx, { username: 'daemon', password: 'S3cret-pw' }), 8);
 	eq(create(ctx, { username: 'Bad Name', password: 'S3cret-pw' }), 2);
 	eq(create(ctx, { username: 'x;rm', password: 'S3cret-pw' }), 2);
+	eq(create(ctx, { username: 'ok\ntoor:x:0:0', password: 'S3cret-pw' }), 2);
 	eq(create(ctx, { username: 'ok', password: 'short' }), 2);
 	eq(create(ctx, { username: 'ok', password: 'line\nbreak-pw' }), 2);
 	eq(create(ctx, { username: 'ok', password: 'S3cret-pw', read: [ 'nuci-unknown' ] }), 2);

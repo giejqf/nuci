@@ -2,8 +2,21 @@
 <!-- Status → Processes: refreshed every 3 s while visible; signals via nuci.status. -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
-	import { isRpcError, SIGNALS, type ProcessInfo } from '@nuci/rpc';
-	import { DataTable, formatBytes, formatPercent, Modal, Page, Section, toasts } from '@nuci/ui';
+	import { SIGNALS, type ProcessInfo } from '@nuci/rpc';
+	import {
+		Alert,
+		Button,
+		DataTable,
+		errorText,
+		formatBytes,
+		formatPercent,
+		Loading,
+		Modal,
+		Page,
+		poll,
+		Section,
+		toasts,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
@@ -41,26 +54,13 @@
 			};
 			error = '';
 		} catch (e) {
-			error = isRpcError(e) ? t(e.messageKey) : String(e);
+			error = errorText(e);
 		} finally {
 			loaded = true;
 		}
 	}
 
-	onMount(() => {
-		let timer: ReturnType<typeof setTimeout>;
-		let gone = false;
-		// One request at a time: the next refresh is scheduled after this one ends.
-		const loop = async () => {
-			if (document.visibilityState === 'visible') await load();
-			if (!gone) timer = setTimeout(loop, 3000);
-		};
-		void loop();
-		return () => {
-			gone = true;
-			clearTimeout(timer);
-		};
-	});
+	onMount(() => poll(load, 3000));
 
 	function ask(row: Row, signal: keyof typeof SIGNALS) {
 		pending = { row, signal };
@@ -76,7 +76,7 @@
 			toasts.success(t('processes.sent', { signal, pid: row.pid }));
 			await load();
 		} catch (e) {
-			toasts.error(isRpcError(e) ? t(e.messageKey) : String(e));
+			toasts.error(errorText(e));
 		}
 		pending = null;
 	}
@@ -94,20 +94,15 @@
 		},
 		{ key: 'rss', label: t('processes.col.memory'), sortable: true, align: 'right' as const },
 		{ key: 'command', label: t('processes.col.command'), sortable: true },
-		...(canSignal
-			? [{ key: 'actions', label: t('processes.col.actions'), align: 'right' as const }]
-			: []),
+		...(canSignal ? [{ key: 'actions', label: '', align: 'right' as const }] : []),
 	]);
 </script>
 
 <Page title={t('processes.title')} description={t('processes.description')}>
 	<Section>
-		{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+		{#if error}<Alert kind="error">{error}</Alert>{/if}
 		{#if !loaded}
-			<div class="flex justify-center p-8" role="status">
-				<span class="loading loading-spinner" role="img" aria-label={t('ui.loading')}
-				></span>
-			</div>
+			<Loading />
 		{:else}
 			<DataTable
 				testid="processes"
@@ -125,30 +120,27 @@
 					{:else if col.key === 'rss'}
 						{formatBytes(row.rss * 1024)}
 					{:else if col.key === 'command'}
-						<span class="font-mono text-xs break-all">{row.command}</span>
+						<span class="font-mono text-xs wrap-anywhere">{row.command}</span>
 					{:else if col.key === 'actions'}
 						{#if row.pid > 1 && !row.command.startsWith('[')}
-							<div class="join w-max">
-								<button
-									type="button"
-									class="btn btn-xs join-item"
-									onclick={() => ask(row, 'HUP')}
-									aria-label={t('processes.hup_pid', { pid: row.pid })}
-									>HUP</button
+							<div class="flex justify-end gap-1">
+								<Button
+									kind="ghost"
+									size="xs"
+									label={t('processes.hup_pid', { pid: row.pid })}
+									onclick={() => ask(row, 'HUP')}>HUP</Button
 								>
-								<button
-									type="button"
-									class="btn btn-xs join-item"
-									onclick={() => ask(row, 'TERM')}
-									aria-label={t('processes.term_pid', { pid: row.pid })}
-									>TERM</button
+								<Button
+									kind="ghost"
+									size="xs"
+									label={t('processes.term_pid', { pid: row.pid })}
+									onclick={() => ask(row, 'TERM')}>TERM</Button
 								>
-								<button
-									type="button"
-									class="btn btn-xs btn-error join-item"
-									onclick={() => ask(row, 'KILL')}
-									aria-label={t('processes.kill_pid', { pid: row.pid })}
-									>KILL</button
+								<Button
+									kind="ghost-danger"
+									size="xs"
+									label={t('processes.kill_pid', { pid: row.pid })}
+									onclick={() => ask(row, 'KILL')}>KILL</Button
 								>
 							</div>
 						{/if}
@@ -164,14 +156,10 @@
 <Modal bind:open={confirming} title={t('processes.confirm_title')} testid="signal-confirm">
 	{#if pending}
 		<p>{t('processes.confirm', { signal: pending.signal, pid: pending.row.pid })}</p>
-		<p class="mt-2 font-mono text-xs break-all">{pending.row.command}</p>
+		<p class="mt-2 font-mono text-xs wrap-anywhere">{pending.row.command}</p>
 	{/if}
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (confirming = false)}
-			>{t('ui.cancel')}</button
-		>
-		<button type="button" class="btn btn-error" onclick={send} data-testid="signal-send"
-			>{t('processes.send')}</button
-		>
+		<Button kind="ghost" onclick={() => (confirming = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={send} testid="signal-send">{t('processes.send')}</Button>
 	{/snippet}
 </Modal>

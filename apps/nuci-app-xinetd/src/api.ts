@@ -10,9 +10,8 @@ export interface XinetdInstanceStatus {
 export interface XinetdJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	/** Exit code of the finished job. */
+	rc?: number | null;
 }
 
 export interface XinetdStatus {

@@ -57,7 +57,7 @@ async function fixture() {
 				.toBe(action !== 'stop');
 	}
 	ssh(
-		`set -eu\numask 077\nmkdir -m 700 '${home}'\ncp -p /etc/config/basicstation '${home}/config'\nif test -d /tmp/basicstation;then cp -pr /tmp/basicstation '${home}/runtime';fi\nif test -d /etc/nuci-basicstation/certificates;then cp -pr /etc/nuci-basicstation/certificates '${home}/certificates';fi\nfor c in network firewall dhcp uhttpd;do sha256sum "/etc/config/$c";done > '${home}/core.sha'\n`,
+		`set -eu\numask 077\nmkdir -m 700 '${home}'\ncp -p /etc/config/basicstation '${home}/config'\nif test -d /tmp/basicstation;then cp -pr /tmp/basicstation '${home}/runtime';fi\nif test -d /etc/nuci-basicstation/certificates;then cp -pr /etc/nuci-basicstation/certificates '${home}/certificates';fi\nfor c in network firewall dhcp uhttpd;do sha256sum "/etc/config/$c";done > '${home}/core.sha'\nuci set basicstation.auth.addr=localhost\nuci set basicstation.auth.port=8887\nuci commit basicstation\n`,
 	);
 	async function cleanup() {
 		await run('stop').catch(() => {});
@@ -75,13 +75,23 @@ async function apply(page: Page) {
 	await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 	await expect(page.getByTestId('bst-ready')).toBeVisible();
 }
-async function edit(page: Page, tab: string, id: string) {
-	await page.getByRole('tab', { name: tab, exact: true }).click();
-	await page.getByTestId('bst-edit-' + id).click();
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+/** Opens the dialog of a stored entry of the list `bst-<type>`. */
+async function edit(page: Page, type: string, id: string) {
+	await page
+		.locator(`[data-testid="bst-${type}"] tr[data-section="${id}"] button`)
+		.first()
+		.click();
 }
-async function done(page: Page) {
-	await page.getByTestId('bst-done').click();
-	await expect(page.getByTestId('bst-editor')).toBeHidden();
+async function remove(page: Page, type: string, id: string) {
+	await page
+		.locator(`[data-testid="bst-${type}"] tr[data-section="${id}"]`)
+		.getByRole('button', { name: /^Delete/ })
+		.click();
+}
+async function done(page: Page, type: string) {
+	await page.getByTestId(`bst-${type}-done`).click();
+	await expect(page.getByTestId(`bst-${type}-editor`)).toBeHidden();
 }
 async function connection(predicate: (e: LnsEvent) => boolean) {
 	await expect
@@ -106,17 +116,17 @@ test('Basic Station: actual LNS discovery/version, staged radio/RSSI/gain refere
 		await login(page, route);
 		await expect(page.getByTestId('bst-ready')).toBeVisible();
 		const before = await f.rpc.uci.getAll('basicstation');
-		await edit(page, 'Authentication', 'auth');
+		await tab(page, 'Server');
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-addr').fill('cancelled.example');
-		await page.getByTestId('bst-cancel').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
 		expect(await f.rpc.uci.getAll('basicstation')).toEqual(before);
-		await edit(page, 'Authentication', 'auth');
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-addr').fill('10.0.2.2');
 		await page.getByTestId('bst-field-port').fill('65536');
-		await page.getByTestId('bst-done').click();
-		await expect(
-			page.getByTestId('bst-editor').getByRole('alert').filter({ hasText: 'Server port' }),
-		).toBeVisible();
+		await page.getByTestId('bst-auth-done').click();
+		await expect(page.getByTestId('bst-field-port')).toHaveAttribute('aria-invalid', 'true');
 		await page.getByTestId('bst-field-port').fill('8998');
 		await page.getByTestId('bst-field-mode').selectOption('no');
 		const axe = await new AxeBuilder({ page })
@@ -125,7 +135,7 @@ test('Basic Station: actual LNS discovery/version, staged radio/RSSI/gain refere
 		expect(
 			axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
 		).toEqual([]);
-		await done(page);
+		await done(page, 'auth');
 		expect(await f.rpc.uci.getAll('basicstation')).toEqual(before);
 		await apply(page);
 		expect((await f.status()).running).toBe(false);
@@ -135,54 +145,49 @@ test('Basic Station: actual LNS discovery/version, staged radio/RSSI/gain refere
 		expect((await f.status()).native_running).toBe(false);
 		expect((await f.status()).station_id).toMatch(/^([0-9a-f]{2}:){7}[0-9a-f]{2}$/i);
 		expect((await f.status()).radio_present).toBe(false);
-		await page.getByRole('tab', { name: 'RSSI compensation', exact: true }).click();
-		await page.getByTestId('bst-remove-std').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'still referenced' })).toBeVisible();
-		await page.getByTestId('bst-add-rssitcomp').click();
-		await page.getByTestId('bst-id').fill('auxcomp');
+		await tab(page, 'Radio profiles');
+		await remove(page, 'rssitcomp', 'std');
+		await expect(page.getByText('This entry is in use.')).toBeVisible();
+		await expect(page.locator('tr[data-section="std"]')).toBeVisible();
+		await page.getByTestId('bst-rssitcomp-add').click();
+		await page.getByTestId('bst-rssitcomp-name').fill('auxcomp');
 		await page.getByTestId('bst-field-coeff_c').fill('21.5');
-		await done(page);
+		await done(page, 'rssitcomp');
 		await apply(page);
-		await page.getByRole('tab', { name: 'RF profiles', exact: true }).click();
-		await page.getByTestId('bst-add-rfconf').click();
-		await page.getByTestId('bst-id').fill('rfconf01');
-		await page.getByTestId('bst-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Section ID' })).toBeVisible();
-		await page.getByTestId('bst-id').fill('auxrf');
+		await page.getByTestId('bst-rfconf-add').click();
+		await page.getByTestId('bst-rfconf-name').fill('rfconf01');
+		await page.getByTestId('bst-rfconf-done').click();
+		await expect(page.getByText('One profile name must not contain another.')).toBeVisible();
+		await page.getByTestId('bst-rfconf-name').fill('auxrf');
 		await page.getByTestId('bst-field-useRssiTcomp').selectOption('auxcomp');
 		await page.getByTestId('bst-field-txEnable').check();
-		await done(page);
+		await done(page, 'rfconf');
 		await apply(page);
-		await page.getByRole('tab', { name: 'TX gain table', exact: true }).click();
-		await page.getByTestId('bst-add-txlut').click();
+		await page.getByTestId('bst-txlut-add').click();
 		await page.getByTestId('bst-field-rfPower').fill('10');
 		await page.getByTestId('bst-field-pwrIdx').fill('5');
 		await page
 			.getByTestId('bst-field-usedBy')
 			.getByRole('checkbox', { name: 'auxrf', exact: true })
 			.check();
-		await done(page);
+		await done(page, 'txlut');
 		await apply(page);
 		const gain = Object.values(await f.rpc.uci.getAll('basicstation')).find(
 			(r) => r['.type'] === 'txlut' && Array.isArray(r.usedBy) && r.usedBy.includes('auxrf'),
 		)!;
-		await edit(page, 'Radio', 'sx130x');
+		await tab(page, 'Gateway');
 		await page.getByTestId('bst-field-radio1').selectOption('auxrf');
-		await done(page);
 		await apply(page);
 		ssh(
 			"ucode - <<'UCODE'\nimport {readfile} from 'fs';let r=json(readfile('/tmp/basicstation/station.conf')).radio_conf.radio_1;if(r.rssi_tcomp.coeff_c!=21.5||r.tx_gain_lut[0].rf_power!=10||r.tx_gain_lut[0].pwr_idx!=5)exit(1);\nUCODE\n",
 		);
-		await edit(page, 'Radio', 'sx130x');
 		await page.getByTestId('bst-field-radio1').selectOption('rfconf1');
-		await done(page);
 		await apply(page);
-		await page.getByRole('tab', { name: 'TX gain table', exact: true }).click();
-		await page.getByTestId('bst-remove-' + gain['.name']).click();
-		await page.getByRole('tab', { name: 'RF profiles', exact: true }).click();
-		await page.getByTestId('bst-remove-auxrf').click();
-		await page.getByRole('tab', { name: 'RSSI compensation', exact: true }).click();
-		await page.getByTestId('bst-remove-auxcomp').click();
+		await tab(page, 'Radio profiles');
+		await remove(page, 'txlut', String(gain['.name']));
+		await remove(page, 'rfconf', 'auxrf');
+		await remove(page, 'rssitcomp', 'auxcomp');
+		await expect(page.locator('tr[data-section="auxcomp"]')).toHaveCount(0);
 		await apply(page);
 		await f.run('disable');
 		expect((await f.status()).boot).toBe(false);
@@ -204,12 +209,10 @@ test('Basic Station: public certificates, server TLS, native token, mutual TLS a
 		await login(page, route);
 		await expect(page.getByTestId('bst-ready')).toBeVisible();
 		const before = await f.rpc.uci.getAll('basicstation');
-		await page.getByRole('tab', { name: 'Certificates', exact: true }).click();
+		await tab(page, 'Server');
 		await page.getByTestId('bst-cert-trust').setInputFiles(lab + '/ca.crt');
 		await page.getByTestId('bst-upload-trust').click();
-		await expect(
-			page.getByRole('status').filter({ hasText: 'Certificate saved' }),
-		).toBeVisible();
+		await expect(page.getByTestId('bst-show-trust')).toBeVisible();
 		expect(await f.rpc.uci.getAll('basicstation')).toEqual(before);
 		const ca = await f.rpc.client.call<{ path: string; text: string }>(
 			'nuci.basicstation',
@@ -217,11 +220,11 @@ test('Basic Station: public certificates, server TLS, native token, mutual TLS a
 			{ kind: 'trust' },
 		);
 		expect(ca.text).toContain('BEGIN CERTIFICATE');
-		await edit(page, 'Authentication', 'auth');
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-addr').fill('10.0.2.2');
 		await page.getByTestId('bst-field-port').fill('8999');
 		await page.getByTestId('bst-field-mode').selectOption('server');
-		await done(page);
+		await done(page, 'auth');
 		await apply(page);
 		await f.run('start');
 		await connection(
@@ -229,26 +232,31 @@ test('Basic Station: public certificates, server TLS, native token, mutual TLS a
 		);
 		await permissions();
 		await reset();
-		await edit(page, 'Authentication', 'auth');
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-mode').selectOption('serverAndClientToken');
 		await page.getByTestId('bst-field-token').fill(token);
-		await done(page);
+		await done(page, 'auth');
 		await apply(page);
 		await connection(
 			(e) => e.path === '/mux' && e.payload.msgtype === 'version' && e.tokenMatched,
 		);
-		await page.getByRole('tab', { name: 'Certificates', exact: true }).click();
+		await tab(page, 'Server');
 		await page.getByTestId('bst-cert-crt').setInputFiles(lab + '/client.crt');
 		await page.getByTestId('bst-upload-crt').click();
-		await expect(
-			page.getByRole('status').filter({ hasText: 'Certificate saved' }),
-		).toBeVisible();
+		await expect(page.getByTestId('bst-show-crt')).toBeVisible();
 		await reset();
-		await edit(page, 'Authentication', 'auth');
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-mode').selectOption('serverAndClient');
+		// This mode is refused while the station has no key.
+		await page.getByTestId('bst-auth-done').click();
+		await expect(page.getByTestId('bst-auth-editor')).toBeVisible();
+		await page.getByTestId('bst-key-file').setInputFiles(lab + '/client.crt');
+		await expect(page.getByText('Choose a PEM private key', { exact: false })).toBeVisible();
 		await page.getByTestId('bst-key-file').setInputFiles(lab + '/client.key');
-		await expect(page.getByText('A private key is configured.', { exact: true })).toBeVisible();
-		await done(page);
+		await expect(
+			page.getByText('A key is set. Choose a file to replace it.', { exact: true }),
+		).toBeVisible();
+		await done(page, 'auth');
 		await apply(page);
 		await connection(
 			(e) => e.path === '/mux' && e.payload.msgtype === 'version' && e.clientAuthenticated,
@@ -257,10 +265,10 @@ test('Basic Station: public certificates, server TLS, native token, mutual TLS a
 		expect(JSON.stringify(await f.status())).not.toContain(token);
 		expect(JSON.stringify(await f.status())).not.toContain('BEGIN PRIVATE KEY');
 		await reset();
-		await edit(page, 'Authentication', 'auth');
+		await edit(page, 'auth', 'auth');
 		await page.getByTestId('bst-field-cred').selectOption('cups');
 		await page.getByTestId('bst-field-mode').selectOption('serverAndClientToken');
-		await done(page);
+		await done(page, 'auth');
 		await apply(page);
 		await connection((e) => e.path === '/update-info' && e.tokenMatched);
 		await permissions();
@@ -272,7 +280,7 @@ test('Basic Station: public certificates, server TLS, native token, mutual TLS a
 		expect(log.text).not.toContain('nuci-basicstation-public-fixture-token');
 		expect(log.text).not.toContain('nuci-synthetic-log-key-fragment');
 		expect(log.redacted).toBeGreaterThan(0);
-		await page.getByRole('tab', { name: 'Log', exact: true }).click();
+		await tab(page, 'Log');
 		await expect(page.getByTestId('bst-log')).toContainText('safe visible progress');
 	} finally {
 		await f.cleanup();
@@ -308,12 +316,12 @@ test('Basic Station: read-only auth and public-certificate controls', async ({ p
 	try {
 		await loginAs(page, username, password, route);
 		await expect(page.getByTestId('bst-ready')).toBeVisible();
-		await edit(page, 'Authentication', 'auth');
+		await tab(page, 'Server');
+		await edit(page, 'auth', 'auth');
 		await expect(page.getByTestId('bst-field-addr')).toHaveAttribute('readonly', '');
 		await expect(page.getByTestId('bst-field-mode')).toBeDisabled();
-		await expect(page.getByTestId('bst-done')).toBeDisabled();
-		await page.getByTestId('bst-cancel').click();
-		await page.getByRole('tab', { name: 'Certificates', exact: true }).click();
+		await expect(page.getByTestId('bst-auth-done')).toHaveCount(0);
+		await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
 		await expect(page.getByTestId('bst-cert-trust')).toBeDisabled();
 		await expect(page.getByTestId('bst-cert-crt')).toBeDisabled();
 		await expect(page.getByTestId('bst-upload-trust')).toBeDisabled();

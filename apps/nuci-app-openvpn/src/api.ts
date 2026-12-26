@@ -76,8 +76,3 @@ export const openvpnApi = (host: HostContext) => ({
 	genkey: (name: string, kind: 'tls-crypt' | 'secret') =>
 		host.call<VpnFile>('nuci.openvpn', 'genkey', { name, kind }),
 });
-
-export const NAME_RE = /^[A-Za-z0-9_]{1,32}$/;
-/** File names the router accepts in /etc/openvpn (the server checks again). */
-export const FILE_RE =
-	/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}\.(ovpn|conf|crt|cer|pem|key|crl|dh|auth|pass)$/;

@@ -1,51 +1,148 @@
 {
 	"object": "nuci.qosify",
-	"package": "nuci-app-qosify",
-	"methods": {
-		"status": {
-			"access": "read",
-			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "number|null",
-				"qosify_status": "object|null",
-				"stats": "object|null",
-				"entries": "object[]",
-				"networks": "string[]",
-				"job": "object"
-			}
-		},
-		"rules": {
-			"access": "read",
-			"args": {},
-			"returns": {
-				"path": "string",
-				"content": "string",
-				"size": "number",
-				"truncated": "boolean"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"rules": {},
 		"write_rules": {
-			"access": "write",
-			"args": {
-				"content": "string"
-			},
-			"returns": {
-				"ok": "boolean",
-				"size": "number"
-			}
+			"content": "String"
 		},
 		"service": {
-			"access": "write",
-			"args": {
-				"action": "start|stop|restart|reload|enable|disable"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 2261,
+				"qosify_status": {
+					"devices": {},
+					"interfaces": {}
+				},
+				"stats": {
+					"besteffort": {
+						"packets": 0
+					},
+					"bulk": {
+						"packets": 0
+					},
+					"video": {
+						"packets": 0
+					},
+					"voice": {
+						"packets": 0
+					}
+				},
+				"entries": [
+					{
+						"type": "udp_port",
+						"addr": "53",
+						"dscp": "voice",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "udp_port",
+						"addr": "80",
+						"dscp": "+besteffort",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "udp_port",
+						"addr": "123",
+						"dscp": "voice",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "udp_port",
+						"addr": "443",
+						"dscp": "+besteffort",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "udp_port",
+						"addr": "5353",
+						"dscp": "voice",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "tcp_port",
+						"addr": "22",
+						"dscp": "+video",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "tcp_port",
+						"addr": "53",
+						"dscp": "voice",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "tcp_port",
+						"addr": "80",
+						"dscp": "+besteffort",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "tcp_port",
+						"addr": "443",
+						"dscp": "+besteffort",
+						"file": true,
+						"user": false
+					},
+					{
+						"type": "tcp_port",
+						"addr": "5353",
+						"dscp": "voice",
+						"file": true,
+						"user": false
+					}
+				],
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "qosify",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "rules",
+			"args": {},
+			"status": 0,
+			"result": {
+				"path": "/etc/qosify/00-defaults.conf",
+				"content": "# DNS\ntcp:53\t\tvoice\ntcp:5353\tvoice\nudp:53\t\tvoice\nudp:5353\tvoice\n\n# NTP\nudp:123\t\tvoice\n\n# SSH\ntcp:22\t\t+video\n\n# HTTP/QUIC\ntcp:80\t\t+besteffort\ntcp:443\t\t+besteffort\nudp:80\t\t+besteffort\nudp:443\t\t+besteffort\n",
+				"size": 203,
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

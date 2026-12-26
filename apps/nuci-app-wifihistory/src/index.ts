@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'wifihistory',
 	path: 'status/wifihistory',
-	title: 'Wi-Fi Station History',
+	title: 'Wi-Fi history',
 	titleKey: 'app.wifihistory.nav',
 	component: Page,
 	css,

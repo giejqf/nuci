@@ -1,8 +1,8 @@
 {
 	"object": "nuci.mosquitto",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -23,7 +23,7 @@
 				"native_running": false,
 				"foreign": false,
 				"managed": true,
-				"boot": true,
+				"boot": false,
 				"config_mode": "stock",
 				"config_file": "/etc/mosquitto/mosquitto.conf",
 				"stock_conf_exists": true,
@@ -38,8 +38,8 @@
 					"name": "mosquitto",
 					"running": false,
 					"command": "/usr/libexec/nuci/mosquitto-controller service stop",
-					"started": 1796591897,
-					"finished": 1796591897,
+					"started": 1798203195,
+					"finished": 1798203195,
 					"rc": 0
 				}
 			}

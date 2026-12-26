@@ -260,7 +260,7 @@ test('secure: tightens UCI and generated file permissions and rejects symlinks',
 	});
 });
 
-test('service: enforces action allowlist and blocks start on invalid UCI or native conflict', () => {
+test('service: enforces action allowlist and blocks start on invalid UCI, not on a running stock service', () => {
 	with_root('service', (root) => {
 		let spawned = [];
 		let ok_cfg = { owrt: { '.type': 'owrt', '.name': 'owrt', use_uci: '0' } };
@@ -292,14 +292,39 @@ test('service: enforces action allowlist and blocks start on invalid UCI or nati
 		service(make_ctx(root, bad_cfg, {}, spawned), 'stop');
 		eq(length(spawned), before + 1);
 
-		// Native running mosquitto blocks start/restart.
+		// The controller stops a running stock service first.
+		before = length(spawned);
 		let native_running = {
 			'service.list': (args) =>
 				args?.name == 'mosquitto'
 					? { mosquitto: { instances: { instance1: { running: true, pid: 99, command: [ 'mosquitto' ] } } } }
 					: {}
 		};
-		eq(service(make_ctx(root, ok_cfg, native_running, spawned), 'start'), 2);
+		service(make_ctx(root, ok_cfg, native_running, spawned), 'start');
+		eq(length(spawned), before + 1);
+	});
+});
+
+// The values end up in a line-based file: nothing may follow after a line break.
+test('issues: refuses line breaks in every text option', () => {
+	with_root('lines', (root) => {
+		let nl = (v) => v + '\nuser root';
+		let cfg = {
+			owrt: { '.type': 'owrt', '.name': 'owrt', use_uci: '1' },
+			m: { '.type': 'mosquitto', '.name': 'm', port: nl('1883'), sys_interval: nl('10'),
+				password_file: nl('/etc/mosquitto/passwd'), acl_file: nl('/etc/mosquitto/acl') },
+			p: { '.type': 'persistence', '.name': 'p', client_expiration: nl('3d'), file: nl('a.db'), location: nl('/tmp/') + '/' },
+			l: { '.type': 'listener', '.name': 'l', port: '1884', bind_address: nl('lan'), ciphers: nl('HIGH'), psk_hint: nl('x'), certfile: nl('/a') },
+			b: { '.type': 'bridge', '.name': 'b', connection: nl('edge'), address: nl('broker'), topic: [ nl('#') ],
+				remote_password: nl('x'), identity: nl('id'), psk: nl('0123') }
+		};
+		let found = map(issues(make_ctx(root, cfg)), (i) => i.id + '.' + i.field);
+		eq(sort(found), sort([
+			'm.port', 'm.sys_interval', 'm.password_file', 'm.acl_file',
+			'p.client_expiration', 'p.file', 'p.location',
+			'l.bind_address', 'l.ciphers', 'l.psk_hint', 'l.certfile',
+			'b.connection', 'b.address', 'b.topic', 'b.remote_password', 'b.identity', 'b.psk'
+		]));
 	});
 });
 

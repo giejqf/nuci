@@ -1,5 +1,6 @@
 # Packages installed on the lab box by provision.sh (one per line).
-# Match nuci-base on 25.12.6 even when syncing without a local APK.
+# Same minimum versions as in feed/nuci-base and feed/rpcd-mod-nuci, for a lab
+# that is synced without their packages.
 uhttpd>=2026.11.05~93b05e0b-r1
 uhttpd-mod-ubus>=2026.11.05~93b05e0b-r1
 uhttpd-mod-ucode>=2026.11.05~93b05e0b-r1
@@ -8,11 +9,12 @@ rpcd-mod-ucode
 rpcd-mod-file
 rpcd-mod-iwinfo
 rpcd-mod-rpcsys
-ucode
-ucode-mod-fs
-ucode-mod-ubus
-ucode-mod-uci
-ucode-mod-uloop
+libucode20230711>=2026.07.09~b885dd0f-r1
+ucode>=2026.07.09~b885dd0f-r1
+ucode-mod-fs>=2026.07.09~b885dd0f-r1
+ucode-mod-ubus>=2026.07.09~b885dd0f-r1
+ucode-mod-uci>=2026.07.09~b885dd0f-r1
+ucode-mod-uloop>=2026.07.09~b885dd0f-r1
 # Test-only: tunnel protocols and veth pairs (bridge VLAN tests) used by the e2e suite
 # (netifd picks up new protocol handlers on restart; provision restarts it).
 6in4

@@ -1,455 +1,402 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Network → AntiBlock: routes the addresses found in DNS replies through
+	chosen devices. Settings are staged in the host; the domain files under
+	/etc/antiblock are saved directly (nuci.antiblock write_domains).
+-->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
 		DynamicList,
-		Form,
+		Fields,
+		formatNumber,
 		getNuciContext,
+		Loading,
 		Modal,
+		Output,
 		poll,
 		Section,
+		SectionList,
+		ServiceControls,
 		Stat,
+		Tabs,
+		TextArea,
 		TextField,
+		toasts,
 		Toggle,
+		type ServiceAction,
 	} from '@nuci/ui';
-	import { onMount } from 'svelte';
+	import { Pencil } from '@lucide/svelte';
+	import { onMount, untrack } from 'svelte';
+	import { antiblockApi, type Domains, type Report, type Status } from './api';
 	import {
-		antiblockApi,
-		type Action,
-		type Domains,
-		type Report,
-		type ReportKind,
-		type Status,
-	} from './api';
-	import { device, source, subnet, managedName, domainText } from './validate';
+		device,
+		domainText,
+		managedName,
+		MAX_EXCLUDED,
+		MAX_RULES,
+		source,
+		subnet,
+	} from './validate';
+
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(antiblockApi(host));
-	const canEdit = $derived(host.uci.canWrite('antiblock'));
 	const canRun = $derived(host.hasAccess('nuci-app-antiblock', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false);
-	let mainOpen = $state(false),
-		ruleOpen = $state(false),
-		fileOpen = $state(false),
-		editing = $state<string | null>(null);
-	let main = $state({ enabled: false, log: false, stat: false, test: false }),
-		blacklist = $state<string[]>([]);
-	let rule = $state({ enabled: true, gateway: '', domains_path: '' });
-	let mainForm = $state<{ reveal(): boolean }>(),
-		ruleForm = $state<{ reveal(): boolean }>();
-	let dialogError = $state(''),
-		fileName = $state(''),
-		fileText = $state(''),
-		fileData = $state<Domains | null>(null),
-		fileError = $state('');
-	let shown = $state<ReportKind | null>(null),
-		report = $state<Report | null>(null);
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const rules = $derived(uci.sections('antiblock', 'route'));
-	const files = $derived([
-		...new Set(
-			rules
-				.map((r) => managedName(String(r.domains_path ?? '')))
-				.filter((x): x is string => x !== null),
-		),
-	]);
-	const num = (v: number | null) =>
-		v === null ? '—' : new Intl.NumberFormat(host.locale).format(v);
-	const bool = (v: unknown) => ['1', 'true', 'yes', 'on', 'enabled'].includes(String(v ?? ''));
+
+	let st = $state<Status | null>(null);
+	let error = $state('');
+	let loadError = $state('');
+	let busy = $state(false);
+	let tab = $state('settings');
+	let log = $state<Report | null>(null);
+	let statistics = $state<Report | null>(null);
+
+	let fileOpen = $state(false);
+	let fileName = $state('');
+	let fileText = $state('');
+	let fileData = $state<Domains | null>(null);
+	let fileError = $state('');
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+	const isOn = (v: unknown, fallback = false) =>
+		v == null || v === ''
+			? fallback
+			: ['1', 'true', 'yes', 'on', 'enabled'].includes(String(v));
+	const rules = $derived(uci.isLoaded('antiblock') ? uci.sections('antiblock', 'route') : []);
+	const noRule = $derived(
+		uci.isLoaded('antiblock') &&
+			isOn(uci.get('antiblock', 'config', 'enabled')) &&
+			!rules.some((r) => isOn(r.enabled, true)),
+	);
+	const files = $derived(
+		[...new Set(rules.map((r) => managedName(String(r.domains_path ?? ''))))]
+			.filter((name) => name !== null)
+			.map((name) => ({ name })),
+	);
+	const excluded = $derived.by(() => {
+		const v = uci.get('antiblock', 'config', 'blacklist');
+		return Array.isArray(v) ? v.length : v ? 1 : 0;
+	});
 	async function refresh() {
 		try {
 			st = await api.status();
-			if (shown) report = await api.report(shown);
+			if (tab === 'log') log = await api.report('log');
+			if (tab === 'status') statistics = await api.report('statistics');
 			error = '';
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			error = message(e);
 		}
 	}
 	onMount(() => {
-		void host.uci.load('antiblock').catch((e: unknown) => {
-			loadError = String(e);
-		});
+		// The configuration comes with the backend: without it there is nothing to load.
+		host.uci.load('antiblock').catch((e) => (loadError = message(e)));
 		return poll(refresh, 3000);
 	});
-	async function run(a: Action) {
+	$effect(() => {
+		// Fill a newly opened tab at once.
+		if (tab === 'log' || tab === 'status') untrack(() => void refresh());
+	});
+
+	async function run(action: ServiceAction) {
+		if (action === 'reload') return;
 		busy = true;
 		try {
-			await api.service(a);
+			await api.service(action);
 			await refresh();
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
-	function editMain() {
-		main = {
-			enabled: bool(uci.get('antiblock', 'config', 'enabled')),
-			log: bool(uci.get('antiblock', 'config', 'log')),
-			stat: bool(uci.get('antiblock', 'config', 'stat')),
-			test: bool(uci.get('antiblock', 'config', 'test')),
-		};
-		const b = uci.get('antiblock', 'config', 'blacklist');
-		blacklist = Array.isArray(b) ? [...b] : b ? [b] : [];
-		dialogError = '';
-		mainOpen = true;
-	}
-	function doneMain() {
-		if (!canEdit) {
-			mainOpen = false;
-			return;
-		}
-		if (!mainForm?.reveal()) return;
-		if (blacklist.length > 122) {
-			dialogError = t('antiblock.blacklist_limit');
-			return;
-		}
-		if (main.enabled && !rules.some((r) => r.enabled !== '0')) {
-			dialogError = t('antiblock.need_route');
-			return;
-		}
-		if (!uci.getSection('antiblock', 'config')) uci.add('antiblock', 'main', 'config');
-		for (const k of ['enabled', 'log', 'stat', 'test'] as const) {
-			const v = main[k] ? '1' : '0';
-			if (v !== String(uci.get('antiblock', 'config', k) ?? ''))
-				uci.set('antiblock', 'config', k, v);
-		}
-		const current = uci.get('antiblock', 'config', 'blacklist');
-		const old = Array.isArray(current) ? current : current ? [current] : [];
-		if (JSON.stringify(old) !== JSON.stringify(blacklist))
-			uci.set('antiblock', 'config', 'blacklist', blacklist.length ? [...blacklist] : null);
-		mainOpen = false;
-	}
-	function editRule(name: string | null) {
-		editing = name;
-		rule = {
-			enabled: name ? uci.get('antiblock', name, 'enabled') !== '0' : true,
-			gateway: name ? String(uci.get('antiblock', name, 'gateway') ?? '') : '',
-			domains_path: name ? String(uci.get('antiblock', name, 'domains_path') ?? '') : '',
-		};
-		dialogError = '';
-		ruleOpen = true;
-	}
-	function doneRule() {
-		if (!canEdit) {
-			ruleOpen = false;
-			return;
-		}
-		if (!ruleForm?.reveal()) return;
-		if (!editing && rules.length >= 32) {
-			dialogError = t('antiblock.route_limit');
-			return;
-		}
-		const values = {
-			enabled: rule.enabled ? '1' : '0',
-			gateway: rule.gateway,
-			domains_path: rule.domains_path,
-		};
-		if (editing) {
-			for (const [k, v] of Object.entries(values))
-				if (v !== String(uci.get('antiblock', editing, k) ?? ''))
-					uci.set('antiblock', editing, k, v);
-		} else uci.add('antiblock', 'route', undefined, values);
-		ruleOpen = false;
-	}
-	async function editFile(name: string) {
+
+	async function openFile(name: string) {
 		fileName = name;
 		fileText = '';
 		fileData = null;
 		fileError = '';
 		fileOpen = true;
-		busy = true;
 		try {
 			fileData = await api.domains(name);
 			fileText = fileData.text;
 		} catch (e) {
-			fileError = String(e);
-		} finally {
-			busy = false;
+			fileError = message(e);
 		}
 	}
 	async function saveFile() {
-		const invalid = domainText(fileText);
-		if (invalid) {
-			fileError = t(invalid);
-			return;
-		}
+		if (domainText(fileText)) return;
 		busy = true;
 		try {
-			fileData = await api.writeDomains(fileName, fileText);
-			fileText = fileData.text;
-			host.notify('success', t('antiblock.saved'));
+			await api.writeDomains(fileName, fileText);
+			toasts.success(t('antiblock.saved', { name: fileName }));
 			fileOpen = false;
 		} catch (e) {
-			fileError = String((e as Error).message ?? e);
+			fileError = message(e);
 		} finally {
 			busy = false;
 		}
 	}
 </script>
 
-<Section title={t('antiblock.nav')} description={t('antiblock.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{loadError || error}</p>{/if}
-	{#if !canEdit}<p>{t('antiblock.read_only')}</p>{/if}
+{#if !host.uci.canWrite('antiblock')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || (loadError && st?.installed)}<Alert kind="error">{error || loadError}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('antiblock.help')}>
 	{#if st}
-		<dl>
-			<Stat
-				label={t('antiblock.listen')}
-				value={st.listen ? `${st.listen}:53` : t('antiblock.no_lan')}
-				testid="ab-listen"
-			/>
-			<Stat
-				label={t('antiblock.state')}
-				value={st.running ? t('antiblock.running') : t('antiblock.stopped')}
-				testid="ab-state"
-			/><Stat
-				label={t('antiblock.boot')}
-				value={st.enabled ? t('antiblock.on') : t('antiblock.off')}
-				testid="ab-boot"
-			/>
-		</dl>
-		{#if canRun}<div class="flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(a as Action)}
-						data-testid="ab-{a}">{t(`antiblock.${a}`)}</button
-					>{/each}
-			</div>{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('antiblock.failed', { code: st.job.rc })}
-			</p>{/if}
+		<ServiceControls
+			testid="ab"
+			running={st.running}
+			enabled={st.enabled}
+			installed={st.installed}
+			canControl={canRun}
+			busy={busy || uci.busy || st.job.running}
+			rc={st.job.rc}
+			onaction={run}
+		/>
+		{#if st.installed && !st.listen}
+			<Alert kind="warning">{t('antiblock.no_lan')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
-{#if uci.isLoaded('antiblock')}
-	<Section title={t('antiblock.settings')}>
-		<p data-testid="ab-config">
-			{bool(uci.get('antiblock', 'config', 'enabled'))
-				? t('antiblock.on')
-				: t('antiblock.off')}
-		</p>
-		<button
-			type="button"
-			class="btn btn-sm"
-			disabled={working}
-			onclick={editMain}
-			data-testid="ab-edit">{canEdit ? t('antiblock.edit') : t('antiblock.view')}</button
-		>
-	</Section>
-	<Section title={t('antiblock.rules')} description={t('antiblock.rules_help')}>
-		<div class="overflow-x-auto">
-			<table class="table table-sm nuci-stack">
-				<thead
-					><tr
-						><th>{t('antiblock.gateway')}</th><th>{t('antiblock.source')}</th><th
-							>{t('antiblock.enabled')}</th
-						><th>{t('antiblock.actions')}</th></tr
-					></thead
-				><tbody>
-					{#each rules as r (r['.name'])}<tr data-testid="ab-rule"
-							><td data-label={t('antiblock.gateway')}>{r.gateway}</td><td
-								class="break-all"
-								data-label={t('antiblock.source')}>{r.domains_path}</td
-							><td data-label={t('antiblock.enabled')}
-								>{r.enabled === '0' ? t('antiblock.off') : t('antiblock.on')}</td
-							><td class="whitespace-nowrap"
-								><button
-									type="button"
-									class="btn btn-ghost btn-xs"
-									disabled={working}
-									onclick={() => editRule(r['.name'])}
-									>{canEdit ? t('antiblock.edit') : t('antiblock.view')}</button
-								>{#if canEdit}<button
-										type="button"
-										class="btn btn-ghost btn-xs"
-										disabled={working}
-										onclick={() => uci.remove('antiblock', r['.name'])}
-										>{t('antiblock.remove')}</button
-									>{/if}</td
-							></tr
-						>{/each}
-				</tbody>
-			</table>
-		</div>
-		{#if !rules.length}<p>{t('antiblock.no_rules')}</p>{/if}
-		{#if canEdit}<button
-				type="button"
-				class="btn btn-sm"
-				disabled={working || rules.length >= 32}
-				onclick={() => editRule(null)}
-				data-testid="ab-add">{t('antiblock.add')}</button
-			>{/if}
-	</Section>
-	<Section title={t('antiblock.domains')} description={t('antiblock.domains_help')}>
-		{#if !files.length}<p>{t('antiblock.no_files')}</p>{/if}
-		{#each files as name (name)}<button
-				type="button"
-				class="btn btn-sm"
-				disabled={working}
-				onclick={() => editFile(name)}
-				data-testid="ab-file">{name}</button
-			>{/each}
-		<p>{t('antiblock.remote_tls')}</p>
-	</Section>
-{/if}
-{#if st}
-	<Section title={t('antiblock.statistics')}>
-		{#if !st.running}<p>{t('antiblock.stale')}</p>{/if}
-		{#if !st.stat_enabled}<p>{t('antiblock.stat_disabled')}</p>{/if}
-		<dl>
-			<Stat
-				label={t('antiblock.processed')}
-				value={num(st.statistics.processed)}
-				testid="ab-processed"
-			/><Stat label={t('antiblock.errors')} value={num(st.statistics.errors)} /><Stat
-				label={t('antiblock.reported_routes')}
-				value={num(st.statistics.routes.reduce<number>((n, v) => n + (v ?? 0), 0))}
-			/>
-		</dl>
-	</Section>
-	<Section title={t('antiblock.host_routes')} description={t('antiblock.host_routes_help')}>
-		{#if st.host_routes.truncated}<p>{t('antiblock.routes_truncated')}</p>{/if}
-		<ul>
-			{#each st.host_routes.rows as r (r.device + '-' + r.address)}<li
-					data-testid="ab-host-route"
-				>
-					{r.address}/32 · {r.device}
-				</li>{/each}
-		</ul>
-		{#if !st.host_routes.rows.length}<p>{t('antiblock.no_host_routes')}</p>{/if}
-	</Section>
-	<Section title={t('antiblock.reports')}>
-		{#if !st.log_enabled}<p>{t('antiblock.log_disabled')}</p>{/if}
-		<div class="flex gap-2">
-			{#each ['log', 'statistics'] as kind (kind)}<button
-					type="button"
-					class="btn btn-sm"
-					aria-pressed={shown === kind}
-					onclick={() => {
-						shown = shown === kind ? null : (kind as ReportKind);
-						report = null;
-						void refresh();
-					}}
-					data-testid="ab-report-{kind}">{t(`antiblock.${kind}`)}</button
-				>{/each}
-		</div>
-		{#if shown && report}{#if report.truncated}<p>
-					{t('antiblock.report_truncated')}
-				</p>{/if}{#if !report.exists}<p>{t('antiblock.no_report')}</p>{:else}<pre
-					class="max-h-96 overflow-auto whitespace-pre-wrap break-all"
-					data-testid="ab-report">{report.text}</pre>{/if}{/if}
-	</Section>
-{/if}
-<Modal bind:open={mainOpen} title={t('antiblock.settings')} testid="ab-main-modal">
-	{#if mainOpen}<Form bind:this={mainForm} onsubmit={doneMain} class="grid gap-3">
-			{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-			<Toggle
-				label={t('antiblock.enabled')}
-				bind:checked={main.enabled}
-				readonly={!canEdit}
-				testid="ab-enabled"
-			/>
-			<Toggle
-				label={t('antiblock.log')}
-				bind:checked={main.log}
-				readonly={!canEdit}
-				testid="ab-log"
-			/>
-			<Toggle
-				label={t('antiblock.statistics')}
-				bind:checked={main.stat}
-				readonly={!canEdit}
-				testid="ab-stat"
-			/>
-			<Toggle label={t('antiblock.test')} bind:checked={main.test} readonly={!canEdit} />
-			<DynamicList
-				label={t('antiblock.blacklist')}
-				bind:values={blacklist}
-				validate={subnet}
-				readonly={!canEdit}
-				testid="ab-blacklist"
-			/>
-		</Form>{/if}
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => {
-				mainOpen = false;
-			}}
-			data-testid="ab-main-cancel">{t('antiblock.cancel')}</button
-		><button type="button" class="btn btn-primary" onclick={doneMain} data-testid="ab-main-done"
-			>{t('antiblock.done')}</button
-		>{/snippet}
-</Modal>
-<Modal bind:open={ruleOpen} title={t('antiblock.rule')} testid="ab-rule-modal">
-	{#if ruleOpen}<Form bind:this={ruleForm} onsubmit={doneRule} class="grid gap-3">
-			{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-			<Toggle
-				label={t('antiblock.enabled')}
-				bind:checked={rule.enabled}
-				readonly={!canEdit}
-			/>
-			<TextField
-				label={t('antiblock.gateway')}
-				bind:value={rule.gateway}
-				validate={device}
-				readonly={!canEdit}
-				description={t('antiblock.devices_help', { devices: st?.devices.join(', ') ?? '' })}
-				testid="ab-gateway"
-			/>
-			<TextField
-				label={t('antiblock.source')}
-				bind:value={rule.domains_path}
-				validate={source}
-				readonly={!canEdit}
-				placeholder="/etc/antiblock/domains.txt"
-				testid="ab-source"
-			/>
-		</Form>{/if}
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => {
-				ruleOpen = false;
-			}}
-			data-testid="ab-rule-cancel">{t('antiblock.cancel')}</button
-		><button type="button" class="btn btn-primary" onclick={doneRule} data-testid="ab-rule-done"
-			>{t('antiblock.done')}</button
-		>{/snippet}
-</Modal>
-<Modal bind:open={fileOpen} title={t('antiblock.domains')} testid="ab-file-modal">
-	{#if fileError}<p role="alert" class="text-error">{fileError}</p>{/if}
-	<p>{fileName}</p>
-	<p>{t('antiblock.file_help')}</p>
-	{#if fileData?.truncated}<p>{t('antiblock.too_large')}</p>{/if}
-	<label class="fieldset"
-		><span class="fieldset-legend">{t('antiblock.domain_lines')}</span><textarea
-			class="textarea h-64 w-full font-mono"
-			bind:value={fileText}
-			readonly={!canRun || !!fileData?.truncated}
-			disabled={busy}
-			maxlength="32768"
-			data-testid="ab-file-text"></textarea></label
+
+{#if st?.installed && uci.isLoaded('antiblock')}
+	<Tabs
+		tabs={['settings', 'domains', 'status', 'log'].map((id) => ({
+			id,
+			label: t(`antiblock.tab.${id}`),
+		}))}
+		bind:active={tab}
 	>
-	{#if fileData?.count != null}<p>{t('antiblock.count', { count: num(fileData.count) })}</p>{/if}
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			disabled={busy}
-			onclick={() => {
-				fileOpen = false;
-			}}
-			data-testid="ab-file-cancel">{t('antiblock.cancel')}</button
-		>{#if canRun}<button
-				type="button"
-				class="btn btn-primary"
-				disabled={busy || !fileData || fileData.truncated}
+		{#snippet children(active)}
+			{#if active === 'settings'}
+				{#if noRule}<Alert kind="warning" testid="ab-need-route"
+						>{t('antiblock.need_route')}</Alert
+					>{/if}
+				{#if uci.getSection('antiblock', 'config')}
+					<Section title={t('antiblock.settings')}>
+						<Fields>
+							<Toggle
+								label={t('antiblock.enabled')}
+								uci="antiblock.config.enabled"
+								testid="ab-enabled"
+							/>
+							<Toggle
+								label={t('antiblock.test')}
+								uci="antiblock.config.test"
+								description={t('antiblock.test_help')}
+							/>
+							<Toggle
+								label={t('antiblock.log')}
+								uci="antiblock.config.log"
+								testid="ab-log"
+							/>
+							<Toggle
+								label={t('antiblock.stat')}
+								uci="antiblock.config.stat"
+								testid="ab-stat"
+							/>
+							<DynamicList
+								label={t('antiblock.blacklist')}
+								uci="antiblock.config.blacklist"
+								validate={(v) =>
+									subnet(v) ??
+									(excluded > MAX_EXCLUDED ? 'antiblock.blacklist_limit' : null)}
+								placeholder="192.0.2.0/24"
+								description={t('antiblock.blacklist_help')}
+								testid="ab-blacklist"
+							/>
+						</Fields>
+					</Section>
+				{:else}
+					<Alert kind="warning">{t('antiblock.no_config')}</Alert>
+				{/if}
+				<Section title={t('antiblock.rules')} description={t('antiblock.rules_help')}>
+					{#if rules.length > MAX_RULES}<Alert kind="error"
+							>{t('antiblock.route_limit')}</Alert
+						>{/if}
+					<SectionList
+						config="antiblock"
+						type="route"
+						testid="ab-rules"
+						defaults={{ enabled: '1' }}
+						addLabel={t('antiblock.add')}
+						editTitle={t('antiblock.rule')}
+						empty={t('antiblock.no_rules')}
+						columns={[
+							{ option: 'gateway', label: t('antiblock.gateway'), mono: true },
+							{ option: 'domains_path', label: t('antiblock.source'), mono: true },
+							{ option: 'enabled', label: t('antiblock.state') },
+						]}
+						{cell}
+					>
+						{#snippet editor(s)}
+							<Toggle
+								label={t('antiblock.rule_enabled')}
+								uci="antiblock.{s}.enabled"
+								default
+							/>
+							<TextField
+								label={t('antiblock.gateway')}
+								uci="antiblock.{s}.gateway"
+								validate={device}
+								placeholder="wg0"
+								description={t('antiblock.devices_help', {
+									devices: st?.devices.join(', ') || '—',
+								})}
+								testid="ab-gateway"
+							/>
+							<TextField
+								label={t('antiblock.source')}
+								uci="antiblock.{s}.domains_path"
+								validate={source}
+								placeholder="/etc/antiblock/domains.txt"
+								description={t('antiblock.source_help')}
+								testid="ab-source"
+							/>
+						{/snippet}
+					</SectionList>
+				</Section>
+			{:else if active === 'domains'}
+				<Section
+					title={t('antiblock.tab.domains')}
+					description={t('antiblock.domains_help')}
+				>
+					<DataTable
+						columns={[
+							{ key: 'name', label: t('antiblock.file'), mono: true },
+							{ key: 'actions', label: t('ui.actions'), align: 'right' },
+						]}
+						rows={files}
+						rowKey={(f) => f.name}
+						caption={t('antiblock.tab.domains')}
+						empty={t('antiblock.no_files')}
+						testid="ab-files"
+					>
+						{#snippet cell(f, column)}
+							{#if column.key === 'name'}
+								/etc/antiblock/{f.name}
+							{:else}
+								<Button
+									kind="ghost"
+									size="xs"
+									icon={Pencil}
+									label={t('ui.edit_entry', { name: f.name })}
+									onclick={() => openFile(f.name)}
+									testid="ab-file-{f.name}"
+								/>
+							{/if}
+						{/snippet}
+					</DataTable>
+				</Section>
+			{:else if active === 'status' && st}
+				<Section title={t('antiblock.statistics')}>
+					{#if !st.running}<Alert>{t('antiblock.stale')}</Alert>{/if}
+					{#if !st.stat_enabled}<Alert>{t('antiblock.stat_disabled')}</Alert>{/if}
+					<dl>
+						<Stat
+							label={t('antiblock.listen')}
+							value={st.listen ? `${st.listen}:53` : '—'}
+							testid="ab-listen"
+						/>
+						<Stat
+							label={t('antiblock.processed')}
+							value={formatNumber(st.statistics.processed)}
+							testid="ab-processed"
+						/>
+						<Stat
+							label={t('antiblock.errors')}
+							value={formatNumber(st.statistics.errors)}
+						/>
+					</dl>
+					{#if statistics?.exists}
+						<Output text={statistics.text} label={t('antiblock.statistics')} />
+					{/if}
+				</Section>
+				<Section
+					title={t('antiblock.host_routes')}
+					description={t('antiblock.host_routes_help')}
+				>
+					{#if st.host_routes.truncated}<Alert kind="warning"
+							>{t('antiblock.routes_truncated')}</Alert
+						>{/if}
+					<DataTable
+						columns={[
+							{ key: 'address', label: t('antiblock.address'), sortable: true },
+							{ key: 'device', label: t('antiblock.gateway'), sortable: true },
+						]}
+						rows={st.host_routes.rows}
+						rowKey={(r) => `${r.device} ${r.address}`}
+						rowTestid={() => 'ab-host-route'}
+						filter={st.host_routes.rows.length > 10}
+						caption={t('antiblock.host_routes')}
+						empty={t('antiblock.no_host_routes')}
+					/>
+				</Section>
+			{:else}
+				<Section title={t('antiblock.tab.log')}>
+					{#if st && !st.log_enabled}<Alert>{t('antiblock.log_disabled')}</Alert>{/if}
+					{#if log?.truncated}<Alert>{t('antiblock.report_truncated')}</Alert>{/if}
+					{#if log}
+						<Output
+							text={log.text}
+							label={t('antiblock.tab.log')}
+							empty={t('antiblock.no_report')}
+							testid="ab-report"
+						/>
+					{:else}
+						<Loading />
+					{/if}
+				</Section>
+			{/if}
+		{/snippet}
+	</Tabs>
+{/if}
+
+{#snippet cell(column: { option: string }, section: string)}
+	{@const value = uci.get('antiblock', section, column.option)}
+	{#if column.option === 'enabled'}
+		<Badge kind={isOn(value, true) ? 'success' : 'neutral'}
+			>{t(isOn(value, true) ? 'antiblock.on' : 'antiblock.off')}</Badge
+		>
+	{:else}{value || '—'}{/if}
+{/snippet}
+
+<Modal bind:open={fileOpen} title={fileName} testid="ab-file-modal">
+	{#if fileError}<Alert kind="error">{fileError}</Alert>{/if}
+	{#if fileData?.truncated}<Alert kind="warning">{t('antiblock.too_large')}</Alert>{/if}
+	{#if fileData}
+		<TextArea
+			label={t('antiblock.domain_lines')}
+			description={t('antiblock.file_help')}
+			bind:value={fileText}
+			validate={domainText}
+			readonly={!canRun || fileData.truncated}
+			rows={14}
+			testid="ab-file-text"
+		/>
+	{:else if fileOpen && !fileError}
+		<Loading />
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (fileOpen = false)} testid="ab-file-cancel"
+			>{t(canRun ? 'ui.cancel' : 'ui.close')}</Button
+		>
+		{#if canRun}
+			<Button
+				kind="primary"
+				{busy}
+				disabled={!fileData || fileData.truncated || !!domainText(fileText)}
 				onclick={saveFile}
-				data-testid="ab-file-save">{t('antiblock.save_file')}</button
-			>{/if}{/snippet}
+				testid="ab-file-save">{t('ui.save')}</Button
+			>
+		{/if}
+	{/snippet}
 </Modal>

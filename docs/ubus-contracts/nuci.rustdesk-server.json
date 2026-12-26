@@ -1,55 +1,68 @@
 {
 	"object": "nuci.rustdesk-server",
-	"app": "nuci-app-rustdesk-server",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "stand-in scripts for hbbs and hbbr (not packaged in the feeds)"
+	},
+	"signature": {
+		"status": {},
+		"log": {},
+		"service": {
+			"action": "String"
+		},
+		"regenerate_key": {}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
+			"status": 0,
+			"result": {
+				"enabled": true,
 				"hbbs": {
-					"exists": "boolean",
-					"running": "boolean",
-					"pid": "integer | null",
-					"version": "string | null"
+					"exists": true,
+					"running": true,
+					"pid": 17168,
+					"version": "hbbs 1.1.14"
 				},
 				"hbbr": {
-					"exists": "boolean",
-					"running": "boolean",
-					"pid": "integer | null",
-					"version": "string | null"
+					"exists": true,
+					"running": true,
+					"pid": 17169,
+					"version": "hbbr 1.1.14"
 				},
 				"key": {
-					"exists": "boolean",
-					"public_key": "string | null",
-					"path": "string"
+					"exists": true,
+					"public_key": "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=",
+					"path": "/etc/rustdesk/id_ed25519.pub"
 				},
-				"job": "object"
+				"job": {
+					"name": "rustdesk-server",
+					"running": false,
+					"command": "/etc/init.d/rustdesk-server stop",
+					"started": 1798192140,
+					"finished": 1798192140,
+					"rc": 0
+				}
 			}
 		},
-		"log": {
+		{
+			"method": "log",
 			"args": {},
-			"returns": {
-				"text": "string",
-				"truncated": "boolean"
+			"status": 0,
+			"result": {
+				"text": "Fri Dec 25 09:51:39 2026 user.notice hbbs: INFO [src/rendezvous_server.rs:101] listening on tcp/udp -r relay-frankfurt-01.infrastructure.example.com:21117,203.0.113.5 -k _ --mask 192.168.0.0/16\nFri Dec 25 09:51:39 2026 user.notice hbbr: INFO [src/relay_server.rs:60] #blacklist(blacklist.txt): 0\n",
+				"truncated": false
 			}
 		},
-		"service": {
+		{
+			"method": "service",
 			"args": {
-				"action": "start | stop | restart | reload | enable | disable"
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
-		},
-		"regenerate_key": {
-			"args": {},
-			"returns": {
-				"ok": "boolean",
-				"deleted": "boolean",
-				"job": "object"
-			}
+			"status": 2
 		}
-	}
+	]
 }

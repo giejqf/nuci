@@ -28,6 +28,4 @@ export const wgApi = (host: HostContext) => ({
 	genkey: () =>
 		host.call<{ private_key: string; public_key: string }>('nuci.wireguard', 'genkey'),
 	genpsk: () => host.call<{ preshared_key: string }>('nuci.wireguard', 'genpsk'),
-	pubkey: (privateKey: string) =>
-		host.call<{ public_key: string }>('nuci.wireguard', 'pubkey', { private_key: privateKey }),
 });

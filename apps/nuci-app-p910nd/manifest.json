@@ -1,6 +1,6 @@
 {
 	"id": "p910nd",
-	"title": "p910nd Printer Server",
+	"title": "p910nd print server",
 	"icon": "Printer",
 	"entry": "apps/p910nd/index.js",
 	"version": "0.6.0",

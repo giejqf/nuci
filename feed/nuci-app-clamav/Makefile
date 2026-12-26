@@ -3,7 +3,6 @@ include $(TOPDIR)/rules.mk
 NUCI_APP_ID:=clamav
 NUCI_APP_TITLE:=NuCI app: ClamAV antivirus
 NUCI_APP_DEPENDS:=+clamav +freshclam
-NUCI_APP_EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.5.0-r4)
 PKG_VERSION:=0.6.0
 PKG_RELEASE:=1
 include ../nuci-app.mk

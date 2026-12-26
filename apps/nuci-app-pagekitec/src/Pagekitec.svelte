@@ -1,29 +1,54 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Services → PageKite: tunnel client state, the kite and what it publishes (uci pagekitec). -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, poll, Section, TextField, toasts, Toggle } from '@nuci/ui';
+	import {
+		Alert,
+		asString,
+		Badge,
+		Fields,
+		Form,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { pagekitecApi, type Action, type Status } from './api';
-	import { kitenameOk, wsPortOk } from './validate';
+	import { pagekitecApi, type RuntimeState, type Status } from './api';
+	import { kitename, kitesecret, missing, wsPort } from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(pagekitecApi(host));
-	const writable = $derived(host.uci.canWrite('pagekitec'));
-	const canRun = $derived(host.hasAccess('nuci-app-pagekitec', 'write'));
 
 	let st = $state<Status | null>(null);
 	let error = $state('');
 	let loadError = $state('');
 	let busy = $state(false);
 
-	const working = $derived(busy || uci.busy || !!st?.job.running);
 	const loaded = $derived(uci.isLoaded('pagekitec'));
-	const cfgId = $derived(uci.sections('pagekitec', 'pagekitec')[0]?.['.name'] ?? 'pagekitec');
+	const id = $derived(uci.sections('pagekitec', 'pagekitec')[0]?.['.name'] ?? 'pagekitec');
+	const at = $derived(`pagekitec.${id}`);
+	// The client runs on the applied settings, not on what is being edited.
+	const lacking = $derived(
+		loaded ? missing((key) => asString(uci.getBase('pagekitec', id, key))) : null,
+	);
 
-	const kiteValidator = (v: string) => (kitenameOk(v) ? null : t('pagekitec.err_kitename'));
-	const wsValidator = (v: string) => (wsPortOk(v) ? null : t('pagekitec.err_ws_port'));
+	const STATE_KIND: Record<RuntimeState, 'success' | 'info' | 'warning' | 'error'> = {
+		startup: 'info',
+		connecting: 'info',
+		updating_dns: 'info',
+		flying: 'success',
+		problems: 'warning',
+		rejected: 'error',
+		no_network: 'warning',
+	};
 
 	async function refresh() {
 		try {
@@ -35,13 +60,13 @@
 	}
 
 	onMount(() => {
-		void host.uci.load('pagekitec').catch((e: unknown) => {
-			loadError = String((e as Error).message ?? e);
-		});
+		host.uci
+			.load('pagekitec')
+			.catch((e: unknown) => (loadError = String((e as Error).message ?? e)));
 		return poll(refresh, 3000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
@@ -54,110 +79,90 @@
 	}
 </script>
 
-<Section title={t('pagekitec.nav')} description={t('pagekitec.help')}>
-	{#if loadError}<p role="alert" class="text-error">{loadError}</p>{/if}
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p class="mb-2 text-sm">{t('pagekitec.read_only')}</p>{/if}
-	{#if st && !st.installed}
-		<p role="alert" class="text-warning">{t('pagekitec.not_installed')}</p>
-	{/if}
+{#if !host.uci.canWrite('pagekitec')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if loadError || error}<Alert kind="error">{loadError || error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('pagekitec.help')} testid="pagekitec-service">
 	{#if st}
-		<div class="flex flex-wrap items-center gap-2" data-testid="pagekitec-ready">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="pagekitec-running"
-				>{st.running ? t('pagekitec.running') : t('pagekitec.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="pagekitec-boot"
-				>{st.enabled ? t('pagekitec.boot_on') : t('pagekitec.boot_off')}</span
-			>
-			{#if st.runtime}
-				<span class="badge badge-outline" data-testid="pagekitec-runtime">
-					{t('pagekitec.runtime_badge', {
-						status: st.runtime.status_text || String(st.runtime.status_code ?? ''),
-						kites: st.runtime.live_kites,
-						frontends: st.runtime.live_frontends,
-					})}
-				</span>
-			{/if}
-		</div>
-		{#if canRun}
-			<div class="mt-3 flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'reload', 'enable', 'disable'] as action (action)}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(action as Action)}
-						data-testid="pagekitec-{action}">{t(`pagekitec.${action}`)}</button
+		<ServiceControls
+			testid="pagekitec"
+			running={st.running}
+			enabled={st.enabled}
+			installed={st.installed}
+			canControl={host.hasAccess('nuci-app-pagekitec', 'write')}
+			busy={busy || uci.busy || st.job.running}
+			blocked={lacking !== null}
+			rc={st.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if st?.runtime}
+					<Badge kind={STATE_KIND[st.runtime.state]} testid="pagekitec-runtime"
+						>{t(`pagekitec.state.${st.runtime.state}`)}</Badge
 					>
-				{/each}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={refresh}
-					data-testid="pagekitec-refresh">{t('pagekitec.refresh')}</button
-				>
-			</div>
+				{/if}
+			{/snippet}
+		</ServiceControls>
+		{#if st.installed && lacking}
+			<Alert kind="warning" testid="pagekitec-incomplete">{t(`pagekitec.${lacking}`)}</Alert>
 		{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}
-			<p role="alert" class="text-error mt-2 text-sm">
-				{t('pagekitec.job_failed', { code: st.job.rc })}
-			</p>
-		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
 {#if loaded}
-	<Section title={t('pagekitec.settings_title')}>
-		<div class="grid gap-4 md:grid-cols-2">
-			<TextField
-				uci="pagekitec.{cfgId}.kitename"
-				label={t('pagekitec.kitename')}
-				description={t('pagekitec.kitename_help')}
-				placeholder="router.pagekite.me"
-				validate={kiteValidator}
-				testid="pagekitec-kitename"
-			/>
-			<TextField
-				uci="pagekitec.{cfgId}.kitesecret"
-				label={t('pagekitec.kitesecret')}
-				description={t('pagekitec.kitesecret_help')}
-				type="password"
-				testid="pagekitec-kitesecret"
-			/>
-			<TextField
-				uci="pagekitec.{cfgId}.simple_ws"
-				label={t('pagekitec.simple_ws')}
-				description={t('pagekitec.simple_ws_help')}
-				placeholder="8083"
-				validate={wsValidator}
-				testid="pagekitec-simple-ws"
-			/>
-		</div>
-		<div class="mt-4 grid gap-3 md:grid-cols-3">
-			<Toggle
-				uci="pagekitec.{cfgId}.static"
-				label={t('pagekitec.static')}
-				description={t('pagekitec.static_help')}
-				default={false}
-				testid="pagekitec-static"
-			/>
-			<Toggle
-				uci="pagekitec.{cfgId}.simple_http"
-				label={t('pagekitec.simple_http')}
-				description={t('pagekitec.simple_http_help')}
-				default={false}
-				testid="pagekitec-simple-http"
-			/>
-			<Toggle
-				uci="pagekitec.{cfgId}.simple_ssh"
-				label={t('pagekitec.simple_ssh')}
-				description={t('pagekitec.simple_ssh_help')}
-				default={false}
-				testid="pagekitec-simple-ssh"
-			/>
-		</div>
-	</Section>
+	<Form class="flex flex-col gap-5">
+		<Section title={t('pagekitec.kite')}>
+			<Fields>
+				<TextField
+					uci="{at}.kitename"
+					label={t('pagekitec.kitename')}
+					description={t('pagekitec.kitename_help')}
+					placeholder="router.pagekite.me"
+					validate={kitename}
+					testid="pagekitec-kitename"
+				/>
+				<TextField
+					uci="{at}.kitesecret"
+					label={t('pagekitec.kitesecret')}
+					description={t('pagekitec.kitesecret_help')}
+					type="password"
+					autocomplete="new-password"
+					validate={kitesecret}
+					testid="pagekitec-kitesecret"
+				/>
+				<Toggle
+					uci="{at}.static"
+					label={t('pagekitec.static')}
+					description={t('pagekitec.static_help')}
+					testid="pagekitec-static"
+				/>
+			</Fields>
+		</Section>
+		<Section title={t('pagekitec.published')} description={t('pagekitec.published_help')}>
+			<Fields>
+				<Toggle
+					uci="{at}.simple_http"
+					label={t('pagekitec.simple_http')}
+					description={t('pagekitec.simple_http_help')}
+					testid="pagekitec-simple-http"
+				/>
+				<Toggle
+					uci="{at}.simple_ssh"
+					label={t('pagekitec.simple_ssh')}
+					description={t('pagekitec.simple_ssh_help')}
+					testid="pagekitec-simple-ssh"
+				/>
+				<TextField
+					uci="{at}.simple_ws"
+					label={t('pagekitec.simple_ws')}
+					description={t('pagekitec.simple_ws_help')}
+					placeholder="8083"
+					validate={wsPort}
+					testid="pagekitec-simple-ws"
+				/>
+			</Fields>
+		</Section>
+	</Form>
 {/if}

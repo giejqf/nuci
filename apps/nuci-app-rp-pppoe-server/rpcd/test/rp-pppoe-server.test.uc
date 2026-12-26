@@ -29,11 +29,16 @@ function with_root(name, fn) {
 		die(err);
 }
 
-test('status: reports server/relay procd state and logical networks', () => {
+test('status: reports procd state and logical networks', () => {
 	with_root('status', (root) => {
 		let ubus = ubus_stub({
 			'service.list': {
-				'pppoe-server': { instances: { instance1: { running: true, pid: 4444 } } }
+				'pppoe-server': {
+					instances: {
+						instance1: { running: true, pid: 4444 },
+						instance2: { running: false, exit_code: 1 }
+					}
+				}
 			}
 		});
 		let uci = uci_stub({
@@ -44,17 +49,19 @@ test('status: reports server/relay procd state and logical networks', () => {
 			}
 		});
 		let st = status({ root, ubus, uci });
-		eq(st.server.installed, true);
-		eq(st.server.enabled, true);
-		eq(st.server.running, true);
-		eq(st.server.pids, [ 4444 ]);
-		eq(st.relay.installed, false);
-		eq(st.relay.running, false);
+		eq(st.installed, true);
+		eq(st.enabled, true);
+		eq(st.running, true);
+		eq(st.instances, 1);
 		eq(st.networks, [ 'lan', 'wan' ]);
+
+		let idle = status({ root, ubus: ubus_stub({ 'service.list': {} }), uci: uci_stub({}) });
+		eq(idle.running, false);
+		eq(idle.networks, []);
 	});
 });
 
-test('service: validates target/action allowlists and missing relay init', () => {
+test('service: validates the action and the installed init script', () => {
 	with_root('service', (root) => {
 		let spawned = [];
 		let ctx = {
@@ -65,12 +72,12 @@ test('service: validates target/action allowlists and missing relay init', () =>
 			}
 		};
 		for (let a in [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ])
-			service(ctx, 'server', a);
+			service(ctx, a);
 		eq(length(spawned), 6);
 		eq(spawned[0], [ RUNNER, 'rp-pppoe-server', '/etc/init.d/pppoe-server', 'start' ]);
-		eq(service(ctx, 'relay', 'start'), STATUS.NOT_FOUND);
-		eq(service(ctx, 'bad', 'start'), STATUS.INVALID_ARGUMENT);
-		eq(service(ctx, 'server', 'invalid'), STATUS.INVALID_ARGUMENT);
+		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		eq(service(ctx, "start\nstop"), STATUS.INVALID_ARGUMENT);
+		eq(service({ ...ctx, root: root + '/none' }, 'start'), STATUS.NOT_FOUND);
 	});
 });
 

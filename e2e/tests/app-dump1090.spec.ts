@@ -25,6 +25,7 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const status = () => rpc.client.call<Status>('nuci.dump1090', 'status'),
+		receiver = async () => (await status()).instances.find((i) => i.name === 'main'),
 		before = await rpc.uci.getAll('dump1090'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-d1090-' + Date.now(),
@@ -44,6 +45,9 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 		ssh(
 			'ubus call service list \'{"name":"nuci-dump1090"}\' | jsonfilter -e \'@["nuci-dump1090"].instances.instance1.pid\'\n',
 		).trim();
+	const field = (key: string) => page.getByTestId(`d1090-field-${key}`);
+	const edit = (name: string) =>
+		page.getByRole('button', { name: `Edit ${name}`, exact: true }).click();
 	const frame = '8D40621D58C382D690C8AC2863A7',
 		odd = '8D40621D58C386435CC412692AD6';
 	function send(inputPort: number, position = false) {
@@ -73,24 +77,32 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 		ssh(`set -e\numask 077\nmkdir -m 700 '${home}'\n`);
 		await login(page, 'services/dump1090');
 		await expect(page.getByTestId('d1090-running')).toContainText('Stopped');
-		await page.locator('[data-uci="dump1090.main.disabled"]').uncheck();
-		await page.getByTestId('d1090-main-lat').fill('52');
-		await page.getByTestId('d1090-main-lon').fill('4');
-		await page.getByText('Network streams', { exact: true }).click();
-		await page.locator('[data-uci="dump1090.main.net_only"]').check();
-		await page.getByTestId('d1090-main-net_bind_address').fill('127.0.0.1');
-		await page.getByTestId('d1090-main-net_ri_port').fill(String(port));
-		await page.getByTestId('d1090-main-net_ro_port').fill(String(port + 1));
-		await page.getByText('Reports', { exact: true }).click();
-		await page.getByTestId('d1090-main-write_json').fill(home + '/main');
-		await page.getByTestId('d1090-main-write_json_every').fill('0.5');
+		await expect(page.getByTestId('d1090-start')).toBeDisabled();
+		await page.getByRole('tab', { name: 'Receivers' }).click();
+		await edit('main');
+		await field('disabled').check();
+		await field('net_only').uncheck();
+		await expect(field('gain')).toBeVisible();
+		await field('net_only').check();
+		await expect(field('gain')).toHaveCount(0);
+		await field('lat').fill('952');
+		await page.getByTestId('d1090-receivers-done').click();
+		await expect(page.getByTestId('d1090-receivers-editor')).toContainText('out of range');
+		await field('lat').fill('52');
+		await field('lon').fill('4');
+		await field('net_bind_address').fill('127.0.0.1');
+		await field('net_ri_port').fill(String(port));
+		await field('net_ro_port').fill(String(port + 1));
+		await field('write_json').fill(home + '/main');
+		await field('write_json_every').fill('0.5');
+		await page.getByTestId('d1090-receivers-done').click();
 		expect(await rpc.uci.get('dump1090', 'main', 'disabled')).toBe('1');
 		expect(await rpc.uci.get('dump1090', 'main', 'net_ri_port')).toBe('0');
 		await apply();
 		expect((await status()).running).toBe(false);
 		await page.getByTestId('d1090-start').click();
 		await expect.poll(async () => (await status()).running).toBe(true);
-		await expect.poll(async () => (await status()).instances[0]?.available).toBe(true);
+		await expect.poll(async () => (await receiver())?.available).toBe(true);
 		const firstPid = pid();
 		expect(firstPid).toMatch(/^\d+$/);
 		ssh(
@@ -99,17 +111,16 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 		send(port, true);
 		await expect
 			.poll(
-				async () =>
-					(await status()).instances[0]?.aircraft.find((a) => a.hex === '40621d')
-						?.altitude,
+				async () => (await receiver())?.aircraft.find((a) => a.hex === '40621d')?.altitude,
 			)
 			.toBe(38000);
-		const main = (await status()).instances[0]!,
+		const main = (await receiver())!,
 			aircraft = main.aircraft.find((a) => a.hex === '40621d')!;
 		expect(main.receiver?.version).toBe('10.2');
 		expect(aircraft.lat).toBeCloseTo(52.26578, 2);
 		expect(aircraft.lon).toBeCloseTo(3.938913, 2);
 		expect(aircraft.messages).toBeGreaterThanOrEqual(4);
+		await page.getByRole('tab', { name: 'Aircraft' }).click();
 		await expect(page.getByTestId('d1090-main-aircraft')).toContainText('40621d');
 		await expect(page.getByTestId('d1090-main-aircraft')).toContainText('38,000');
 		expect(ssh(`cat '${home}/raw.log'\n`).toLowerCase()).toContain(frame.toLowerCase());
@@ -119,8 +130,10 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 		const command = Object.values(instances['nuci-dump1090']!.instances)[0]!.command;
 		expect(command).not.toContain('--html-dir');
 		expect(command).toContain('--net-only');
-		await page.getByText('Network streams', { exact: true }).click();
-		await page.getByTestId('d1090-main-net_ri_port').fill(String(port + 10));
+		await page.getByRole('tab', { name: 'Receivers' }).click();
+		await edit('main');
+		await field('net_ri_port').fill(String(port + 10));
+		await page.getByTestId('d1090-receivers-done').click();
 		expect(await rpc.uci.get('dump1090', 'main', 'net_ri_port')).toBe(String(port));
 		await apply();
 		await expect.poll(pid).not.toBe(firstPid);
@@ -133,15 +146,15 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 			.toBe('closed');
 		send(port + 10);
 		await expect
-			.poll(async () =>
-				(await status()).instances[0]?.aircraft.some((a) => a.hex === '40621d'),
-			)
+			.poll(async () => (await receiver())?.aircraft.some((a) => a.hex === '40621d'))
 			.toBe(true);
-		await page.getByRole('button', { name: 'Add disabled receiver', exact: true }).click();
-		const secondary = page.getByRole('group', { name: 'receiver1', exact: true });
-		await secondary.locator('[data-uci="dump1090.receiver1.disabled"]').uncheck();
-		await secondary.getByText('Reports', { exact: true }).click();
-		await page.getByTestId('d1090-receiver1-write_json').fill(home + '/secondary');
+		await page.getByTestId('d1090-receivers-add').click();
+		await expect(page.getByTestId('d1090-receivers-name')).toHaveValue('receiver1');
+		await field('write_json').fill(home + '/main/inner');
+		await page.getByTestId('d1090-receivers-done').click();
+		await expect(page.getByText('Another receiver already uses this directory.')).toBeVisible();
+		await field('write_json').fill(home + '/secondary');
+		await page.getByTestId('d1090-receivers-done').click();
 		await apply();
 		await expect.poll(async () => (await status()).running_instances).toBe(2);
 		await expect
@@ -150,26 +163,23 @@ test('dump1090: staged settings decode real ADS-B streams, reload ports and run 
 					(await status()).instances.find((i) => i.name === 'receiver1')?.available,
 			)
 			.toBe(true);
-		await page
-			.getByRole('group', { name: 'receiver1', exact: true })
-			.getByRole('button', { name: 'Remove receiver', exact: true })
-			.click();
+		await page.getByRole('button', { name: 'Delete receiver1' }).click();
 		await apply();
 		await expect.poll(async () => (await status()).running_instances).toBe(1);
 		expect(await rpc.uci.getAll('dump1090')).not.toHaveProperty('receiver1');
-		await page.getByTestId('d1090-enable').click();
-		await expect.poll(async () => (await status()).boot).toBe(true);
-		await page.getByTestId('d1090-disable').click();
-		await expect.poll(async () => (await status()).boot).toBe(false);
-		await page.getByRole('button', { name: 'Service log', exact: true }).click();
+		for (const boot of [!initial.boot, initial.boot]) {
+			await page.getByTestId(boot ? 'd1090-enable' : 'd1090-disable').click();
+			await expect.poll(async () => (await status()).boot).toBe(boot);
+		}
+		await page.getByRole('tab', { name: 'Log' }).click();
 		await expect(page.getByTestId('d1090-log')).toContainText('Net-only mode');
-		await page
-			.getByRole('group', { name: 'main', exact: true })
-			.getByRole('button', { name: 'Remove receiver', exact: true })
-			.click();
+		await page.getByRole('tab', { name: 'Receivers' }).click();
+		await page.getByRole('button', { name: 'Delete main' }).click();
 		await apply();
 		await expect.poll(async () => (await status()).running).toBe(false);
-		expect((await status()).instances).toEqual([]);
+		// Only receivers the lab already had are left.
+		const others = initial.instances.map((i) => i.name).filter((name) => name !== 'main');
+		expect((await status()).instances.map((i) => i.name)).toEqual(others);
 	} finally {
 		await action('stop').catch(() => {});
 		await restoreConfig(rpc, 'dump1090', before);

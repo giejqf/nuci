@@ -10,7 +10,9 @@ import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 
 const IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*(['"])@lucide\/svelte\2\s*;?/g;
-const EXPORT_RE = /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*['"]([^'"]+)['"]/g;
+// Renamed icons carry a comment inside the braces: { /** @deprecated … */ default as Trash2 }.
+const EXPORT_RE =
+	/export\s*\{\s*(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)?default\s+as\s+(\w+)\s*\}\s*from\s*['"]([^'"]+)['"]/g;
 
 function loadIconMap(root: string): Map<string, string> {
 	const require = createRequire(join(root, 'package.json'));

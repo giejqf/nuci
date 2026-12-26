@@ -1,64 +1,74 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
-	Network → Multi-WAN: mwan3's live state (interfaces, policies, log; start,
-	stop, restart, start at boot through nuci.mwan3) and its configuration
-	(interfaces, members, policies, rules, global options), staged in the
-	host; an apply reloads mwan3 through procd and goes through the rollback
-	protocol, because the routing of the router itself can change.
+	Network → Multi-WAN: mwan3's live state (nuci.mwan3) and its configuration
+	(interfaces, members, policies, rules, global options), staged in the host.
+	An apply reloads mwan3 through procd and uses the rollback protocol,
+	because the routing of the router itself can change.
 -->
 <script lang="ts">
-	import { Play, RotateCw, Square } from '@lucide/svelte';
+	import { ChevronDown, ChevronUp } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		DynamicList,
+		Fields,
 		formatDuration,
+		formatPercent,
 		getNuciContext,
 		ListField,
+		Loading,
+		LogView,
 		poll,
 		Section,
+		SectionList,
 		Select,
+		ServiceControls,
 		Tabs,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
-		DynamicList,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import {
+		DEFAULT_TARGETS,
 		intIn,
+		logLines,
+		matchText,
 		mwan3Api,
 		portList,
 		sectionName,
-		type Action,
 		type IfaceState,
 		type PolicyState,
 		type Status,
+		type Target,
 	} from './api';
-	import NamedList from './NamedList.svelte';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(mwan3Api(host));
 
-	let st = $state<Status | null>(null);
+	let status = $state<Status | null>(null);
 	let busy = $state(false);
-	let tab = $state('interfaces');
-	const canRun = $derived(host.hasAccess('nuci-app-mwan3', 'write'));
-	const working = $derived(busy || !!st?.job.running);
+	let error = $state('');
+	let loadError = $state('');
+	let tab = $state('state');
+	let advanced = $state(false);
 	const loaded = $derived(uci.isLoaded('mwan3'));
 
-	const RESERVED = ['default', 'unreachable', 'blackhole', 'globals'];
 	const V = {
-		reliability: intIn(1, 100),
-		count: intIn(1, 100),
+		small: intIn(1, 100),
 		size: intIn(1, 65507),
 		ttl: intIn(1, 255),
 		secs: intIn(1, 86400),
-		thresholds: intIn(1, 10000),
+		latency: intIn(1, 10000),
 		percent: intIn(1, 100),
-		metric: intIn(1, 1000),
-		weight: intIn(1, 1000),
+		share: intIn(1, 1000),
 	};
 
 	const sectionsOf = (type: string) =>
@@ -67,63 +77,48 @@
 	const members = $derived(sectionsOf('member'));
 	const policies = $derived(sectionsOf('policy'));
 	const rules = $derived(sectionsOf('rule'));
-	// Everything uci names in this config shares one namespace.
-	const taken = $derived(loaded ? uci.sections('mwan3').map((s) => s['.name']) : []);
 	const netIfaces = $derived(
-		uci.isLoaded('network')
-			? uci
-					.sections('network', 'interface')
-					.map((s) => s['.name'])
-					.filter((n) => n !== 'loopback')
-			: [],
+		(status?.networks ?? []).map((n) => ({
+			value: n.name,
+			label: n.ipv6 ? `${n.name} (IPv6)` : n.name,
+		})),
 	);
-	const addable = $derived(netIfaces.filter((n) => !ifaces.includes(n)));
 
 	const str = (s: string, o: string) => String(uci.get('mwan3', s, o) ?? '');
-	const num = (s: string, o: string, dflt: string) => str(s, o) || dflt;
 	const list = (s: string, o: string): string[] => {
 		const v = uci.get('mwan3', s, o);
 		return Array.isArray(v) ? v : v ? [v] : [];
 	};
 	const flag = (s: string, o: string) =>
 		['1', 'on', 'true', 'yes', 'enabled'].includes(str(s, o));
+	const same = (values: string[]) => values.map((v) => ({ value: v, label: v }));
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
 
+	// Policies and rules share the names of iptables chains with mwan3's own words.
 	const newName = (v: string) =>
-		sectionName(v) ?? (RESERVED.includes(v) || taken.includes(v) ? 'mwan3.name_taken' : null);
-
-	const memberLabel = (n: string) =>
-		t('mwan3.member_label', {
-			name: n,
-			interface: str(n, 'interface') || '—',
-			metric: num(n, 'metric', '1'),
-			weight: num(n, 'weight', '1'),
-		});
+		sectionName(v) ??
+		(['default', 'unreachable', 'blackhole', 'globals'].includes(v)
+			? 'mwan3.name_reserved'
+			: null);
+	function freeName(prefix: string): string {
+		for (let i = 1; ; i++)
+			if (!uci.getSection('mwan3', `${prefix}${i}`)) return `${prefix}${i}`;
+	}
 
 	const targetOk = (v: string) =>
-		v === '' || validators.ipaddr(v) === null || validators.hostname(v) === null
+		validators.ipaddr(v) === null || validators.hostname(v) === null
 			? null
 			: 'mwan3.target_invalid';
 	const maskOk = (v: string) =>
 		v === '' || /^0x[0-9a-fA-F]{1,8}$/.test(v) ? null : 'mwan3.mask_invalid';
 
-	function freeName(prefix: string, used: string[]): string {
-		for (let i = 1; ; i++)
-			if (!taken.includes(`${prefix}${i}`) && !used.includes(`${prefix}${i}`))
-				return `${prefix}${i}`;
-	}
-
-	function interfaceDefaults(name: string) {
-		const proto = String(uci.get('network', name, 'proto') ?? '');
-		const v6 = ['dhcpv6', '6in4', '6rd', '6to4', 'dslite'].includes(proto);
-		return {
-			enabled: '1',
-			family: v6 ? 'ipv6' : 'ipv4',
-			// The targets mwan3 ships for its own example interfaces.
-			track_ip: v6
-				? ['2606:4700:4700::1111', '2620:0:ccc::2']
-				: ['1.1.1.1', '208.67.222.222'],
-			reliability: '1',
-		};
+	/** Ping targets of the other family never answer: swap them while they are the suggested ones. */
+	function familyChanged(s: string, family: string) {
+		const other = family === 'ipv6' ? DEFAULT_TARGETS.ipv4 : DEFAULT_TARGETS.ipv6;
+		if (list(s, 'track_ip').join() === other.join())
+			uci.set('mwan3', s, 'track_ip', [
+				...(family === 'ipv6' ? DEFAULT_TARGETS.ipv6 : DEFAULT_TARGETS.ipv4),
+			]);
 	}
 
 	// Removing a section must not leave dangling references behind.
@@ -137,409 +132,332 @@
 		for (const p of policies) {
 			const keep = list(p, 'use_member').filter((m) => m !== name);
 			if (keep.length !== list(p, 'use_member').length)
-				uci.set('mwan3', p, 'use_member', keep);
+				uci.set('mwan3', p, 'use_member', keep.length ? keep : null);
 		}
 	}
-	function removedPolicy(name: string) {
-		for (const r of rules)
-			if (str(r, 'use_policy') === name) uci.set('mwan3', r, 'use_policy', null);
+	function policyInUse(name: string): string | null {
+		const users = rules.filter((r) => str(r, 'use_policy') === name);
+		return users.length ? t('mwan3.policy_in_use', { name, rules: users.join(', ') }) : null;
 	}
 
 	async function refresh() {
 		try {
-			st = await api.status();
-		} catch {
-			// best effort: the configuration stays usable
+			status = await api.status();
+			error = '';
+		} catch (e) {
+			error = message(e);
 		}
 	}
-
 	onMount(() => {
-		void host.uci.load('mwan3', 'network');
+		host.uci.load('mwan3').catch((e) => (loadError = message(e)));
 		return poll(refresh, 3000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
+		if (action === 'reload') return;
 		busy = true;
 		try {
 			await api.service(action);
-			toasts.success(t(`mwan3.started.${action}`));
 			await refresh();
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	const badge = (s: string) =>
-		s === 'online'
-			? 'badge-success'
-			: s === 'offline'
-				? 'badge-error'
-				: s === 'connecting' || s === 'disconnecting'
-					? 'badge-warning'
-					: 'badge-ghost';
+	const KINDS: Record<string, 'success' | 'error' | 'warning'> = {
+		online: 'success',
+		offline: 'error',
+		connecting: 'warning',
+		disconnecting: 'warning',
+	};
+	// mwan3 keeps no state for an interface that is switched off.
+	const stateOf = (i: IfaceState) => (i.enabled ? i.status : 'disabled');
 	const since = (i: IfaceState) =>
 		i.status === 'online' && i.online
-			? t('mwan3.online_for', { time: formatDuration(i.online) })
+			? formatDuration(i.online)
 			: i.status === 'offline' && i.offline
-				? t('mwan3.offline_for', { time: formatDuration(i.offline) })
+				? formatDuration(i.offline)
 				: '—';
-	const targetText = (i: IfaceState) =>
-		i.targets
-			.map((x) => `${x.ip} ${x.state}${x.latency != null ? ` (${x.latency} ms)` : ''}`)
-			.join(', ') || '—';
+	const targetText = (x: Target) =>
+		[
+			t(`mwan3.target.${x.state}`),
+			x.latency != null ? t('mwan3.ms', { ms: x.latency }) : '',
+			x.loss ? t('mwan3.loss', { loss: formatPercent(x.loss / 100) }) : '',
+		]
+			.filter(Boolean)
+			.join(', ');
 	const share = (p: PolicyState) =>
 		p.members.length
-			? p.members.map((m) => `${m.interface} ${m.percent}%`).join(', ')
+			? p.members.map((m) => `${m.interface} ${formatPercent(m.percent / 100)}`).join(', ')
 			: p.fallback
 				? t(`mwan3.fallback.${p.fallback}`)
 				: '—';
-	const policyRows = $derived(
-		st
-			? [
-					...st.policies.ipv4.map((p) => ({ ...p, family: 'IPv4' })),
-					...st.policies.ipv6.map((p) => ({ ...p, family: 'IPv6' })),
-				]
-			: [],
-	);
+	const policyRows = $derived([
+		...(status?.policies.ipv4 ?? []).map((p) => ({ ...p, family: 'IPv4' })),
+		...(status?.policies.ipv6 ?? []).map((p) => ({ ...p, family: 'IPv6' })),
+	]);
 
 	const PROTOS = ['all', 'tcp', 'udp', 'icmp', 'esp', 'ah', 'gre'];
 	const protoOf = (s: string) => str(s, 'proto') || 'all';
-	const matchText = (s: string) => {
-		const side = (ip: string, port: string) =>
-			[ip || t('mwan3.any'), port ? `:${port}` : ''].join('');
-		return `${protoOf(s)} ${side(str(s, 'src_ip'), str(s, 'src_port'))} → ${side(str(s, 'dest_ip'), str(s, 'dest_port'))}`;
-	};
 	const policyOptions = $derived([
-		...policies.map((p) => ({ value: p, label: p })),
-		{ value: 'default', label: t('mwan3.use.default') },
-		{ value: 'unreachable', label: t('mwan3.use.unreachable') },
-		{ value: 'blackhole', label: t('mwan3.use.blackhole') },
+		...same(policies),
+		...['default', 'unreachable', 'blackhole'].map((v) => ({
+			value: v,
+			label: t(`mwan3.fallback.${v}`),
+		})),
 	]);
-	const netOptions = (extra?: string) =>
-		[...new Set([...(extra ? [extra] : []), ...netIfaces])].map((n) => ({
-			value: n,
-			label: n,
-		}));
+	const yes = (on: boolean) => t(on ? 'mwan3.yes' : 'mwan3.no');
 </script>
 
-<Section title={t('mwan3.status')} description={t('mwan3.help')}>
-	{#if st}
-		<div class="flex flex-wrap items-center gap-2">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="mwan3-running"
-				>{st.running ? t('mwan3.running') : t('mwan3.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="mwan3-boot"
-				>{st.enabled ? t('mwan3.boot_on') : t('mwan3.boot_off')}</span
-			>
-		</div>
-		{#if canRun}
-			<div class="flex flex-wrap gap-2">
-				{#if st.running}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('stop')}
-						data-testid="mwan3-stop"
-						><Square size={16} aria-hidden="true" />{t('mwan3.stop')}</button
-					>
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('restart')}
-						data-testid="mwan3-restart"
-						><RotateCw size={16} aria-hidden="true" />{t('mwan3.restart')}</button
-					>
-				{:else}
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						disabled={working}
-						onclick={() => run('start')}
-						data-testid="mwan3-start"
-						><Play size={16} aria-hidden="true" />{t('mwan3.start')}</button
-					>
-				{/if}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={() => run(st!.enabled ? 'disable' : 'enable')}
-					data-testid="mwan3-boot-toggle"
-					>{st.enabled ? t('mwan3.disable') : t('mwan3.enable')}</button
-				>
-			</div>
-		{/if}
+{#if !host.uci.canWrite('mwan3')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{loadError || error}</Alert>{/if}
 
-		{#if st.running}
-			<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				class="overflow-x-auto"
-				role="region"
-				tabindex="0"
-				aria-label={t('mwan3.interfaces_state')}
-			>
-				<table class="table-sm nuci-stack table" data-testid="mwan3-state">
-					<thead>
-						<tr>
-							<th>{t('mwan3.interface')}</th>
-							<th>{t('mwan3.state')}</th>
-							<th>{t('mwan3.tracking')}</th>
-							<th>{t('mwan3.since')}</th>
-							<th>{t('mwan3.targets')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each st.interfaces as i (i.name)}
-							<tr data-iface={i.name}>
-								<td data-label={t('mwan3.interface')} class="font-mono text-xs"
-									>{i.name}
-									<span class="text-base-content/70">{i.family}</span></td
-								>
-								<td data-label={t('mwan3.state')}
-									><span
-										class="badge badge-sm {badge(i.status)}"
-										data-status={i.status}>{t(`mwan3.st.${i.status}`)}</span
-									></td
-								>
-								<td data-label={t('mwan3.tracking')}
-									>{t(`mwan3.track.${i.tracking}`)}</td
-								>
-								<td data-label={t('mwan3.since')}>{since(i)}</td>
-								<td data-label={t('mwan3.targets')} class="font-mono text-xs"
-									>{targetText(i)}</td
-								>
-							</tr>
-						{:else}
-							<tr
-								><td colspan="5" class="text-base-content/70 py-4 text-center"
-									>{t('mwan3.no_interfaces')}</td
-								></tr
-							>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-
-			<h3 class="text-sm font-semibold">{t('mwan3.policies_state')}</h3>
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				class="overflow-x-auto"
-				role="region"
-				tabindex="0"
-				aria-label={t('mwan3.policies_state')}
-			>
-				<table class="table-sm nuci-stack table" data-testid="mwan3-policies-state">
-					<thead>
-						<tr>
-							<th>{t('mwan3.policy')}</th>
-							<th>{t('mwan3.family')}</th>
-							<th>{t('mwan3.distribution')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each policyRows as p (p.family + p.name)}
-							<tr data-policy={p.name} data-family={p.family}>
-								<td data-label={t('mwan3.policy')} class="font-mono text-xs"
-									>{p.name}</td
-								>
-								<td data-label={t('mwan3.family')}>{p.family}</td>
-								<td data-label={t('mwan3.distribution')} class="font-mono text-xs"
-									>{share(p)}</td
-								>
-							</tr>
-						{:else}
-							<tr
-								><td colspan="3" class="text-base-content/70 py-4 text-center"
-									>{t('mwan3.no_policies_state')}</td
-								></tr
-							>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{:else}
-			<p class="text-sm">{t('mwan3.not_running')}</p>
-		{/if}
-
-		{#if st.log.length}
-			<details>
-				<summary class="cursor-pointer text-sm">{t('mwan3.log')}</summary>
-				<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<pre
-					class="bg-base-200 mt-2 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-					role="region"
-					tabindex="0"
-					aria-label={t('mwan3.log')}
-					data-testid="mwan3-log">{st.log
-						.map((l) => `${l.time} ${l.source}: ${l.text}`)
-						.join('\n')}</pre>
-			</details>
-		{/if}
-	{:else}
-		<span class="loading loading-spinner" role="status" aria-label={t('mwan3.loading')}></span>
+<Section title={t('ui.service.title')} description={t('mwan3.help')}>
+	{#if status}
+		<ServiceControls
+			testid="mwan3"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-mwan3', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={run}
+		/>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
 {#if loaded}
-	<Section title={t('mwan3.config')} description={t('mwan3.config_help')}>
-		<ol class="list-decimal space-y-1 pl-5 text-sm" data-testid="mwan3-howto">
-			<li>{t('mwan3.how_interfaces')}</li>
-			<li>{t('mwan3.how_members')}</li>
-			<li>{t('mwan3.how_policies')}</li>
-			<li>{t('mwan3.how_rules')}</li>
-		</ol>
-		<Tabs
-			tabs={[
-				{ id: 'interfaces', label: t('mwan3.tab.interfaces') },
-				{ id: 'members', label: t('mwan3.tab.members') },
-				{ id: 'policies', label: t('mwan3.tab.policies') },
-				{ id: 'rules', label: t('mwan3.tab.rules') },
-				{ id: 'global', label: t('mwan3.tab.global') },
-			]}
-			bind:active={tab}
-		>
-			{#snippet children(active)}
-				{#if active === 'interfaces'}
-					<NamedList
+	<Tabs
+		tabs={['state', 'interfaces', 'members', 'policies', 'rules', 'global', 'log'].map(
+			(id) => ({
+				id,
+				label: t(`mwan3.tab.${id}`),
+			}),
+		)}
+		bind:active={tab}
+	>
+		{#snippet children(active)}
+			{#if active === 'state'}
+				{#if status && !status.running}
+					<Alert testid="mwan3-off">{t('mwan3.not_running')}</Alert>
+				{:else if status}
+					<Section title={t('mwan3.interfaces_state')}>
+						<DataTable
+							columns={[
+								{ key: 'name', label: t('mwan3.interface') },
+								{ key: 'status', label: t('mwan3.state') },
+								{ key: 'since', label: t('mwan3.since') },
+								{ key: 'tracking', label: t('mwan3.tracking') },
+								{ key: 'targets', label: t('mwan3.targets') },
+							]}
+							rows={status.interfaces}
+							rowKey={(i) => i.name}
+							rowTestid={(i) => `mwan3-state-${i.name}`}
+							caption={t('mwan3.interfaces_state')}
+							empty={t('mwan3.no_interfaces')}
+							testid="mwan3-state"
+						>
+							{#snippet cell(i, column)}
+								{#if column.key === 'name'}
+									{i.name}
+									<span class="text-base-content/70"
+										>{i.family === 'ipv6' ? 'IPv6' : 'IPv4'}</span
+									>
+								{:else if column.key === 'status'}
+									<Badge kind={KINDS[stateOf(i)] ?? 'neutral'}
+										>{t(`mwan3.st.${stateOf(i)}`)}</Badge
+									>
+								{:else if column.key === 'since'}
+									{since(i)}
+								{:else if column.key === 'tracking'}
+									{i.enabled ? t(`mwan3.track.${i.tracking}`) : '—'}
+								{:else if i.enabled && i.targets.length}
+									<div>
+										{#each i.targets as x (x.ip)}
+											<div>
+												<span class="font-mono">{x.ip}</span>
+												<span class="text-base-content/70"
+													>{targetText(x)}</span
+												>
+											</div>
+										{/each}
+									</div>
+								{:else}—{/if}
+							{/snippet}
+						</DataTable>
+					</Section>
+					<Section title={t('mwan3.policies_state')}>
+						<DataTable
+							columns={[
+								{ key: 'name', label: t('mwan3.policy') },
+								{ key: 'family', label: t('mwan3.family') },
+								{ key: 'share', label: t('mwan3.distribution') },
+							]}
+							rows={policyRows}
+							rowKey={(p) => p.family + p.name}
+							rowTestid={(p) => `mwan3-share-${p.name}-${p.family}`}
+							caption={t('mwan3.policies_state')}
+							empty={t('mwan3.no_policies_state')}
+							testid="mwan3-policies-state"
+						>
+							{#snippet cell(p, column)}
+								{column.key === 'share'
+									? share(p)
+									: column.key === 'family'
+										? p.family
+										: p.name}
+							{/snippet}
+						</DataTable>
+					</Section>
+				{:else}
+					<Loading />
+				{/if}
+			{:else if active === 'interfaces'}
+				<Section title={t('mwan3.tab.interfaces')} description={t('mwan3.how_interfaces')}>
+					<SectionList
 						config="mwan3"
 						type="interface"
 						testid="mwan3-interfaces"
-						nameKind="choice"
-						choices={addable.map((n) => ({ value: n, label: n }))}
-						nameLabel={t('mwan3.network_interface')}
-						nameHelp={addable.length
-							? t('mwan3.network_interface_help')
-							: t('mwan3.no_more_interfaces')}
+						named={{
+							label: t('mwan3.network_interface'),
+							description: t('mwan3.network_interface_help'),
+							options: netIfaces,
+							validate: sectionName,
+						}}
+						defaults={{
+							enabled: '1',
+							family: 'ipv4',
+							track_ip: DEFAULT_TARGETS.ipv4,
+							reliability: '1',
+						}}
+						onremove={removedInterface}
 						addLabel={t('mwan3.add_interface')}
 						editTitle={t('mwan3.interface')}
 						empty={t('mwan3.no_interfaces_config')}
-						defaults={interfaceDefaults}
-						onremove={removedInterface}
 						columns={[
-							{ key: 'name', label: t('mwan3.interface'), format: (s) => s },
+							{ option: '.name', label: t('mwan3.interface') },
 							{
-								key: 'enabled',
+								option: 'enabled',
 								label: t('mwan3.enabled'),
-								format: (s) =>
-									flag(s, 'enabled') ? t('mwan3.yes') : t('mwan3.no'),
+								format: (_, s) => yes(flag(s, 'enabled')),
 							},
 							{
-								key: 'family',
+								option: 'family',
 								label: t('mwan3.family'),
-								format: (s) => num(s, 'family', 'ipv4'),
+								format: (v) => (v === 'ipv6' ? 'IPv6' : 'IPv4'),
 							},
 							{
-								key: 'targets',
+								option: 'track_ip',
 								label: t('mwan3.targets'),
-								format: (s) => list(s, 'track_ip').join(', ') || '—',
-							},
-							{
-								key: 'reliability',
-								label: t('mwan3.reliability'),
-								format: (s) => num(s, 'reliability', '1'),
+								format: (_, s) => list(s, 'track_ip').join(', ') || '—',
+								mono: true,
 							},
 						]}
 					>
 						{#snippet editor(s)}
-							{@const method = str(s, 'track_method') || 'ping'}
-							<p class="text-sm font-semibold" data-testid="mwan3-iface-name">{s}</p>
-							<Toggle
-								label={t('mwan3.enabled')}
-								uci="mwan3.{s}.enabled"
-								testid="mwan3-iface-enabled"
-							/>
-							<Select
-								label={t('mwan3.family')}
-								uci="mwan3.{s}.family"
-								options={['ipv4', 'ipv6'].map((f) => ({ value: f, label: f }))}
-								placeholder="ipv4"
-								description={t('mwan3.family_help')}
-							/>
-							<DynamicList
-								label={t('mwan3.track_ip')}
-								uci="mwan3.{s}.track_ip"
-								validate={targetOk}
-								description={t('mwan3.track_ip_help')}
-								testid="mwan3-iface-targets"
-							/>
-							<Select
-								label={t('mwan3.track_method')}
-								uci="mwan3.{s}.track_method"
-								options={[
-									'ping',
-									'arping',
-									'httping',
-									'nping-tcp',
-									'nping-udp',
-									'nping-icmp',
-									'nslookup',
-								].map((m) => ({ value: m, label: m }))}
-								placeholder="ping"
-								description={t('mwan3.track_method_help')}
-							/>
-							<TextField
-								label={t('mwan3.reliability')}
-								uci="mwan3.{s}.reliability"
-								validate={V.reliability}
-								placeholder="1"
-								description={t('mwan3.reliability_help')}
-								testid="mwan3-iface-reliability"
-							/>
-							<TextField
-								label={t('mwan3.count')}
-								uci="mwan3.{s}.count"
-								validate={V.count}
-								placeholder="1"
-								description={t('mwan3.count_help')}
-							/>
-							<TextField
-								label={t('mwan3.interval')}
-								uci="mwan3.{s}.interval"
-								validate={V.secs}
-								placeholder="10"
-								description={t('mwan3.interval_help')}
-								testid="mwan3-iface-interval"
-							/>
-							<TextField
-								label={t('mwan3.timeout')}
-								uci="mwan3.{s}.timeout"
-								validate={V.secs}
-								placeholder="4"
-								description={t('mwan3.timeout_help')}
-							/>
-							<TextField
-								label={t('mwan3.down')}
-								uci="mwan3.{s}.down"
-								validate={V.reliability}
-								placeholder="5"
-								description={t('mwan3.down_help')}
-							/>
-							<TextField
-								label={t('mwan3.up')}
-								uci="mwan3.{s}.up"
-								validate={V.reliability}
-								placeholder="5"
-								description={t('mwan3.up_help')}
-							/>
-							<details>
-								<summary class="cursor-pointer text-sm"
-									>{t('mwan3.advanced')}</summary
+							<Fields>
+								<Toggle
+									label={t('mwan3.enabled')}
+									uci="mwan3.{s}.enabled"
+									testid="mwan3-iface-enabled"
+								/>
+								<Select
+									label={t('mwan3.family')}
+									uci="mwan3.{s}.family"
+									options={[
+										{ value: 'ipv4', label: 'IPv4' },
+										{ value: 'ipv6', label: 'IPv6' },
+									]}
+									default="ipv4"
+									description={t('mwan3.family_help')}
+									onchange={(v) => familyChanged(s, v)}
+								/>
+								<DynamicList
+									label={t('mwan3.track_ip')}
+									uci="mwan3.{s}.track_ip"
+									validate={targetOk}
+									description={t('mwan3.track_ip_help')}
+									testid="mwan3-iface-targets"
+								/>
+								<Select
+									label={t('mwan3.track_method')}
+									uci="mwan3.{s}.track_method"
+									options={same([
+										'ping',
+										'arping',
+										'httping',
+										'nping-tcp',
+										'nping-udp',
+										'nping-icmp',
+										'nslookup',
+									])}
+									default="ping"
+									description={t('mwan3.track_method_help')}
+								/>
+								<TextField
+									label={t('mwan3.reliability')}
+									uci="mwan3.{s}.reliability"
+									validate={V.small}
+									placeholder="1"
+									description={t('mwan3.reliability_help')}
+									testid="mwan3-iface-reliability"
+								/>
+								<TextField
+									label={t('mwan3.count')}
+									uci="mwan3.{s}.count"
+									validate={V.small}
+									placeholder="1"
+									description={t('mwan3.count_help')}
+								/>
+								<TextField
+									label={t('mwan3.interval')}
+									uci="mwan3.{s}.interval"
+									validate={V.secs}
+									placeholder="10"
+									description={t('mwan3.interval_help')}
+									testid="mwan3-iface-interval"
+								/>
+								<TextField
+									label={t('mwan3.timeout')}
+									uci="mwan3.{s}.timeout"
+									validate={V.secs}
+									placeholder="4"
+									description={t('mwan3.timeout_help')}
+								/>
+								<TextField
+									label={t('mwan3.down')}
+									uci="mwan3.{s}.down"
+									validate={V.small}
+									placeholder="5"
+								/>
+								<TextField
+									label={t('mwan3.up')}
+									uci="mwan3.{s}.up"
+									validate={V.small}
+									placeholder="5"
+								/>
+							</Fields>
+							<div class="py-2">
+								<Button
+									kind="ghost"
+									icon={advanced ? ChevronUp : ChevronDown}
+									aria-expanded={advanced}
+									onclick={() => (advanced = !advanced)}
+									testid="mwan3-advanced">{t('mwan3.advanced')}</Button
 								>
-								<div class="mt-2 flex flex-col gap-1">
+							</div>
+							{#if advanced}
+								<Fields>
 									<TextField
 										label={t('mwan3.size')}
 										uci="mwan3.{s}.size"
 										validate={V.size}
 										placeholder="56"
-										description={t('mwan3.size_help')}
 									/>
 									<TextField
 										label={t('mwan3.max_ttl')}
@@ -553,16 +471,16 @@
 										validate={V.secs}
 										description={t('mwan3.failure_interval_help')}
 									/>
-									<Toggle
-										label={t('mwan3.keep_failure_interval')}
-										uci="mwan3.{s}.keep_failure_interval"
-										description={t('mwan3.keep_failure_interval_help')}
-									/>
 									<TextField
 										label={t('mwan3.recovery_interval')}
 										uci="mwan3.{s}.recovery_interval"
 										validate={V.secs}
 										description={t('mwan3.recovery_interval_help')}
+									/>
+									<Toggle
+										label={t('mwan3.keep_failure_interval')}
+										uci="mwan3.{s}.keep_failure_interval"
+										description={t('mwan3.keep_failure_interval_help')}
 									/>
 									<Select
 										label={t('mwan3.initial_state')}
@@ -571,7 +489,7 @@
 											value: x,
 											label: t(`mwan3.st.${x}`),
 										}))}
-										placeholder={t('mwan3.st.online')}
+										default="online"
 										description={t('mwan3.initial_state_help')}
 									/>
 									<ListField
@@ -582,13 +500,10 @@
 											'ifdown',
 											'connected',
 											'disconnected',
-										].map((x) => ({
-											value: x,
-											label: t(`mwan3.flush.${x}`),
-										}))}
+										].map((x) => ({ value: x, label: t(`mwan3.flush.${x}`) }))}
 										description={t('mwan3.flush_conntrack_help')}
 									/>
-									{#if method === 'httping'}
+									{#if str(s, 'track_method') === 'httping'}
 										<Toggle
 											label={t('mwan3.httping_ssl')}
 											uci="mwan3.{s}.httping_ssl"
@@ -603,13 +518,13 @@
 										<TextField
 											label={t('mwan3.failure_latency')}
 											uci="mwan3.{s}.failure_latency"
-											validate={V.thresholds}
+											validate={V.latency}
 											placeholder="1000"
 										/>
 										<TextField
 											label={t('mwan3.recovery_latency')}
 											uci="mwan3.{s}.recovery_latency"
-											validate={V.thresholds}
+											validate={V.latency}
 											placeholder="500"
 										/>
 										<TextField
@@ -625,112 +540,126 @@
 											placeholder="10"
 										/>
 									{/if}
-								</div>
-							</details>
+								</Fields>
+							{/if}
 						{/snippet}
-					</NamedList>
-				{:else if active === 'members'}
-					<NamedList
+					</SectionList>
+				</Section>
+			{:else if active === 'members'}
+				<Section title={t('mwan3.tab.members')} description={t('mwan3.how_members')}>
+					<SectionList
 						config="mwan3"
 						type="member"
 						testid="mwan3-members"
-						nameKind="text"
-						validateName={newName}
-						nameLabel={t('mwan3.member_name')}
-						nameHelp={t('mwan3.name_help')}
-						suggest={() => freeName('member', [])}
+						named={{
+							label: t('mwan3.member_name'),
+							description: t('mwan3.name_help'),
+							validate: newName,
+							suggest: () => freeName('member'),
+						}}
+						defaults={{
+							...(ifaces[0] ? { interface: ifaces[0] } : {}),
+							metric: '1',
+							weight: '1',
+						}}
+						onremove={removedMember}
 						addLabel={t('mwan3.add_member')}
 						editTitle={t('mwan3.member')}
 						empty={t('mwan3.no_members')}
-						defaults={() => ({ interface: ifaces[0] ?? '', metric: '1', weight: '1' })}
-						onremove={removedMember}
 						columns={[
-							{ key: 'name', label: t('mwan3.member'), format: (s) => s },
+							{ option: '.name', label: t('mwan3.member') },
+							{ option: 'interface', label: t('mwan3.interface') },
 							{
-								key: 'interface',
-								label: t('mwan3.interface'),
-								format: (s) => str(s, 'interface') || '—',
-							},
-							{
-								key: 'metric',
+								option: 'metric',
 								label: t('mwan3.metric'),
-								format: (s) => num(s, 'metric', '1'),
+								format: (v) => String(v ?? '1'),
 							},
 							{
-								key: 'weight',
+								option: 'weight',
 								label: t('mwan3.weight'),
-								format: (s) => num(s, 'weight', '1'),
+								format: (v) => String(v ?? '1'),
 							},
 						]}
 					>
 						{#snippet editor(s)}
-							<p class="text-sm font-semibold">{s}</p>
-							<Select
-								label={t('mwan3.interface')}
-								uci="mwan3.{s}.interface"
-								options={ifaces.map((n) => ({ value: n, label: n }))}
-								placeholder={t('mwan3.choose')}
-								description={ifaces.length
-									? undefined
-									: t('mwan3.member_no_interface')}
-								testid="mwan3-member-interface"
-							/>
-							<TextField
-								label={t('mwan3.metric')}
-								uci="mwan3.{s}.metric"
-								validate={V.metric}
-								placeholder="1"
-								description={t('mwan3.metric_help')}
-								testid="mwan3-member-metric"
-							/>
-							<TextField
-								label={t('mwan3.weight')}
-								uci="mwan3.{s}.weight"
-								validate={V.weight}
-								placeholder="1"
-								description={t('mwan3.weight_help')}
-								testid="mwan3-member-weight"
-							/>
+							<Fields>
+								<Select
+									label={t('mwan3.interface')}
+									uci="mwan3.{s}.interface"
+									options={same(ifaces)}
+									placeholder={t('mwan3.choose')}
+									validate={validators.required}
+									description={ifaces.length
+										? undefined
+										: t('mwan3.member_no_interface')}
+									testid="mwan3-member-interface"
+								/>
+								<TextField
+									label={t('mwan3.metric')}
+									uci="mwan3.{s}.metric"
+									validate={V.share}
+									placeholder="1"
+									description={t('mwan3.metric_help')}
+									testid="mwan3-member-metric"
+								/>
+								<TextField
+									label={t('mwan3.weight')}
+									uci="mwan3.{s}.weight"
+									validate={V.share}
+									placeholder="1"
+									description={t('mwan3.weight_help')}
+									testid="mwan3-member-weight"
+								/>
+							</Fields>
 						{/snippet}
-					</NamedList>
-				{:else if active === 'policies'}
-					<NamedList
+					</SectionList>
+				</Section>
+			{:else if active === 'policies'}
+				<Section title={t('mwan3.tab.policies')} description={t('mwan3.how_policies')}>
+					<SectionList
 						config="mwan3"
 						type="policy"
 						testid="mwan3-policies"
-						nameKind="text"
-						validateName={newName}
-						nameLabel={t('mwan3.policy_name')}
-						nameHelp={t('mwan3.name_help')}
-						suggest={() => freeName('policy', [])}
+						named={{
+							label: t('mwan3.policy_name'),
+							description: t('mwan3.name_help'),
+							validate: newName,
+							suggest: () => freeName('policy'),
+						}}
+						defaults={{ last_resort: 'unreachable' }}
+						canRemove={policyInUse}
 						addLabel={t('mwan3.add_policy')}
 						editTitle={t('mwan3.policy')}
 						empty={t('mwan3.no_policies')}
-						defaults={() => ({ last_resort: 'unreachable' })}
-						onremove={removedPolicy}
 						columns={[
-							{ key: 'name', label: t('mwan3.policy'), format: (s) => s },
+							{ option: '.name', label: t('mwan3.policy') },
 							{
-								key: 'members',
+								option: 'use_member',
 								label: t('mwan3.members'),
-								format: (s) => list(s, 'use_member').join(', ') || '—',
+								format: (_, s) => list(s, 'use_member').join(', ') || '—',
 							},
 							{
-								key: 'last_resort',
+								option: 'last_resort',
 								label: t('mwan3.last_resort'),
-								format: (s) =>
-									t(`mwan3.fallback.${str(s, 'last_resort') || 'unreachable'}`),
+								format: (v) => t(`mwan3.fallback.${String(v ?? 'unreachable')}`),
 							},
 						]}
 					>
 						{#snippet editor(s)}
-							<p class="text-sm font-semibold">{s}</p>
 							<ListField
 								label={t('mwan3.members')}
 								uci="mwan3.{s}.use_member"
-								options={members.map((m) => ({ value: m, label: memberLabel(m) }))}
+								options={members.map((m) => ({
+									value: m,
+									label: t('mwan3.member_label', {
+										name: m,
+										interface: str(m, 'interface') || '—',
+										metric: str(m, 'metric') || '1',
+										weight: str(m, 'weight') || '1',
+									}),
+								}))}
 								description={members.length
-									? t('mwan3.use_member_help')
+									? undefined
 									: t('mwan3.policy_no_member')}
 								testid="mwan3-policy-members"
 							/>
@@ -741,200 +670,218 @@
 									value: x,
 									label: t(`mwan3.fallback.${x}`),
 								}))}
-								placeholder={t('mwan3.fallback.unreachable')}
-								description={t('mwan3.last_resort_help')}
+								default="unreachable"
 							/>
 						{/snippet}
-					</NamedList>
-				{:else if active === 'rules'}
-					<p class="text-base-content/70 text-sm">{t('mwan3.rules_order')}</p>
-					<NamedList
+					</SectionList>
+				</Section>
+			{:else if active === 'rules'}
+				<Section title={t('mwan3.tab.rules')} description={t('mwan3.how_rules')}>
+					<SectionList
 						config="mwan3"
 						type="rule"
 						testid="mwan3-rules"
-						nameKind="text"
 						movable
-						validateName={newName}
-						nameLabel={t('mwan3.rule_name')}
-						nameHelp={t('mwan3.name_help')}
-						suggest={() => freeName('rule', [])}
+						named={{
+							label: t('mwan3.rule_name'),
+							description: t('mwan3.name_help'),
+							validate: newName,
+							suggest: () => freeName('rule'),
+						}}
+						defaults={{ proto: 'all', use_policy: policies[0] ?? 'default' }}
 						addLabel={t('mwan3.add_rule')}
 						editTitle={t('mwan3.rule')}
 						empty={t('mwan3.no_rules')}
-						defaults={() => ({ proto: 'all', use_policy: policies[0] ?? 'default' })}
 						columns={[
-							{ key: 'name', label: t('mwan3.rule'), format: (s) => s },
-							{ key: 'match', label: t('mwan3.match'), format: matchText },
+							{ option: '.name', label: t('mwan3.rule') },
 							{
-								key: 'policy',
-								label: t('mwan3.policy'),
-								format: (s) => str(s, 'use_policy') || '—',
+								option: 'dest_ip',
+								key: 'match',
+								label: t('mwan3.match'),
+								format: (_, s) => matchText((o) => str(s, o)),
 							},
 							{
-								key: 'sticky',
-								label: t('mwan3.sticky'),
-								format: (s) => (flag(s, 'sticky') ? t('mwan3.yes') : t('mwan3.no')),
+								option: 'use_policy',
+								label: t('mwan3.policy'),
+								format: (v) =>
+									policyOptions.find((o) => o.value === v)?.label ??
+									String(v ?? '—'),
+							},
+							{
+								option: 'sticky',
+								label: t('mwan3.sticky_col'),
+								format: (_, s) => yes(flag(s, 'sticky')),
 							},
 						]}
 					>
 						{#snippet editor(s)}
 							{@const proto = protoOf(s)}
-							<p class="text-sm font-semibold">{s}</p>
-							<Select
-								label={t('mwan3.use_policy')}
-								uci="mwan3.{s}.use_policy"
-								options={policyOptions}
-								placeholder={t('mwan3.choose')}
-								description={t('mwan3.use_policy_help')}
-								testid="mwan3-rule-policy"
-							/>
-							<Select
-								label={t('mwan3.proto')}
-								uci="mwan3.{s}.proto"
-								options={[
-									...new Set([
-										...PROTOS,
-										...(str(s, 'proto') ? [str(s, 'proto')] : []),
-									]),
-								].map((p) => ({
-									value: p,
-									label: p === 'all' ? t('mwan3.proto_all') : p,
-								}))}
-								placeholder={t('mwan3.proto_all')}
-								testid="mwan3-rule-proto"
-							/>
-							<Select
-								label={t('mwan3.family')}
-								uci="mwan3.{s}.family"
-								options={[
-									{ value: 'any', label: t('mwan3.family_any') },
-									{ value: 'ipv4', label: 'ipv4' },
-									{ value: 'ipv6', label: 'ipv6' },
-								]}
-								placeholder={t('mwan3.family_any')}
-								description={t('mwan3.rule_family_help')}
-								testid="mwan3-rule-family"
-							/>
-							<TextField
-								label={t('mwan3.src_ip')}
-								uci="mwan3.{s}.src_ip"
-								validate={validators.ipOrCidr}
-								description={t('mwan3.address_help')}
-								testid="mwan3-rule-src-ip"
-							/>
-							<Select
-								label={t('mwan3.src_iface')}
-								uci="mwan3.{s}.src_iface"
-								options={[
-									{ value: '', label: t('mwan3.any') },
-									...netOptions(str(s, 'src_iface')),
-								]}
-								description={t('mwan3.src_iface_help')}
-							/>
-							<TextField
-								label={t('mwan3.dest_ip')}
-								uci="mwan3.{s}.dest_ip"
-								validate={validators.ipOrCidr}
-								description={t('mwan3.address_help')}
-								testid="mwan3-rule-dest-ip"
-							/>
-							{#if proto === 'tcp' || proto === 'udp'}
-								<TextField
-									label={t('mwan3.src_port')}
-									uci="mwan3.{s}.src_port"
-									validate={portList}
-									description={t('mwan3.ports_help')}
+							<Fields>
+								<Select
+									label={t('mwan3.policy')}
+									uci="mwan3.{s}.use_policy"
+									options={policyOptions}
+									placeholder={t('mwan3.choose')}
+									validate={validators.required}
+									testid="mwan3-rule-policy"
+								/>
+								<Select
+									label={t('mwan3.family')}
+									uci="mwan3.{s}.family"
+									options={[
+										{ value: 'any', label: t('mwan3.family_any') },
+										{ value: 'ipv4', label: 'IPv4' },
+										{ value: 'ipv6', label: 'IPv6' },
+									]}
+									default="any"
+									description={t('mwan3.rule_family_help')}
+									testid="mwan3-rule-family"
+								/>
+								<Select
+									label={t('mwan3.proto')}
+									uci="mwan3.{s}.proto"
+									options={PROTOS.map((p) => ({
+										value: p,
+										label: p === 'all' ? t('mwan3.proto_all') : p.toUpperCase(),
+									}))}
+									default="all"
+									description={proto === 'tcp' || proto === 'udp'
+										? undefined
+										: t('mwan3.ports_need_proto')}
+									testid="mwan3-rule-proto"
+								/>
+								<Select
+									label={t('mwan3.src_iface')}
+									uci="mwan3.{s}.src_iface"
+									options={[{ value: '', label: t('mwan3.any') }, ...netIfaces]}
 								/>
 								<TextField
-									label={t('mwan3.dest_port')}
-									uci="mwan3.{s}.dest_port"
-									validate={portList}
-									description={t('mwan3.ports_help')}
-									testid="mwan3-rule-dest-port"
+									label={t('mwan3.src_ip')}
+									uci="mwan3.{s}.src_ip"
+									validate={validators.ipOrCidr}
+									placeholder={t('mwan3.any')}
+									testid="mwan3-rule-src-ip"
 								/>
-							{:else}
-								<p class="text-base-content/70 text-sm">
-									{t('mwan3.ports_need_proto')}
-								</p>
-							{/if}
-							<TextField
-								label={t('mwan3.ipset')}
-								uci="mwan3.{s}.ipset"
-								validate={(v) =>
-									v === '' || /^[A-Za-z0-9_.-]{1,31}$/.test(v)
-										? null
-										: 'mwan3.ipset_invalid'}
-								description={t('mwan3.ipset_help')}
-							/>
-							<Toggle
-								label={t('mwan3.sticky')}
-								uci="mwan3.{s}.sticky"
-								description={t('mwan3.sticky_help')}
-								testid="mwan3-rule-sticky"
-							/>
-							{#if flag(s, 'sticky')}
 								<TextField
-									label={t('mwan3.sticky_timeout')}
-									uci="mwan3.{s}.timeout"
-									validate={V.secs}
-									placeholder="600"
-									description={t('mwan3.sticky_timeout_help')}
+									label={t('mwan3.dest_ip')}
+									uci="mwan3.{s}.dest_ip"
+									validate={validators.ipOrCidr}
+									placeholder={t('mwan3.any')}
+									testid="mwan3-rule-dest-ip"
 								/>
-							{/if}
-							<Toggle
-								label={t('mwan3.logging')}
-								uci="mwan3.{s}.logging"
-								description={t('mwan3.rule_logging_help')}
-							/>
+								{#if proto === 'tcp' || proto === 'udp'}
+									<TextField
+										label={t('mwan3.src_port')}
+										uci="mwan3.{s}.src_port"
+										validate={portList}
+										placeholder={t('mwan3.any')}
+										description={t('mwan3.ports_help')}
+									/>
+									<TextField
+										label={t('mwan3.dest_port')}
+										uci="mwan3.{s}.dest_port"
+										validate={portList}
+										placeholder={t('mwan3.any')}
+										description={t('mwan3.ports_help')}
+										testid="mwan3-rule-dest-port"
+									/>
+								{/if}
+								<TextField
+									label={t('mwan3.ipset')}
+									uci="mwan3.{s}.ipset"
+									validate={(v) =>
+										v === '' || /^[A-Za-z0-9_.-]{1,31}$/.test(v)
+											? null
+											: 'mwan3.ipset_invalid'}
+									description={t('mwan3.ipset_help')}
+								/>
+								<Toggle
+									label={t('mwan3.logging')}
+									uci="mwan3.{s}.logging"
+									description={t('mwan3.rule_logging_help')}
+								/>
+								<Toggle
+									label={t('mwan3.sticky')}
+									uci="mwan3.{s}.sticky"
+									description={t('mwan3.sticky_help')}
+									testid="mwan3-rule-sticky"
+								/>
+								{#if flag(s, 'sticky')}
+									<TextField
+										label={t('mwan3.sticky_timeout')}
+										uci="mwan3.{s}.timeout"
+										validate={V.secs}
+										placeholder="600"
+										description={t('mwan3.sticky_timeout_help')}
+									/>
+								{/if}
+							</Fields>
 						{/snippet}
-					</NamedList>
-				{:else if uci.getSection('mwan3', 'globals')}
-					<Toggle
-						label={t('mwan3.global_logging')}
-						uci="mwan3.globals.logging"
-						description={t('mwan3.global_logging_help')}
-					/>
-					<Select
-						label={t('mwan3.loglevel')}
-						uci="mwan3.globals.loglevel"
-						options={[
-							'emerg',
-							'alert',
-							'crit',
-							'error',
-							'warning',
-							'notice',
-							'info',
-							'debug',
-						].map((x) => ({ value: x, label: x }))}
-						placeholder="notice"
-					/>
-					<TextField
-						label={t('mwan3.mmx_mask')}
-						uci="mwan3.globals.mmx_mask"
-						validate={maskOk}
-						placeholder="0x3F00"
-						description={t('mwan3.mmx_mask_help')}
-						testid="mwan3-mask"
-					/>
-					<Toggle
-						label={t('mwan3.source_routing')}
-						uci="mwan3.globals.source_routing"
-						description={t('mwan3.source_routing_help')}
-					/>
-					<DynamicList
-						label={t('mwan3.rt_table_lookup')}
-						uci="mwan3.globals.rt_table_lookup"
-						validate={(v) =>
-							v === '' || /^[A-Za-z0-9_.-]{1,32}$/.test(v)
-								? null
-								: 'mwan3.table_invalid'}
-						description={t('mwan3.rt_table_lookup_help')}
-					/>
+					</SectionList>
+				</Section>
+			{:else if active === 'global'}
+				{#if uci.getSection('mwan3', 'globals')}
+					<Section title={t('mwan3.tab.global')}>
+						<Fields>
+							<TextField
+								label={t('mwan3.mmx_mask')}
+								uci="mwan3.globals.mmx_mask"
+								validate={maskOk}
+								placeholder="0x3F00"
+								description={t('mwan3.mmx_mask_help')}
+								testid="mwan3-mask"
+							/>
+							<DynamicList
+								label={t('mwan3.rt_table_lookup')}
+								uci="mwan3.globals.rt_table_lookup"
+								validate={(v) =>
+									/^[A-Za-z0-9_.-]{1,32}$/.test(v) ? null : 'mwan3.table_invalid'}
+								description={t('mwan3.rt_table_lookup_help')}
+							/>
+							<Toggle
+								label={t('mwan3.source_routing')}
+								uci="mwan3.globals.source_routing"
+								description={t('mwan3.source_routing_help')}
+							/>
+							<Toggle
+								label={t('mwan3.global_logging')}
+								uci="mwan3.globals.logging"
+								description={t('mwan3.global_logging_help')}
+							/>
+							{#if flag('globals', 'logging')}
+								<Select
+									label={t('mwan3.loglevel')}
+									uci="mwan3.globals.loglevel"
+									options={[
+										'emerg',
+										'alert',
+										'crit',
+										'error',
+										'warning',
+										'notice',
+										'info',
+										'debug',
+									].map((x) => ({
+										value: x,
+										label: t(`log.levels.${x === 'error' ? 'err' : x}`),
+									}))}
+									default="notice"
+								/>
+							{/if}
+						</Fields>
+					</Section>
 				{:else}
-					<p class="text-sm">{t('mwan3.no_globals')}</p>
+					<Alert kind="warning">{t('mwan3.no_globals')}</Alert>
 				{/if}
-			{/snippet}
-		</Tabs>
-	</Section>
+			{:else}
+				<Section title={t('mwan3.tab.log')}>
+					<LogView
+						lines={logLines(status?.log ?? [])}
+						filename="mwan3.log"
+						testid="mwan3-log"
+					/>
+				</Section>
+			{/if}
+		{/snippet}
+	</Tabs>
 {/if}

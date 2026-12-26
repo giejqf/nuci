@@ -1,22 +1,42 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect } from 'vitest';
-import { fieldOk, validate, defaults } from './validate';
-describe('KSMBD native draft constraints', () => {
-	it('protects native sed replacements and INI section boundaries', () => {
-		expect(fieldOk('description', 'My router')).toBe(true);
+import { describe, expect, it } from 'vitest';
+import {
+	description,
+	mask,
+	shareName,
+	sharePath,
+	templateText,
+	users,
+	workgroup,
+} from './validate';
+
+describe('ksmbd settings', () => {
+	it('protects the generated file: sed replacements and section boundaries', () => {
+		expect(description('My router')).toBeNull();
 		for (const v of ['bad#delimiter', 'bad&replacement', 'bad\\escape', 'bad\nline'])
-			expect(fieldOk('description', v)).toBe(false);
-		for (const v of ['global', 'IPC$', 'share]', 'share/path'])
-			expect(fieldOk('name', v)).toBe(false);
-		expect(fieldOk('name', 'Family photos')).toBe(true);
-		expect(fieldOk('workgroup', 'LONGERTHAN15CHARACTER')).toBe(false);
+			expect(description(v), v).toBe('ksmbd.invalid_text');
+		for (const v of ['global', 'IPC$', 'share]', 'share/path', ' x'])
+			expect(shareName(v), v).toBe('ksmbd.invalid_name');
+		expect(shareName('Family photos')).toBeNull();
+		expect(workgroup('LONGERTHAN15CHARACTER')).toBe('ksmbd.invalid_workgroup');
 	});
-	it('requires share paths and bounds masks/user lists while retaining spaces in paths', () => {
-		expect(validate({ ...defaults, name: 'photos', path: '/mnt/Family photos' })).toBeNull();
-		expect(validate({ ...defaults, name: 'photos', path: '/mnt/../etc' })).toBe('path');
-		expect(validate({ ...defaults, name: 'photos' })).toBe('path');
-		expect(fieldOk('create_mask', '0688')).toBe(false);
-		expect(fieldOk('users', 'alice,bob root')).toBe(true);
-		expect(fieldOk('users', 'alice;reboot')).toBe(false);
+
+	it('keeps spaces in paths and bounds masks and user lists', () => {
+		expect(sharePath('/mnt/Family photos')).toBeNull();
+		for (const v of ['/mnt/../etc', 'mnt', '/a[b]'])
+			expect(sharePath(v), v).toBe('ksmbd.invalid_path');
+		expect(mask('0640')).toBeNull();
+		expect(mask('0688')).toBe('ksmbd.invalid_mask');
+		expect(users('alice,bob root')).toBeNull();
+		expect(users('alice;reboot')).toBe('ksmbd.invalid_users');
+	});
+
+	it('wants the placeholders of the template', () => {
+		const ok =
+			'# x\n[global]\n\tnetbios name = |NAME|\n |DESCRIPTION||WORKGROUP||INTERFACES|\n';
+		expect(templateText(ok)).toBeNull();
+		expect(templateText(ok.replace('|NAME|', 'router'))).toBe('ksmbd.invalid_template');
+		expect(templateText(`[share]\n${ok}`)).toBe('ksmbd.invalid_template');
+		expect(templateText(ok + 'ä'.repeat(8200))).toBe('ksmbd.invalid_template');
 	});
 });

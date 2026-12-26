@@ -1,610 +1,345 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Services → Tor: the daemon, onion services (uci tor-hs) and configuration files (uci tor). -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs } from '@nuci/ui';
-	import { Play, Plus, Power, RefreshCw, RotateCw, Save, Square, Trash2 } from '@lucide/svelte';
-	import { torApi, type TorAction, type TorStatus, type TorTarget } from './api';
-	import { formatList, parseLinesOrCsv, validateHsName } from './tor';
+	import {
+		Alert,
+		asList,
+		Badge,
+		Button,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		ServiceControls,
+		TextArea,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { torApi, type TorCustomFile, type TorStatus } from './api';
+	import {
+		CUSTOM_FILE,
+		customText,
+		describePorts,
+		path,
+		portMapping,
+		serviceName,
+		target,
+	} from './tor';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(torApi(host));
-	const canWriteTor = $derived(host.uci.canWrite('tor'));
-	const canWriteHs = $derived(host.uci.canWrite('tor-hs'));
-	const canControl = $derived(host.hasAccess('nuci-app-tor', 'write'));
 
 	let status = $state<TorStatus | null>(null);
-	let loading = $state(true);
-	let refreshing = $state(false);
-	let busyAction = $state<string | null>(null);
-	let error = $state<string | null>(null);
-	let notice = $state<string | null>(null);
-	let activeTab = $state('hs');
-	let newHsName = $state('');
-	let hsNameError = $state<string | null>(null);
-	let customDraft = $state('');
-	let customLoaded = $state(false);
-	let customSaving = $state(false);
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
-	let disposed = false;
+	let custom = $state<TorCustomFile | null>(null);
+	let draft = $state('');
+	let error = $state('');
+	let busy = $state(false);
+	let saving = $state(false);
 
-	const torConf = $derived(uci.getSection('tor', 'conf'));
-	const hiddenServices = $derived(uci.sections('tor-hs', 'hidden-service'));
-	const onionMap = $derived(
-		new Map((status?.onion_services ?? []).map((s) => [s.name, s.hostname])),
-	);
+	const writable = $derived(host.uci.canWrite('tor') && host.uci.canWrite('tor-hs'));
+	const canControl = $derived(host.hasAccess('nuci-app-tor', 'write'));
+	const { all, required } = validators;
 
-	const tabs = $derived([
-		{ id: 'hs', label: t('app.tor.tabHs') },
-		{ id: 'config', label: t('app.tor.tabConfig') },
-	]);
+	const get = (id: string, option: string) => String(uci.get('tor-hs', id, option) ?? '');
+	const address = (id: string) =>
+		status?.onion_services.find((s) => s.name === get(id, 'Name'))?.hostname ?? '';
+	const otherNames = (id: string) =>
+		uci
+			.sections('tor-hs', 'hidden-service')
+			.filter((s) => s['.name'] !== id)
+			.map((s) => String(s.Name ?? ''));
 
-	function addHiddenService(event: SubmitEvent) {
-		event.preventDefault();
-		if (!canWriteHs) return;
-		const existing = hiddenServices.map((s) => s['.name']);
-		const v = validateHsName(newHsName, existing);
-		if (v === 'duplicate') {
-			hsNameError = t('app.tor.nameDuplicate');
-			return;
-		}
-		if (v) {
-			hsNameError = t('app.tor.nameInvalid');
-			return;
-		}
-		hsNameError = null;
-		const name = newHsName.trim();
-		uci.add('tor-hs', 'hidden-service', name);
-		uci.set('tor-hs', name, 'Name', name);
-		uci.set('tor-hs', name, 'Enabled', '1');
-		uci.set('tor-hs', name, 'IPv4', '127.0.0.1');
-		uci.set('tor-hs', name, 'PublicLocalPort', ['80']);
-		newHsName = '';
+	const included = $derived(asList(uci.get('tor', 'conf', 'tail_include')));
+
+	function include(on: boolean) {
+		const files = included.filter((f) => f !== CUSTOM_FILE);
+		if (on) files.push(CUSTOM_FILE);
+		uci.set('tor', 'conf', 'tail_include', files.length ? files : null);
 	}
 
-	function includeCustomInUci() {
-		if (!canWriteTor) return;
-		const cur = parseLinesOrCsv(formatList(torConf?.tail_include));
-		if (!cur.includes('/etc/tor/torrc_custom')) {
-			uci.set('tor', 'conf', 'tail_include', [...cur, '/etc/tor/torrc_custom']);
-		}
-	}
+	const message = (e: unknown) => String((e as Error).message ?? e);
 
-	function clearPoll() {
-		if (pollTimer !== null) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadStatus(silent = false) {
-		if (!silent) refreshing = true;
+	async function refresh() {
 		try {
-			const next = await api.status();
-			if (disposed) return;
-			status = next;
-			error = null;
-			if (next.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void loadStatus(true), 700);
-			}
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
-		} finally {
-			if (!disposed) {
-				loading = false;
-				refreshing = false;
-			}
+			status = await api.status();
+			error = '';
+		} catch (e) {
+			error = message(e);
 		}
 	}
 
 	async function loadCustom() {
 		try {
-			const res = await api.getCustom();
-			if (disposed) return;
-			customDraft = res.content;
-			customLoaded = true;
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
+			custom = await api.getCustom();
+			draft = custom.content;
+		} catch (e) {
+			toasts.error(message(e));
 		}
 	}
 
-	async function saveCustom() {
-		if (!canControl || customSaving) return;
-		customSaving = true;
-		error = null;
-		notice = null;
+	onMount(() => {
+		Promise.all([host.uci.load('tor'), host.uci.load('tor-hs')]).catch(
+			(e) => (error = message(e)),
+		);
+		void loadCustom();
+		return poll(refresh, 3000);
+	});
+
+	async function run(action: ServiceAction) {
+		busy = true;
 		try {
-			const res = await api.writeCustom(customDraft);
-			if (disposed) return;
-			notice = t('app.tor.customSaved', { path: res.path, bytes: String(res.bytes) });
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
+			await api.service(action);
+			await refresh();
+		} catch (e) {
+			toasts.error(message(e));
 		} finally {
-			if (!disposed) customSaving = false;
+			busy = false;
 		}
 	}
 
-	async function handleService(action: TorAction, target: TorTarget = 'tor') {
-		if (!canControl || busyAction) return;
-		busyAction = `${target}:${action}`;
-		error = null;
-		notice = null;
+	async function save() {
+		saving = true;
 		try {
-			await api.service(action, target);
-			for (let i = 0; i < 8; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (status?.job?.running) continue;
-				if (target === 'tor' && action === 'start' && status?.running) break;
-				if (target === 'tor' && action === 'stop' && !status?.running) break;
-				if (target !== 'tor' || (action !== 'start' && action !== 'stop')) break;
-			}
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
+			await api.writeCustom(draft);
+			await loadCustom();
+			await refresh();
+			toasts.success(t('app.tor.custom_saved'));
+		} catch (e) {
+			toasts.error(message(e));
 		} finally {
-			busyAction = null;
+			saving = false;
 		}
 	}
-
-	$effect(() => {
-		if (activeTab === 'config' && !customLoaded) {
-			void loadCustom();
-		}
-	});
-
-	onMount(async () => {
-		try {
-			await Promise.all([uci.load('tor'), uci.load('tor-hs')]);
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		}
-		await loadStatus();
-	});
-
-	onDestroy(() => {
-		disposed = true;
-		clearPoll();
-	});
+	/** procd starts Tor again by itself: a start that failed before no longer matters. */
+	const recovered = $derived(!!status?.running && /(re)?start$/.test(status.job.command ?? ''));
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-bold">{t('app.tor.title')}</h1>
-			<p class="text-base-content/70 mt-1 text-sm">{t('app.tor.subtitle')}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if status}
-				{#if status.running}
-					<span class="badge badge-success">
-						{t('app.tor.runningPid', { pid: String(status.pid ?? '') })}
-					</span>
-				{:else}
-					<span class="badge badge-ghost">{t('app.tor.stopped')}</span>
-				{/if}
-			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				onclick={() => void loadStatus()}
-				disabled={refreshing}
-				data-testid="tor-refresh"
-			>
-				<RefreshCw class="h-4 w-4 {refreshing ? 'animate-spin' : ''}" />
-				{t('app.tor.refresh')}
-			</button>
-		</div>
-	</div>
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-	{#if error}
-		<div role="alert" class="alert alert-error text-sm">{error}</div>
-	{/if}
-
-	{#if notice}
-		<div role="status" class="alert alert-success text-sm">{notice}</div>
-	{/if}
-
-	{#if loading && !status}
-		<div class="flex items-center gap-3 py-8 text-sm">
-			<span class="loading loading-spinner loading-md"></span>
-			<span>{t('app.tor.loading')}</span>
-		</div>
-	{:else if status && !status.installed}
-		<div role="alert" class="alert alert-warning text-sm">{t('app.tor.notInstalled')}</div>
-	{:else if status}
-		<Section title={t('app.tor.serviceSection')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="badge {status.running ? 'badge-success' : 'badge-ghost'}">
-						{status.running ? t('app.tor.statusRunning') : t('app.tor.stopped')}
-					</span>
-					<span class="badge {status.enabled ? 'badge-info' : 'badge-ghost'}">
-						{status.enabled ? t('app.tor.bootEnabled') : t('app.tor.bootDisabled')}
-					</span>
-					{#if status.job?.running}
-						<span class="badge badge-warning">{t('app.tor.jobRunning')}</span>
+<Section title={t('ui.service.title')} description={t('app.tor.help')}>
+	{#if status}
+		<ServiceControls
+			testid="tor"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			{canControl}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.errors.length || recovered ? null : status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if status?.pid}<Badge mono>{t('app.tor.pid', { pid: status.pid })}</Badge>{/if}
+			{/snippet}
+		</ServiceControls>
+		{#if status.errors.length}
+			<Alert kind="error" testid="tor-errors">
+				{t('app.tor.refused')}
+				{#each status.errors as line, i (i)}
+					<span class="block font-mono text-xs wrap-anywhere">{line}</span>
+				{/each}
+			</Alert>
+		{:else if status.exit_code && !status.job.running}
+			<Alert kind="error" testid="tor-ended">
+				{t('app.tor.ended', { code: status.exit_code })}
+			</Alert>
+		{/if}
+		{#if status.restart_needed && !status.job.running}
+			<Alert kind="warning" testid="tor-pending">
+				{t('app.tor.pending')}
+				{#snippet actions()}
+					{#if canControl}
+						<Button
+							size="xs"
+							disabled={busy || uci.busy}
+							onclick={() => run('restart')}
+							testid="tor-pending-restart">{t('app.tor.restart_now')}</Button
+						>
 					{/if}
-				</div>
-				{#if canControl}
-					<div class="flex flex-wrap gap-2">
-						{#if status.running}
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('restart')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tor-restart"
-							>
-								<RotateCw class="h-4 w-4" />
-								{t('app.tor.restart')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-error btn-outline"
-								onclick={() => void handleService('stop')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tor-stop"
-							>
-								<Square class="h-4 w-4" />
-								{t('app.tor.stop')}
-							</button>
-						{:else}
-							<button
-								type="button"
-								class="btn btn-sm btn-primary"
-								onclick={() => void handleService('start')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="tor-start"
-							>
-								<Play class="h-4 w-4" />
-								{t('app.tor.start')}
-							</button>
-						{/if}
-						<button
-							type="button"
-							class="btn btn-sm btn-outline"
-							onclick={() => void handleService('restart', 'tor-hs')}
-							disabled={busyAction !== null || status.job?.running}
-							data-testid="tor-sync-hs"
-						>
-							<RefreshCw class="h-4 w-4" />
-							{t('app.tor.syncHs')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost"
-							onclick={() =>
-								void handleService(status?.enabled ? 'disable' : 'enable')}
-							disabled={busyAction !== null || status.job?.running}
-							data-testid="tor-boot-toggle"
-						>
-							<Power class="h-4 w-4" />
-							{status.enabled ? t('app.tor.disableBoot') : t('app.tor.enableBoot')}
-						</button>
-					</div>
+				{/snippet}
+			</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
+</Section>
+
+{#if uci.isLoaded('tor') && uci.isLoaded('tor-hs')}
+	<Section title={t('app.tor.onions')} description={t('app.tor.onions_help')}>
+		<SectionList
+			config="tor-hs"
+			type="hidden-service"
+			testid="tor-onions"
+			defaults={{ Enabled: '1', IPv4: '127.0.0.1' }}
+			columns={[
+				{ option: 'Name', label: t('app.tor.name') },
+				{ option: 'address', label: t('app.tor.address'), mono: true },
+				{
+					option: 'PublicLocalPort',
+					label: t('app.tor.forwards'),
+					mono: true,
+					format: (v, id) => describePorts(asList(v), get(id, 'IPv4')) || '—',
+				},
+				{ option: 'Enabled', label: t('app.tor.enabled') },
+			]}
+			addLabel={t('app.tor.add_onion')}
+			editTitle={t('app.tor.onion')}
+			empty={t('app.tor.no_onions')}
+		>
+			{#snippet cell(column, id)}
+				{#if column.option === 'address'}
+					<span
+						class={address(id) ? 'font-mono wrap-anywhere' : 'text-base-content/70'}
+						data-testid="tor-address-{get(id, 'Name')}"
+						>{address(id) || t('app.tor.no_address')}</span
+					>
+				{:else if column.option === 'Enabled'}
+					<Badge kind={get(id, 'Enabled') === '1' ? 'success' : 'neutral'}
+						>{t(get(id, 'Enabled') === '1' ? 'app.tor.on' : 'app.tor.off')}</Badge
+					>
+				{:else if column.option === 'PublicLocalPort'}
+					<span class="font-mono"
+						>{describePorts(
+							asList(uci.get('tor-hs', id, 'PublicLocalPort')),
+							get(id, 'IPv4'),
+						) || '—'}</span
+					>
 				{:else}
-					<span class="text-base-content/70 text-sm">{t('app.tor.readOnlyNotice')}</span>
-				{/if}
-			</div>
-		</Section>
-
-		<Tabs {tabs} bind:active={activeTab}>
-			{#snippet children(tab)}
-				{#if tab === 'hs'}
-					<Section title={t('app.tor.hsTitle')}>
-						{#if hiddenServices.length === 0}
-							<p class="text-base-content/70 mb-4 text-sm">{t('app.tor.noHs')}</p>
-						{:else}
-							<div class="space-y-4">
-								{#each hiddenServices as hs (hs['.name'])}
-									{@const hsName = String(hs.Name ?? hs['.name'])}
-									{@const onion = onionMap.get(hsName) ?? ''}
-									<div class="border-base-300 rounded-box border p-4">
-										<div
-											class="mb-3 flex flex-wrap items-center justify-between gap-2"
-										>
-											<div class="flex items-center gap-3">
-												<h3 class="font-mono font-semibold">{hsName}</h3>
-												<label
-													class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
-												>
-													<input
-														type="checkbox"
-														class="checkbox checkbox-xs"
-														checked={String(hs.Enabled ?? '0') === '1'}
-														disabled={!canWriteHs}
-														onchange={(e) => {
-															uci.set(
-																'tor-hs',
-																hs['.name'],
-																'Enabled',
-																e.currentTarget.checked ? '1' : '0',
-															);
-															if (!hs.Name)
-																uci.set(
-																	'tor-hs',
-																	hs['.name'],
-																	'Name',
-																	hs['.name'],
-																);
-														}}
-														data-testid={`tor-hs-enable-${hs['.name']}`}
-													/>
-													<span>{t('app.tor.enabled')}</span>
-												</label>
-											</div>
-											{#if canWriteHs}
-												<button
-													type="button"
-													class="btn btn-xs btn-error btn-outline"
-													onclick={() =>
-														uci.remove('tor-hs', hs['.name'])}
-												>
-													<Trash2 class="h-3.5 w-3.5" />
-													{t('app.tor.remove')}
-												</button>
-											{/if}
-										</div>
-										<p class="text-base-content/70 mb-3 text-xs">
-											{t('app.tor.onionAddress')}:
-											<span
-												class="font-mono font-medium"
-												data-testid={`tor-onion-${hs['.name']}`}
-											>
-												{onion || t('app.tor.notGenerated')}
-											</span>
-										</p>
-										<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-											<div>
-												<label
-													for={`hs-desc-${hs['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.tor.description')}
-												</label>
-												<input
-													id={`hs-desc-${hs['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full"
-													value={String(hs.Description ?? '')}
-													disabled={!canWriteHs}
-													oninput={(e) =>
-														uci.set(
-															'tor-hs',
-															hs['.name'],
-															'Description',
-															e.currentTarget.value.trim() ||
-																undefined,
-														)}
-												/>
-											</div>
-											<div>
-												<label
-													for={`hs-ip-${hs['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.tor.destination')}
-												</label>
-												<input
-													id={`hs-ip-${hs['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(hs.IPv4 ?? '127.0.0.1')}
-													disabled={!canWriteHs}
-													oninput={(e) =>
-														uci.set(
-															'tor-hs',
-															hs['.name'],
-															'IPv4',
-															e.currentTarget.value.trim() ||
-																undefined,
-														)}
-												/>
-											</div>
-											<div>
-												<label
-													for={`hs-ports-${hs['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.tor.ports')}
-												</label>
-												<input
-													id={`hs-ports-${hs['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={formatList(hs.PublicLocalPort)}
-													disabled={!canWriteHs}
-													oninput={(e) => {
-														const list = parseLinesOrCsv(
-															e.currentTarget.value,
-														);
-														uci.set(
-															'tor-hs',
-															hs['.name'],
-															'PublicLocalPort',
-															list.length > 0 ? list : undefined,
-														);
-													}}
-												/>
-											</div>
-											<div>
-												<label
-													for={`hs-hook-${hs['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.tor.hookScript')}
-												</label>
-												<input
-													id={`hs-hook-${hs['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(hs.HookScript ?? '')}
-													disabled={!canWriteHs}
-													oninput={(e) =>
-														uci.set(
-															'tor-hs',
-															hs['.name'],
-															'HookScript',
-															e.currentTarget.value.trim() ||
-																undefined,
-														)}
-												/>
-											</div>
-										</div>
-									</div>
-								{/each}
-							</div>
+					<div>
+						{get(id, 'Name') || '—'}
+						{#if get(id, 'Description')}
+							<div class="text-base-content/70 text-xs">{get(id, 'Description')}</div>
 						{/if}
-
-						{#if canWriteHs}
-							<form
-								class="border-base-300 mt-4 flex flex-wrap items-end gap-3 border-t pt-4"
-								onsubmit={addHiddenService}
-							>
-								<div class="min-w-52 flex-1">
-									<label for="tor-new-hs" class="mb-1 block text-sm font-medium">
-										{t('app.tor.newHsName')}
-									</label>
-									<input
-										id="tor-new-hs"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										bind:value={newHsName}
-										placeholder="nuci_web"
-										oninput={() => {
-											hsNameError = null;
-										}}
-										data-testid="tor-new-hs-input"
-									/>
-									{#if hsNameError}
-										<p class="text-error mt-1 text-xs">{hsNameError}</p>
-									{/if}
-								</div>
-								<button
-									type="submit"
-									class="btn btn-sm btn-primary"
-									data-testid="tor-add-hs"
-								>
-									<Plus class="h-4 w-4" />
-									{t('app.tor.addHs')}
-								</button>
-							</form>
-						{/if}
-					</Section>
-				{:else}
-					<div class="space-y-6">
-						<Section title={t('app.tor.confTitle')}>
-							<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-								<div>
-									<label for="tor-def" class="mb-1 block text-sm font-medium">
-										{t('app.tor.defaultConf')}
-									</label>
-									<input
-										id="tor-def"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(torConf?.default ?? '/etc/tor/torrc')}
-										disabled={!canWriteTor}
-										oninput={(e) =>
-											uci.set(
-												'tor',
-												'conf',
-												'default',
-												e.currentTarget.value.trim() || undefined,
-											)}
-									/>
-								</div>
-								<div>
-									<label for="tor-gen" class="mb-1 block text-sm font-medium">
-										{t('app.tor.generatedConf')}
-									</label>
-									<input
-										id="tor-gen"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(torConf?.generated ?? '/tmp/torrc')}
-										disabled={!canWriteTor}
-										oninput={(e) =>
-											uci.set(
-												'tor',
-												'conf',
-												'generated',
-												e.currentTarget.value.trim() || undefined,
-											)}
-									/>
-								</div>
-								<div class="md:col-span-2">
-									<label for="tor-tail" class="mb-1 block text-sm font-medium">
-										{t('app.tor.tailInclude')}
-									</label>
-									<input
-										id="tor-tail"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={formatList(torConf?.tail_include)}
-										disabled={!canWriteTor}
-										oninput={(e) => {
-											const list = parseLinesOrCsv(e.currentTarget.value);
-											uci.set(
-												'tor',
-												'conf',
-												'tail_include',
-												list.length > 0 ? list : undefined,
-											);
-										}}
-										data-testid="tor-tail-include"
-									/>
-								</div>
-							</div>
-							{#if canWriteTor}
-								<button
-									type="button"
-									class="btn btn-xs btn-outline mt-3"
-									onclick={includeCustomInUci}
-									data-testid="tor-include-custom"
-								>
-									<Plus class="h-3.5 w-3.5" />
-									{t('app.tor.includeCustom')}
-								</button>
-							{/if}
-						</Section>
-
-						<Section title={t('app.tor.customTitle')}>
-							<label
-								for="tor-custom-editor"
-								class="mb-1 block font-mono text-xs font-medium"
-							>
-								/etc/tor/torrc_custom
-							</label>
-							<textarea
-								id="tor-custom-editor"
-								class="textarea textarea-bordered w-full font-mono text-xs"
-								rows="10"
-								spellcheck="false"
-								readonly={!canControl}
-								bind:value={customDraft}
-								data-testid="tor-custom-editor"></textarea>
-							{#if canControl}
-								<div class="mt-3 flex justify-end">
-									<button
-										type="button"
-										class="btn btn-sm btn-primary"
-										onclick={() => void saveCustom()}
-										disabled={customSaving}
-										data-testid="tor-custom-save"
-									>
-										<Save class="h-4 w-4" />
-										{t('app.tor.saveCustom')}
-									</button>
-								</div>
-							{/if}
-						</Section>
 					</div>
 				{/if}
 			{/snippet}
-		</Tabs>
-	{/if}
-</div>
+			{#snippet editor(id)}
+				<Fields>
+					<TextField
+						label={t('app.tor.name')}
+						uci="tor-hs.{id}.Name"
+						description={t('app.tor.name_help')}
+						placeholder="website"
+						validate={all(required, serviceName(otherNames(id)))}
+						testid="tor-onion-name"
+					/>
+					<TextField
+						label={t('app.tor.description')}
+						uci="tor-hs.{id}.Description"
+						testid="tor-onion-description"
+					/>
+					<TextField
+						label={t('app.tor.target')}
+						uci="tor-hs.{id}.IPv4"
+						placeholder="127.0.0.1"
+						description={t('app.tor.target_help')}
+						validate={target}
+						testid="tor-onion-target"
+					/>
+					<TextField
+						label={t('app.tor.hook')}
+						uci="tor-hs.{id}.HookScript"
+						placeholder="/etc/tor/hook.sh"
+						description={t('app.tor.hook_help')}
+						validate={path}
+						testid="tor-onion-hook"
+					/>
+					<DynamicList
+						label={t('app.tor.ports')}
+						uci="tor-hs.{id}.PublicLocalPort"
+						placeholder="80"
+						description={t('app.tor.ports_help')}
+						validate={portMapping}
+						testid="tor-onion-ports"
+					/>
+					<Toggle
+						label={t('app.tor.enabled')}
+						uci="tor-hs.{id}.Enabled"
+						testid="tor-onion-enabled"
+					/>
+				</Fields>
+			{/snippet}
+		</SectionList>
+	</Section>
+
+	<Section title={t('app.tor.custom')} description={t('app.tor.custom_help')}>
+		<Toggle
+			label={t('app.tor.use_custom')}
+			checked={included.includes(CUSTOM_FILE)}
+			readonly={!writable}
+			onchange={include}
+			testid="tor-use-custom"
+		/>
+		{#if custom?.too_large}
+			<Alert kind="warning" testid="tor-custom-large">{t('app.tor.custom_large')}</Alert>
+		{:else if custom}
+			<TextArea
+				label={CUSTOM_FILE}
+				bind:value={draft}
+				rows={10}
+				readonly={!canControl}
+				placeholder="SocksPort 192.168.1.1:9050"
+				validate={customText}
+				testid="tor-custom"
+			/>
+			{#if canControl}
+				<div class="flex justify-end">
+					<Button
+						kind="primary"
+						busy={saving}
+						disabled={draft === custom.content || customText(draft) !== null}
+						onclick={save}
+						testid="tor-custom-save">{t('app.tor.save_custom')}</Button
+					>
+				</div>
+			{/if}
+		{:else}
+			<Loading />
+		{/if}
+	</Section>
+
+	<Section title={t('app.tor.files')} description={t('app.tor.files_help')}>
+		<Fields>
+			<DynamicList
+				label={t('app.tor.head')}
+				uci="tor.conf.head_include"
+				placeholder="/etc/tor/torrc.d"
+				validate={path}
+				testid="tor-head"
+			/>
+			<DynamicList
+				label={t('app.tor.tail')}
+				uci="tor.conf.tail_include"
+				placeholder="/etc/tor/torrc.d"
+				description={t('app.tor.tail_help')}
+				validate={path}
+				testid="tor-tail"
+			/>
+			<TextField
+				label={t('app.tor.main')}
+				uci="tor.conf.default"
+				placeholder="/etc/tor/torrc"
+				validate={path}
+				testid="tor-main"
+			/>
+			<TextField
+				label={t('app.tor.generated')}
+				uci="tor.conf.generated"
+				placeholder="/tmp/torrc"
+				validate={path}
+				testid="tor-generated"
+			/>
+		</Fields>
+	</Section>
+{/if}

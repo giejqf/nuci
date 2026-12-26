@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
+import { t } from '@nuci/i18n';
 import { validators } from '@nuci/ui';
 import raw from './fields.json';
 export type Kind = keyof typeof raw;
 export interface Field {
 	key: string;
 	kind: string;
+	/** Settings card the field belongs to. */
+	group: string;
+	/** What ClamAV uses while the option is unset (`clamconf -g`, 1.4.3). */
+	default?: string | boolean;
 	required?: boolean;
 	min?: number;
 	max?: number;
 	choices?: string[];
 }
 export const fields: Record<Kind, Field[]> = raw;
+export const groups = (k: Kind) => [...new Set(fields[k].map((f) => f.group))];
 export const kinds = Object.keys(fields) as Kind[];
 export const sections: Record<Kind, string> = {
 	clamav: 'clamav',
@@ -87,20 +93,42 @@ export function fieldOk(f: Field, v: string): boolean {
 	}
 	return f.kind === 'text' && v.length <= 240;
 }
-export function validate(k: Kind, v: Record<string, string>): string | null {
-	for (const f of fields[k]) if (!fieldOk(f, v[f.key] ?? '')) return f.key;
+/** The rule for one field, as a validator: an i18n key or a translated message. */
+export const fieldError =
+	(f: Field) =>
+	(v: string): string | null => {
+		if (fieldOk(f, v)) return null;
+		if (!v) return 'validate.required';
+		if (f.kind === 'uint') return t('clamav.bad_uint', { min: f.min!, max: f.max! });
+		if (f.kind === 'ip') return 'validate.ipaddr';
+		return `clamav.bad_${f.kind}`;
+	};
+
+/** Rules between fields; `get` returns the staged value of another option. */
+export function crossError(
+	k: Kind,
+	key: string,
+	v: string,
+	get: (key: string) => string,
+): string | null {
 	if (k === 'clamav') {
-		if (!v.LocalSocket && !v.TCPSocket) return 'LocalSocket';
-		if (v.TCPSocket && !v.TCPAddr) return 'TCPAddr';
-		if (v.StreamMinPort && v.StreamMaxPort && +v.StreamMinPort > +v.StreamMaxPort)
-			return 'StreamMaxPort';
+		if (key === 'LocalSocket' && !v && !get('TCPSocket')) return 'clamav.need_socket';
+		if (key === 'TCPSocket' && !v && !get('LocalSocket')) return 'clamav.need_socket';
+		// Without an address clamd would listen on every one.
+		if (key === 'TCPAddr' && !v && get('TCPSocket')) return 'validate.required';
+		if (key === 'StreamMinPort' && v && get('StreamMaxPort') && +v > +get('StreamMaxPort'))
+			return 'clamav.bad_range';
+		if (key === 'StreamMaxPort' && v && +v < +get('StreamMinPort')) return 'clamav.bad_range';
 	}
 	if (k === 'freshclam') {
-		if (!v.DatabaseMirror && !v.PrivateMirror) return 'DatabaseMirror';
-		if (truth(v.nuci_custom_only) && !v.DatabaseCustomURL) return 'DatabaseCustomURL';
+		if (key === 'DatabaseMirror' && !v && !get('PrivateMirror')) return 'clamav.need_mirror';
+		if (key === 'PrivateMirror' && !v && !get('DatabaseMirror')) return 'clamav.need_mirror';
+		if (key === 'DatabaseCustomURL' && !v && truth(get('nuci_custom_only')))
+			return 'clamav.need_url';
 	}
 	return null;
 }
+/** Where the scanner may read on request (the plugin refuses the same and symlinks). */
 export const scanPathOk = (v: string) =>
 	pathOk(v) &&
 	/^(\/mnt\/|\/media\/|\/tmp\/)/.test(v) &&

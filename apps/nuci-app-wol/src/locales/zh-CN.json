@@ -4,7 +4,7 @@
 	"wol.no_program": "未安装 etherwake，无法发送唤醒包。",
 	"wol.wake_title": "唤醒设备",
 	"wol.known_host": "已知设备",
-	"wol.pick_host": "选择路由器发现过的设备",
+	"wol.pick_host": "选择设备",
 	"wol.mac": "MAC 地址",
 	"wol.mac_invalid": "请输入形如 aa:bb:cc:dd:ee:ff 的 MAC 地址。",
 	"wol.interface": "发送接口",
@@ -24,11 +24,16 @@
 	"wol.device": "设备",
 	"wol.name": "名称",
 	"wol.on_boot": "路由器启动时唤醒",
+	"wol.on_boot_short": "路由器启动时",
 	"wol.on_boot_help": "启动时由 etherwake 服务通过默认接口发送。",
 	"wol.yes": "是",
 	"wol.no": "否",
 	"wol.settings": "设置",
 	"wol.default_interface": "默认接口",
-	"wol.default_interface_help": "用于已保存的设备和开机唤醒。",
-	"wol.auto": "自动"
+	"wol.default_interface_help": "用于已保存的设备和启动时。选择“自动”时，本页面通过 {name} 发送，但启动时的数据包从 eth0 发出。",
+	"wol.auto": "自动",
+	"wol.no_saved": "没有已保存的设备。",
+	"wol.password_saved_help": "仅用于需要密码的网卡：4 或 6 字节的十六进制，不带分隔符。",
+	"wol.password_saved_invalid": "请输入 8 或 12 位十六进制数字，不带分隔符。",
+	"wol.broadcast_setup_help": "用于已保存的设备和启动时。有些网卡只响应发送给所有设备的数据包。"
 }

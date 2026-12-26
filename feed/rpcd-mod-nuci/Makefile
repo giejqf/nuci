@@ -5,8 +5,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=rpcd-mod-nuci
-PKG_VERSION:=0.5.0
-PKG_RELEASE:=7
+PKG_VERSION:=0.6.0
+PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 
 NUCI_SRC ?= $(CURDIR)/../..
@@ -17,6 +17,13 @@ define Package/rpcd-mod-nuci
   SECTION:=nuci
   CATEGORY:=NuCI
   TITLE:=NuCI rpcd ucode plugins
+  # From this version on, a regex with the `s` flag has to match the whole text;
+  # before, it was the other way round (tools/ucode-regex.mjs). The interpreter
+  # is in the library: a newer `ucode` alone, the command, leaves an old library
+  # in place. The library has its ABI version in the package name.
+  EXTRA_DEPENDS:=libucode20230711 (>=2026.07.09~b885dd0f-r1), ucode (>=2026.07.09~b885dd0f-r1), \
+	ucode-mod-fs (>=2026.07.09~b885dd0f-r1), ucode-mod-ubus (>=2026.07.09~b885dd0f-r1), \
+	ucode-mod-uci (>=2026.07.09~b885dd0f-r1), ucode-mod-uloop (>=2026.07.09~b885dd0f-r1)
   DEPENDS:=+rpcd +rpcd-mod-ucode +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop
   PKGARCH:=all
 endef

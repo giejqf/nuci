@@ -68,11 +68,40 @@ export const unixName: Validator = (v) =>
 export const device: Validator = (v) =>
 	v === '' || /^[A-Za-z][A-Za-z0-9_.-]{0,14}$/.test(v) ? null : 'openvpn.dev_invalid';
 
-/** Port as an OpenVPN option (1..65535), empty allowed. */
-export const port: Validator = (v) =>
-	v === '' || (/^\d{1,5}$/.test(v) && Number(v) >= 1 && Number(v) <= 65535)
+/** "address port" of an HTTP proxy, optionally with a login file and method. */
+export const httpProxy: Validator = (v) => {
+	const m = /^([^\s"'\\]+) (\d{1,5})( [^"'\\\r\n]+)?$/.exec(v);
+	return v === '' || (m && HOST.test(m[1]!) && Number(m[2]) >= 1 && Number(m[2]) <= 65535)
 		? null
-		: 'validate.port';
+		: 'openvpn.proxy_invalid';
+};
 
-export const verb: Validator = (v) =>
-	v === '' || (/^\d{1,2}$/.test(v) && Number(v) <= 11) ? null : 'validate.range';
+/** Written as one line of a file. */
+export const plainText: Validator = (v) =>
+	/[\r\n]/.test(v) || v.length > 256 ? 'openvpn.text_invalid' : null;
+
+/** The name of an instance is part of file names and of the log. */
+export const instanceName: Validator = (v) =>
+	/^[A-Za-z0-9_]{1,32}$/.test(v) ? null : 'openvpn.name_invalid';
+
+/** File names the router accepts in /etc/openvpn (it checks again). */
+export const fileName: Validator = (v) =>
+	/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}\.(ovpn|conf|crt|cer|pem|key|crl|dh|auth|pass)$/.test(v) &&
+	!v.includes('..')
+		? null
+		: 'openvpn.file_name_invalid';
+
+export const keyFileName: Validator = (v) =>
+	/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,59}\.key$/.test(v) && !v.includes('..')
+		? null
+		: 'openvpn.key_name_invalid';
+
+/** At most 48 KiB, text only. */
+export const fileContent: Validator = (v) =>
+	v.trim() === ''
+		? 'validate.required'
+		: v.includes('\0')
+			? 'openvpn.file_binary'
+			: new TextEncoder().encode(v).length > 48 * 1024
+				? 'openvpn.file_too_big'
+				: null;

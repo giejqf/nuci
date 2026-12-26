@@ -6,11 +6,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { createRpc } from '../../packages/rpc/src/index.ts';
+import { createRpc, isRpcError } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
 import { restoreConfig } from '../lib/uci';
-import { login } from '../lib/ui';
+import { saveAndApply, login, loginAs } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 const BLOCKED = '203.0.113.7';
@@ -23,14 +23,6 @@ async function api() {
 }
 type Rpc = Awaited<ReturnType<typeof api>>;
 
-async function applyWithRollback(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
-
 /** Elements of a banIP set as nft prints them; '' while the table or set is missing. */
 async function setContent(rpc: Rpc, set: string): Promise<string> {
 	const r = await rpc.file.exec('/usr/sbin/nft', ['list', 'set', 'inet', 'banIP', set]);
@@ -39,6 +31,14 @@ async function setContent(rpc: Rpc, set: string): Promise<string> {
 
 const call = <T>(rpc: Rpc, method: string, args: Record<string, unknown> = {}) =>
 	rpc.client.call<T>('nuci.banip', method, args);
+
+/** The lists are loaded: running, and no longer updating. */
+async function expectActive(page: Page) {
+	await expect(page.getByTestId('banip-running')).toHaveText('Running', {
+		timeout: slow(180_000),
+	});
+	await expect(page.getByTestId('banip-state')).toHaveCount(0, { timeout: slow(180_000) });
+}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -58,8 +58,8 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 
 		await login(page, 'services/banip');
 		await expect(page.getByRole('heading', { level: 1, name: 'banIP' })).toBeVisible();
-		await expect(page.getByTestId('banip-state')).toBeVisible();
-		await expect(page.getByTestId('banip-state')).not.toHaveText('active');
+		await expect(page.getByTestId('banip-running')).toHaveText('Stopped');
+		await expect(page.getByTestId('banip-start')).toBeDisabled();
 
 		// The feed catalogue comes from the router; nothing is selected, so nothing is downloaded.
 		await page.getByRole('tab', { name: 'Feeds' }).click();
@@ -89,14 +89,11 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 		await page.getByRole('tab', { name: 'Settings' }).click();
 		await page.getByTestId('banip-ban_nftcount').check();
 		await page.getByLabel('SYN limit').fill('12');
-		await page.getByRole('tab', { name: 'Overview' }).click();
 		await page.getByTestId('banip-enabled').check();
-		await applyWithRollback(page);
+		await saveAndApply(page, { countdown: true });
 
 		// The nuci-banip service reloads banIP after the apply.
-		await expect(page.getByTestId('banip-state')).toHaveText('active', {
-			timeout: slow(180_000),
-		});
+		await expectActive(page);
 		const cfg = (await rpc.uci.getAll('banip')).global!;
 		expect(cfg.ban_enabled).toBe('1');
 		expect(cfg.ban_nftcount).toBe('1');
@@ -104,6 +101,7 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 		const set = await setContent(rpc, 'blocklist.v4');
 		expect(set).toContain(BLOCKED);
 		expect(set).toContain('198.51.100.0/24');
+		await page.getByRole('tab', { name: 'Overview' }).click();
 		await expect(page.getByTestId('banip-sets')).not.toHaveText('—');
 
 		// Look the address up in the sets, and an address inside the blocked network.
@@ -117,6 +115,13 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 		await page.getByTestId('banip-lookup').fill('192.0.2.200');
 		await page.getByTestId('banip-lookup-go').click();
 		await expect(page.getByTestId('banip-lookup-result')).toContainText('IP not found', {
+			timeout: slow(60_000),
+		});
+
+		// The entries of one set, chosen from the loaded ones.
+		await page.getByTestId('banip-content').selectOption('blocklist.v4');
+		await page.getByTestId('banip-content-go').click();
+		await expect(page.getByTestId('banip-content-result')).toContainText(BLOCKED, {
 			timeout: slow(60_000),
 		});
 
@@ -145,10 +150,9 @@ test('banip: own lists are loaded into nft sets, changes apply with rollback, re
 		expect(await setContent(rpc, 'blocklist.v4')).toContain('198.51.100.0/24');
 
 		// Turn it off again: the apply reloads banIP, which removes its table.
-		await page.getByRole('tab', { name: 'Overview' }).click();
 		await page.getByTestId('banip-enabled').uncheck();
-		await applyWithRollback(page);
-		await expect(page.getByTestId('banip-state')).toHaveText('disabled', {
+		await saveAndApply(page, { countdown: true });
+		await expect(page.getByTestId('banip-state')).toHaveText('Switched off', {
 			timeout: slow(120_000),
 		});
 		await expect.poll(async () => await setContent(rpc, 'blocklist.v4')).toBe('');
@@ -171,21 +175,28 @@ test('banip: start, stop and reload from the page', async ({ page }) => {
 
 	try {
 		await login(page, 'services/banip');
-		await expect(page.getByTestId('banip-state')).toHaveText('active', {
-			timeout: slow(180_000),
-		});
+		await expectActive(page);
 		await page.getByTestId('banip-stop').click();
-		await expect(page.getByTestId('banip-state')).toHaveText('stopped', {
+		await expect(page.getByTestId('banip-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
 		expect(await setContent(rpc, 'blocklist.v4')).toBe('');
 		await page.getByTestId('banip-start').click();
-		await expect(page.getByTestId('banip-state')).toHaveText('active', {
-			timeout: slow(120_000),
-		});
+		await expectActive(page);
 		expect(await setContent(rpc, 'blocklist.v4')).toContain('set blocklist.v4');
 		await page.getByTestId('banip-reload').click();
 		await expect(page.getByText('Updating banIP.')).toBeVisible();
+		await expectActive(page);
+
+		// Start at boot, off and on again.
+		await page.getByTestId('banip-disable').click();
+		await expect(page.getByTestId('banip-boot')).toHaveText('Does not start at boot', {
+			timeout: slow(30_000),
+		});
+		await page.getByTestId('banip-enable').click();
+		await expect(page.getByTestId('banip-boot')).toHaveText('Starts at boot', {
+			timeout: slow(30_000),
+		});
 	} finally {
 		await restoreConfig(rpc, 'banip', uciBefore);
 		await rpc.uci.apply(false);
@@ -200,7 +211,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		test.setTimeout(slow(300_000));
 		await page.emulateMedia({ colorScheme: scheme });
 		await login(page, 'services/banip');
-		await expect(page.getByTestId('banip-state')).toBeVisible();
+		await expect(page.getByTestId('banip-running')).toBeVisible();
 		const problems: string[] = [];
 		for (let i = 0; i < TABS; i++) {
 			await page.getByRole('tab').nth(i).click();
@@ -224,6 +235,40 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
+test('banip: a read-only user sees no controls and cannot act', async ({ page }) => {
+	const root = await api();
+	const [username, password] = ['e2ebanview', 'NuCI-app-viewer-test-1'];
+	await root.nuci.users.create({
+		username,
+		password,
+		read: ['nuci-base', 'nuci-uci', 'nuci-app-banip'],
+		write: [],
+	});
+	try {
+		await loginAs(page, username, password, 'services/banip');
+		await expect(page.getByTestId('banip-running')).toBeVisible();
+		await expect(page.getByTestId('banip-start')).toHaveCount(0);
+		await expect(page.getByTestId('banip-enabled')).toBeDisabled();
+		await page.getByRole('tab', { name: 'Own lists' }).click();
+		await expect(page.getByTestId('banip-list-block')).not.toBeEditable();
+		await expect(page.getByTestId('banip-save-block')).toHaveCount(0);
+		const viewer = createRpc({ endpoint: `${base}/ubus`, storage: null });
+		await viewer.session.login(username, password);
+		for (const [method, args] of [
+			['run', { action: 'stop' }],
+			['set_list', { list: 'block', lines: [] }],
+			['search', { ip: BLOCKED }],
+		] as const) {
+			const e = await call(viewer, method, args).catch((x: unknown) => x);
+			expect(isRpcError(e) && e.isPermissionDenied, method).toBe(true);
+		}
+		await viewer.session.logout();
+	} finally {
+		await root.nuci.users.delete(username);
+		await root.session.logout();
+	}
+});
+
 const KEYS = new Set(
 	Object.keys(
 		JSON.parse(
@@ -245,7 +290,7 @@ for (const [locale, tab] of [
 		await page.goto('/nuci/#/services/banip');
 		await page.locator('#login-pass').fill(rootPassword());
 		await page.locator('form[data-testid="login-form"] button[type="submit"]').click();
-		await expect(page.getByTestId('banip-state')).toBeVisible();
+		await expect(page.getByTestId('banip-running')).toBeVisible();
 		await expect(page.getByRole('tab', { name: tab })).toBeVisible();
 		const problems: string[] = [];
 		for (let i = 0; i < TABS; i++) {

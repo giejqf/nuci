@@ -58,49 +58,48 @@ test('antiblock: staged rule and managed list turn DNS replies into an isolated 
 		});
 		await rpc.uci.apply(false);
 		await login(page, 'network/antiblock');
-		await page.getByTestId('ab-edit').click();
-		await page.getByTestId('ab-log').check();
-		await page.getByTestId('ab-main-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('ab-add').click();
+		await page.getByTestId('ab-rules-add').click();
 		await page.getByTestId('ab-gateway').fill('nabtest0');
 		await page.getByTestId('ab-source').fill(path);
-		await page.getByTestId('ab-rule-cancel').click();
-		await expect(page.getByTestId('ab-rule')).toHaveCount(0);
+		await page.getByTestId('ab-rules-editor').getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByTestId('ab-rules').locator('tr[data-section]')).toHaveCount(0);
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('ab-add').click();
+		await page.getByTestId('ab-rules-add').click();
 		await page.getByTestId('ab-gateway').fill('bad device');
 		await page.getByTestId('ab-source').fill(path);
-		await page.getByTestId('ab-rule-done').click();
-		await expect(page.getByTestId('ab-rule-modal')).toBeVisible();
+		await page.getByTestId('ab-rules-done').click();
+		await expect(page.getByTestId('ab-rules-editor')).toBeVisible();
 		await page.getByTestId('ab-gateway').fill('nabtest0');
-		await page.getByTestId('ab-rule-done').click();
+		await page.getByTestId('ab-rules-done').click();
 		expect(await rpc.uci.getAll('antiblock')).toEqual(before);
-		await page.getByTestId('ab-file').filter({ hasText: name }).click();
+		await page.getByRole('tab', { name: 'Domain lists' }).click();
+		await page.getByTestId(`ab-file-${name}`).click();
 		await page.getByTestId('ab-file-text').fill(domain);
 		await page.getByTestId('ab-file-cancel').click();
 		expect((await rpc.client.call<Domains>('nuci.antiblock', 'domains', { name })).exists).toBe(
 			false,
 		);
-		await page.getByTestId('ab-file').filter({ hasText: name }).click();
+		await page.getByTestId(`ab-file-${name}`).click();
 		await page.getByTestId('ab-file-text').fill(`${domain}\n${excluded}\n`);
 		await page.getByTestId('ab-file-save').click();
 		await expect(page.getByTestId('ab-file-modal')).not.toBeVisible();
 		expect((await rpc.client.call<Domains>('nuci.antiblock', 'domains', { name })).count).toBe(
 			2,
 		);
-		await page.getByTestId('ab-edit').click();
+		await page.getByRole('tab', { name: 'Settings' }).click();
 		await page.getByTestId('ab-enabled').check();
 		await page.getByTestId('ab-log').check();
 		await page.getByTestId('ab-stat').check();
 		const list = page.getByTestId('ab-blacklist');
 		await list.getByRole('textbox').last().fill('198.19.0.0/16');
 		await list.getByRole('button', { name: 'Add entry', exact: true }).click();
-		await page.getByTestId('ab-main-done').click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120_000) });
 		await page.getByTestId('ab-restart').click();
-		await expect(page.getByTestId('ab-state')).toHaveText('Running', { timeout: slow(60_000) });
+		await expect(page.getByTestId('ab-running')).toHaveText('Running', {
+			timeout: slow(60_000),
+		});
+		await page.getByRole('tab', { name: 'Status' }).click();
 		await expect(page.getByTestId('ab-listen')).toContainText('192.168.1.1');
 		expect(await rpc.uci.get('network', 'lan', 'ipaddr')).toEqual(lanBefore);
 		expect(await lookup(rpc, domain, '192.168.1.1')).toContain('198.18.0.33');
@@ -114,7 +113,7 @@ test('antiblock: staged rule and managed list turn DNS replies into an isolated 
 			)
 			.toBe(true);
 		await expect(
-			page.getByTestId('ab-host-route').filter({ hasText: '198.18.0.33/32' }),
+			page.getByTestId('ab-host-route').filter({ hasText: '198.18.0.33' }),
 		).toBeVisible();
 		expect(await lookup(rpc, excluded, '192.168.1.1')).toContain('198.19.0.33');
 		expect((await getStatus()).host_routes.rows.some((r) => r.address === '198.19.0.33')).toBe(
@@ -125,10 +124,12 @@ test('antiblock: staged rule and managed list turn DNS replies into an isolated 
 				timeout: slow(45_000),
 			})
 			.toBeGreaterThan(0);
-		await page.getByTestId('ab-report-log').click();
+		await page.getByRole('tab', { name: 'Log' }).click();
 		await expect(page.getByTestId('ab-report')).toBeVisible();
 		await page.getByTestId('ab-stop').click();
-		await expect(page.getByTestId('ab-state')).toHaveText('Stopped', { timeout: slow(60_000) });
+		await expect(page.getByTestId('ab-running')).toHaveText('Stopped', {
+			timeout: slow(60_000),
+		});
 		expect((await getStatus()).host_routes.rows.some((r) => r.address === '198.18.0.33')).toBe(
 			false,
 		);
@@ -154,8 +155,7 @@ appChecks({
 	id: 'antiblock',
 	route: 'network/antiblock',
 	username: 'e2eabview',
-	ready: 'ab-config',
-	readonlyDialog: { open: 'ab-edit', field: 'ab-enabled' },
+	ready: 'ab-enabled',
 	control: { object: 'nuci.antiblock', method: 'service', args: { action: 'stop' } },
 	extraDenied: [
 		{

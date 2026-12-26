@@ -9,7 +9,7 @@ function active(name){return engine(ctx,name).running;}
 function run(argv){return system(argv)==0;}
 function ready(){let result=prepare(ctx);return result.ok;}
 function wait_dead(pid){for(let n=0;n<12&&lstat('/proc/'+pid);n++)run(['/bin/sleep','1']);return !lstat('/proc/'+pid);}
-function standard_owner(){let pid=trim(readfile('/var/run/pluto/pluto.pid')??'');return match(pid,/^[1-9][0-9]*$/)&&readlink('/proc/'+pid+'/exe')=='/usr/libexec/ipsec/pluto'?+pid:null;}
+function standard_owner(){let pid=trim(readfile('/var/run/pluto/pluto.pid')??'');return match(pid,/^[1-9][0-9]*$/s)&&readlink('/proc/'+pid+'/exe')=='/usr/libexec/ipsec/pluto'?+pid:null;}
 if(ARGV[0]=='prepare')exit(ready()?0:2);
 if(ARGV[0]=='reload'){
  if(!active('nuci-libreswan'))exit(0);

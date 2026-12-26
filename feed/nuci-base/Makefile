@@ -6,8 +6,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nuci-base
-PKG_VERSION:=0.5.0
-PKG_RELEASE:=4
+PKG_VERSION:=0.6.0
+PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=LICENSE
 
@@ -19,9 +19,9 @@ define Package/nuci-base
   SECTION:=nuci
   CATEGORY:=NuCI
   TITLE:=NuCI web interface (core)
-  # The 25.12.6 image's August uhttpd cannot load the November ucode module.
-  # Keep the server and both modules on the compatible side of that change.
-  EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.5.0-r5), uhttpd (>=2026.11.05~93b05e0b-r1), \
+  # An uhttpd from before November 2026, as in older images, cannot load the
+  # ucode module of the feed. Keep the server and both modules together.
+  EXTRA_DEPENDS:=rpcd-mod-nuci (>=0.6.0-r1), uhttpd (>=2026.11.05~93b05e0b-r1), \
 	uhttpd-mod-ubus (>=2026.11.05~93b05e0b-r1), uhttpd-mod-ucode (>=2026.11.05~93b05e0b-r1)
   URL:=https://github.com/nuci/nuci
   DEPENDS:=+uhttpd +uhttpd-mod-ubus +uhttpd-mod-ucode +rpcd +rpcd-mod-ucode \
@@ -80,9 +80,10 @@ define Package/nuci-base/postinst
 # anonymous session's system.board grant before serving the login screen.
 /usr/libexec/nuci/reload || exit 1
 # default_postinst has applied uci-defaults/90-nuci-base (ucode handlers,
-# max_requests); uhttpd only reads them at start. Found by installing from
-# the release feed on a stock image (Phase 6).
-/etc/init.d/uhttpd reload 2>/dev/null
+# request limits). uhttpd reads them, and compiles the handlers, only at start.
+# A reload is not enough: after an upgrade with the same settings it would go
+# on with the old handlers.
+/etc/init.d/uhttpd restart 2>/dev/null
 exit 0
 endef
 

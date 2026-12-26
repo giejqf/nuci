@@ -1,6 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
+//
+// The ubus object nuci.example. rpcd checks the types given in `args`.
 'use strict';
-import {cursor} from 'uci';
-import {methods} from 'nuci.rpc';
-import {sample,dataset,echo} from 'nuci.app.example';
-return {'nuci.example':methods({sample:{call:()=>sample({uci:cursor()})},dataset:{call:dataset},echo:{args:{text:''},call:a=>echo(a.text)}})};
+
+import { cursor } from 'uci';
+import { methods } from 'nuci.rpc';
+import { devices, echo } from 'nuci.app.example';
+
+return {
+	'nuci.example': methods({
+		devices: {
+			args: {},
+			call: () => devices({ uci: cursor() })
+		},
+		echo: {
+			args: { text: '' },
+			call: (args) => echo(args.text)
+		}
+	})
+};

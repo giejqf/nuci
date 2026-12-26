@@ -1,28 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Validator } from '@nuci/ui';
 
-const SQUID_PATH_RE = /^\/etc\/squid\/[A-Za-z0-9._-]+$/;
-const PORT_RE = /^\d{1,5}$/;
-const ABS_DIR_RE = /^\/[^\0\r\n]*$/;
-
-export function validateSquidFilePath(value: string): 'empty' | 'outside' | 'invalid' | null {
-	const v = value.trim();
-	if (!v) return 'empty';
-	if (!v.startsWith('/etc/squid/')) return 'outside';
-	if (v.includes('..') || !SQUID_PATH_RE.test(v)) return 'invalid';
-	return null;
+/** A file being edited; `path` tells whether it is still the configured one. */
+export interface Draft {
+	path: string;
+	saved: string;
+	text: string;
+	truncated: boolean;
 }
 
-export function validatePort(value: string): 'invalid' | null {
-	const v = value.trim();
-	if (!v) return null;
-	if (!PORT_RE.test(v)) return 'invalid';
-	const n = Number(v);
-	return n >= 1 && n <= 65535 ? null : 'invalid';
-}
+/** Largest file, as JSON, that fits into one /ubus request (64 KiB) with its envelope. */
+const MAX_REQUEST = 64000;
 
-export function validateDirPath(value: string): 'invalid' | null {
-	const v = value.trim();
-	if (!v) return null;
-	if (!ABS_DIR_RE.test(v) || v.includes('..')) return 'invalid';
-	return null;
-}
+/** nuci.squid reads and writes files directly inside /etc/squid only. */
+export const squidFile: Validator = (v) =>
+	/^\/etc\/squid\/[A-Za-z0-9._-]+$/.test(v) && !v.includes('..') ? null : 'squid.invalid_file';
+
+/** The init script puts the path into squid.conf as it is. */
+export const directory: Validator = (v) =>
+	!v || (/^\/[^\s"'\\]*$/.test(v) && !v.split('/').includes('..')) ? null : 'squid.invalid_dir';
+
+export const hostname: Validator = (v) =>
+	!v || /^[A-Za-z0-9._-]{1,255}$/.test(v) ? null : 'squid.invalid_hostname';
+
+export const fitsRequest: Validator = (v) =>
+	new TextEncoder().encode(JSON.stringify(v)).length <= MAX_REQUEST ? null : 'squid.too_large';

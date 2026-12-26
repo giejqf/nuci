@@ -53,5 +53,6 @@ let fb = parse_stats_html('<p>Number of open connections: 2<br/>Number of reques
 assert(length(fb) == 2 && fb[1].value == '11', 'parses fallback stats lines');
 
 assert(service(mockCtx, 'bogus') === STATUS.INVALID_ARGUMENT, 'rejects invalid service action');
+assert(service(mockCtx, 'start\nreboot') === STATUS.INVALID_ARGUMENT, 'rejects an action with a second line');
 
 print('ok - tinyproxy ucode tests\n');

@@ -71,6 +71,11 @@ test('digest: up after initialisation, device and address, errors until the next
 
 	eq(digest([ e('TUN/TAP device tun2 opened'), e('net_addr_v4_add: 10.99.0.2/24 dev tun2'), e('Initialization Sequence Completed') ]),
 		{ up: true, device: 'tun2', address: '10.99.0.2/24', error: null });
+	// the kernel's data channel (2.7 with kmod-ovpn-backports)
+	eq(digest([ e('DCO device tun2 opened'), e('ovpn-dco device [tun2] opened'), e('net_addr_v4_add: 10.99.0.2/24 dev tun2'),
+		e('net_addr_v6_add: fd00:8::2/64 dev tun2'), e('Initialization Sequence Completed') ]),
+		{ up: true, device: 'tun2', address: '10.99.0.2/24', error: null });
+	eq(digest([ e('DCO device tun3 opened') ]).device, 'tun3');
 	eq(digest([ e('Initialization Sequence Completed'), e('SIGUSR1[soft,ping-restart] received, process restarting') ]).up, false);
 	eq(digest([ e('Options error: No client-side authentication method is specified.') ]).error,
 		'Options error: No client-side authentication method is specified.');
@@ -82,11 +87,12 @@ test('digest: up after initialisation, device and address, errors until the next
 
 test('parse_clients: status version 1 table and version 2/3 rows', () => {
 	eq(parse_clients(readfile(fixtures + '/root/var/run/openvpn.srv.status')), [
-		{ name: 'client', address: 'udp4:127.0.0.1:54585', virtual_address: null, rx: 3753, tx: 3314, since: '2026-10-27 00:52:59' },
+		{ name: 'client', address: '127.0.0.1:54585', virtual_address: '10.99.0.2', rx: 3753, tx: 3314, since: '2026-10-27 00:52:59' },
 	]);
 	eq(parse_clients('TITLE,OpenVPN 2.7.7\nHEADER,CLIENT_LIST,Common Name,Real Address\nCLIENT_LIST,bob,1.2.3.4:5,10.8.0.6,,100,200,Mon Oct 26 10:00:00 2026,1,UNDEF,0,0,AES-256-GCM\nEND\n'), [
 		{ name: 'bob', address: '1.2.3.4:5', virtual_address: '10.8.0.6', rx: 100, tx: 200, since: 'Mon Oct 26 10:00:00 2026' },
 	]);
+	eq(parse_clients('Common Name,Real Address,Bytes Received,Bytes Sent,Connected Since\nann,tcp6-server:[2001:db8::7]:443,1,2,2026-12-25 05:22:39\nROUTING TABLE\n')[0].address, '[2001:db8::7]:443');
 	eq(parse_clients('OpenVPN STATISTICS\nUpdated,2026-10-27 00:53:57\nEND\n'), []);
 });
 
@@ -130,6 +136,30 @@ test('status: uci instances with procd state and log, path instances, missing fi
 	eq(ran, [ [ '/sbin/logread', '-l', '1500', '-e', 'openvpn[(]' ] ]);
 });
 
+test('status: a tunnel whose log lines have rolled out of the buffer', () => {
+	let addr = (dev, a) => `23: ${dev}    inet6 fe80::1/64 scope link \\       valid_lft forever\n` +
+		`23: ${dev}    ${a} scope global ${dev}\\       valid_lft forever preferred_lft forever\n`;
+	let out = {
+		'/sbin/ip -o addr show dev tun1': addr('tun1', 'inet 10.99.0.1/24 brd 10.99.0.255'),
+		'/sbin/ip -o addr show dev tun2': addr('tun2', 'inet6 fd00:8::2/64'),
+	};
+	let get = (outputs, name) => {
+		let i = filter(status(ctx('root', outputs)).instances, i => i.name == name)[0];
+		return [ i.running, i.state, i.device, i.address ];
+	};
+
+	// srv: the device of its tun descriptor; cli: DCO, the device it is configured for
+	eq(get(out, 'srv'), [ true, 'up', 'tun1', '10.99.0.1/24' ]);
+	eq(get(out, 'cli'), [ true, 'up', 'tun2', 'fd00:8::2/64' ]);
+	// a device without an address proves nothing
+	eq(get({}, 'cli'), [ true, 'running', 'tun2', null ]);
+	// the log knows better: this process is connecting again
+	let pid = filter(status(ctx('root', {})).instances, i => i.name == 'cli')[0].pid;
+	eq(get({ ...out, [LOGREAD]: `Tue Oct 27 00:47:27 2026 daemon.notice openvpn(cli)[${pid}]: SIGUSR1[soft,ping-restart] received, process restarting\n` }, 'cli'),
+		[ true, 'starting', null, null ]);
+	eq(get({ ...out, [LOGREAD]: `Tue Oct 27 00:47:27 2026 daemon.notice openvpn(cli)[${pid}]: OpenVPN 2.7.10 aarch64-openwrt-linux-gnu\n` }, 'cli')[1], 'starting');
+});
+
 test('status: a router without the service state or logs', () => {
 	let s = status(ctx('empty', {}));
 
@@ -160,15 +190,19 @@ test('service: fixed command lines, instance only when it exists', () => {
 		[ RUNNER, 'openvpn', '/etc/init.d/openvpn', 'stop', 'office' ],
 	]);
 
+	// start at boot does not start or stop anything now
 	service(c, 'enable');
-	eq(spawned[3][2], '/bin/sh');
-	eq(length(spawned), 4);
+	service(c, 'disable');
+	eq(slice(spawned, 3), [
+		[ RUNNER, 'openvpn', '/etc/init.d/openvpn', 'enable' ],
+		[ RUNNER, 'openvpn', '/etc/init.d/openvpn', 'disable' ],
+	]);
 
 	eq(service(c, 'kill'), 2);
 	eq(service(c, 'start', 'nosuch'), 2);
 	eq(service(c, 'start', 'srv; reboot'), 2);
 	eq(service(c, 'enable', 'srv'), 2);
-	eq(length(spawned), 4);
+	eq(length(spawned), 5);
 });
 
 test('valid_file: plain names with a known extension, nothing else', () => {
@@ -305,6 +339,24 @@ test('file_delete: only regular files that are there', () => {
 	eq(file_delete(c, 'a.conf'), { name: 'a.conf' });
 	eq(file_delete(c, 'a.conf'), 4);
 	eq(file_delete(c, '../a.conf'), 2);
+});
+
+test('names with a second line are refused everywhere', () => {
+	let ran = [], spawned = [], c = ctx('root', {}, ran, spawned);
+	for (let name in [ 'office.conf\n', 'office.conf\n/../../../etc/shadow', '../x\noffice.conf', '\noffice.conf' ]) {
+		eq(valid_file(name), false, name);
+		eq(file_read(c, name), 2, name);
+		eq(file_write(c, name, 'client\n'), 2, name);
+		eq(file_delete(c, name), 2, name);
+	}
+	eq(genkey(c, 'a.key\n--config', 'tls-crypt'), 2);
+	for (let name in [ 'srv\n', 'srv\n; reboot', '../x\nsrv' ]) {
+		eq(instance_log(c, name), 2, name);
+		eq(service(c, 'start', name), 2, name);
+	}
+	eq(service(c, 'start\nreboot', ''), 2);
+	eq(ran, []);
+	eq(spawned, []);
 });
 
 test('genkey: new .key file only, mode 0600, openvpn run with fixed arguments', () => {

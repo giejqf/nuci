@@ -1,23 +1,42 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.transmission",
-	"description": "Transmission daemon procd state, web UI detection, and detached service controls.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"web_installed": "boolean",
-				"rpc_port": "integer",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"active": false,
+				"restart_needed": false,
+				"web_installed": true,
+				"rpc_port": 9091,
+				"job": {
+					"name": "transmission",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

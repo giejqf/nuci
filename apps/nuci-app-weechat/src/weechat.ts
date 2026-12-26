@@ -1,31 +1,73 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { UciSection } from '@nuci/app-sdk';
+//
+// The checks of /etc/init.d/weechat: it refuses to start on any of these, so
+// the page says so before anything is saved.
 
-export const DEFAULT_CERT_PATH = '/etc/weechat/tls/relay.pem';
+import { validators, type Validator } from '@nuci/ui';
 
-export function strOpt(sec: UciSection | undefined, key: string, fallback = ''): string {
-	const v = sec?.[key];
-	return typeof v === 'string' ? v : fallback;
+export const DEFAULT_CERT = '/etc/weechat/tls/relay.pem';
+export const LOG_DIR = '/var/log/weechat';
+
+export interface Listener {
+	port: string;
+	tls: boolean;
 }
 
-export function flagOpt(sec: UciSection | undefined, key: string, fallback = false): boolean {
-	const v = sec?.[key];
-	if (typeof v !== 'string') return fallback;
-	return v === '1' || v === 'true' || v === 'yes';
+/** WeeChat takes one listener with TLS and one without, on different ports. */
+export function listenerProblem(all: Listener[]): string | null {
+	if (new Set(all.map((l) => Number(l.port))).size < all.length)
+		return 'app.weechat.err.port_used';
+	return all.length > 2 || (all.length === 2 && all[0]!.tls === all[1]!.tls)
+		? 'app.weechat.err.listeners'
+		: null;
 }
 
-export function validSectionName(name: string): boolean {
-	return /^[a-zA-Z0-9_]{1,48}$/.test(name.trim());
-}
+/** WeeChat evaluates `${...}` in its options. */
+export const plain: Validator = (v) => (v.includes('${') ? 'app.weechat.err.expression' : null);
 
-export function validPort(port: string): boolean {
-	if (!port.trim()) return true;
-	if (!/^\d+$/.test(port.trim())) return false;
-	const n = Number(port.trim());
-	return n >= 1 && n <= 65535;
-}
+export const nicks: Validator = (v) =>
+	plain(v) ?? (v === '' || /^[^\s,]+(,[^\s,]+)*$/.test(v) ? null : 'app.weechat.err.nicks');
 
-export function isManagedCertPath(path: string): boolean {
-	const p = path.trim() || DEFAULT_CERT_PATH;
-	return /^\/etc\/weechat\/tls\/[A-Za-z0-9._-]+\.pem$/.test(p) && !p.includes('..');
-}
+/** The section name is the server's name in WeeChat. */
+export const serverName: Validator = (v) =>
+	/^cfg[0-9a-f]{6}$/.test(v) ? 'app.weechat.err.server_name' : null;
+
+export const serverAddress: Validator = (v) =>
+	v === '' ? 'validate.required' : /^[A-Za-z0-9._:-]+$/.test(v) ? null : 'validate.hostname';
+
+/** Authentication needs a password; NickServ replaces some words in it. */
+export const password =
+	(method: string): Validator =>
+	(v) => {
+		if (method === 'none' || method === '') return null;
+		if (v.trim() === '') return 'validate.required';
+		return method === 'nickserv' && /\$(nick|channel|server)/.test(v)
+			? 'app.weechat.err.nickserv'
+			: null;
+	};
+
+export const relayAddress: Validator = (v) => (v === '' ? null : validators.ipaddr(v));
+
+/** An absolute path without "." or ".." parts; "%" is special in log paths. */
+export const path =
+	(log = false): Validator =>
+	(v) =>
+		v === '' ||
+		(/^\/[^\n]*$/.test(v) &&
+			!/\/\.\.?(\/|$)/.test(v) &&
+			!v.includes('${') &&
+			!(log && v.includes('%')))
+			? null
+			: 'app.weechat.err.path';
+
+/** Names for the certificate: host names and addresses, separated by commas. */
+export const certNames: Validator = (v) =>
+	v
+		.split(',')
+		.map((n) => n.trim())
+		.every((n) => n === '' || !validators.hostname(n) || !validators.ipaddr(n))
+		? null
+		: 'app.weechat.err.names';
+
+export const certName: Validator = (v) =>
+	/^[A-Za-z0-9.:_-]{1,64}$/.test(v) ? null : 'app.weechat.err.name';

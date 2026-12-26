@@ -1,9 +1,10 @@
 {
 	"object": "nuci.statistics",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "armsr/armv8"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "collectd 5.12.3-r1, rrdtool1 1.0.50-r7"
 	},
 	"signature": {
 		"status": {},
@@ -39,11 +40,30 @@
 					"rrdtool"
 				],
 				"hostname": "OpenWrt",
+				"custom_config": null,
 				"datadir": "/tmp/rrd",
 				"host": "OpenWrt",
-				"bytes": 2370016,
-				"files": 12,
+				"bytes": 1622704,
+				"files": 5,
 				"log": [
+					"Initialization complete, entering read-loop.",
+					"Exiting normally.",
+					"plugin_load: plugin \"rrdtool\" successfully loaded.",
+					"plugin_load: plugin \"cpu\" successfully loaded.",
+					"plugin_load: plugin \"memory\" successfully loaded.",
+					"plugin_load: plugin \"load\" successfully loaded.",
+					"plugin_load: plugin \"interface\" successfully loaded.",
+					"plugin_load: plugin \"df\" successfully loaded.",
+					"plugin_load: plugin \"ping\" successfully loaded.",
+					"Initialization complete, entering read-loop.",
+					"rrdtool plugin: rrd_update_r failed: /tmp/rrd/OpenWrt/memory/memory-cached.rrd: opening '/tmp/rrd/OpenWrt/memory/memory-cached.rrd': No such file or directory",
+					"rrdtool plugin: rrd_update_r failed: /tmp/rrd/OpenWrt/memory/memory-slab_unrecl.rrd: opening '/tmp/rrd/OpenWrt/memory/memory-slab_unrecl.rrd': No such file or directory",
+					"rrdtool plugin: rrd_update_r failed: /tmp/rrd/OpenWrt/df-tmp/df_complex-free.rrd: opening '/tmp/rrd/OpenWrt/df-tmp/df_complex-free.rrd': No such file or directory",
+					"Exiting normally.",
+					"collectd: Stopping 2 read threads.",
+					"collectd: Stopping 2 write threads.",
+					"rrdtool plugin: Shutting down the queue thread.",
+					"ping plugin: Shutting down thread.",
 					"plugin_load: plugin \"rrdtool\" successfully loaded.",
 					"plugin_load: plugin \"cpu\" successfully loaded.",
 					"plugin_load: plugin \"memory\" successfully loaded.",
@@ -55,18 +75,18 @@
 					"collectd: Stopping 2 read threads.",
 					"collectd: Stopping 2 write threads.",
 					"rrdtool plugin: Shutting down the queue thread.",
-					"plugin_load: plugin \"cpu\" successfully loaded.",
-					"plugin_load: plugin \"interface\" successfully loaded.",
 					"plugin_load: plugin \"rrdtool\" successfully loaded.",
+					"plugin_load: plugin \"load\" successfully loaded.",
+					"plugin_load: plugin \"interface\" successfully loaded.",
 					"Initialization complete, entering read-loop."
 				],
 				"job": {
 					"name": "collectd",
 					"running": false,
 					"command": "/etc/init.d/collectd stop",
-					"started": 1793064724,
+					"started": 1798190550,
 					"log": "",
-					"finished": 1793064724,
+					"finished": 1798190550,
 					"rc": 0
 				}
 			}
@@ -83,20 +103,6 @@
 				],
 				"sources": [
 					{
-						"plugin": "cpu",
-						"instance": "0",
-						"files": [
-							"cpu-idle",
-							"cpu-interrupt",
-							"cpu-nice",
-							"cpu-softirq",
-							"cpu-steal",
-							"cpu-system",
-							"cpu-user",
-							"cpu-wait"
-						]
-					},
-					{
 						"plugin": "interface",
 						"instance": "br-lan",
 						"files": [
@@ -104,6 +110,13 @@
 							"if_errors",
 							"if_octets",
 							"if_packets"
+						]
+					},
+					{
+						"plugin": "load",
+						"instance": "",
+						"files": [
+							"load"
 						]
 					}
 				]
@@ -126,22 +139,17 @@
 				"since": 300,
 				"step": 5,
 				"times": [
-					1793067860,
-					1793067865,
-					1793067870,
-					1793067875,
-					1793067880,
-					1793067885,
-					1793067890,
-					1793067895,
-					1793067900,
-					1793067905,
-					1793067910,
-					1793067915,
-					1793067920,
-					1793067925,
-					1793067930,
-					1793067935
+					1798190740,
+					1798190745,
+					1798190750,
+					1798190755,
+					1798190760,
+					1798190765,
+					1798190770,
+					1798190775,
+					1798190780,
+					1798190785,
+					1798190790
 				],
 				"series": [
 					{
@@ -156,11 +164,6 @@
 							0,
 							0,
 							0,
-							0,
-							0,
-							40.32,
-							32.88,
-							4,
 							0,
 							0,
 							0,
@@ -179,12 +182,7 @@
 							0,
 							0,
 							0,
-							20.88,
-							13.92,
 							0,
-							53.76,
-							40.88,
-							3.36,
 							0,
 							0,
 							0,

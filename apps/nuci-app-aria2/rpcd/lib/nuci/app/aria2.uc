@@ -6,8 +6,8 @@ import {start,status as job_status} from 'nuci.job';
 import {STATUS} from 'nuci.rpc';
 import {FIELDS} from 'nuci.app.aria2_schema';
 const ACTIONS=['start','stop','restart','enable','disable'];
-function name_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z_][A-Za-z0-9_]{0,31}$/)!=null;}
-function one_line(v,limit){return type(v)=='string'&&length(v)<=limit&&index(v,'\u0000')<0&&!match(v,/[[:cntrl:]]/);}
+function name_ok(v){return type(v)=='string'&&length(v)<=32&&match(v,/^[A-Za-z_][A-Za-z0-9_]*$/s)!=null;}
+function one_line(v,limit){return type(v)=='string'&&length(v)<=limit&&index(v,'\u0000')<0&&!match(v,/[[:cntrl:]]/s);}
 function path_ok(v){return one_line(v,1024)&&substr(v,0,1)=='/'&&index(split(v,'/'),'..')<0&&index(split(v,'/'),'.')<0;}
 function config_dir_ok(v){
  if(!path_ok(v))return false;
@@ -17,7 +17,7 @@ function config_dir_ok(v){
 function on(v){return index(['1','true','yes','on','enabled'],v)>=0;}
 function ports_ok(v){
  if(!one_line(v,128)||!length(v))return false;
- for(let p in split(v,',')){let m=match(p,/^([0-9]{1,5})(-([0-9]{1,5}))?$/);if(!m||+m[1]<1||+m[1]>65535||(m[3]&&(+m[3]<+m[1]||+m[3]>65535)))return false;}return true;
+ for(let p in split(v,',')){let m=match(p,/^([0-9]{1,5})(-([0-9]{1,5}))?$/s);if(!m||+m[1]<1||+m[1]>65535||(m[3]&&(+m[3]<+m[1]||+m[3]>65535)))return false;}return true;
 }
 function value_ok(f,v){
  if(v==null||v=='')return true;
@@ -25,29 +25,31 @@ function value_ok(f,v){
   if(type(v)=='string')v=[v];if(type(v)!='array'||length(v)>128)return false;
   for(let item in v){
    if(!one_line(item,8192))return false;if(!length(item))continue;
-   if(f.key=='header'&&!match(item,/^[A-Za-z0-9!#$%&'*+.^_`|~-]+:\s*.+$/))return false;
-   if(f.key=='extra_settings'&&!match(item,/^[a-z][a-z0-9-]*=.*/))return false;
-   if(f.key=='bt_tracker'&&!match(item,/^(https?|udp|wss?):\/\/[^[:space:]]+$/))return false;
+   if(f.key=='header'&&!match(item,/^[A-Za-z0-9!#$%&'*+.^_`|~-]+:\s*.+$/s))return false;
+   if(f.key=='extra_settings'&&!match(item,/^[a-z][a-z0-9-]*=.*/s))return false;
+   if(f.key=='bt_tracker'&&!match(item,/^(https?|udp|wss?):\/\/[^[:space:]]+$/s))return false;
   }return true;
  }
  if(!one_line(v,4096))return false;
+ // The init script runs `echo $value`: -e would write a typed \n as a line break.
+ if(f.kind=='text'&&match(v,/^-/s))return false;
  if(f.kind=='enum'){
   if(join(',',f.choices)=='0,1')return index(['0','1','true','false','yes','no','on','off','enabled','disabled'],v)>=0;
   return index(f.choices,v)>=0;
  }
- if(f.kind=='path')return f.key=='config_dir'?config_dir_ok(v):f.key=='log'?path_ok(v)&&match(v,/\/(aria2|aria2c)[A-Za-z0-9_.-]*\.log$/)!=null:path_ok(v);
- if(f.kind=='integer')return match(v,/^[0-9]+$/)!=null&&+v>=f.min&&+v<=f.max;
- if(f.kind=='decimal')return match(v,/^[0-9]+(\.[0-9]+)?$/)!=null&&+v<=1000000000;
- if(f.kind=='size')return match(v,/^[0-9]+[KkMmGg]?$/)!=null;
+ if(f.kind=='path')return f.key=='config_dir'?config_dir_ok(v):f.key=='log'?path_ok(v)&&match(v,/\/(aria2|aria2c)[A-Za-z0-9_.-]*\.log$/s)!=null:path_ok(v);
+ if(f.kind=='integer')return match(v,/^[0-9]+$/s)!=null&&+v>=f.min&&+v<=f.max;
+ if(f.kind=='decimal')return match(v,/^[0-9]+(\.[0-9]+)?$/s)!=null&&+v<=1000000000;
+ if(f.kind=='size')return match(v,/^[0-9]+[KkMmGg]?$/s)!=null;
  if(f.kind=='ports')return ports_ok(v);
- if(f.key=='user')return match(v,/^[a-z_][a-z0-9_-]{0,31}$/)!=null;
+ if(f.key=='user')return length(v)<=32&&match(v,/^[a-z_][a-z0-9_-]*$/s)!=null;
  return true;
 }
 function sections(ctx){let rows=[];context(ctx).uci?.foreach('aria2','aria2',s=>push(rows,s));return rows;}
 function config_path(ctx,path){
  let probe=context(ctx).root+'/'+join('/',filter(split(path,'/'),s=>length(s)));let suffix=[];
  while(length(probe)){
-  let resolved=realpath(probe);if(resolved!=null)return replace(resolved,/\/$/,'')+(length(suffix)?'/'+join('/',suffix):'');
+  let resolved=realpath(probe);if(resolved!=null)return replace(resolved,/\/$/s,'')+(length(suffix)?'/'+join('/',suffix):'');
   let parts=split(probe,'/');let last=pop(parts);unshift(suffix,last);probe=join('/',parts);if(!length(probe))probe='/';
   if(probe=='/'){let base=realpath('/');return base+join('/',suffix);}
  }
@@ -85,19 +87,19 @@ function redact_output(ctx,text,limit){
  // Structural redaction comes first: short secrets must not break URI/header detection.
  let lines=[];
  for(let line in split(text,'\n')){
-  if(index(lc(line),'authorization:')>=0||match(line,/(GET|POST|PUT|HEAD|DELETE|OPTIONS|PATCH|CONNECT|TRACE)[[:space:]]+[^[:space:]]+[[:space:]]+HTTP\/[0-9]/))line='<redacted>';
+  if(index(lc(line),'authorization:')>=0||match(line,/(GET|POST|PUT|HEAD|DELETE|OPTIONS|PATCH|CONNECT|TRACE)[[:space:]]+[^[:space:]]+[[:space:]]+HTTP\/[0-9]/s))line='<redacted>';
   push(lines,line);
  }
- text=bounded(replace(join('\n',lines),/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^[:space:]]+/g,'<redacted>'));
- text=bounded(replace(text,/[Mm][Aa][Gg][Nn][Ee][Tt]:[^[:space:]]+/g,'<redacted>'));
- text=bounded(replace(text,/token:[^[:space:]]+/g,'token:<redacted>'));
+ text=bounded(replace(join('\n',lines),/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^[:space:]]+/gs,'<redacted>'));
+ text=bounded(replace(text,/[Mm][Aa][Gg][Nn][Ee][Tt]:[^[:space:]]+/gs,'<redacted>'));
+ text=bounded(replace(text,/token:[^[:space:]]+/gs,'token:<redacted>'));
  // Also hide relative request targets found in other debug messages.
  lines=[];for(let line in split(text,'\n'))push(lines,index(line,'?')>=0&&index(line,'/')>=0?'<redacted>':line);text=bounded(join('\n',lines));
  for(let s in sections(ctx)){
   for(let k in ['rpc_secret','rpc_passwd','all_proxy_passwd','all_proxy'])if(type(s[k])=='string'&&length(s[k]))text=bounded(replace(text,s[k],'<redacted>'));
   let headers=s.header??[];if(type(headers)=='string')headers=[headers];for(let h in headers)if(type(h)=='string'&&length(h))text=bounded(replace(text,h,'<redacted>'));
   let extras=s.extra_settings??[];if(type(extras)=='string')extras=[extras];
-  for(let line in extras){let m=match(line,/^([a-z][a-z0-9-]*)=(.+)$/);if(m&&match(m[1],/(passwd|password|secret|token|header)/))text=bounded(replace(text,m[2],'<redacted>'));}
+  for(let line in extras){let m=match(line,/^([a-z][a-z0-9-]*)=(.+)$/s);if(m&&match(m[1],/(passwd|password|secret|token|header)/s))text=bounded(replace(text,m[2],'<redacted>'));}
  }
  return {text,truncated};
 }
@@ -110,7 +112,7 @@ function status(ctx){
   let running=!!svc?.instances?.['aria2.'+s['.name']]?.running;
   push(instances,{name:s['.name'],running,configured_enabled:on(s.enabled),directory_exists:path_ok(s.dir)&&stat(c.root+s.dir)?.type=='directory',rpc_port:s.rpc_listen_port||'6800',rpc_secure:s.rpc_secure=='true'&&!!s.rpc_certificate});
  }
- return {instances,truncated,enabled:length(glob(c.root+'/etc/rc.d/S*aria2')??[])>0,config_valid:config_valid(c),job:sanitized_job(c,job_status(c,'aria2'))};
+ return {instances,truncated,enabled:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]aria2')??[])>0,config_valid:config_valid(c),job:sanitized_job(c,job_status(c,'aria2'))};
 }
 function service(ctx,action){
  if(type(action)!='string'||index(ACTIONS,action)<0)return STATUS.INVALID_ARGUMENT;
@@ -128,7 +130,7 @@ function redact_file(text){
  push(public_keys,'enable-rpc','rpc-listen-all','rpc-allow-origin-all','quiet','continue','input-file','save-session','dht-file-path','dht-file-path6');
  let lines=[];for(let line in split(text,'\n')){
   let s=trim(line);if(!length(s)||substr(s,0,1)=='#')continue;
-  let m=match(s,/^([a-z][a-z0-9-]*)=(.*)$/);
+  let m=match(s,/^([a-z][a-z0-9-]*)=(.*)$/s);
   push(lines,m?m[1]+'='+(index(public_keys,m[1])>=0?m[2]:'<redacted>'):'<redacted>');
  }
  return length(lines)?join('\n',lines)+'\n':'';
@@ -142,10 +144,10 @@ function report(ctx,instance,kind){
  let path;
  if(kind=='log'){
   path=found.log||'/var/log/aria2.log';
-  if(!path_ok(path)||!match(path,/\/(aria2|aria2c)[A-Za-z0-9_.-]*\.log$/))return STATUS.PERMISSION_DENIED;
+  if(!path_ok(path)||!match(path,/\/(aria2|aria2c)[A-Za-z0-9_.-]*\.log$/s))return STATUS.PERMISSION_DENIED;
  }else{
   let dir=found.config_dir||'/var/etc/aria2';if(!path_ok(dir))return STATUS.INVALID_ARGUMENT;
-  path=replace(dir,/\/$/,'')+'/aria2.'+(kind=='config'?'conf.':'session.')+instance;
+  path=replace(dir,/\/$/s,'')+'/aria2.'+(kind=='config'?'conf.':'session.')+instance;
  }
  let r=read_bounded(c.root+path,kind=='log');if(type(r)=='int')return r;
  let safe=redact_output(c,kind=='log'?r.text:redact_file(r.text),65536);return {...r,text:safe.text,truncated:r.truncated||safe.truncated,redacted:true};

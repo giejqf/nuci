@@ -29,6 +29,9 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 		return r.stdout ?? '';
 	};
 	const ip = (...args: string[]) => exec('/sbin/ip', args);
+	// ip-full reports a table without routes as an error, BusyBox prints nothing.
+	const routes = async () =>
+		(await rpc.file.exec('/sbin/ip', ['route', 'show', 'table', '241'])).stdout ?? '';
 	async function run(action: string) {
 		await rpc.client.call('nuci.babeld', 'service', { action });
 		await expect
@@ -40,13 +43,9 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 	}
 	try {
-		expect(before.nuci_link).toBeUndefined();
-		expect(before.nuci_allow).toBeUndefined();
-		expect(before.nuci_deny).toBeUndefined();
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toMatch(new RegExp(`^${ns}\\b`, 'm'));
-		const oldTable = await rpc.file.exec('/sbin/ip', ['route', 'show', 'table', '241']);
-		expect((oldTable.stdout ?? '').trim()).toBe('');
+		expect((await routes()).trim()).toBe('');
 		const chain = await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']);
 		expect(chain).not.toContain('nuci-e2e-babeld');
 		await ip('netns', 'add', ns);
@@ -111,32 +110,53 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			`${base}.conf`,
 		);
 		await login(page, 'network/babeld');
-		await expect(page.getByTestId('bb-config')).toBeVisible();
-		await page.getByTestId('bb-edit-general').click();
-		await page.getByTestId('bb-field-export_table').fill('241');
-		await page.getByTestId('bb-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('bb-edit-general').click();
-		await page.getByTestId('bb-field-export_table').fill('16113');
-		await page.getByTestId('bb-done').click();
-		await expect(page.getByTestId('bb-editor')).toBeVisible();
-		await page.getByTestId('bb-field-export_table').fill('241');
-		await page.getByTestId('bb-field-ubus_bindings').selectOption('true');
-		await page.getByTestId('bb-done').click();
-		await page.getByTestId('bb-add-interface').click();
-		await page.getByTestId('bb-name').fill('nuci_cancel');
-		await page.getByTestId('bb-cancel').click();
-		await page.getByTestId('bb-add-interface').click();
-		await page.getByTestId('bb-name').fill('nuci_link');
-		await page.getByTestId('bb-field-ifname').fill(dev);
-		await page.getByTestId('bb-field-type').selectOption('wired');
-		await page.getByTestId('bb-field-hello_interval').fill('0.5');
-		await page.getByTestId('bb-field-update_interval').fill('1');
-		await page.getByTestId('bb-done').click();
+		await expect(page.getByTestId('babeld-running')).toBeVisible();
+		const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+		const field = (option: string) => page.getByTestId(`babeld-field-${option}`);
+		await tab('General settings');
+		const table = await field('export_table').inputValue();
+		await field('export_table').fill('16113');
+		await expect(page.getByText('The value is out of range.')).toBeVisible();
+		await field('export_table').fill('241');
+		await field('ubus_bindings').selectOption('true');
+		await expect(page.getByTestId('apply-apply')).toBeEnabled();
+		// An interface that is cancelled leaves nothing behind.
+		await tab('Interfaces');
+		const links = page.getByTestId('babeld-interfaces');
+		const rows = await links.locator('tr[data-section]').count();
+		await page.getByTestId('babeld-interfaces-add').click();
+		await field('ifname').selectOption(dev);
+		await page
+			.getByTestId('babeld-interfaces-editor')
+			.getByRole('button', { name: 'Cancel', exact: true })
+			.click();
+		await expect(links.locator('tr[data-section]')).toHaveCount(rows);
+		await page.getByTestId('babeld-interfaces-add').click();
+		await field('ifname').selectOption(dev);
+		await field('type').selectOption('wired');
+		await field('hello_interval').fill('0.5');
+		await field('update_interval').fill('1');
+		// The lower limit alone is fine, an upper one below it is refused.
+		await field('rtt_min').fill('20');
+		await field('rtt_max').fill('10');
+		await page.getByTestId('babeld-interfaces-done').click();
+		await expect(
+			page.getByText('This must be more than the lower round trip limit.'),
+		).toBeVisible();
+		await field('rtt_min').fill('');
+		await field('rtt_max').fill('');
+		await page.getByTestId('babeld-interfaces-done').click();
+		await expect(links.locator('tr[data-section]')).toHaveCount(rows + 1);
 		expect(await rpc.uci.getAll('babeld')).toEqual(before);
 		await apply();
-		const config = await rpc.uci.getAll('babeld');
-		expect(config.nuci_link?.ignore).toBeUndefined();
+		const config = Object.values(await rpc.uci.getAll('babeld'));
+		const link0 = config.find((c) => c.ifname === dev);
+		expect(link0).toMatchObject({ '.type': 'interface', type: 'wired' });
+		// The init script passes "ignore false" on, which babeld does not know.
+		expect(link0?.ignore).toBeUndefined();
+		expect(config.find((c) => c['.type'] === 'general')?.export_table).toBe('241');
+		expect(table).not.toBe('241');
+		await tab('Status');
 		await run('restart');
 		await expect
 			.poll(
@@ -146,32 +166,32 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			)
 			.toBe(true);
 		await expect
-			.poll(
-				async () => (await ip('route', 'show', 'table', '241')).includes('198.18.113.1'),
-				{ timeout: slow(45000) },
-			)
+			.poll(async () => (await routes()).includes('198.18.113.1'), { timeout: slow(45000) })
 			.toBe(true);
-		await expect(page.getByTestId('bb-neighbour').filter({ hasText: dev })).toContainText(
+		await expect(page.getByTestId('babeld-neighbour').filter({ hasText: dev })).toContainText(
 			'fe80::22',
 		);
 		await expect(
-			page.getByTestId('bb-route').filter({ hasText: '198.18.113.1/32' }),
+			page.getByTestId('babeld-route').filter({ hasText: '198.18.113.1/32' }),
 		).toContainText('198.18.112.2');
-		await page.getByTestId('bb-log').click();
-		await expect(page.getByTestId('bb-log-text')).toBeVisible();
+		await tab('Log');
+		await expect(page.getByTestId('babeld-log')).toContainText('babeld');
 		// The first matching input rule wins. Move the deny rule above allow.
-		for (const [name, action] of [
-			['nuci_allow', 'allow'],
-			['nuci_deny', 'deny'],
-		] as const) {
-			await page.getByTestId('bb-add-filter').click();
-			await page.getByTestId('bb-name').fill(name);
-			await page.getByTestId('bb-field-type').selectOption('in');
-			await page.getByTestId('bb-field-ip').fill('198.18.113.1/32');
-			await page.getByTestId('bb-field-action').fill(action);
-			await page.getByTestId('bb-done').click();
+		await tab('Route filters');
+		const filters = page.getByTestId('babeld-filters');
+		const rule0 = (action: string) =>
+			filters.locator('tr', { hasText: '198.18.113.1/32' }).filter({ hasText: action });
+		for (const action of ['metric 64', 'deny']) {
+			await page.getByTestId('babeld-filters-add').click();
+			await field('type').selectOption('in');
+			await field('ip').fill('198.18.113.1/32');
+			await field('action').fill(action);
+			await page.getByTestId('babeld-filters-done').click();
+			await expect(rule0(action)).toBeVisible();
 		}
-		await page.getByTestId('bb-move-nuci_deny--1').click();
+		await rule0('deny')
+			.getByRole('button', { name: /^Move .* up$/ })
+			.click();
 		await apply();
 		await run('restart');
 		await expect
@@ -180,19 +200,15 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			})
 			.toBe(true);
 		await expect
-			.poll(
-				async () => (await ip('route', 'show', 'table', '241')).includes('198.18.113.1'),
-				{ timeout: slow(30000) },
-			)
+			.poll(async () => (await routes()).includes('198.18.113.1'), { timeout: slow(30000) })
 			.toBe(false);
-		await page.getByTestId('bb-move-nuci_allow--1').click();
+		await rule0('metric 64')
+			.getByRole('button', { name: /^Move .* up$/ })
+			.click();
 		await apply();
 		await run('restart');
 		await expect
-			.poll(
-				async () => (await ip('route', 'show', 'table', '241')).includes('198.18.113.1'),
-				{ timeout: slow(60000) },
-			)
+			.poll(async () => (await routes()).includes('198.18.113.1'), { timeout: slow(60000) })
 			.toBe(true);
 		await run('enable');
 		expect((await status()).enabled).toBe(true);
@@ -235,8 +251,8 @@ appChecks({
 	id: 'babeld',
 	route: 'network/babeld',
 	username: 'e2ebbview',
-	ready: 'bb-config',
-	readonlyDialog: { open: 'bb-edit-general', field: 'bb-field-debug' },
+	ready: 'babeld-running',
+	readonlyControls: ['babeld-start', 'babeld-stop', 'babeld-restart', 'babeld-disable'],
 	control: { object: 'nuci.babeld', method: 'service', args: { action: 'stop' } },
 	config: { name: 'babeld', section: '@general[0]', option: 'debug', value: '1' },
 });

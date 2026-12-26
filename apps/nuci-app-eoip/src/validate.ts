@@ -1,42 +1,64 @@
 // SPDX-License-Identifier: Apache-2.0
-import { validators } from '@nuci/ui';
-export const fields = ['name', 'idtun', 'dst'] as const;
-export function validate(key: string, value: string): string | null {
-	if (!value) return 'eoip.invalid';
-	if (key === 'dst') return validators.ipv4(value) === null ? null : 'eoip.invalid';
-	const max = key === 'name' ? 9999999999 : key === 'vlan' ? 4094 : 65535;
-	return /^(0|[1-9][0-9]*)$/.test(value) &&
-		value.length <= 10 &&
-		Number(value) >= (key === 'name' ? 0 : 1) &&
-		Number(value) <= max
-		? null
-		: 'eoip.invalid';
+// What the native daemon and the kernel accept; nuci.eoip checks it again.
+import { validators, type Validator } from '@nuci/ui';
+
+export interface Row {
+	section: string;
+	enabled: boolean;
+	name: string;
+	id: string;
+	vlans: string[];
 }
-export function conflicts(
-	rows: { section: string; enabled: boolean; name: string; id: string; vlans: string[] }[],
-): boolean {
-	const names = new Set<string>(),
-		ids = new Set<string>();
-	let total = 0;
-	if (rows.length > 16) return true;
-	for (const row of rows) {
-		if (!row.enabled) continue;
-		if (
-			names.has(row.name) ||
-			ids.has(row.id) ||
-			row.vlans.length > 32 ||
-			new Set(row.vlans).size !== row.vlans.length
-		)
-			return true;
-		names.add(row.name);
-		ids.add(row.id);
-		total += row.vlans.length;
-		if (
-			row.vlans.some(
-				(v) => validate('vlan', v) !== null || ('zeoip' + row.name + '.' + v).length > 15,
-			)
-		)
-			return true;
-	}
-	return total > 64;
+
+/** Linux device names have at most 15 characters. */
+const tooLong = (name: string, vlan = '') => `zeoip${name}${vlan && `.${vlan}`}`.length > 15;
+const canonical = (v: string, min: number, max: number) =>
+	/^(0|[1-9][0-9]*)$/.test(v) && v.length <= 10 && Number(v) >= min && Number(v) <= max;
+
+/** The number after "zeoip". `taken`: the other enabled tunnels. */
+export const suffix =
+	(taken: string[], vlans: string[]): Validator =>
+	(v) =>
+		!canonical(v, 0, 9999999999)
+			? 'eoip.name_invalid'
+			: taken.includes(v)
+				? 'eoip.name_taken'
+				: tooLong(v) || vlans.some((vlan) => tooLong(v, vlan))
+					? 'eoip.name_too_long'
+					: null;
+
+export const tunnelId =
+	(taken: string[]): Validator =>
+	(v) =>
+		!canonical(v, 1, 65535) ? 'eoip.id_invalid' : taken.includes(v) ? 'eoip.id_taken' : null;
+
+export const destination: Validator = validators.all(validators.required, validators.ipv4);
+
+export const vlanId =
+	(name: string, vlans: string[]): Validator =>
+	(v) =>
+		!canonical(v, 1, 4094) || vlans.filter((other) => other === v).length > 1
+			? 'eoip.vlan_invalid'
+			: tooLong(name, v)
+				? 'eoip.vlan_too_long'
+				: null;
+
+/** The first number from 1 that no tunnel uses. */
+export function nextFree(used: string[]): string {
+	let i = 1;
+	while (used.includes(String(i))) i++;
+	return String(i);
+}
+
+/** What only shows across tunnels, or in settings made elsewhere. */
+export function conflicts(rows: Row[]): string | null {
+	const on = rows.filter((r) => r.enabled);
+	if (rows.length > 16) return 'eoip.too_many';
+	for (const key of ['name', 'id'] as const)
+		if (new Set(on.map((r) => r[key])).size !== on.length) return 'eoip.duplicates';
+	if (on.some((r) => r.vlans.length > 32) || on.reduce((sum, r) => sum + r.vlans.length, 0) > 64)
+		return 'eoip.too_many_vlans';
+	return on.some((r) => r.vlans.some((v) => vlanId(r.name, r.vlans)(v)))
+		? 'eoip.vlan_conflict'
+		: null;
 }

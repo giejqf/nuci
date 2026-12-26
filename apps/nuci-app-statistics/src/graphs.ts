@@ -216,14 +216,41 @@ export function mountName(instance: string): string {
 	return instance === 'root' ? '/' : `/${instance.replace(/-/g, '/')}`;
 }
 
-/** The ranges offered (seconds). Longer ones need dates on the axis, which LineChart does not draw yet. */
-export const RANGES = [600, 3600, 21600, 86400] as const;
+/**
+ * Values as they are drawn. The axis picks round numbers in the unit it is
+ * given, so bytes are drawn in KiB, MiB or GiB, and rates in bits.
+ */
+export function plotted(m: ChartModel): { series: ChartSeries[]; divisor: number; prefix: string } {
+	let divisor = 1;
+	let prefix = '';
+	if (m.unit === 'rate') divisor = 1 / 8;
+	if (m.unit === 'bytes') {
+		const max = Math.max(0, ...m.series.flatMap((s) => s.values.map((v) => v ?? 0)));
+		const power = Math.min(4, Math.max(0, Math.floor(Math.log2(Math.max(1, max)) / 10)));
+		divisor = 1024 ** power;
+		prefix = ['', 'K', 'M', 'G', 'T'][power]!;
+	}
+	if (divisor === 1) return { series: m.series, divisor, prefix };
+	return {
+		series: m.series.map((s) => ({
+			...s,
+			values: s.values.map((v) => (v === null ? null : v / divisor)),
+		})),
+		divisor,
+		prefix,
+	};
+}
+
+/** The ranges offered, in seconds. */
+export const RANGES = [600, 3600, 21600, 86400, 604800, 2678400] as const;
 /** Refresh period per range (ms): a new point arrives about every range/240 s. */
 export const REFRESH: Record<number, number> = {
 	600: 10_000,
 	3600: 15_000,
 	21600: 30_000,
 	86400: 60_000,
+	604800: 300_000,
+	2678400: 300_000,
 };
 
 export type GroupId = 'cpu' | 'memory' | 'load' | 'network' | 'ping' | 'disk' | 'thermal';

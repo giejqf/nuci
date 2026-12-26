@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Syntax-check every ucode file. Native modules (ubus, uci, uloop) only exist
+# Syntax-check every ucode file, look for regexes that match line by line
+# (tools/ucode-regex.mjs) and for loose boot-link patterns. Native modules (ubus, uci, uloop) only exist
 # on the router, so they are linked dynamically instead of resolved here.
 set -eu
 cd "$(dirname "$0")/.."
@@ -41,5 +42,11 @@ for f in server/*.uc; do
 	[ -f "$f" ] || continue
 	ucode -L "$PWD/rpcd/lib" -T -c"$DYN" -o /dev/null "$f" || { echo "syntax error: $f" >&2; rc=1; }
 done
+node tools/ucode-regex.mjs --check || rc=1
+# `S*name` also matches the link of `nuci-name`, so the page shows a wrong boot state.
+if grep -rnE 'rc\.d/[SK]\*' rpcd/lib rpcd/ucode server apps/nuci-app-*/rpcd/lib apps/nuci-app-*/rpcd/ucode apps/nuci-app-*/root; then
+	echo "use rc.d/S[0-9][0-9]<name> instead of rc.d/S*<name>" >&2
+	rc=1
+fi
 [ "$rc" -eq 0 ] && echo "ucode syntax ok"
 exit "$rc"

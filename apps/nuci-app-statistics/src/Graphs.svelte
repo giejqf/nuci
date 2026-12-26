@@ -1,21 +1,24 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
-	The graphs: one tab per kind of data collectd has stored (nuci.statistics
+	The graphs: one kind of data collectd has stored at a time (nuci.statistics
 	sources), drawn with @nuci/ui's LineChart from `nuci.statistics series`.
-	Only the visible tab is read, and only while the document is visible.
+	Only the chosen kind is read, and only while the document is visible.
 -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
-	import { getLocale, t } from '@nuci/i18n';
+	import { t } from '@nuci/i18n';
 	import {
+		Alert,
 		compact,
 		formatBytes,
+		formatNumber,
+		formatPercent,
 		formatRate,
 		LineChart,
+		Loading,
 		poll,
+		Section,
 		Select,
-		Tabs,
-		toasts,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { statisticsApi, type SeriesData, type Sources } from './api';
@@ -28,6 +31,7 @@
 		memoryChart,
 		mountName,
 		pingChart,
+		plotted,
 		RANGES,
 		REFRESH,
 		thermalChart,
@@ -37,16 +41,18 @@
 		type Unit,
 	} from './graphs';
 
-	let { host }: { host: HostContext } = $props();
+	let { host, rrdtool }: { host: HostContext; rrdtool: boolean } = $props();
 	const api = $derived(statisticsApi(host));
 
 	let src = $state<Sources | null>(null);
 	let range = $state(3600);
-	let group = $state<GroupId>('cpu');
+	let group = $state<string>('cpu');
 	let iface = $state('');
 	let mount = $state('');
-	let charts = $state<ChartModel[]>([]);
+	/** null while the first answer for the current choice is on its way. */
+	let charts = $state<ChartModel[] | null>(null);
 	let failed = $state(false);
+	let error = $state('');
 
 	const instances = (plugin: string): string[] =>
 		(src?.sources ?? []).filter((s) => s.plugin === plugin).map((s) => s.instance);
@@ -55,12 +61,8 @@
 	const key = $derived((src?.sources ?? []).map((s) => `${s.plugin}:${s.instance}`).join(' '));
 	const ifaces = $derived(instances('interface'));
 	const mounts = $derived(instances('df'));
-	const active = $derived(groups.includes(group) ? group : (groups[0] ?? 'cpu'));
-
-	$effect(() => {
-		// the bound tab can name a group whose data disappeared
-		if (active !== group) group = active;
-	});
+	// The chosen kind can lose its data.
+	const active = $derived(groups.find((g) => g === group) ?? groups[0] ?? 'cpu');
 
 	$effect(() => {
 		// default choices once the instances are known
@@ -74,32 +76,35 @@
 	});
 
 	const tr = (k: string) => t(k);
-	const num = (v: number, digits: number) =>
-		v.toLocaleString(getLocale(), { maximumFractionDigits: digits });
 	const FORMAT: Record<Unit, (v: number) => string> = {
 		bytes: (v) => formatBytes(v),
 		rate: (v) => formatRate(v),
-		percent: (v) => `${num(v, 1)} %`,
-		number: (v) => num(v, 2),
-		ms: (v) => `${num(v, 2)} ms`,
-		celsius: (v) => `${num(v, 1)} °C`,
-		pps: (v) => `${num(v, 1)} pkt/s`,
+		percent: (v) => formatPercent(v / 100, 1),
+		number: (v) => formatNumber(v, 2),
+		ms: (v) => `${formatNumber(v, 2)} ms`,
+		celsius: (v) => `${formatNumber(v, 1)} °C`,
+		pps: (v) => t('statistics.packet_rate', { rate: formatNumber(v, 1) }),
 	};
-	const TICK: Record<Unit, (v: number) => string> = {
-		bytes: compact,
-		rate: (v) => compact(v * 8),
-		percent: (v) => `${compact(v)}%`,
-		number: compact,
-		ms: compact,
-		celsius: compact,
-		pps: compact,
+	const TICK_UNIT: Partial<Record<Unit, string>> = {
+		// "%" or " %", as the language writes it.
+		percent: formatPercent(0).replace('0', ''),
+		ms: ' ms',
+		celsius: ' °C',
+	};
+	/** Axis labels; values arrive scaled by plotted(). */
+	const tick = (c: ChartModel, prefix: string) => (v: number) => {
+		const unit = TICK_UNIT[c.unit];
+		if (unit) return `${formatNumber(v, 1)}${unit}`;
+		if (c.unit === 'number') return formatNumber(v, 2);
+		return prefix && v !== 0 ? `${formatNumber(v, 1)}${prefix}` : compact(v);
 	};
 
 	async function refreshSources() {
 		try {
 			src = await api.sources();
-		} catch {
-			// best effort: the next round tries again
+			error = '';
+		} catch (e) {
+			error = String((e as Error).message ?? e);
 		}
 	}
 
@@ -107,59 +112,48 @@
 		g: GroupId,
 		since: number,
 		insts: { iface: string; mount: string; all: string[] },
-	): Promise<ChartModel[]> {
-		const q = { since, points: 240 };
+	): Promise<{ charts: ChartModel[]; failed: boolean }> {
 		const get = (plugin: string, instance: string, type?: string): Promise<SeriesData> =>
-			api.series({ plugin, instance, type, ...q });
-		// Charts whose data could be read; failed = none of them could
-		const settled = async (jobs: Promise<SeriesData>[]): Promise<SeriesData[]> => {
-			const res = await Promise.allSettled(jobs);
-			const ok: SeriesData[] = [];
-			for (const r of res) if (r.status === 'fulfilled') ok.push(r.value);
-			failed = ok.length === 0 && res.length > 0;
-			return ok;
+			api.series({ plugin, instance, type, since, points: 240 });
+		// Each request with the chart its answer becomes; unreadable data sets are left out.
+		const draw = async (jobs: [Promise<SeriesData>, (d: SeriesData) => ChartModel][]) => {
+			const results = await Promise.allSettled(jobs.map(([request]) => request));
+			const drawn = results.flatMap((r, i) =>
+				r.status === 'fulfilled' ? [jobs[i]![1](r.value)] : [],
+			);
+			return { charts: drawn, failed: drawn.length === 0 && jobs.length > 0 };
 		};
 		switch (g) {
 			case 'cpu':
-				return (await settled(insts.all.slice(0, 8).map((i) => get('cpu', i)))).map((d) =>
-					cpuChart(d, tr),
+				return draw(
+					insts.all.slice(0, 8).map((i) => [get('cpu', i), (d) => cpuChart(d, tr)]),
 				);
 			case 'memory':
-				return (await settled([get('memory', '', 'memory')])).map((d) =>
-					memoryChart(d, tr),
-				);
+				return draw([[get('memory', '', 'memory'), (d) => memoryChart(d, tr)]]);
 			case 'load':
-				return (await settled([get('load', '', 'load')])).map((d) => loadChart(d, tr));
-			case 'network': {
-				if (!insts.iface) return [];
-				const [o, p] = await settled([
-					get('interface', insts.iface, 'if_octets'),
-					get('interface', insts.iface, 'if_packets'),
+				return draw([[get('load', '', 'load'), (d) => loadChart(d, tr)]]);
+			case 'network':
+				if (!insts.iface) break;
+				return draw([
+					[get('interface', insts.iface, 'if_octets'), (d) => trafficChart(d, tr, false)],
+					[get('interface', insts.iface, 'if_packets'), (d) => trafficChart(d, tr, true)],
 				]);
-				return [o && trafficChart(o, tr, false), p && trafficChart(p, tr, true)].filter(
-					(c): c is ChartModel => !!c,
-				);
-			}
-			case 'ping': {
-				const [a, b] = await settled([
-					get('ping', '', 'ping'),
-					get('ping', '', 'ping_droprate'),
+			case 'ping':
+				return draw([
+					[get('ping', '', 'ping'), (d) => pingChart(d, tr, false)],
+					[get('ping', '', 'ping_droprate'), (d) => pingChart(d, tr, true)],
 				]);
-				return [a && pingChart(a, tr, false), b && pingChart(b, tr, true)].filter(
-					(c): c is ChartModel => !!c,
-				);
-			}
 			case 'disk':
-				return insts.mount
-					? (await settled([get('df', insts.mount, 'df_complex')])).map((d) =>
-							dfChart(d, tr),
-						)
-					: [];
+				if (!insts.mount) break;
+				return draw([[get('df', insts.mount, 'df_complex'), (d) => dfChart(d, tr)]]);
 			case 'thermal':
-				return (await settled(insts.all.slice(0, 8).map((i) => get('thermal', i)))).map(
-					(d) => thermalChart(d, tr),
+				return draw(
+					insts.all
+						.slice(0, 8)
+						.map((i) => [get('thermal', i), (d) => thermalChart(d, tr)]),
 				);
 		}
+		return { charts: [], failed: false };
 	}
 
 	onMount(() => poll(refreshSources, 15_000));
@@ -171,76 +165,98 @@
 		// restart when the instances change, not on every source refresh
 		void key;
 		if (!groups.length) return;
-		return poll(async () => {
-			try {
-				charts = await build(g, since, ctx);
-			} catch (e) {
-				toasts.error(String((e as Error)?.message ?? e));
-			}
+		charts = null;
+		let current = true;
+		const stop = poll(async () => {
+			const result = await build(g, since, ctx);
+			// An answer for the previous choice can arrive after the new one was made.
+			if (current) ({ charts, failed } = result);
 		}, REFRESH[since] ?? 15_000);
+		return () => {
+			current = false;
+			stop();
+		};
 	});
 
-	const rangeLabel = (s: number) => t(`statistics.range.${s}`);
-	const tabs = $derived(groups.map((g) => ({ id: g, label: t(`statistics.group.${g}`) })));
+	const options = (values: readonly (string | number)[], label: (value: string) => string) =>
+		values.map((v) => ({ value: String(v), label: label(String(v)) }));
 </script>
 
-{#if src && groups.length === 0}
-	<p class="text-sm" data-testid="stat-nodata">{t('statistics.no_data')}</p>
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if !rrdtool}
+	<Alert kind="warning" testid="stat-no-rrdtool"
+		>{t('statistics.missing_module', { pkg: 'rrdtool1' })}</Alert
+	>
+{/if}
+{#if src && !groups.length}
+	<Alert testid="stat-nodata">
+		{t(src.datadir ? 'statistics.no_data' : 'statistics.no_datadir')}
+	</Alert>
 {:else if src}
-	<div class="flex flex-wrap items-end gap-3">
-		<div class="min-w-48">
-			<Select
-				label={t('statistics.range')}
-				value={String(range)}
-				options={RANGES.map((s) => ({ value: String(s), label: rangeLabel(s) }))}
-				onchange={(v) => (range = Number(v))}
-				testid="stat-range"
-			/>
-		</div>
+	<div class="flex flex-wrap items-center gap-x-5 gap-y-2" data-testid="stat-toolbar">
+		<Select
+			inline
+			label={t('statistics.show')}
+			value={active}
+			options={options(groups, (g) => t(`statistics.group.${g}`))}
+			onchange={(v) => (group = v)}
+			testid="stat-group"
+		/>
 		{#if active === 'network' && ifaces.length}
-			<div class="min-w-48">
-				<Select
-					label={t('statistics.interface')}
-					bind:value={iface}
-					options={ifaces.map((i) => ({ value: i, label: i }))}
-					testid="stat-iface"
-				/>
-			</div>
+			<Select
+				inline
+				label={t('statistics.interface')}
+				bind:value={iface}
+				options={options(ifaces, (i) => i)}
+				testid="stat-iface"
+			/>
 		{:else if active === 'disk' && mounts.length}
-			<div class="min-w-48">
-				<Select
-					label={t('statistics.mount')}
-					bind:value={mount}
-					options={mounts.map((m) => ({ value: m, label: mountName(m) }))}
-					testid="stat-mount"
-				/>
-			</div>
+			<Select
+				inline
+				label={t('statistics.mount')}
+				bind:value={mount}
+				options={options(mounts, mountName)}
+				testid="stat-mount"
+			/>
 		{/if}
+		<Select
+			inline
+			label={t('statistics.range')}
+			value={String(range)}
+			options={options(RANGES, (s) => t(`statistics.range.${s}`))}
+			onchange={(v) => (range = Number(v))}
+			testid="stat-range"
+		/>
 	</div>
-	<Tabs {tabs} bind:active={group}>
-		<div class="grid gap-4 pt-3 lg:grid-cols-2" data-testid="stat-charts">
+	{#if !charts}
+		<Loading />
+	{:else if !charts.some((c) => c.times.length)}
+		<Alert testid="stat-empty">
+			{t(failed ? 'statistics.read_failed' : 'statistics.waiting')}
+		</Alert>
+	{:else}
+		<div
+			class="grid gap-4 {charts.length > 1 ? 'xl:grid-cols-2' : ''}"
+			data-testid="stat-charts"
+		>
 			{#each charts as c (c.id)}
-				<div class="flex min-w-0 flex-col gap-2">
-					<h3 class="text-sm font-semibold">{c.title}</h3>
+				{@const plot = plotted(c)}
+				<Section title={c.title}>
 					<LineChart
 						title={c.title}
 						times={c.times}
-						series={c.series}
+						series={plot.series}
 						windowMs={c.windowMs}
-						format={FORMAT[c.unit]}
-						tickFormat={TICK[c.unit]}
+						format={(v) => FORMAT[c.unit](v * plot.divisor)}
+						tickFormat={tick(c, plot.prefix)}
 						yMaxAtLeast={c.yMaxAtLeast ?? 0}
 						area={c.area ?? false}
 						testid="stat-chart-{c.id}"
 					/>
-				</div>
-			{:else}
-				<p class="text-sm" data-testid="stat-empty">
-					{failed ? t('statistics.read_failed') : t('statistics.waiting')}
-				</p>
+				</Section>
 			{/each}
 		</div>
-	</Tabs>
-{:else}
-	<span class="loading loading-spinner" role="status" aria-label={t('statistics.loading')}></span>
+	{/if}
+{:else if !error}
+	<Loading />
 {/if}

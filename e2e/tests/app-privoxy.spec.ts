@@ -51,7 +51,7 @@ test('Privoxy: staged config, real HTTP proxy status request on 127.0.0.1:8118, 
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('privoxy-ready')).toBeVisible();
+		await expect(page.getByTestId('privoxy-listen')).toBeVisible();
 	}
 
 	try {
@@ -67,7 +67,7 @@ uci commit privoxy
 `);
 
 		await login(page, 'services/privoxy');
-		await expect(page.getByTestId('privoxy-ready')).toBeVisible();
+		await expect(page.getByTestId('privoxy-listen')).toBeVisible();
 
 		// Add loopback listen address and loopback permit_access, adjust buffer_limit.
 		const listenInput = page.locator('[data-testid="privoxy-listen"] input').last();
@@ -108,17 +108,18 @@ echo "PRIVOXY_HTTP_OK"
 `);
 		expect(resp).toContain('PRIVOXY_HTTP_OK');
 
-		// Logs tab displays bounded entries from /var/log/privoxy.log.
-		await page.getByRole('tab', { name: 'Logs', exact: true }).click();
-		await page.getByTestId('privoxy-log-refresh').click();
-		await expect(page.getByTestId('privoxy-log-output')).toContainText('Privoxy', {
+		// The Log tab follows the end of /var/log/privoxy.log.
+		await page.getByRole('tab', { name: 'Log', exact: true }).click();
+		await expect(page.getByTestId('privoxy-log')).toContainText('Listening on port 8118', {
 			timeout: slow(15000),
 		});
 
 		// Boot enable/disable and stop controls.
-		await page.getByTestId('privoxy-disable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).enabled).toBe(false);
+		if (initial.enabled) {
+			await page.getByTestId('privoxy-disable').click();
+			await waitJob();
+			await expect.poll(async () => (await status()).enabled).toBe(false);
+		}
 		await page.getByTestId('privoxy-enable').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).enabled).toBe(true);
@@ -142,7 +143,7 @@ appChecks({
 	id: 'privoxy',
 	route: 'services/privoxy',
 	username: 'nuciprivoxyview',
-	ready: 'privoxy-ready',
+	ready: 'privoxy-running',
 	control: { object: 'nuci.privoxy', method: 'service', args: { action: 'restart' } },
 	config: { name: 'privoxy', section: 'privoxy', option: 'buffer_limit', value: '4096' },
 });

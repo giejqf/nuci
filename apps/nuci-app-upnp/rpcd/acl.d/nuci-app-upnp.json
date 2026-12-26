@@ -3,7 +3,7 @@
 		"description": "NuCI app: UPnP and NAT-PMP",
 		"read": {
 			"ubus": { "nuci.upnp": ["status"] },
-			"uci": ["upnpd", "network"]
+			"uci": ["upnpd"]
 		},
 		"write": {
 			"uci": ["upnpd"]

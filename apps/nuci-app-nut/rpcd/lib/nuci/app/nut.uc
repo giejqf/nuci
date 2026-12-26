@@ -26,7 +26,7 @@ const TELEMETRY_KEYS = [
 ];
 
 function valid_name(s) {
-	return type(s) == 'string' && match(s, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/) != null;
+	return type(s) == 'string' && length(s) <= 64 && match(s, /^[A-Za-z0-9][A-Za-z0-9_.-]*$/s) != null;
 }
 
 function valid_host(s) {
@@ -34,11 +34,11 @@ function valid_host(s) {
 		return false;
 	if (iptoarr(s) != null)
 		return true;
-	return match(s, /^[A-Za-z0-9]([A-Za-z0-9.-]{0,124}[A-Za-z0-9])?$/) != null;
+	return length(s) <= 126 && match(s, /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/s) != null;
 }
 
 function valid_port(s) {
-	return type(s) == 'string' && match(s, /^[1-9][0-9]{0,4}$/) != null && +s <= 65535;
+	return type(s) == 'string' && match(s, /^[1-9][0-9]{0,4}$/s) != null && +s <= 65535;
 }
 
 function list_drivers(ctx) {
@@ -163,7 +163,11 @@ function status(ctx) {
 			enabled: monitor.enabled,
 			pid: monitor.instances.upsmon?.pid ?? null
 		},
-		cgi: { enabled: cgi_enabled },
+		cgi: {
+			enabled: cgi_enabled,
+			// No daemon: the pages read this list, written by start and removed by stop.
+			published: lstat(c.root + '/var/etc/nut/hosts.conf')?.type == 'file'
+		},
 		drivers: list_drivers(c),
 		ssl: {
 			upsd: has_ssl(c, '/usr/sbin/upsd'),

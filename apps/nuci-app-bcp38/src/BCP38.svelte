@@ -1,271 +1,280 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → BCP38: refuses addresses that cannot belong on an upstream link (uci bcp38). -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		getNuciContext,
-		Section,
-		Stat,
-		Modal,
-		TextField,
-		Toggle,
+		Alert,
+		asList,
+		Badge,
+		Button,
+		DataTable,
 		DynamicList,
+		Fields,
+		formatBytes,
+		getNuciContext,
+		Loading,
+		Output,
 		poll,
+		Section,
+		Select,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { bcp38Api, type Status, type Action } from './api';
-	import { normalize, validate } from './validate';
+	import { bcp38Api, type Action, type Status } from './api';
+	import { entry, tooMany, withoutCovered } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(bcp38Api(host));
-	const canEdit = $derived(host.uci.canWrite('bcp38')),
-		canRun = $derived(host.hasAccess('nuci-app-bcp38', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false),
-		open = $state(false),
-		dialogError = $state('');
-	let values = $state<Record<string, string>>({
-			enabled: '0',
-			interface: '',
-			detect_upstream: '1',
-			priority: '',
-		}),
-		match = $state<string[]>([]),
-		nomatch = $state<string[]>([]);
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const section = $derived(uci.sections('bcp38', 'bcp38')[0]?.['.name']);
-	const bool = (v: unknown) => ['1', 'true', 'yes', 'on', 'enabled'].includes(String(v));
-	const format = (v: number) => new Intl.NumberFormat(host.locale).format(v);
-	const list = (k: string) => {
-		const v = section ? uci.get('bcp38', section, k) : undefined;
-		return Array.isArray(v) ? [...v] : v ? [v] : [];
-	};
+	const uci = getNuciContext().uci;
+	const api = $derived(bcp38Api(host));
+
+	let status = $state<Status | null>(null);
+	let error = $state('');
+	let busy = $state(false);
+
+	const LISTS = ['match', 'nomatch'] as const;
+	const COUNTERS = ['outgoing', 'incoming', 'dhcp'] as const;
+
+	const writable = $derived(host.uci.canWrite('bcp38'));
+	const canControl = $derived(host.hasAccess('nuci-app-bcp38', 'write'));
+	/** bcp38 reads its first section only. */
+	const id = $derived(uci.sections('bcp38', 'bcp38')[0]?.['.name']);
+	const values = (list: string) => asList(id ? uci.get('bcp38', id, list) : undefined);
+	const overlapping = $derived(
+		LISTS.filter((list) => withoutCovered(values(list)).length < values(list).length),
+	);
+	const devices = $derived(
+		(status?.devices_available ?? [])
+			.filter((d) => d !== 'lo')
+			.map((d) => ({ value: d, label: d })),
+	);
+	const active = $derived(
+		status
+			? [
+					...status.match.map((network) => ({ network, blocked: true })),
+					...status.nomatch.map((network) => ({ network, blocked: false })),
+				]
+			: [],
+	);
+
+	const message = (e: unknown) => String((e as Error).message ?? e);
+	const number = (v: number) => new Intl.NumberFormat(host.locale).format(v);
+
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
 			error = '';
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			error = message(e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('bcp38').catch((e: unknown) => (loadError = String(e)));
+		host.uci.load('bcp38').catch((e) => (error = message(e)));
 		return poll(refresh, 3000);
 	});
+
 	async function run(action: Action) {
 		busy = true;
 		try {
 			await api.service(action);
 			await refresh();
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
-	function edit() {
-		const s = section ? uci.getSection('bcp38', section) : undefined;
-		values = {
-			enabled: bool(s?.enabled) ? '1' : '0',
-			interface: String(s?.interface ?? ''),
-			detect_upstream: String(s?.detect_upstream ?? '1'),
-			priority: String(s?.priority ?? ''),
-		};
-		match = list('match');
-		nomatch = list('nomatch');
-		dialogError = '';
-		open = true;
+
+	/** There is no daemon: starting means building the rules again. */
+	const control = (action: ServiceAction) => run(action === 'stop' ? 'stop' : 'reload');
+
+	function removeCovered() {
+		if (id)
+			for (const list of overlapping)
+				uci.set('bcp38', id, list, withoutCovered(values(list)));
 	}
-	function done() {
-		if (!canEdit) {
-			open = false;
-			return;
-		}
-		const issue = validate(values, match, nomatch);
-		if (issue) {
-			dialogError = t(issue);
-			return;
-		}
-		const options: Record<string, string | string[]> = {
-			...values,
-			match: normalize(match)!,
-			nomatch: normalize(nomatch)!,
-		};
-		if (!section) {
-			if (uci.getSection('bcp38', 'config')) {
-				dialogError = t('bcp38.invalid');
-				return;
-			}
-			uci.add(
-				'bcp38',
-				'bcp38',
-				'config',
-				Object.fromEntries(
-					Object.entries(options).filter(([, v]) => (Array.isArray(v) ? v.length : !!v)),
-				),
-			);
-		} else
-			for (const [k, v] of Object.entries(options)) {
-				const next = (Array.isArray(v) ? v.length : !!v) ? v : null;
-				const old = uci.get('bcp38', section, k) ?? null;
-				if (JSON.stringify(next) !== JSON.stringify(old))
-					uci.set('bcp38', section, k, next);
-			}
-		open = false;
-	}
+
+	const create = () =>
+		uci.add('bcp38', 'bcp38', undefined, { enabled: '0', detect_upstream: '1' });
 </script>
 
-<Section title={t('bcp38.nav')} description={t('bcp38.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{loadError || error}</p>{/if}
-	{#if !canEdit}<p>{t('bcp38.read_only')}</p>{/if}
-	{#if st}
-		<dl>
-			<Stat
-				label={t('bcp38.filter')}
-				value={t(st.active ? 'bcp38.active' : 'bcp38.inactive')}
-				testid="bc-state"
-			/><Stat
-				label={t('bcp38.boot')}
-				value={t(st.boot ? 'bcp38.on' : 'bcp38.off')}
-				testid="bc-boot"
-			/>
-		</dl>
-		<p>
-			{t('bcp38.device')}: {st.devices.join(', ') || '—'} · {t('bcp38.priority')}: {st.priority ===
-			null
-				? '—'
-				: format(st.priority)}
-		</p>
-		{#if !st.config_valid}<p role="status" class="text-warning">
-				{t('bcp38.invalid_config')}
-			</p>{/if}
-		{#if st.sections > 1}<p role="status">{t('bcp38.first_only')}</p>{/if}
-		<div class="flex flex-wrap gap-2">
-			{#each ['reload', 'stop', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!canRun || working}
-					onclick={() => run(a as Action)}
-					data-testid="bc-{a}">{t(`bcp38.${a}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.running}<p role="status">{t('bcp38.working')}</p>{:else if st.job.rc}<p
-				role="alert"
-				class="text-error"
-			>
-				{t('bcp38.failed', { code: st.job.rc })}
-			</p>{/if}
-		{#if st.job.log}<pre class="max-h-48 overflow-auto text-xs" data-testid="bc-job-log">{st.job
-					.log}</pre>{/if}
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('bcp38.filter')} description={t('bcp38.help')}>
+	{#if status}
+		<ServiceControls
+			testid="bc"
+			running={status.active}
+			{canControl}
+			busy={busy || uci.busy || status.job.running}
+			blocked={!status.configured || !status.config_valid}
+			rc={status.job.rc}
+			onaction={control}
+		>
+			{#snippet badges()}
+				{#each status?.devices ?? [] as device (device)}<Badge mono>{device}</Badge>{/each}
+			{/snippet}
+		</ServiceControls>
+		{#if !status.config_valid}
+			<Alert kind="warning" testid="bc-invalid">{t('bcp38.invalid_config')}</Alert>
+		{:else if !status.configured}
+			<Alert testid="bc-off">{t('bcp38.not_configured')}</Alert>
+		{/if}
+		{#if !status.boot}
+			<Alert kind="warning" testid="bc-no-trigger">
+				{t('bcp38.no_trigger')}
+				{#snippet actions()}
+					{#if canControl}
+						<Button
+							size="xs"
+							disabled={busy || uci.busy || status?.job.running}
+							onclick={() => run('enable')}
+							testid="bc-enable">{t('bcp38.follow')}</Button
+						>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+		{#if status.sections > 1}<Alert testid="bc-sections">{t('bcp38.first_only')}</Alert>{/if}
+		{#if status.job.log && !status.job.running}
+			<Output text={status.job.log} label={t('bcp38.output')} testid="bc-job-log" />
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
-{#if uci.isLoaded('bcp38')}<Section title={t('bcp38.settings')}>
-		<div data-testid="bc-config">
-			<p>
-				{t('bcp38.configured')}: {t(
-					bool(section ? uci.get('bcp38', section, 'enabled') : undefined)
-						? 'bcp38.on'
-						: 'bcp38.off',
-				)}
-			</p>
-			<p>
-				{t('bcp38.device')}: {String(
-					section ? (uci.get('bcp38', section, 'interface') ?? '—') : '—',
-				)}
-			</p>
-			<p>{t('bcp38.apply_help')}</p>
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={working}
-				onclick={edit}
-				data-testid="bc-edit">{t(canEdit ? 'bcp38.edit' : 'bcp38.view')}</button
-			>
-		</div>
-	</Section>{/if}
-<Section title={t('bcp38.counters')} description={t('bcp38.counter_help')}>
-	<table class="table table-sm">
-		<thead
-			><tr
-				><th>{t('bcp38.rule')}</th><th>{t('bcp38.packets')}</th><th>{t('bcp38.bytes')}</th
-				></tr
-			></thead
-		><tbody
-			>{#each ['dhcp', 'outgoing', 'incoming'] as k (k)}<tr data-testid="bc-counter-{k}"
-					><td>{t(`bcp38.${k}`)}</td><td
-						>{format(st?.counters[k as keyof Status['counters']].packets ?? 0)}</td
-					><td>{format(st?.counters[k as keyof Status['counters']].bytes ?? 0)}</td></tr
-				>{/each}</tbody
-		>
-	</table>
-</Section>
-<Section title={t('bcp38.runtime_sets')} description={t('bcp38.runtime_help')}>
-	<div class="grid gap-4 md:grid-cols-2">
-		{#each ['match', 'nomatch'] as k (k)}<div>
-				<h3 class="font-semibold">{t(`bcp38.${k}`)}</h3>
-				<ul data-testid="bc-runtime-{k}">
-					{#each (k === 'match' ? st?.match : st?.nomatch) ?? [] as value, i (`${value}-${i}`)}<li
+
+{#if uci.isLoaded('bcp38')}
+	<Section title={t('bcp38.settings')} testid="bc-config">
+		{#if id}
+			{#if overlapping.length}
+				<Alert kind="warning" testid="bc-overlap">
+					{t('bcp38.overlap')}
+					{#snippet actions()}
+						{#if writable}
+							<Button size="xs" onclick={removeCovered} testid="bc-merge"
+								>{t('bcp38.merge')}</Button
+							>
+						{/if}
+					{/snippet}
+				</Alert>
+			{/if}
+			{#if LISTS.some((list) => tooMany(values(list)))}
+				<Alert kind="error" testid="bc-too-many">{t('bcp38.too_many')}</Alert>
+			{/if}
+			<Fields>
+				<Toggle
+					label={t('bcp38.enabled')}
+					uci="bcp38.{id}.enabled"
+					description={t('bcp38.enabled_help')}
+					testid="bc-enabled"
+				/>
+				<Toggle
+					label={t('bcp38.detect_upstream')}
+					uci="bcp38.{id}.detect_upstream"
+					description={t('bcp38.detect_help')}
+					testid="bc-detect"
+				/>
+				<Select
+					label={t('bcp38.device')}
+					uci="bcp38.{id}.interface"
+					options={devices}
+					placeholder={t('bcp38.choose_device')}
+					description={t('bcp38.device_help')}
+					testid="bc-device"
+				/>
+				<TextField
+					label={t('bcp38.priority')}
+					uci="bcp38.{id}.priority"
+					placeholder="2"
+					description={t('bcp38.priority_help')}
+					validate={validators.integer(-2147483648, 2147483647)}
+					testid="bc-priority"
+				/>
+				<DynamicList
+					label={t('bcp38.match')}
+					uci="bcp38.{id}.match"
+					placeholder="192.0.2.0/24"
+					description={t('bcp38.match_help')}
+					validate={entry}
+					testid="bc-match"
+				/>
+				<DynamicList
+					label={t('bcp38.nomatch')}
+					uci="bcp38.{id}.nomatch"
+					placeholder="192.168.100.0/24"
+					description={t('bcp38.nomatch_help')}
+					validate={entry}
+					testid="bc-nomatch"
+				/>
+			</Fields>
+		{:else}
+			<Alert kind="warning">
+				{t('bcp38.no_section')}
+				{#snippet actions()}
+					{#if writable}
+						<Button size="xs" onclick={create} testid="bc-create"
+							>{t('bcp38.create')}</Button
 						>
-							{value}
-						</li>{:else}<li>{t('bcp38.empty')}</li>{/each}
-				</ul>
-			</div>{/each}
-	</div>
-	{#if st?.truncated}<p>{t('bcp38.truncated')}</p>{/if}
-</Section>
-<Modal bind:open title={t('bcp38.settings')} testid="bc-editor">
-	{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-	<Toggle
-		label={t('bcp38.enabled')}
-		checked={values.enabled === '1'}
-		onchange={(v) => (values.enabled = v ? '1' : '0')}
-		readonly={!canEdit}
-		testid="bc-enabled"
-	/>
-	<TextField
-		label={t('bcp38.device')}
-		bind:value={values.interface}
-		readonly={!canEdit}
-		description={t('bcp38.device_help', { devices: st?.devices_available.join(', ') || '—' })}
-		testid="bc-device"
-	/>
-	<Toggle
-		label={t('bcp38.detect_upstream')}
-		checked={values.detect_upstream === '1'}
-		onchange={(v) => (values.detect_upstream = v ? '1' : '0')}
-		readonly={!canEdit}
-		description={t('bcp38.auto_help')}
-		testid="bc-detect"
-	/>
-	<TextField
-		label={t('bcp38.priority')}
-		bind:value={values.priority}
-		readonly={!canEdit}
-		description={t('bcp38.priority_help')}
-		testid="bc-priority"
-	/>
-	<DynamicList
-		label={t('bcp38.match')}
-		bind:values={match}
-		readonly={!canEdit}
-		description={t('bcp38.list_help')}
-		testid="bc-match"
-	/>
-	<DynamicList
-		label={t('bcp38.nomatch')}
-		bind:values={nomatch}
-		readonly={!canEdit}
-		description={t('bcp38.list_help')}
-		testid="bc-nomatch"
-	/>
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => (open = false)}
-			data-testid="bc-cancel">{t('bcp38.cancel')}</button
-		><button type="button" class="btn btn-primary" onclick={done} data-testid="bc-done"
-			>{t('bcp38.done')}</button
-		>{/snippet}
-</Modal>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+	</Section>
+{/if}
+
+{#if status?.active}
+	{@const counters = status.counters}
+	<Section title={t('bcp38.counters')} description={t('bcp38.counter_help')}>
+		<DataTable
+			testid="bc-counters"
+			rows={COUNTERS.map((rule) => ({ rule, ...counters[rule] }))}
+			rowKey={(r) => r.rule}
+			rowTestid={(r) => `bc-counter-${r.rule}`}
+			columns={[
+				{ key: 'rule', label: t('bcp38.rule'), value: (r) => t(`bcp38.${r.rule}`) },
+				{
+					key: 'packets',
+					label: t('bcp38.packets'),
+					align: 'right',
+					value: (r) => number(r.packets),
+				},
+				{
+					key: 'bytes',
+					label: t('bcp38.bytes'),
+					align: 'right',
+					value: (r) => formatBytes(r.bytes),
+				},
+			]}
+		/>
+	</Section>
+
+	<Section title={t('bcp38.runtime')} description={t('bcp38.runtime_help')}>
+		{#if status.truncated}<Alert>{t('bcp38.truncated')}</Alert>{/if}
+		<DataTable
+			testid="bc-runtime"
+			rows={active}
+			rowKey={(r) => `${r.blocked} ${r.network}`}
+			rowTestid={(r) => `bc-runtime-${r.blocked ? 'match' : 'nomatch'}`}
+			columns={[
+				{ key: 'network', label: t('bcp38.network'), mono: true },
+				{ key: 'blocked', label: t('bcp38.effect') },
+			]}
+		>
+			{#snippet cell(row, column)}
+				{#if column.key === 'blocked'}
+					<Badge kind={row.blocked ? 'error' : 'success'}
+						>{t(row.blocked ? 'bcp38.blocked' : 'bcp38.allowed')}</Badge
+					>
+				{:else}{row.network}{/if}
+			{/snippet}
+		</DataTable>
+	</Section>
+{/if}

@@ -51,7 +51,7 @@ test('OLSR: staged config, live jsoninfo interface/HNA telemetry, plugin setup a
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('olsr-ready')).toBeVisible();
+		await expect(page.getByTestId('olsr-olsrd-running')).toBeVisible();
 	}
 
 	try {
@@ -67,36 +67,59 @@ uci commit olsrd
 `);
 
 		await login(page, 'network/olsr');
-		await expect(page.getByTestId('olsr-ready')).toBeVisible();
+		await expect(page.getByTestId('olsr-olsrd-running')).toBeVisible();
 
-		// Configure General willingness.
-		await page.getByRole('tab', { name: 'General & SmartGW', exact: true }).click();
+		// General settings: olsrd refuses its whole configuration for one bad value.
+		await page.getByRole('tab', { name: 'IPv4 settings', exact: true }).click();
 		await page.getByTestId('olsr-willingness').fill('4');
+		await page.getByTestId('olsr-fib-metric').selectOption('correct');
+		await page.getByTestId('olsr-pollrate').fill('1');
+		await page.getByTestId('olsr-pollrate').blur();
+		await expect(page.getByText('Enter a number with a decimal point')).toBeVisible();
+		await page.getByTestId('olsr-pollrate').fill('0.1');
+		await page.getByTestId('olsr-pollrate').blur();
 
-		// Add lan interface.
+		// Add the lan interface.
 		await page.getByRole('tab', { name: 'Interfaces', exact: true }).click();
-		await page.getByTestId('olsr-iface-net').selectOption('lan');
-		await page.getByTestId('olsr-iface-add').click();
-		await expect(page.getByTestId('olsr-ifaces-table')).toContainText('lan');
+		await page.getByTestId('olsr-olsrd-ifaces-add').click();
+		await page.getByTestId('olsr-olsrd-ifaces-done').click();
+		await expect(page.getByTestId('olsr-olsrd-ifaces-editor')).toBeVisible();
+		await page
+			.getByTestId('olsr-iface-net')
+			.getByRole('checkbox', { name: 'lan', exact: true })
+			.check();
+		await page.getByTestId('olsr-olsrd-ifaces-done').click();
+		await expect(page.getByTestId('olsr-olsrd-ifaces').locator('tbody tr')).toHaveCount(2);
+		await expect(page.getByTestId('olsr-olsrd-ifaces')).toContainText('lan');
 
-		// Add HNA4 announcement.
-		await page.getByRole('tab', { name: 'HNA', exact: true }).click();
-		await page.getByTestId('olsr-hna4-net').fill('10.22.0.0');
-		await page.getByTestId('olsr-hna4-mask').fill('255.255.255.0');
-		await page.getByTestId('olsr-hna4-add').click();
-		await expect(page.getByTestId('olsr-hna4-table')).toContainText('10.22.0.0');
+		// Announce a network; an address inside it is refused.
+		await page.getByRole('tab', { name: 'Announced networks', exact: true }).click();
+		await page.getByTestId('olsr-olsrd-hna-add').click();
+		await page.getByTestId('olsr-hna-net').fill('10.22.0.7');
+		await page.getByTestId('olsr-olsrd-hna-done').click();
+		await expect(page.getByTestId('olsr-olsrd-hna-editor')).toContainText(
+			'This is an address inside the network.',
+		);
+		await page.getByTestId('olsr-hna-net').fill('10.22.0.0');
+		await page.getByTestId('olsr-olsrd-hna-done').click();
+		await expect(page.getByTestId('olsr-olsrd-hna')).toContainText('10.22.0.0');
 
-		// Add jsoninfo plugin.
+		// Add the jsoninfo plugin; the dialog proposes its port and client.
 		await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
+		await page.getByTestId('olsr-olsrd-plugins-add').click();
 		await page.getByTestId('olsr-plug-lib').selectOption('olsrd_jsoninfo.so.1.1');
-		await page.getByTestId('olsr-plug-port').fill('9090');
-		await page.getByTestId('olsr-plug-accept').fill('127.0.0.1');
-		await page.getByTestId('olsr-plug-add').click();
-		await expect(page.getByTestId('olsr-plugins-table')).toContainText('olsrd_jsoninfo.so.1.1');
+		await expect(page.getByTestId('olsr-plug-port')).toHaveValue('9090');
+		await expect(page.getByTestId('olsr-plug-accept')).toHaveValue('127.0.0.1');
+		await page.getByTestId('olsr-olsrd-plugins-done').click();
+		await expect(page.getByTestId('olsr-olsrd-plugins')).toContainText('jsoninfo');
+
+		// The stock olsrd6 configuration would run a second IPv4 daemon.
+		await page.getByTestId('olsr-olsrd6-fix-version').click();
+		await expect(page.getByTestId('olsr-olsrd6-ip-version')).toHaveCount(0);
 
 		await apply();
 
-		// Start olsrd and verify live jsoninfo telemetry renders br-lan on Live Status tab.
+		// Start olsrd and see br-lan among the live interfaces.
 		await page.getByTestId('olsr-olsrd-start').click();
 		await waitJob();
 		await expect
@@ -104,15 +127,18 @@ uci commit olsrd
 			.toBe(true);
 		await expect(page.getByTestId('olsr-olsrd-running')).toContainText('Running');
 
-		await page.getByRole('tab', { name: 'Live Status', exact: true }).click();
-		await page.getByTestId('olsr-refresh').click();
+		await page.getByRole('tab', { name: 'Mesh', exact: true }).click();
 		await expect(page.getByTestId('olsr-live-ifaces')).toContainText('br-lan', {
 			timeout: slow(20000),
 		});
+		await expect(page.getByTestId('olsr-live-hna')).toContainText('10.22.0.0/24');
 
 		const check = await ssh(`set -eu
 [ "$(uci get olsrd.procd.nuci_unknown)" = "preserved" ]
+[ "$(uci get olsrd6.@olsrd[0].IpVersion)" = 6 ]
 grep -q 'Willingness 4' /var/etc/olsrd.conf
+grep -q 'FIBMetric "correct"' /var/etc/olsrd.conf
+grep -q 'Pollrate 0.1' /var/etc/olsrd.conf
 grep -q '10.22.0.0 255.255.255.0' /var/etc/olsrd.conf
 grep -q 'olsrd_jsoninfo.so.1.1' /var/etc/olsrd.conf
 echo "OLSR_OK"
@@ -127,6 +153,7 @@ echo "OLSR_OK"
 		await waitJob();
 		await expect.poll(async () => (await status()).v4.enabled).toBe(true);
 		await page.getByTestId('olsr-olsrd-stop').click();
+		await page.getByTestId('olsr-stop-confirm').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).v4.running).toBe(false);
 	} finally {
@@ -147,7 +174,7 @@ appChecks({
 	id: 'olsr',
 	route: 'network/olsr',
 	username: 'nuciolsrview',
-	ready: 'olsr-ready',
+	ready: 'olsr-olsrd-running',
 	control: {
 		object: 'nuci.olsr',
 		method: 'service',

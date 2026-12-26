@@ -1,8 +1,8 @@
 {
 	"object": "system",
 	"recorded": {
-		"release": "25.12.6",
-		"revision": "r33311-981c978eff",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -37,7 +37,7 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"kernel": "6.12.112",
+				"kernel": "6.12.122",
 				"hostname": "OpenWrt",
 				"system": "ARMv8 Processor rev 0",
 				"model": "QEMU KVM Virtual Machine",
@@ -45,12 +45,12 @@
 				"rootfs_type": "squashfs",
 				"release": {
 					"distribution": "OpenWrt",
-					"version": "25.12.6",
+					"version": "25.12.7",
 					"firmware_url": "https://downloads.openwrt.org/",
-					"revision": "r33311-981c978eff",
+					"revision": "r33553-be3d18fc70",
 					"target": "armsr/armv8",
-					"description": "OpenWrt 25.12.6 r33311-981c978eff",
-					"builddate": "1792273538"
+					"description": "OpenWrt 25.12.7 r33553-be3d18fc70",
+					"builddate": "1797698925"
 				}
 			}
 		},
@@ -59,32 +59,32 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"localtime": 1797069274,
-				"uptime": 88,
+				"localtime": 1798198555,
+				"uptime": 35,
 				"load": [
-					6176,
-					3296,
-					992
+					53120,
+					12640,
+					4160
 				],
 				"memory": {
-					"total": 498868224,
-					"free": 414953472,
-					"shared": 1982464,
-					"buffered": 2318336,
-					"available": 404959232,
-					"cached": 25268224
+					"total": 1024921600,
+					"free": 912920576,
+					"shared": 1806336,
+					"buffered": 18468864,
+					"available": 917921792,
+					"cached": 31895552
 				},
 				"root": {
-					"total": 89911,
-					"free": 88790,
-					"used": 1121,
-					"avail": 81654
+					"total": 4056364,
+					"free": 3866132,
+					"used": 190232,
+					"avail": 3866132
 				},
 				"tmp": {
-					"total": 243588,
-					"free": 241652,
-					"used": 1936,
-					"avail": 241652
+					"total": 500448,
+					"free": 498684,
+					"used": 1764,
+					"avail": 498684
 				},
 				"swap": {
 					"total": 0,

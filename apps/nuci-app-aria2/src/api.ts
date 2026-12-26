@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 export type ReportKind = 'system' | 'config' | 'session' | 'log';
 export interface Job {
 	name: string;
@@ -31,7 +31,7 @@ export interface Report {
 }
 export const aria2Api = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.aria2', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.aria2', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.aria2', 'service', { action }),
 	report: (instance: string, kind: ReportKind) =>
 		host.call<Report>('nuci.aria2', 'report', { instance, kind }),
 });

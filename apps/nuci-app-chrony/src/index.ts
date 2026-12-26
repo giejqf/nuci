@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-chrony: Chrony (system/chrony).
+// nuci-app-chrony: Chrony time service (system/chrony).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Chrony from './Chrony.svelte';
@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'chrony',
 	path: 'system/chrony',
-	title: 'Chrony',
+	title: 'Chrony time service',
 	titleKey: 'chrony.nav',
 	component: Chrony,
 	css,

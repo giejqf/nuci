@@ -32,11 +32,13 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		return r.stdout ?? '';
 	};
 	const ip = (...a: string[]) => exec('/sbin/ip', a);
+	const idle = () =>
+		expect.poll(async () => (await status()).job.running, { timeout: slow(60000) }).toBe(false);
 	async function run(action: string) {
+		// The page shows the new state while the job is still finishing.
+		await idle();
 		await rpc.client.call('nuci.bcp38', 'service', { action });
-		await expect
-			.poll(async () => (await status()).job.running, { timeout: slow(60000) })
-			.toBe(false);
+		await idle();
 	}
 	async function apply(measure = false) {
 		const began = Date.now();
@@ -108,30 +110,35 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		).toEqual(['bcp38']);
 		await login(page, 'network/bcp38');
 		await expect(page.getByTestId('bc-config')).toBeVisible();
-		await page.getByTestId('bc-edit').click();
-		await page.getByTestId('bc-enabled').check();
-		await page.getByTestId('bc-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('bc-edit').click();
-		await page.getByTestId('bc-enabled').check();
-		await page.getByTestId('bc-device').fill('bad device');
-		await page.getByTestId('bc-done').click();
-		await expect(page.getByTestId('bc-editor')).toBeVisible();
-		await page.getByTestId('bc-device').fill(dev);
-		await page.getByTestId('bc-detect').uncheck();
+		await expect(page.getByTestId('bc-running')).toContainText('Stopped');
+		await expect(page.getByTestId('bc-start')).toBeDisabled();
+		// Values that nftables or the backend would refuse are never staged.
 		await page.getByTestId('bc-priority').fill('2147483648');
-		await page.getByTestId('bc-done').click();
-		await expect(page.getByTestId('bc-editor')).toBeVisible();
-		await page.getByTestId('bc-priority').fill('2');
+		await page.getByTestId('bc-priority').blur();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await page.getByTestId('bc-priority').fill('3');
+		await page.getByTestId('bc-priority').blur();
 		const list = page.getByTestId('bc-match');
-		await list.getByRole('textbox').last().fill('2001:db8::/64');
+		for (const [bad, reason] of [
+			['2001:db8::/64', 'Enter an IPv4 address or network'],
+			['198.51.100.2/24', 'This is an address inside the network'],
+		] as const) {
+			await list.getByRole('textbox').last().fill(bad);
+			await expect(page.getByTestId('bc-config')).toContainText(reason);
+			await expect(
+				list.getByRole('button', { name: 'Add entry', exact: true }),
+			).toBeDisabled();
+		}
+		await page.getByTestId('bc-enabled').check();
+		await page.getByTestId('bc-device').selectOption(dev);
+		await page.getByTestId('bc-detect').uncheck();
+		// nftables keeps the first of two overlapping entries: the page removes the other.
+		await expect(page.getByTestId('bc-overlap')).toHaveCount(0);
+		await list.getByRole('textbox').last().fill('198.51.100.2');
 		await list.getByRole('button', { name: 'Add entry', exact: true }).click();
-		await page.getByTestId('bc-done').click();
-		await expect(page.getByTestId('bc-editor')).toBeVisible();
-		await list.getByRole('button', { name: 'Remove 2001:db8::/64', exact: true }).click();
-		await list.getByRole('textbox').last().fill('198.51.100.2/32');
-		await list.getByRole('button', { name: 'Add entry', exact: true }).click();
-		await page.getByTestId('bc-done').click();
+		await expect(page.getByTestId('bc-overlap')).toBeVisible();
+		await page.getByTestId('bc-merge').click();
+		await expect(page.getByTestId('bc-overlap')).toHaveCount(0);
 		expect(await rpc.uci.getAll('bcp38')).toEqual(before);
 		await apply(true);
 		await expect.poll(async () => (await status()).active).toBe(true);
@@ -139,7 +146,9 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		const config = Object.values(await rpc.uci.getAll('bcp38')).find(
 			(s) => s['.type'] === 'bcp38',
 		)!;
-		expect(config.match).not.toContain('198.51.100.2/32');
+		expect(config.match).not.toContain('198.51.100.2');
+		expect(config.priority).toBe('3');
+		expect((await status()).priority).toBe(3);
 		await inputRule();
 		const packetBefore = await status();
 		const packet = await rootPing('198.51.100.2');
@@ -163,42 +172,46 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 			.poll(async () => (await status()).counters.incoming.packets)
 			.toBeGreaterThan(0);
 		writeFileSync(
-			'/tmp/nuci-bcp38-browser-live.json',
+			test.info().outputPath('bcp38-live.json'),
 			JSON.stringify(await status(), null, 2) + '\n',
 		);
-		await expect(page.getByTestId('bc-runtime-match')).toContainText('198.51.100.0/24');
-		await page.getByTestId('bc-edit').click();
+		await expect(
+			page.getByTestId('bc-runtime-match').filter({ hasText: '198.51.100.0/24' }),
+		).toContainText('Blocked');
 		const exceptions = page.getByTestId('bc-nomatch');
 		await exceptions.getByRole('textbox').last().fill('198.51.100.2');
 		await exceptions.getByRole('button', { name: 'Add entry', exact: true }).click();
-		await page.getByTestId('bc-done').click();
 		await apply();
 		await expect.poll(async () => (await status()).nomatch).toContain('198.51.100.2/32');
 		expect((await rootPing('198.51.100.2')).code).toBe(0);
 		expect((await rootPing('198.51.100.3')).code).not.toBe(0);
 		await inputRule();
 		expect((await peerPing()).code).toBe(0);
-		await page.getByTestId('bc-edit').click();
-		await exceptions
-			.getByRole('button', { name: 'Remove 198.51.100.2/32', exact: true })
-			.click();
+		await exceptions.getByRole('button', { name: 'Remove 198.51.100.2', exact: true }).click();
 		await page.getByTestId('bc-detect').check();
-		await page.getByTestId('bc-done').click();
 		await apply();
 		await expect.poll(async () => (await status()).nomatch).toContain('198.51.100.0/24');
 		expect((await rootPing('198.51.100.3')).code).toBe(0);
-		await expect(page.getByTestId('bc-runtime-nomatch')).toContainText('198.51.100.0/24');
-		await run('stop');
-		await expect.poll(async () => (await status()).active).toBe(false);
-		await run('reload');
-		await expect.poll(async () => (await status()).active).toBe(true);
+		await expect(
+			page.getByTestId('bc-runtime-nomatch').filter({ hasText: '198.51.100.0/24' }),
+		).toContainText('Allowed');
+		await page.getByTestId('bc-stop').click();
+		await expect(page.getByTestId('bc-running')).toContainText('Stopped', {
+			timeout: slow(15000),
+		});
+		expect((await status()).active).toBe(false);
+		await page.getByTestId('bc-start').click();
+		await expect(page.getByTestId('bc-running')).toContainText('Running', {
+			timeout: slow(15000),
+		});
+		expect((await status()).active).toBe(true);
 		await run('disable');
 		expect((await status()).boot).toBe(false);
-		await run('enable');
+		// Without its init script, bcp38 does not notice applied changes.
+		await page.getByTestId('bc-enable').click({ timeout: slow(15000) });
+		await expect(page.getByTestId('bc-no-trigger')).toHaveCount(0, { timeout: slow(15000) });
 		expect((await status()).boot).toBe(true);
-		await page.getByTestId('bc-edit').click();
 		await page.getByTestId('bc-enabled').uncheck();
-		await page.getByTestId('bc-done').click();
 		await apply();
 		await expect.poll(async () => (await status()).active).toBe(false);
 	} finally {
@@ -242,7 +255,7 @@ appChecks({
 	route: 'network/bcp38',
 	username: 'e2ebcview',
 	ready: 'bc-config',
-	readonlyDialog: { open: 'bc-edit', field: 'bc-device' },
+	readonlyControls: ['bc-enabled', 'bc-device', 'bc-start', 'bc-stop'],
 	control: { object: 'nuci.bcp38', method: 'service', args: { action: 'stop' } },
 	config: { name: 'bcp38', section: '@bcp38[0]', option: 'enabled', value: '1' },
 });

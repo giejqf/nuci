@@ -4,6 +4,7 @@ import type { Kind } from './validate';
 export type Action =
 	'start' | 'stop' | 'restart' | 'enable' | 'disable' | 'ping' | 'reload-database';
 export interface Job {
+	command?: string;
 	running: boolean;
 	rc?: number | null;
 	log?: string;
@@ -41,3 +42,11 @@ export const clamavApi = (host: HostContext) => ({
 	report: (service: Kind, kind: 'config' | 'log') =>
 		host.call<Report>('nuci.clamav', 'report', { service, kind }),
 });
+
+/** The service that a service job belongs to. */
+export const jobKind = (job: Job): Kind =>
+	/\/nuci-freshclam\b/.test(job.command ?? '')
+		? 'freshclam'
+		: /\/clamav-milter\b/.test(job.command ?? '')
+			? 'clamav-milter'
+			: 'clamav';

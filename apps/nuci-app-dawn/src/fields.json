@@ -6,13 +6,8 @@
 	},
 	{
 		"group": "network",
-		"key": "broadcast_ip",
-		"kind": "ip"
-	},
-	{
-		"group": "network",
-		"key": "tcp_ip",
-		"kind": "ip"
+		"key": "network_option",
+		"kind": "transport"
 	},
 	{
 		"group": "network",
@@ -21,10 +16,8 @@
 	},
 	{
 		"group": "network",
-		"key": "broadcast_port",
-		"kind": "port",
-		"min": 1,
-		"max": 65535
+		"key": "tcp_ip",
+		"kind": "ip"
 	},
 	{
 		"group": "network",
@@ -35,8 +28,15 @@
 	},
 	{
 		"group": "network",
-		"key": "network_option",
-		"kind": "transport"
+		"key": "broadcast_ip",
+		"kind": "ip"
+	},
+	{
+		"group": "network",
+		"key": "broadcast_port",
+		"kind": "port",
+		"min": 1,
+		"max": 65535
 	},
 	{
 		"group": "network",
@@ -60,96 +60,13 @@
 	},
 	{
 		"group": "hostapd",
-		"key": "hostapd_dir",
-		"kind": "path"
-	},
-	{
-		"group": "hostapd",
 		"key": "steering_ssid",
 		"kind": "ssid"
 	},
 	{
-		"group": "times",
-		"key": "con_timeout",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "update_client",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "remove_client",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "remove_probe",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "remove_ap",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "update_hostapd",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "update_tcp_con",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "update_chan_util",
-		"kind": "int",
-		"min": 1,
-		"max": 86400
-	},
-	{
-		"group": "times",
-		"key": "update_beacon_reports",
-		"kind": "int",
-		"min": 0,
-		"max": 86400
-	},
-	{
-		"group": "global",
-		"key": "use_station_count",
-		"kind": "bool"
-	},
-	{
-		"group": "global",
-		"key": "eval_probe_req",
-		"kind": "bool"
-	},
-	{
-		"group": "global",
-		"key": "eval_auth_req",
-		"kind": "bool"
-	},
-	{
-		"group": "global",
-		"key": "eval_assoc_req",
-		"kind": "bool"
+		"group": "hostapd",
+		"key": "hostapd_dir",
+		"kind": "path"
 	},
 	{
 		"group": "global",
@@ -158,17 +75,21 @@
 	},
 	{
 		"group": "global",
-		"key": "set_hostapd_nr",
-		"kind": "neighbor"
+		"key": "kicking_threshold",
+		"kind": "int",
+		"min": 0,
+		"max": 1000000
 	},
 	{
 		"group": "global",
-		"key": "rrm_mode",
-		"kind": "rrm"
+		"key": "min_number_to_kick",
+		"kind": "int",
+		"min": 1,
+		"max": 10000
 	},
 	{
 		"group": "global",
-		"key": "min_probe_count",
+		"key": "max_kick_requests",
 		"kind": "int",
 		"min": 0,
 		"max": 10000
@@ -189,10 +110,66 @@
 	},
 	{
 		"group": "global",
-		"key": "kicking_threshold",
+		"key": "use_station_count",
+		"kind": "bool"
+	},
+	{
+		"group": "global",
+		"key": "set_hostapd_nr",
+		"kind": "neighbor"
+	},
+	{
+		"group": "global",
+		"key": "neighbors",
+		"kind": "mac"
+	},
+	{
+		"group": "global",
+		"key": "disassoc_nr_length",
 		"kind": "int",
 		"min": 0,
-		"max": 1000000
+		"max": 64
+	},
+	{
+		"group": "global",
+		"key": "duration",
+		"kind": "int",
+		"min": 0,
+		"max": 65535
+	},
+	{
+		"group": "global",
+		"key": "rrm_mode",
+		"kind": "rrm"
+	},
+	{
+		"group": "global",
+		"key": "chan_util_avg_period",
+		"kind": "int",
+		"min": 1,
+		"max": 10000
+	},
+	{
+		"group": "global",
+		"key": "min_probe_count",
+		"kind": "int",
+		"min": 0,
+		"max": 10000
+	},
+	{
+		"group": "global",
+		"key": "eval_probe_req",
+		"kind": "bool"
+	},
+	{
+		"group": "global",
+		"key": "eval_auth_req",
+		"kind": "bool"
+	},
+	{
+		"group": "global",
+		"key": "eval_assoc_req",
+		"kind": "bool"
 	},
 	{
 		"group": "global",
@@ -209,76 +186,78 @@
 		"max": 65535
 	},
 	{
-		"group": "global",
-		"key": "min_number_to_kick",
+		"group": "times",
+		"key": "update_client",
 		"kind": "int",
 		"min": 1,
-		"max": 10000
+		"max": 86400
 	},
 	{
-		"group": "global",
-		"key": "chan_util_avg_period",
+		"group": "times",
+		"key": "remove_client",
 		"kind": "int",
 		"min": 1,
-		"max": 10000
+		"max": 86400
 	},
 	{
-		"group": "global",
-		"key": "duration",
+		"group": "times",
+		"key": "update_hostapd",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "remove_ap",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "update_tcp_con",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "con_timeout",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "update_beacon_reports",
 		"kind": "int",
 		"min": 0,
-		"max": 65535
+		"max": 86400
 	},
 	{
-		"group": "global",
-		"key": "disassoc_nr_length",
+		"group": "times",
+		"key": "remove_probe",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "update_chan_util",
+		"kind": "int",
+		"min": 1,
+		"max": 86400
+	},
+	{
+		"group": "times",
+		"key": "remove_kick_request",
 		"kind": "int",
 		"min": 0,
-		"max": 64
-	},
-	{
-		"group": "global",
-		"key": "neighbors",
-		"kind": "mac"
+		"max": 86400
 	},
 	{
 		"group": "band",
 		"key": "initial_score",
-		"kind": "int",
-		"min": -1000000,
-		"max": 1000000
-	},
-	{
-		"group": "band",
-		"key": "ap_weight",
-		"kind": "int",
-		"min": -1000000,
-		"max": 1000000
-	},
-	{
-		"group": "band",
-		"key": "ht_support",
-		"kind": "int",
-		"min": -1000000,
-		"max": 1000000
-	},
-	{
-		"group": "band",
-		"key": "vht_support",
-		"kind": "int",
-		"min": -1000000,
-		"max": 1000000
-	},
-	{
-		"group": "band",
-		"key": "no_ht_support",
-		"kind": "int",
-		"min": -1000000,
-		"max": 1000000
-	},
-	{
-		"group": "band",
-		"key": "no_vht_support",
 		"kind": "int",
 		"min": -1000000,
 		"max": 1000000
@@ -313,6 +292,20 @@
 	},
 	{
 		"group": "band",
+		"key": "rssi_weight",
+		"kind": "int",
+		"min": -1000000,
+		"max": 1000000
+	},
+	{
+		"group": "band",
+		"key": "rssi_center",
+		"kind": "int",
+		"min": -120,
+		"max": 0
+	},
+	{
+		"group": "band",
 		"key": "chan_util",
 		"kind": "int",
 		"min": -1000000,
@@ -341,17 +334,38 @@
 	},
 	{
 		"group": "band",
-		"key": "rssi_weight",
+		"key": "ht_support",
 		"kind": "int",
 		"min": -1000000,
 		"max": 1000000
 	},
 	{
 		"group": "band",
-		"key": "rssi_center",
+		"key": "vht_support",
 		"kind": "int",
-		"min": -120,
-		"max": 0
+		"min": -1000000,
+		"max": 1000000
+	},
+	{
+		"group": "band",
+		"key": "no_ht_support",
+		"kind": "int",
+		"min": -1000000,
+		"max": 1000000
+	},
+	{
+		"group": "band",
+		"key": "no_vht_support",
+		"kind": "int",
+		"min": -1000000,
+		"max": 1000000
+	},
+	{
+		"group": "band",
+		"key": "ap_weight",
+		"kind": "int",
+		"min": -1000000,
+		"max": 1000000
 	},
 	{
 		"group": "band",

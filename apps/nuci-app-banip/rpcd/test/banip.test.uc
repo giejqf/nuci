@@ -43,6 +43,18 @@ test('status before banIP ever ran', () => {
 	eq([ s.state, s.elements, s.active_sets, s.last_run, s.autostart ], [ null, null, [], null, false ]);
 });
 
+test('status: the app\'s own nuci-banip service does not count as banIP\'s boot flag', () => {
+	let root = '/tmp/nuci-banip-boot';
+
+	system([ 'rm', '-rf', root ]);
+	system([ 'mkdir', '-p', root + '/etc/rc.d' ]);
+	writefile(root + '/etc/rc.d/S99nuci-banip', '');
+	eq(status(ctx(root)).autostart, false);
+	writefile(root + '/etc/rc.d/S95banip', '');
+	eq(status(ctx(root)).autostart, true);
+	system([ 'rm', '-rf', root ]);
+});
+
 test('status: busy only while the lock directory exists and its process is alive', () => {
 	let root = '/tmp/nuci-banip-busy';
 
@@ -272,6 +284,10 @@ test('run, search and content start jobs with fixed argv', () => {
 	eq(type(run(ctx(null, spawned), 'restart')), 'object');
 	eq(type(run(ctx(null, spawned), 'report')), 'object');
 	eq(run(ctx(null, spawned), 'stop; reboot'), 2);
+	eq(run(ctx(null, spawned), 'stop\n'), 2);
+	let boot = [];
+	run(ctx(null, boot), 'disable');
+	eq(boot, [ [ RUNNER, 'banip', INIT, 'disable' ] ]);
 	eq(run(ctx(null, spawned), 'search'), 2);
 	eq(type(search(ctx(null, spawned), '203.0.113.7')), 'object');
 	eq(type(search(ctx(null, spawned), '2001:db8::/32')), 'object');
@@ -291,6 +307,21 @@ test('run, search and content start jobs with fixed argv', () => {
 		[ RUNNER, 'banip-search', INIT, 'content', 'blocklist.v4', 'false' ],
 		[ RUNNER, 'banip-search', INIT, 'content', 'country.de.v4', 'true' ],
 	]);
+});
+
+test('text after a line break is refused everywhere', () => {
+	let spawned = [];
+	let c = ctx(null, spawned);
+
+	eq(valid_net('192.0.2.1\n10.0.0.1'), false);
+	eq(valid_net('192.0.2.0/24\n1'), false);
+	eq(valid_ip6('::1\n'), false);
+	eq(valid_mac('aa:bb:cc:dd:ee:ff\nx'), false);
+	eq(valid_domain('example.org\nx'), false);
+	eq(valid_line('192.0.2.1\n10.0.0.1'), false);
+	eq(search(c, '192.0.2.1\n10.0.0.1'), 2);
+	eq(content(c, 'blocklist.v4\nx', false), 2);
+	eq(spawned, []);
 });
 
 done();

@@ -9,7 +9,15 @@ import { start, status as job_status } from 'nuci.job';
 const INIT = '/etc/init.d/softethervpnclient';
 const DAEMON = '/usr/libexec/softethervpn/vpnclient';
 const VPNCMD = '/usr/bin/vpncmd';
-const NIC_RE = /^[A-Za-z0-9_-]{1,31}$/;
+// Commands for one vpncmd run: starting it takes most of the time.
+const QUERY = '/usr/share/nuci/softether-status.txt';
+const NIC_RE = /^[A-Za-z0-9_-]+$/s;
+const NIC_LENGTH = 31;
+// The network device is vpn_NAME, cut to the kernel's 15 characters.
+const NEW_NIC_LENGTH = 11;
+// vpncmd joins its arguments to one line and splits that again.
+const ACCOUNT_RE = /^[^\/"\\[:cntrl:]][^"\\[:cntrl:]]*$/s;
+const ACCOUNT_LENGTH = 255;
 const ACTIONS = [ 'start', 'stop', 'restart', 'enable', 'disable' ];
 const MAX_ACCOUNTS = 32;
 const MAX_DETAILS = 64;
@@ -51,7 +59,7 @@ function csv_rows(raw, header_prefix) {
 	let rows = [];
 	let seen_header = false;
 	for (let raw_line in split(raw, '\n')) {
-		let line = replace(raw_line, /\r$/, '');
+		let line = replace(raw_line, /\r$/s, '');
 		if (line == '')
 			continue;
 		if (!seen_header) {
@@ -59,7 +67,8 @@ function csv_rows(raw, header_prefix) {
 				seen_header = true;
 			continue;
 		}
-		if (index(line, 'Error occurred.') == 0)
+		// The end of this command's output.
+		if (index(line, 'Error occurred.') == 0 || index(line, 'VPN Client>') == 0)
 			break;
 		push(rows, parse_csv_line(line));
 	}
@@ -91,8 +100,7 @@ function parse_accounts(raw) {
 			status: row[1],
 			server: row[2],
 			hub: row[3],
-			nic: row[4],
-			details: []
+			nic: row[4]
 		});
 		if (length(out) >= MAX_ACCOUNTS)
 			break;
@@ -100,7 +108,7 @@ function parse_accounts(raw) {
 	return out;
 }
 
-function parse_account_details(raw) {
+function parse_details(raw) {
 	let out = [];
 	for (let row in csv_rows(raw, 'Item,Value')) {
 		if (length(row) < 2 || !row[0])
@@ -112,14 +120,14 @@ function parse_account_details(raw) {
 	return out;
 }
 
-function run_vpncmd(c, args) {
-	let cmd = [ VPNCMD, 'localhost', '/client', '/csv' ];
-	for (let a in args)
-		push(cmd, a);
-	return c.run(cmd);
+// Every vpncmd call takes up to a second. `ctx.exec(argv, done)` runs it
+// without holding up rpcd; its return value is the pending reply.
+function vpncmd(ctx, args, done) {
+	return ctx.exec([ VPNCMD, 'localhost', '/client', '/csv', ...args ], (text) =>
+		done(type(text) == 'string' ? text : ''));
 }
 
-function status(ctx) {
+function status(ctx, reply) {
 	let c = context(ctx);
 	let installed = !!(stat(`${c.root}${INIT}`) && stat(`${c.root}${DAEMON}`) && stat(`${c.root}${VPNCMD}`));
 	let enabled = length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]softethervpnclient`) ?? []) > 0;
@@ -135,47 +143,41 @@ function status(ctx) {
 	let job = job_status(c, 'softether');
 	delete job.log;
 
-	let nics = [];
-	let accounts = [];
-	if (installed && running && !job.running) {
-		let nic_out = run_vpncmd(c, [ '/cmd:niclist' ]);
-		if (type(nic_out) == 'string')
-			nics = parse_nics(nic_out);
+	let out = { installed, enabled, running, pid, nics: [], accounts: [], answered: false, job };
+	if (!installed || !running || job.running)
+		return out;
 
-		let acc_out = run_vpncmd(c, [ '/cmd:accountlist' ]);
-		if (type(acc_out) == 'string') {
-			accounts = parse_accounts(acc_out);
-			for (let acc in accounts) {
-				if (lc(acc.status) == 'offline')
-					continue;
-				let st_out = run_vpncmd(c, [ '/cmd:accountstatusget', acc.name ]);
-				if (type(st_out) == 'string')
-					acc.details = parse_account_details(st_out);
-			}
-		}
-	}
-
-	return { installed, enabled, running, pid, nics, accounts, job };
+	return vpncmd(ctx, [ `/in:${QUERY}` ], (text) => {
+		out.nics = parse_nics(text);
+		out.accounts = parse_accounts(text);
+		out.answered = index(text, 'VPN Connection Setting Name,') >= 0;
+		return reply(out);
+	});
 }
 
-function nic_create(ctx, name) {
-	if (type(name) != 'string' || !match(name, NIC_RE))
-		return STATUS.INVALID_ARGUMENT;
-	let c = context(ctx);
-	let out = run_vpncmd(c, [ '/cmd:niccreate', name ]);
-	if (type(out) != 'string' || index(out, 'Error occurred.') >= 0)
-		return { ok: false, name, error: trim(out || 'vpncmd niccreate failed') };
-	return { ok: true, name };
+// The error code vpncmd reports, 0 for success.
+function result(text) {
+	let m = match(text, /Error occurred\. \(Error code: ([0-9]{1,5})\)/s);
+	return m ? +m[1] : index(text, 'Connected to VPN Client') < 0 ? 1 : 0;
 }
 
-function nic_delete(ctx, name) {
-	if (type(name) != 'string' || !match(name, NIC_RE))
+function account(ctx, name, reply) {
+	if (type(name) != 'string' || length(name) > ACCOUNT_LENGTH || !match(name, ACCOUNT_RE))
 		return STATUS.INVALID_ARGUMENT;
-	let c = context(ctx);
-	let out = run_vpncmd(c, [ '/cmd:nicdelete', name ]);
-	if (type(out) != 'string' || index(out, 'Error occurred.') >= 0)
-		return { ok: false, name, error: trim(out || 'vpncmd nicdelete failed') };
-	return { ok: true, name };
+	return vpncmd(ctx, [ '/cmd:accountstatusget', name ], (text) =>
+		reply({ name, details: parse_details(text), code: result(text) }));
+}
+
+function nic_create(ctx, name, reply) {
+	if (type(name) != 'string' || length(name) > NEW_NIC_LENGTH || !match(name, NIC_RE))
+		return STATUS.INVALID_ARGUMENT;
+	return vpncmd(ctx, [ '/cmd:niccreate', name ], (text) => reply({ name, code: result(text) }));
+}
+
+function nic_delete(ctx, name, reply) {
+	if (type(name) != 'string' || length(name) > NIC_LENGTH || !match(name, NIC_RE))
+		return STATUS.INVALID_ARGUMENT;
+	return vpncmd(ctx, [ '/cmd:nicdelete', name ], (text) => reply({ name, code: result(text) }));
 }
 
 function service(ctx, action) {
@@ -184,4 +186,4 @@ function service(ctx, action) {
 	return start(context(ctx), 'softether', [ INIT, action ]);
 }
 
-export { status, nic_create, nic_delete, service, parse_nics, parse_accounts, parse_account_details };
+export { status, account, nic_create, nic_delete, service, parse_nics, parse_accounts, parse_details };

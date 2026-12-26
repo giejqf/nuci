@@ -1,0 +1,12 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+#
+# The swanctl service writes /var/swanctl/swanctl.conf, with the pre-shared
+# keys in it, readable for everyone. It keeps a directory that already exists,
+# so create that before it (START=90) as root's own.
+
+START=89
+
+start() {
+	mkdir -p /var/swanctl && chmod 700 /var/swanctl
+}

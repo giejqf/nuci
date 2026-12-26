@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export type SquidFileTarget = 'config_file' | 'mime_table';
-export type SquidAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
 
 export interface SquidJob {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc: number | null;
 }
 
 export interface SquidStatus {
@@ -18,7 +18,7 @@ export interface SquidStatus {
 	version: string | null;
 	has_icmp: boolean;
 	has_ssl_crtd: boolean;
-	compile_options: string[];
+	/** The committed paths; get_file and write_file use them. */
 	config_file: string;
 	mime_table: string;
 	job: SquidJob;
@@ -45,5 +45,5 @@ export const squidApi = (host: HostContext) => ({
 		host.call<SquidFileContent>('nuci.squid', 'get_file', { target }),
 	writeFile: (target: SquidFileTarget, content: string) =>
 		host.call<SquidWriteResult>('nuci.squid', 'write_file', { target, content }),
-	service: (action: SquidAction) => host.call<SquidJob>('nuci.squid', 'service', { action }),
+	service: (action: ServiceAction) => host.call('nuci.squid', 'service', { action }),
 });

@@ -4,7 +4,7 @@
 
 import { lstat } from 'fs';
 import { cursor } from 'uci';
-import { ACTION_STATES, name_ok, image_part, settings, state, storage } from 'nuci.app.lxc';
+import { ACTION_STATES, name_ok, settings, state, storage } from 'nuci.app.lxc';
 import { default_run } from 'nuci.util';
 
 let ctx = { uci: cursor() };
@@ -26,8 +26,8 @@ function invoke(argv, seconds) {
 function available(dir) {
 	let text = default_run(['/bin/df', '-kP', dir]);
 	let line = split(trim(text ?? ''), '\n')[-1];
-	let cols = split(trim(line ?? ''), /[[:space:]]+/);
-	return match(cols[3] ?? '', /^[0-9]+$/) ? +cols[3] : 0;
+	let cols = split(trim(line ?? ''), /[[:space:]]+/s);
+	return match(cols[3] ?? '', /^[0-9]+$/s) ? +cols[3] : 0;
 }
 
 if (verb == 'catalog') {
@@ -38,7 +38,7 @@ if (verb == 'catalog') {
 if (!name_ok(name)) exit(2);
 if (verb == 'create') {
 	let cfg = settings(ctx);
-	if (!cfg.valid || !image_part(distribution) || !image_part(release) || !image_part(variant))
+	if (!cfg.valid || !name_ok(distribution) || !name_ok(release) || !name_ok(variant))
 		exit(2);
 	let path = storage(ctx, 'create');
 	if (!path) exit(2);

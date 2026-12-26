@@ -63,3 +63,11 @@ checked `session.access`, but there was no way to create other logins.
   is enabled on any visible page, and that the router refuses its writes.
 - Users are part of `/etc/passwd`/`/etc/shadow`, so backups and sysupgrade
   keep them like any other account.
+
+## Amendment: open sessions (25.12.7)
+
+rpcd fixes the rights of a session at login. A deleted user therefore kept
+access until the session timed out, and a smaller role or a new password did
+not affect windows that were already open. `update`, `set_password` and
+`delete` now end all sessions of that user (`session list`, then `session
+destroy`, both deferred). The user logs in again and gets the new rights.

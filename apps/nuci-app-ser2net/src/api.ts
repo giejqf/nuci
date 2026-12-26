@@ -16,6 +16,8 @@ export interface Ser2netStatus {
 	pid: number | null;
 	serial_devices: string[];
 	leds: string[];
+	/** The kernel can blink them (kmod-ledtrig-transient). */
+	led_trigger: boolean;
 	job: Ser2netJob;
 }
 

@@ -78,3 +78,27 @@ SSE is **viable**; D18 stands. Operational rules:
 - The SSE client must treat `end` as a normal reconnect, not an error.
 - Template mode is a trap for future handlers; `tools/check-ucode.sh` checks
   `server/*.uc` with `-T`.
+
+## Amendment: slots for short requests (25.12.7)
+
+uhttpd 2026.11.05-r3 limits how many of the `max_requests` slots one address
+may use (`max_requests_per_source`, half of them unless configured). With the
+six slots `nuci-base` sets, three open NuCI windows on one computer took all of
+its share. `/nuci/probe` then waited behind the streams, so an apply that
+affects connectivity was rolled back. Measured on 25.12.7 with three open
+streams: no answer from the probe within 8 s. Six streams did the same before
+that limit existed.
+
+- `events.uc` counts the handlers uhttpd is running (the children of its parent
+  process) and refuses a stream with 503 unless two slots stay free, one for the
+  probe and one for a transfer. The refused window polls instead. One stream may
+  always run, however low the limits are.
+- `nuci-base` sets `uhttpd.main.max_requests_per_source` to `0` (no limit per
+  address) when it is not set, on installation and on upgrade. A value set by
+  the administrator stays, and the handler counts with it.
+- A stream measures its lifetime on the monotonic clock and never sleeps past
+  its end. Before, a long `interval` or a clock step by NTP could delay `end`
+  until uhttpd killed the stream.
+- The handlers are compiled when uhttpd starts, so `nuci-base` restarts it after
+  an installation or upgrade. A reload keeps the running process, and the old
+  handlers with it, when the settings are the same.

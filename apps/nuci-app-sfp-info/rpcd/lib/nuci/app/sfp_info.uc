@@ -6,7 +6,7 @@ import { log } from 'math';
 import { context } from 'nuci.util';
 
 const ETHTOOL = '/usr/sbin/ethtool';
-const IFACE_RE = /^[A-Za-z0-9._:-]+$/;
+const IFACE_RE = /^[A-Za-z0-9._:-]+$/s;
 
 const ALARM_KEYS = {
 	laser_bias_current_high_alarm: 'tx_bias_high',

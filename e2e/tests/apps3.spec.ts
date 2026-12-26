@@ -2,7 +2,7 @@
 // Phases 20–22: the 0.5 apps on the lab router (exit criteria in AGENTS.md).
 // None of the tests needs the internet.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { applyChanges } from '../../packages/uci/src/apply.ts';
 import { UciModel } from '../../packages/uci/src/model.ts';
@@ -11,7 +11,7 @@ import { startDohStub } from '../lib/doh-stub';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { slow } from '../lib/timing';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 
@@ -21,11 +21,6 @@ async function api() {
 	return rpc;
 }
 type Rpc = Awaited<ReturnType<typeof api>>;
-
-async function apply(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
 
 async function nft(rpc: Rpc, ...args: string[]) {
 	const r = await rpc.file.exec('/usr/sbin/nft', args);
@@ -111,7 +106,7 @@ test('wol: a magic packet for a saved device and for a typed MAC leaves the inte
 		await expect(page.getByText('Enter a MAC address like aa:bb:cc:dd:ee:ff.')).toBeVisible();
 		await page.getByTestId('wol-target-mac').fill(SAVED.toUpperCase());
 		await page.getByTestId('wol-targets-done').click();
-		await apply(page);
+		await saveAndApply(page);
 
 		const row = targets.locator('tr', { hasText: 'e2e-pc' });
 		await row.getByTestId('wol-target-wake').click();
@@ -153,7 +148,6 @@ test('https-dns-proxy: a resolver on a local DoH stub answers through dnsmasq; s
 	const CA = '/tmp/nuci-e2e-ca.pem';
 	const CONFIG = 'https-dns-proxy';
 	const stub = await startDohStub({
-		port: Number(process.env.NUCI_DOH_STUB_PORT ?? 18610),
 		publicHost: '10.0.2.2', // the host, seen from the QEMU guest
 		records: { [NAME]: ADDRESS },
 	});
@@ -184,11 +178,11 @@ test('https-dns-proxy: a resolver on a local DoH stub answers through dnsmasq; s
 		await page.getByTestId('doh-ca').fill(CA);
 		await page.getByTestId('doh-resolvers-done').click();
 		await expect(resolvers).toContainText(stub.url);
-		await apply(page);
+		await saveAndApply(page);
 
-		if (await page.getByTestId('doh-start').isVisible())
+		if (await page.getByTestId('doh-start').isEnabled())
 			await page.getByTestId('doh-start').click();
-		await expect(page.getByTestId('doh-running')).toHaveText('running', {
+		await expect(page.getByTestId('doh-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
 		await expect(page.getByTestId('doh-instances')).toContainText(stub.url);
@@ -198,7 +192,7 @@ test('https-dns-proxy: a resolver on a local DoH stub answers through dnsmasq; s
 		expect(stub.queries).toContain(NAME);
 
 		await page.getByTestId('doh-stop').click();
-		await expect(page.getByTestId('doh-running')).toHaveText('stopped', {
+		await expect(page.getByTestId('doh-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
 		await expect(page.getByTestId('doh-dnsmasq')).toHaveText(
@@ -258,15 +252,16 @@ test('frpc: a tcp proxy through an frps on the lab reaches the local web server'
 		await expect(page.getByText("Use letters, digits, '.', '_' and '-' only.")).toBeVisible();
 		await page.getByTestId('frpc-proxy-name').fill('e2e-web');
 		await page.getByTestId('frpc-proxies-done').click();
-		await apply(page);
+		await saveAndApply(page);
 
-		if (await page.getByTestId('frpc-start').isVisible())
+		// Stock images do not start frpc at boot; an apply starts it only where it runs.
+		if (await page.getByTestId('frpc-start').isEnabled())
 			await page.getByTestId('frpc-start').click();
-		await expect(page.getByTestId('frpc-running')).toHaveText('running', {
+		await expect(page.getByTestId('frpc-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
 		const row = proxies.locator('tr', { hasText: 'e2e-web' });
-		await expect(row).toContainText('running', { timeout: slow(60_000) });
+		await expect(row).toContainText('Running', { timeout: slow(60_000) });
 		await expect(row).toContainText('127.0.0.1:80');
 
 		// The server's port leads to the router's web server.
@@ -307,14 +302,18 @@ test('minidlna: a folder with a picture is indexed and counted; a rescan finds i
 		await page.getByTestId('dlna-enabled').check();
 		await page.getByTestId('dlna-name').fill('NuCI e2e');
 		const folders = page.getByTestId('dlna-folders');
-		const remove = folders.getByRole('button', { name: /^Remove / });
+		const remove = folders.getByRole('button', { name: /^Delete / });
 		while ((await remove.count()) > 0) await remove.first().click();
 		await page.getByTestId('dlna-folder-add').click();
-		await folders.getByTestId('dlna-folder-kind').selectOption('P');
-		await folders.getByTestId('dlna-folder-path').fill(DIR);
-		await apply(page);
+		await page.getByTestId('dlna-folder-path').fill('media');
+		await page.getByTestId('dlna-folder-done').click();
+		await expect(page.getByTestId('dlna-folder-editor')).toBeVisible();
+		await page.getByTestId('dlna-folder-path').fill(DIR);
+		await page.getByTestId('dlna-folder-kind').getByLabel('Pictures').check();
+		await page.getByTestId('dlna-folder-done').click();
+		await saveAndApply(page);
 
-		await expect(page.getByTestId('dlna-running')).toHaveText('running', {
+		await expect(page.getByTestId('dlna-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
 		const pictures = page.getByTestId('dlna-pictures');
@@ -364,12 +363,20 @@ test.describe('uhttpd', () => {
 		const rpc = await api();
 		await restoreConfig(rpc, 'uhttpd', before);
 		await rpc.uci.apply(false);
-		await expect.poll(probe, { timeout: slow(60_000) }).toBe(true);
+		// uhttpd restarts a moment after the apply has returned.
+		let good = 0;
+		await expect
+			.poll(async () => (good = (await probe()) ? good + 1 : 0), {
+				intervals: [1000],
+				timeout: slow(60_000),
+			})
+			.toBeGreaterThanOrEqual(5);
 	});
 
 	test('uhttpd: a new certificate replaces the old one', async ({ page }) => {
 		test.setTimeout(slow(180_000));
 		await login(page, 'system/uhttpd');
+		await page.getByRole('tab', { name: 'Certificate', exact: true }).click();
 		const serial = page.getByTestId('uhttpd-serial');
 		await expect(serial).not.toBeEmpty({ timeout: slow(30_000) });
 		const old = await serial.innerText();
@@ -390,7 +397,9 @@ test.describe('uhttpd', () => {
 	}) => {
 		test.setTimeout(slow(180_000));
 		await login(page, 'system/uhttpd');
+		await page.getByRole('tab', { name: 'Limits and timeouts', exact: true }).click();
 		await page.getByTestId('uhttpd-keepalive').fill('25');
+		await page.getByRole('tab', { name: 'Server', exact: true }).click();
 		const http = page.getByTestId('uhttpd-http');
 		await http.getByLabel('New entry for HTTP').fill('0.0.0.0:80x');
 		await expect(
@@ -398,13 +407,7 @@ test.describe('uhttpd', () => {
 		).toBeVisible();
 		await http.getByLabel('New entry for HTTP').fill('0.0.0.0:8088');
 		await http.getByRole('button', { name: 'Add entry' }).click();
-		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-			timeout: slow(30_000),
-		});
-		await expect(page.getByText('Configuration applied.')).toBeVisible({
-			timeout: slow(120_000),
-		});
+		await saveAndApply(page, { countdown: true });
 		await expect(page.getByTestId('uhttpd-listeners').first()).toContainText('0.0.0.0:8088', {
 			timeout: slow(30_000),
 		});

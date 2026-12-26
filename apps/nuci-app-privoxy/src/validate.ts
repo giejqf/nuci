@@ -1,49 +1,92 @@
 // SPDX-License-Identifier: Apache-2.0
+// Privoxy starts with most mistakes in its configuration and only logs them,
+// so the fields check the syntax its manual describes.
+import { validators, type Validator } from '@nuci/ui';
 
-const DIR_RE = /^\/[A-Za-z0-9._/+-]{1,255}$/;
-const FILE_RE = /^[A-Za-z0-9._-]{1,128}$/;
-const LISTEN_RE = /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+):(\d{1,5})$/;
-const ACL_RE = /^[0-9a-fA-F.:/]+(\s+[0-9a-fA-F.:/]+)?$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { hostname, integer, ipv4, ipv6, port } = validators;
 
-export function dirPathOk(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	return DIR_RE.test(s) && !s.includes('..');
+const check =
+	(ok: (v: string) => boolean, error: string): Validator =>
+	(v) =>
+		v === '' || ok(v) ? null : `privoxy.err.${error}`;
+
+/** "host", "192.0.2.1" or "[2001:db8::1]"; Privoxy wants IPv6 in brackets. */
+function isHost(v: string): boolean {
+	const v6 = /^\[(.+)\]$/.exec(v);
+	if (v6) return ipv6(v6[1]!) === null;
+	return v !== '' && (/^[0-9.]+$/.test(v) ? ipv4(v) : hostname(v)) === null;
 }
 
-export function filenameOk(v: string, allowEmpty = false): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	return FILE_RE.test(s) && !s.includes('..');
+/** Splits a trailing ":port" off; null when the port is not valid. */
+function withPort(v: string): { host: string; port: string } | null {
+	const m = /^(.*?)(?::([0-9]+))?$/.exec(v)!;
+	return m[2] !== undefined && port(m[2]) !== null ? null : { host: m[1]!, port: m[2] ?? '' };
 }
 
-export function listenAddrOk(v: string): boolean {
-	const m = LISTEN_RE.exec(v.trim());
-	if (!m) return false;
-	const port = Number(m[2]);
-	return port >= 1 && port <= 65535;
-}
+export const listen = check((v) => {
+	const at = withPort(v);
+	return !!at?.port && isHost(at.host);
+}, 'listen');
 
-export function aclRuleOk(v: string): boolean {
-	return ACL_RE.test(v.trim());
-}
+/** One or two networks: who may connect, and optionally where to. */
+export const access = check((v) => {
+	const networks = v.split(' ');
+	return (
+		networks.length <= 2 &&
+		networks.every((network) => {
+			const [address = '', prefix, extra] = network.split('/');
+			const at = withPort(address);
+			if (!at || extra !== undefined || !isHost(at.host)) return false;
+			const max = at.host.startsWith('[') ? 128 : 32;
+			return prefix === undefined || (prefix !== '' && integer(0, max)(prefix) === null);
+		})
+	);
+}, 'access');
 
-export function uintRangeOk(v: string, min: number, max: number, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	if (!/^\d{1,7}$/.test(s)) return false;
-	const n = Number(s);
-	return n >= min && n <= max;
-}
+const proxy = (v: string, login: boolean) => {
+	const at = withPort(login ? v.replace(/^[^\s@]+@/, '') : v);
+	return !!at && isHost(at.host);
+};
 
-export function emailOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	return EMAIL_RE.test(s);
-}
+/** "pattern proxy:port", with "." for no proxy. */
+export const forward = check((v) => {
+	const [pattern, parent = '', extra] = v.split(' ');
+	return !!pattern && extra === undefined && (parent === '.' || proxy(parent, true));
+}, 'forward');
 
-export function forwardRuleOk(v: string): boolean {
-	const parts = v.trim().split(/\s+/);
-	return parts.length >= 2 && parts.length <= 4;
-}
+/** "pattern socks:port http:port", with "." for no HTTP proxy behind it. */
+export const forwardSocks = check((v) => {
+	const [pattern, socks = '', parent = '', extra] = v.split(' ');
+	return (
+		!!pattern &&
+		extra === undefined &&
+		proxy(socks, true) &&
+		(parent === '.' || proxy(parent, false))
+	);
+}, 'forward_socks');
+
+export const fileName = check((v) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/.test(v), 'file');
+
+const parts = (v: string) => v.split('/').slice(1);
+const isPath = (v: string) =>
+	v.startsWith('/') && parts(v).every((p) => /^[A-Za-z0-9_+-][A-Za-z0-9._+-]*$/.test(p));
+
+/**
+ * The init script changes the mode and group of everything in this directory:
+ * a shared one such as /etc must not be used.
+ */
+export const configDir = check(
+	(v) =>
+		isPath(v) &&
+		(/^\/etc\/privoxy(\/|$)/.test(v) ||
+			(parts(v).length > 1 && !/^\/(etc|usr|lib|www|root|overlay|rom)\//.test(v))),
+	'config_dir',
+);
+/** Also the only places the log is shown from. */
+export const logDir = check((v) => isPath(v) && /^\/(var\/log|tmp|mnt)(\/|$)/.test(v), 'log_dir');
+
+export const email = check((v) => /^[^\s@\\]+@[^\s@\\]+$/.test(v), 'email');
+export const url = check((v) => /^https?:\/\/[^\s\\]+$/.test(v), 'url');
+/** A web address, or a directory with the manual on the router. */
+export const manual = check((v) => url(v) === null || isPath(v), 'manual');
+export const headers = check((v) => /^[A-Za-z0-9-]+( [A-Za-z0-9-]+)*$/.test(v), 'headers');

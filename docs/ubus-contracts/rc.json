@@ -1,9 +1,9 @@
 {
 	"object": "rc",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"list": {
@@ -73,11 +73,6 @@
 					"enabled": true,
 					"running": true
 				},
-				"nuci": {
-					"start": 99,
-					"enabled": true,
-					"running": false
-				},
 				"odhcpd": {
 					"start": 35,
 					"stop": 85,
@@ -132,19 +127,19 @@
 					"enabled": true,
 					"running": true
 				},
+				"nuci": {
+					"start": 99,
+					"enabled": true,
+					"running": false
+				},
 				"wpad": {
 					"start": 19,
 					"stop": 21,
 					"enabled": true,
 					"running": true
 				},
-				"sqm": {
-					"start": 50,
-					"enabled": true,
-					"running": false
-				},
-				"nuci-wireguard": {
-					"start": 99,
+				"adblock": {
+					"start": 30,
 					"enabled": true,
 					"running": false
 				},
@@ -154,9 +149,44 @@
 					"enabled": true,
 					"running": false
 				},
+				"etherwake": {
+					"start": 60,
+					"enabled": true
+				},
+				"frpc": {
+					"start": 99,
+					"enabled": false,
+					"running": false
+				},
+				"frps": {
+					"start": 99,
+					"enabled": false,
+					"running": false
+				},
+				"https-dns-proxy": {
+					"start": 20,
+					"stop": 15,
+					"enabled": false,
+					"running": false
+				},
+				"minidlna": {
+					"start": 81,
+					"enabled": true,
+					"running": false
+				},
 				"miniupnpd": {
 					"start": 94,
 					"stop": 15,
+					"enabled": true,
+					"running": false
+				},
+				"nlbwmon": {
+					"start": 60,
+					"enabled": true,
+					"running": true
+				},
+				"sqm": {
+					"start": 50,
 					"enabled": true,
 					"running": false
 				}
@@ -214,10 +244,6 @@
 					"stop": 90,
 					"enabled": true
 				},
-				"nuci": {
-					"start": 99,
-					"enabled": true
-				},
 				"odhcpd": {
 					"start": 35,
 					"stop": 85,
@@ -264,17 +290,17 @@
 					"start": 0,
 					"enabled": true
 				},
+				"nuci": {
+					"start": 99,
+					"enabled": true
+				},
 				"wpad": {
 					"start": 19,
 					"stop": 21,
 					"enabled": true
 				},
-				"sqm": {
-					"start": 50,
-					"enabled": true
-				},
-				"nuci-wireguard": {
-					"start": 99,
+				"adblock": {
+					"start": 30,
 					"enabled": true
 				},
 				"ddns": {
@@ -282,9 +308,38 @@
 					"stop": 10,
 					"enabled": true
 				},
+				"etherwake": {
+					"start": 60,
+					"enabled": true
+				},
+				"frpc": {
+					"start": 99,
+					"enabled": false
+				},
+				"frps": {
+					"start": 99,
+					"enabled": false
+				},
+				"https-dns-proxy": {
+					"start": 20,
+					"stop": 15,
+					"enabled": false
+				},
+				"minidlna": {
+					"start": 81,
+					"enabled": true
+				},
 				"miniupnpd": {
 					"start": 94,
 					"stop": 15,
+					"enabled": true
+				},
+				"nlbwmon": {
+					"start": 60,
+					"enabled": true
+				},
+				"sqm": {
+					"start": 50,
 					"enabled": true
 				}
 			}

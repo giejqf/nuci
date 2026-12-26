@@ -14,7 +14,8 @@ import {
 	type HostUci,
 	type PageDefinition,
 } from '@nuci/app-sdk';
-import { theme, toasts } from '@nuci/ui';
+import { isRpcError } from '@nuci/rpc';
+import { errorText, theme, toasts } from '@nuci/ui';
 import { router } from '../router/router.svelte';
 import { rpc, uci } from '../lib/services';
 import { session } from '../lib/session.svelte';
@@ -24,11 +25,23 @@ export interface AppRoute {
 	page: PageDefinition;
 }
 
+/** Apps show `error.message`: make it the text that core pages show for the same failure. */
+async function readable<T>(result: Promise<T>): Promise<T> {
+	try {
+		return await result;
+	} catch (e) {
+		if (e instanceof Error) e.message = errorText(e);
+		throw e;
+	}
+}
+
 class AppHost {
 	routes = $state<AppRoute[]>([]);
 	errors = $state<string[]>([]);
+	/** Until this is 'ready', an unknown path may still belong to an app. */
+	status = $state<'loading' | 'ready' | 'failed'>('loading');
 	#manifests = new Map<string, AppManifest>();
-	#loaded = false;
+	#started = false;
 	#uciListeners = new Set<() => void>();
 	#hostUci: HostUci | null = null;
 
@@ -61,13 +74,18 @@ class AppHost {
 	}
 
 	async load(): Promise<void> {
-		if (this.#loaded) return;
-		this.#loaded = true;
+		if (this.#started) return;
+		this.#started = true;
+		this.status = 'loading';
 		let list: unknown[];
 		try {
 			list = await rpc.nuci.apps.list();
-		} catch {
-			return; // rpcd-mod-nuci missing or no access: no apps
+		} catch (e) {
+			// rpcd-mod-nuci missing or no access: no apps. Anything else can be tried again.
+			const none = isRpcError(e) && (e.isNotFound || e.isPermissionDenied);
+			this.status = none ? 'ready' : 'failed';
+			this.#started = none;
+			return;
 		}
 		for (const raw of list) {
 			const app = parseManifest(raw);
@@ -79,9 +97,10 @@ class AppHost {
 			try {
 				await import(/* @vite-ignore */ new URL(app.entry, document.baseURI).href);
 			} catch (e) {
-				this.errors.push(`${app.id}: ${String((e as Error)?.message ?? e)}`);
+				this.errors.push(`${app.title}: ${String((e as Error)?.message ?? e)}`);
 			}
 		}
+		this.status = 'ready';
 	}
 
 	/**
@@ -110,7 +129,7 @@ class AppHost {
 			});
 		});
 		this.#hostUci = {
-			load: (...configs) => uci.load(...configs),
+			load: (...configs) => readable(uci.load(...configs)),
 			isLoaded: (c) => m.isLoaded(c),
 			get: (c, s, o) => m.get(c, s, o),
 			getBase: (c, s, o) => m.getBase(c, s, o),
@@ -137,7 +156,7 @@ class AppHost {
 	context(): HostContext {
 		return {
 			sdkVersion: SDK_VERSION,
-			call: (object, method, args) => rpc.client.call(object, method, args ?? {}),
+			call: (object, method, args) => readable(rpc.client.call(object, method, args ?? {})),
 			t,
 			addMessages: addCatalog,
 			hasAccess: (group, perm = 'read') => session.acl.hasGroup(group, perm),

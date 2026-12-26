@@ -1,6 +1,6 @@
 {
 	"id": "babeld",
-	"title": "Babeld",
+	"title": "Babel routing",
 	"icon": "Network",
 	"entry": "apps/babeld/index.js",
 	"version": "0.6.0",

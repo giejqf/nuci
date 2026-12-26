@@ -19,7 +19,7 @@ function single_line(val) {
 
 function valid_cert_path(path) {
 	return single_line(path) &&
-		!!match(path, /^\/etc\/weechat\/tls\/[a-zA-Z0-9._-]+\.pem$/) &&
+		!!match(path, /^\/etc\/weechat\/tls\/[a-zA-Z0-9._-]+\.pem$/s) &&
 		index(path, '..') < 0;
 }
 
@@ -46,7 +46,7 @@ function inspect_cert(c, path) {
 
 	let content = readfile(full, 65536) ?? '';
 	let has_cert = index(content, '-----BEGIN CERTIFICATE-----') >= 0;
-	let has_key = !!match(content, /-----BEGIN ([A-Z0-9]+ )?PRIVATE KEY-----/);
+	let has_key = !!match(content, /-----BEGIN ([A-Z0-9]+ )?PRIVATE KEY-----/s);
 	return {
 		path: target,
 		managed: true,
@@ -57,16 +57,24 @@ function inspect_cert(c, path) {
 	};
 }
 
+// The page polls: ask the program for its version once per installed file.
+let known = null;
+
+function version_of(c) {
+	let st = stat(`${c.root}${DAEMON}`);
+	let id = `${c.root}:${st?.mtime}:${st?.size}`;
+	if (known?.id != id) {
+		let v = c.run([ DAEMON, '-v' ]);
+		known = { id, version: type(v) == 'string' ? trim(v) : '' };
+	}
+	return known.version;
+}
+
 function status(ctx) {
 	let c = context(ctx);
 	let installed = !!(stat(`${c.root}${INIT}`) && stat(`${c.root}${DAEMON}`));
 	let enabled = length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]weechat`) ?? []) > 0;
-	let version = '';
-	if (installed) {
-		let v = c.run([ DAEMON, '-v' ]);
-		if (type(v) == 'string')
-			version = trim(v);
-	}
+	let version = installed ? version_of(c) : '';
 	let svc = c.ubus?.call('service', 'list', { name: 'weechat' })?.weechat;
 	let instances = [];
 	let running = false;
@@ -108,10 +116,10 @@ function normalize_san(entry) {
 	if (!length(item))
 		return null;
 	let kind = null;
-	if (match(item, /^IP:/i)) {
+	if (match(item, /^IP:/is)) {
 		kind = 'IP';
 		item = trim(substr(item, 3));
-	} else if (match(item, /^DNS:/i)) {
+	} else if (match(item, /^DNS:/is)) {
 		kind = 'DNS';
 		item = trim(substr(item, 4));
 	}
@@ -120,9 +128,10 @@ function normalize_san(entry) {
 		return `IP:${arrtoip(ip)}`;
 	if (kind == 'IP')
 		return null;
-	if (match(item, /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/))
-		return `DNS:${item}`;
-	return null;
+	for (let label in split(item, '.'))
+		if (length(label) > 63 || !match(label, /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/s))
+			return null;
+	return `DNS:${item}`;
 }
 
 function generate_cert(ctx, cn_raw, san_raw, path_raw) {
@@ -132,7 +141,7 @@ function generate_cert(ctx, cn_raw, san_raw, path_raw) {
 		return STATUS.INVALID_ARGUMENT;
 
 	let cn = (type(cn_raw) == 'string' && length(trim(cn_raw)) > 0) ? trim(cn_raw) : 'OpenWrt';
-	if (!single_line(cn) || !match(cn, /^[a-zA-Z0-9.:_-]{1,128}$/))
+	if (!single_line(cn) || length(cn) > 128 || !match(cn, /^[a-zA-Z0-9.:_-]+$/s))
 		return STATUS.INVALID_ARGUMENT;
 
 	let sans = [];
@@ -152,14 +161,14 @@ function generate_cert(ctx, cn_raw, san_raw, path_raw) {
 
 	let gen = find_generator(c);
 	if (!gen)
-		return { ok: false, error: 'Neither openssl nor px5g is installed.' };
+		return STATUS.NOT_FOUND;
 
 	let base_full = `${c.root}${BASE_DIR}`;
 	let tls_full = `${c.root}${TLS_DIR}`;
 	let base_st = lstat(base_full);
 	if (!base_st) {
 		if (!mkdir(base_full, 0o755))
-			return { ok: false, error: 'Failed to create /etc/weechat.' };
+			return STATUS.UNKNOWN_ERROR;
 		base_st = lstat(base_full);
 	}
 	if (!base_st || base_st.type != 'directory')
@@ -168,7 +177,7 @@ function generate_cert(ctx, cn_raw, san_raw, path_raw) {
 	let tls_st = lstat(tls_full);
 	if (!tls_st) {
 		if (!mkdir(tls_full, 0o755))
-			return { ok: false, error: 'Failed to create /etc/weechat/tls.' };
+			return STATUS.UNKNOWN_ERROR;
 		tls_st = lstat(tls_full);
 	}
 	if (!tls_st || tls_st.type != 'directory')
@@ -200,8 +209,12 @@ function generate_cert(ctx, cn_raw, san_raw, path_raw) {
 		cmd = [
 			gen.bin, 'selfsigned', '-days', '397',
 			'-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256',
-			'-keyout', key_file, '-out', cert_file, '-subj', subj
+			'-keyout', key_file, '-out', cert_file, '-subj', subj,
+			'-addext', 'extendedKeyUsage=serverAuth'
 		];
+		// px5g takes one name per option and fails on a comma-separated list.
+		for (let s in sans)
+			push(cmd, '-addext', `subjectAltName=${s}`);
 	}
 
 	let rc = c.spawn(cmd);
@@ -212,7 +225,7 @@ function generate_cert(ctx, cn_raw, san_raw, path_raw) {
 	rmdir(tmp_dir);
 
 	if (!key_pem || !cert_pem)
-		return { ok: false, error: 'Certificate generation failed.' };
+		return STATUS.UNKNOWN_ERROR;
 
 	let combined = key_pem;
 	if (substr(combined, -1) != '\n')

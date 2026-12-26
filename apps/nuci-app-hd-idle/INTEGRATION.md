@@ -15,9 +15,9 @@ disk wins, matching the daemon's linked-list precedence. Disabled and missing
 entries are retained.
 
 The native C backend only processes whole disks named sd[a-z]+. It ignores
-virtio block names, NVMe names and partitions. Device choices use rotational
-SCSI-style disks; status lists other attached devices with the unsupported
-classification. Metadata and sector counters are read from bounded sysfs and
+virtio block names, NVMe names and partitions. Every attached SCSI-style disk
+can be chosen (USB bridges often misreport rotation); status lists other
+attached devices as unsupported and leaves out virtual ones (loop, zram). Metadata and sector counters are read from bounded sysfs and
 /proc/diskstats files. Status never queries power state or sends drive commands;
 capacity uses 512-byte kernel sectors. No lsblk/file.exec grant is required.
 

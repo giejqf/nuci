@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { glob, lsdir, stat } from 'fs';
-import { context } from 'nuci.util';
+import { basename, glob, stat } from 'fs';
+import { context, list, read, read_int } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
 
@@ -10,26 +10,18 @@ const INIT = '/etc/init.d/ser2net';
 const DAEMON = '/usr/sbin/ser2net';
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 
-function list_serial_devices(root) {
-	let out = [];
-	let seen = {};
-	for (let pattern in [ '/dev/ttyUSB*', '/dev/ttyACM*', '/dev/ttyAMA*', '/dev/ttyS*' ]) {
-		for (let path in glob(`${root}${pattern}`) ?? []) {
-			let dev = length(root) > 0 ? substr(path, length(root)) : path;
-			if (!seen[dev]) {
-				seen[dev] = true;
-				push(out, dev);
-			}
-		}
-	}
-	return out;
-}
+const MAX_DEVICES = 64;
 
-function list_leds(root) {
+// The kernel creates ttyS0 to ttyS15 whether or not there is a port behind
+// them; those without hardware have the type 0.
+function list_serial_devices(c) {
 	let out = [];
-	for (let entry in lsdir(`${root}/sys/class/leds`) ?? [])
-		if (length(entry) > 0 && substr(entry, 0, 1) != '.')
-			push(out, entry);
+	for (let kind in [ 'ttyUSB', 'ttyACM', 'ttyAMA', 'ttyS' ])
+		for (let path in glob(`${c.root}/dev/${kind}*`) ?? []) {
+			let name = basename(path);
+			if (length(out) < MAX_DEVICES && read_int(c, `/sys/class/tty/${name}/type`) !== 0)
+				push(out, `/dev/${name}`);
+		}
 	return out;
 }
 
@@ -46,6 +38,7 @@ function status(ctx) {
 			pid = type(inst.pid) == 'int' ? inst.pid : null;
 			break;
 		}
+	let leds = slice(list(c, '/sys/class/leds'), 0, MAX_DEVICES);
 	let job = job_status(c, 'ser2net');
 	delete job.log;
 	return {
@@ -53,8 +46,10 @@ function status(ctx) {
 		enabled,
 		running,
 		pid,
-		serial_devices: list_serial_devices(c.root),
-		leds: list_leds(c.root),
+		serial_devices: list_serial_devices(c),
+		leds,
+		led_trigger: length(leds) > 0 && match(read(c, `/sys/class/leds/${leds[0]}/trigger`) ?? '',
+			/(^|[ [])transient([] \n]|$)/s) != null,
 		job
 	};
 }

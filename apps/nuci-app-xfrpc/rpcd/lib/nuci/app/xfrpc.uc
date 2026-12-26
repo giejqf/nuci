@@ -16,7 +16,7 @@ function redact_ini(text) {
 		return '';
 	let out = [];
 	for (let line in split(text, '\n')) {
-		if (match(line, /^[ \t]*token[ \t]*=/))
+		if (match(line, /^[ \t]*token[ \t]*=/s))
 			push(out, 'token = [redacted]');
 		else
 			push(out, line);

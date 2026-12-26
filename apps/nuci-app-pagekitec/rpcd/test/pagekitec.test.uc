@@ -34,7 +34,7 @@ test('status: reports procd state and sanitized pagekite.status.json without com
 	with_root('status', (root) => {
 		writefile(
 			root + '/tmp/pagekite.status.json',
-			'{"status_code":20,"status_text":"Waiting for frontend","live_streams":0,"live_frontends":1,"live_kites":2,"secret":"SHOULD_NOT_LEAK"}'
+			'{"pagekitec_version":"0.91.201110C","pagekitec_status":"problems","pagekitec_status_code":50,"pagekitec_pid":912,"pagekitec_update_min_interval":240,"pagekitec_update_ts":1798172238,"secret":"SHOULD_NOT_LEAK"}'
 		);
 		let ubus = ubus_stub({
 			'service.list': {
@@ -54,15 +54,24 @@ test('status: reports procd state and sanitized pagekite.status.json without com
 		eq(st.enabled, true);
 		eq(st.running, true);
 		eq(st.pid, 912);
-		eq(st.runtime, {
-			status_code: 20,
-			status_text: 'Waiting for frontend',
-			live_streams: 0,
-			live_frontends: 1,
-			live_kites: 2
-		});
+		eq(st.runtime, { state: 'problems', updated: 1798172238 });
 		eq(index(sprintf('%J', st), 'KITESECRET') < 0, true);
 		eq(index(sprintf('%J', st), 'SHOULD_NOT_LEAK') < 0, true);
+	});
+});
+
+test('status: ignores a summary left by an earlier process or with an unknown state', () => {
+	with_root('stale', (root) => {
+		let ubus = ubus_stub({
+			'service.list': { pagekitec: { instances: { instance1: { running: true, pid: 913 } } } }
+		});
+		let path = root + '/tmp/pagekite.status.json';
+		writefile(path, '{"pagekitec_status":"flying","pagekitec_pid":912,"pagekitec_update_ts":1}');
+		eq(status({ root, ubus }).runtime, null);
+		writefile(path, '{"pagekitec_status":"<b>x</b>","pagekitec_pid":913,"pagekitec_update_ts":1}');
+		eq(status({ root, ubus }).runtime, null);
+		writefile(path, '{"pagekitec_status":"flying","pagekitec_pid":913,"pagekitec_update_ts":1}');
+		eq(status({ root, ubus }).runtime, { state: 'flying', updated: 1 });
 	});
 });
 
@@ -81,6 +90,7 @@ test('service: validates strict action allowlist', () => {
 		eq(length(spawned), 6);
 		eq(spawned[0], [ RUNNER, 'pagekitec', '/etc/init.d/pagekitec', 'start' ]);
 		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		eq(service(ctx, 'start\n'), STATUS.INVALID_ARGUMENT);
 	});
 });
 

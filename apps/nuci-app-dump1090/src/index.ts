@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-dump1090: Dump1090 (services/dump1090).
+// nuci-app-dump1090: ADS-B receiver (services/dump1090).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Dump1090 from './Dump1090.svelte';
@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'dump1090',
 	path: 'services/dump1090',
-	title: 'Dump1090',
+	title: 'ADS-B receiver',
 	titleKey: 'dump1090.nav',
 	component: Dump1090,
 	css,

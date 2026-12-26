@@ -27,12 +27,13 @@ test('localtime reads zone settings from the first system section', () => {
 
 test('set_localtime validates input and runs date -s @epoch without a shell', () => {
 	let ran = [];
-	let run = (argv) => { push(ran, argv); return ''; };
-	ok(set_localtime({ run }, 1791800000));
+	let spawn = (argv) => { push(ran, argv); return 0; };
+	ok(set_localtime({ spawn }, 1791800000));
 	eq(ran, [ [ 'date', '-s', '@1791800000' ] ]);
-	ok(!set_localtime({ run }, -5));
-	ok(!set_localtime({ run }, '1791800000; reboot'));
+	ok(!set_localtime({ spawn }, -5));
+	ok(!set_localtime({ spawn }, '1791800000; reboot'));
 	eq(length(ran), 1);
+	ok(!set_localtime({ spawn: () => 1 }, 1791800000), 'date failed');
 });
 
 test('leds parse the bracketed active trigger', () => {

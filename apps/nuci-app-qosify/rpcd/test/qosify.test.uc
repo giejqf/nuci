@@ -75,6 +75,14 @@ test('rules: reads and writes 00-defaults.conf safely and refuses symlinks', () 
 		eq(readfile(root + '/etc/qosify/00-defaults.conf'), 'tcp:53\tvoice\nudp:53\tvoice\n');
 		eq(write_rules({ root }, 'bad\0byte'), STATUS.INVALID_ARGUMENT);
 
+		let large = 'tcp:53\tvoice\n';
+		while (length(large) <= 65536)
+			large += large;
+		writefile(root + '/etc/qosify/00-defaults.conf', large);
+		eq(rules({ root }).truncated, true);
+		eq(write_rules({ root }, 'tcp:53\tvoice\n'), STATUS.NOT_SUPPORTED);
+		eq(length(readfile(root + '/etc/qosify/00-defaults.conf')), length(large));
+
 		unlink(root + '/etc/qosify/00-defaults.conf');
 		symlink('/etc/passwd', root + '/etc/qosify/00-defaults.conf');
 		eq(rules({ root }), STATUS.NOT_FOUND);
@@ -96,7 +104,8 @@ test('service: validates strict action allowlist', () => {
 			service(ctx, a);
 		eq(length(spawned), 6);
 		eq(spawned[0], [ RUNNER, 'qosify', '/etc/init.d/qosify', 'start' ]);
-		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		for (let bad in [ 'invalid', 'start\nstop', 'stop\n', '' ])
+			eq(service(ctx, bad), STATUS.INVALID_ARGUMENT);
 	});
 });
 

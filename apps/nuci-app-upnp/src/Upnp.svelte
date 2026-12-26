@@ -7,84 +7,104 @@
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Badge,
 		DataTable,
+		Fields,
 		formatDateTime,
 		getNuciContext,
+		Loading,
+		poll,
 		Section,
 		SectionList,
 		Select,
 		TextField,
 		Toggle,
 		validators,
-		poll,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { upnpApi, type Redirect } from './api';
+	import { ports } from './rules';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 
 	const api = $derived(upnpApi(host));
+	const writable = $derived(host.uci.canWrite('upnpd'));
 	let running = $state<boolean | null>(null);
 	let redirects = $state<Redirect[]>([]);
+	let error = $state('');
 
 	async function refresh() {
 		try {
-			const s = await api.status();
-			running = s.running;
-			redirects = s.redirects;
-		} catch {
+			({ running, redirects } = await api.status());
+			error = '';
+		} catch (e) {
 			running = null;
+			error = String((e as Error)?.message ?? e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci.load('upnpd');
+		host.uci.load('upnpd').catch((e) => (error = String((e as Error)?.message ?? e)));
 		return poll(refresh, 5000);
 	});
 </script>
 
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
 <Section title={t('upnp.settings')} description={t('upnp.help')}>
 	{#snippet actions()}
 		{#if running !== null}
-			<span class="badge {running ? 'badge-success' : 'badge-ghost'}" data-testid="upnp-state"
-				>{running ? t('upnp.running') : t('upnp.stopped')}</span
+			<Badge kind={running ? 'success' : 'neutral'} testid="upnp-state"
+				>{t(running ? 'ui.service.running' : 'ui.service.stopped')}</Badge
 			>
 		{/if}
 	{/snippet}
 	{#if uci.isLoaded('upnpd')}
-		<Toggle
-			label={t('upnp.enabled')}
-			uci="upnpd.config.enabled"
-			default={false}
-			testid="upnp-enabled"
-		/>
-		<Toggle label={t('upnp.enable_upnp')} uci="upnpd.config.enable_upnp" default={true} />
-		<Toggle label={t('upnp.enable_natpmp')} uci="upnpd.config.enable_natpmp" default={true} />
-		<Toggle
-			label={t('upnp.secure_mode')}
-			uci="upnpd.config.secure_mode"
-			default={true}
-			description={t('upnp.secure_mode_help')}
-		/>
-		<TextField
-			label={t('upnp.download')}
-			uci="upnpd.config.download"
-			validate={validators.integer(0, 100_000_000)}
-			description={t('upnp.speed_help')}
-		/>
-		<TextField
-			label={t('upnp.upload')}
-			uci="upnpd.config.upload"
-			validate={validators.integer(0, 100_000_000)}
-		/>
-		<TextField
-			label={t('upnp.external_ip')}
-			uci="upnpd.config.external_ip"
-			validate={validators.ipv4}
-			description={t('upnp.external_ip_help')}
-			testid="upnp-external-ip"
-		/>
+		<Fields>
+			<Toggle
+				label={t('upnp.enabled')}
+				uci="upnpd.config.enabled"
+				default={true}
+				testid="upnp-enabled"
+			/>
+			<Toggle
+				label={t('upnp.secure_mode')}
+				uci="upnpd.config.secure_mode"
+				default={true}
+				description={t('upnp.secure_mode_help')}
+			/>
+			<Toggle label={t('upnp.enable_upnp')} uci="upnpd.config.enable_upnp" default={true} />
+			<Toggle
+				label={t('upnp.enable_natpmp')}
+				uci="upnpd.config.enable_natpmp"
+				default={true}
+			/>
+			<TextField
+				label={t('upnp.download')}
+				uci="upnpd.config.download"
+				validate={validators.integer(0, 10_000_000)}
+				description={t('upnp.speed_help')}
+				testid="upnp-download"
+			/>
+			<TextField
+				label={t('upnp.upload')}
+				uci="upnpd.config.upload"
+				validate={validators.integer(0, 10_000_000)}
+				testid="upnp-upload"
+			/>
+			<TextField
+				label={t('upnp.external_ip')}
+				uci="upnpd.config.external_ip"
+				validate={validators.ipv4}
+				description={t('upnp.external_ip_help')}
+				testid="upnp-external-ip"
+			/>
+		</Fields>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
@@ -95,6 +115,7 @@
 		rowKey={(r) => `${r.proto}:${r.external_port}`}
 		empty={t('upnp.no_redirects')}
 		columns={[
+			{ key: 'description', label: t('upnp.description'), sortable: true },
 			{ key: 'proto', label: t('upnp.proto') },
 			{
 				key: 'external_port',
@@ -102,16 +123,15 @@
 				align: 'right',
 				sortable: true,
 			},
-			{ key: 'client', label: t('upnp.client'), sortable: true },
+			{ key: 'client', label: t('upnp.client'), sortable: true, mono: true },
 			{ key: 'internal_port', label: t('upnp.internal_port'), align: 'right' },
-			{ key: 'description', label: t('upnp.description') },
 			{ key: 'expires', label: t('upnp.expires') },
 		]}
 	>
 		{#snippet cell(r, c)}
 			{#if c.key === 'expires'}{r.expires ? formatDateTime(r.expires) : t('upnp.permanent')}
-			{:else if c.key === 'client'}<span class="font-mono text-xs">{r.client}</span>
-			{:else}{r[c.key as 'proto' | 'external_port' | 'internal_port' | 'description']}{/if}
+			{:else if c.key === 'description'}{r.description || '—'}
+			{:else}{r[c.key as 'proto' | 'client' | 'external_port' | 'internal_port']}{/if}
 		{/snippet}
 	</DataTable>
 </Section>
@@ -122,6 +142,7 @@
 			config="upnpd"
 			type="perm_rule"
 			testid="upnp-rules"
+			movable
 			addLabel={t('upnp.add_rule')}
 			editTitle={t('upnp.rule')}
 			defaults={{
@@ -132,37 +153,56 @@
 			}}
 			columns={[
 				{ option: 'comment', label: t('upnp.description') },
-				{ option: 'action', label: t('upnp.action') },
-				{ option: 'ext_ports', label: t('upnp.external_port') },
-				{ option: 'int_addr', label: t('upnp.client') },
-				{ option: 'int_ports', label: t('upnp.internal_port') },
+				{
+					option: 'action',
+					label: t('upnp.action'),
+					format: (v) => t(v === 'allow' ? 'upnp.allow' : 'upnp.deny'),
+				},
+				{ option: 'ext_ports', label: t('upnp.external_ports'), mono: true },
+				{ option: 'int_addr', label: t('upnp.client'), mono: true },
+				{ option: 'int_ports', label: t('upnp.internal_ports'), mono: true },
 			]}
 		>
 			{#snippet editor(s)}
-				<TextField label={t('upnp.description')} uci="upnpd.{s}.comment" />
-				<Select
-					label={t('upnp.action')}
-					uci="upnpd.{s}.action"
-					options={[
-						{ value: 'allow', label: t('upnp.allow') },
-						{ value: 'deny', label: t('upnp.deny') },
-					]}
-				/>
-				<TextField
-					label={t('upnp.external_port')}
-					uci="upnpd.{s}.ext_ports"
-					validate={validators.portRange}
-				/>
-				<TextField
-					label={t('upnp.client')}
-					uci="upnpd.{s}.int_addr"
-					validate={validators.ipOrCidr}
-				/>
-				<TextField
-					label={t('upnp.internal_port')}
-					uci="upnpd.{s}.int_ports"
-					validate={validators.portRange}
-				/>
+				<Fields>
+					<TextField
+						label={t('upnp.description')}
+						uci="upnpd.{s}.comment"
+						maxlength={64}
+						testid="upnp-rule-comment"
+					/>
+					<Select
+						label={t('upnp.action')}
+						uci="upnpd.{s}.action"
+						default="deny"
+						options={[
+							{ value: 'allow', label: t('upnp.allow') },
+							{ value: 'deny', label: t('upnp.deny') },
+						]}
+					/>
+					<TextField
+						label={t('upnp.external_ports')}
+						uci="upnpd.{s}.ext_ports"
+						validate={ports}
+						placeholder="0-65535"
+						testid="upnp-rule-ext"
+					/>
+					<TextField
+						label={t('upnp.internal_ports')}
+						uci="upnpd.{s}.int_ports"
+						validate={ports}
+						placeholder="0-65535"
+						testid="upnp-rule-int"
+					/>
+					<TextField
+						label={t('upnp.client')}
+						uci="upnpd.{s}.int_addr"
+						validate={validators.cidr4}
+						placeholder="0.0.0.0/0"
+						description={t('upnp.client_help')}
+						testid="upnp-rule-client"
+					/>
+				</Fields>
 			{/snippet}
 		</SectionList>
 	</Section>

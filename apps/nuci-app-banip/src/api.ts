@@ -93,7 +93,7 @@ export interface LogEntry {
 	text: string;
 }
 export type ListName = 'allow' | 'block';
-export type Action = 'reload' | 'restart' | 'start' | 'stop' | 'report';
+export type Action = 'reload' | 'restart' | 'start' | 'stop' | 'enable' | 'disable' | 'report';
 
 export const banipApi = (host: HostContext) => ({
 	status: () => host.call<BanipStatus>('nuci.banip', 'status'),
@@ -188,9 +188,9 @@ export const allowflag = (s: string) =>
 export const expiry = (s: string) =>
 	s === '' || /^([1-9][0-9]*(ms|s|m|h|d))+$/.test(s) ? null : 'banip.expiry_invalid';
 /**
- * Log patterns (grep expressions): printable text without backslash, quotes,
- * dollar or backtick. banIP evaluates the value in a shell variable
- * assignment, so those characters are not accepted.
+ * Log patterns (grep expressions, optionally after "first:" or "last:"):
+ * printable text without backslash, quotes, dollar or backtick, which banIP
+ * passes through several shell and awk layers.
  */
 export const logterm = (s: string) =>
 	/^[\x20-\x7e]{1,200}$/.test(s) && !/[\\"$`]/.test(s) ? null : 'banip.logterm_invalid';

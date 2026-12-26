@@ -10,8 +10,8 @@ import { lsdir, stat } from 'fs';
 import { context } from 'nuci.util';
 import { start, status } from 'nuci.job';
 
-const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/;
-const QUERY_RE = /^[A-Za-z0-9._+-]{2,64}$/;
+const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/s;
+const QUERY_RE = /^[A-Za-z0-9._+-]{2,64}$/s;
 const MAX_RESULTS = 200;
 // apk keeps downloaded repository indexes here; /var is tmpfs on OpenWrt, so
 // they are gone after every reboot until `apk update` runs again.
@@ -108,7 +108,7 @@ function lists(ctx) {
 	let count = 0, updated = null;
 
 	for (let f in lsdir(ctx.root + INDEX_DIR) ?? []) {
-		if (!match(f, /^APKINDEX\..+\.tar\.gz$/))
+		if (!match(f, /^APKINDEX\..+\.tar\.gz$/s))
 			continue;
 
 		count++;

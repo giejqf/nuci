@@ -9,7 +9,8 @@ lab_put /tmp "$nuci_repo/dist/feed/nuci-app-tor-0.6.0-r1.apk"
 
 lab_ssh 'sh -s' <<'NUCI_TOR_PACKAGE'
 set -eu
-umask 077
+# The daemon has its own user: start it with the umask it gets at boot.
+umask 022
 home=/tmp/nuci-tor-package
 [ ! -e "$home" ]
 mkdir -m 700 "$home"

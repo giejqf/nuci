@@ -64,7 +64,7 @@ test('parse_log: keeps the package\'s own tags, drops unrelated daemons', () => 
 
 	ok(length(l) > 5);
 	eq(l[length(l) - 1], { time: 'Tue Oct 27 02:33:01 2026', level: 'err', text: 'State moved to /etc/acme/router.nuci-e2e.example_ecc.failed-1793068381' });
-	eq(length(filter(l, x => match(x.text, /Exit \(root\)/))), 0);
+	eq(length(filter(l, x => match(x.text, /Exit \(root\)/s))), 0);
 	// ... nor is a certificate echoed in PEM form
 	eq(parse_log('Tue Oct 27 03:06:44 2026 daemon.info hook[12738]: -----BEGIN CERTIFICATE-----\nTue Oct 27 03:06:44 2026 daemon.info hook[12738]: MIIBszCCAVqgAwIBAgIUOAZNA7QOyfSGXhi6t6z76U0OVoIwCgYIKoZIzj0EAwIw\nTue Oct 27 03:06:44 2026 daemon.info hook[12738]: c+T8l5bXNg==\nTue Oct 27 03:06:44 2026 daemon.info hook[12738]: -----END CERTIFICATE-----\nTue Oct 27 03:06:44 2026 daemon.info hook[12738]: Cert success.\n'),
 		[ { time: 'Tue Oct 27 03:06:44 2026', level: 'info', text: 'Cert success.' } ]);
@@ -108,9 +108,9 @@ test('status: a certificate no section claims is listed as unmanaged; expiry is 
 });
 
 test('status: unsafe domains never reach a path; nothing installed is reported', () => {
-	let s = status(ctx('root', { t1: { domains: [ '../../etc/passwd' ] }, t2: { domains: [ 'a/../b' ] }, t3: {} }));
+	let s = status(ctx('root', { t1: { domains: [ '../../etc/passwd' ] }, t2: { domains: [ 'a/../b' ] }, t3: {}, t4: { domains: [ 'router.example\nx' ] } }));
 
-	eq(map(s.certs, x => [ x.issued, length(x.files) ]), [ [ false, 0 ], [ false, 0 ], [ false, 0 ], [ true, 4 ] ]);
+	eq(map(s.certs, x => [ x.issued, length(x.files) ]), [ [ false, 0 ], [ false, 0 ], [ false, 0 ], [ false, 0 ], [ true, 4 ] ]);
 
 	s = status(ctx('empty', { t1: { domains: [ 'router.example' ] } }, {}));
 	eq([ s.installed, s.email, s.running, s.scheduled, s.boot, length(s.certs) ], [ false, false, false, false, false, 1 ]);

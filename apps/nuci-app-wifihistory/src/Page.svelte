@@ -1,336 +1,193 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Status → Wi-Fi history: the collector service and the stations it has seen. -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { Radar, Trash2 } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
-	import { Play, RefreshCw, RotateCw, Square, Trash2 } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { Section, toasts } from '@nuci/ui';
 	import {
-		clearHistory,
-		getStatus,
-		runService,
-		triggerPoll,
-		type WifiHistoryAction,
-		type WifiHistoryStatus,
-	} from './api';
-	import { filterStations, formatTimestamp, type StationFilter } from './wifihistory';
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		formatDateTime,
+		getNuciContext,
+		Loading,
+		Modal,
+		poll,
+		Section,
+		Select,
+		ServiceControls,
+		toasts,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { wifiHistoryApi, type WifiHistoryStatus } from './api';
 
 	let { host }: { host: HostContext } = $props();
+	const uci = getNuciContext().uci;
+	const api = $derived(wifiHistoryApi(host));
 	const canControl = $derived(host.hasAccess('nuci-app-wifihistory', 'write'));
 
 	let status = $state<WifiHistoryStatus | null>(null);
-	let filterState = $state<StationFilter>('all');
-	let search = $state('');
-	let loading = $state(true);
 	let busy = $state(false);
-	let error = $state<string | null>(null);
-	let pollTimer: ReturnType<typeof setInterval> | null = null;
+	let error = $state('');
+	let show = $state('all');
+	let clearing = $state(false);
 
-	const visibleStations = $derived(filterStations(status?.history ?? [], filterState, search));
+	const stations = $derived(
+		(status?.history ?? []).filter(
+			(s) => show === 'all' || s.connected === (show === 'connected'),
+		),
+	);
 
-	function stopPoll(): void {
-		if (pollTimer) {
-			clearInterval(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadAll(): Promise<void> {
-		loading = true;
-		error = null;
+	async function refresh() {
 		try {
-			const st = await getStatus(host);
-			status = st;
-			if (!st.job.running) stopPoll();
+			status = await api.status();
+			error = '';
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
+			error = String((e as Error).message ?? e);
 		}
 	}
 
-	async function refreshStatus(): Promise<void> {
-		try {
-			const st = await getStatus(host);
-			status = st;
-			if (!st.job.running) stopPoll();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		}
-	}
+	onMount(() => poll(refresh, 3000));
 
-	async function triggerService(action: WifiHistoryAction): Promise<void> {
-		if (!canControl) return;
+	async function act(call: () => Promise<unknown>) {
 		busy = true;
-		error = null;
 		try {
-			await runService(host, action);
-			stopPoll();
-			pollTimer = setInterval(() => {
-				void refreshStatus();
-			}, 1000);
-			await refreshStatus();
+			await call();
+			await refresh();
 		} catch (e) {
-			const msg = e instanceof Error ? e.message : String(e);
-			error = t('app.wifihistory.error_service', { error: msg });
-			toasts.error(error);
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	async function handlePoll(): Promise<void> {
-		if (!canControl) return;
-		busy = true;
-		try {
-			await triggerPoll(host);
-			await refreshStatus();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			busy = false;
-		}
+	async function clear() {
+		await act(api.clear);
+		clearing = false;
 	}
-
-	async function handleClear(): Promise<void> {
-		if (!canControl) return;
-		busy = true;
-		try {
-			await clearHistory(host);
-			await refreshStatus();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			busy = false;
-		}
-	}
-
-	onMount(() => {
-		void loadAll();
-	});
-
-	onDestroy(() => {
-		stopPoll();
-	});
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div>
-			<h1 class="text-2xl font-semibold">{t('app.wifihistory.title')}</h1>
-			<p class="text-sm text-base-content/70">{t('app.wifihistory.subtitle')}</p>
-		</div>
-		<button
-			type="button"
-			class="btn btn-sm btn-ghost gap-2"
-			data-testid="wifihistory-refresh"
-			disabled={loading}
-			onclick={() => void loadAll()}
-		>
-			<RefreshCw class="h-4 w-4" />
-			{t('app.wifihistory.refresh')}
-		</button>
-	</div>
+{#if !canControl}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-	{#if error}
-		<div class="alert alert-error text-sm" role="alert">{error}</div>
-	{/if}
-
+<Section title={t('ui.service.title')} description={t('app.wifihistory.subtitle')}>
 	{#if status}
-		<Section title={t('app.wifihistory.service')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span
-						class="badge {status.running ? 'badge-success' : 'badge-neutral'}"
-						data-testid="wifihistory-state"
-					>
-						{status.running
-							? t('app.wifihistory.running')
-							: t('app.wifihistory.stopped')}
-					</span>
-					<span class="badge badge-outline">
-						{status.enabled
-							? t('app.wifihistory.boot_enabled')
-							: t('app.wifihistory.boot_disabled')}
-					</span>
-					{#each status.instances as inst (inst.name)}
-						{#if inst.pid}
-							<span class="badge badge-ghost font-mono text-xs">
-								{t('app.wifihistory.pid', { pid: String(inst.pid) })}
-							</span>
-						{/if}
-					{/each}
-					{#if status.job.running}
-						<span class="text-xs text-base-content/70"
-							>{t('app.wifihistory.job_running')}</span
-						>
-					{/if}
-				</div>
-
-				<div class="flex flex-wrap gap-2">
-					{#if status.running}
-						<button
-							type="button"
-							class="btn btn-sm btn-warning gap-1"
-							data-testid="wifihistory-stop"
-							disabled={!canControl || busy || status.job.running}
-							onclick={() => void triggerService('stop')}
-						>
-							<Square class="h-3.5 w-3.5" />
-							{t('app.wifihistory.stop')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline gap-1"
-							data-testid="wifihistory-restart"
-							disabled={!canControl || busy || status.job.running}
-							onclick={() => void triggerService('restart')}
-						>
-							<RotateCw class="h-3.5 w-3.5" />
-							{t('app.wifihistory.restart')}
-						</button>
-					{:else}
-						<button
-							type="button"
-							class="btn btn-sm btn-primary gap-1"
-							data-testid="wifihistory-start"
-							disabled={!canControl || busy || status.job.running}
-							onclick={() => void triggerService('start')}
-						>
-							<Play class="h-3.5 w-3.5" />
-							{t('app.wifihistory.start')}
-						</button>
-					{/if}
-					<button
-						type="button"
-						class="btn btn-sm btn-outline"
-						data-testid="wifihistory-poll"
-						disabled={!canControl || busy}
-						onclick={() => void handlePoll()}
-					>
-						{t('app.wifihistory.poll_now')}
-					</button>
-					<button
-						type="button"
-						class="btn btn-sm btn-ghost text-error gap-1"
-						data-testid="wifihistory-clear"
-						disabled={!canControl || busy}
-						onclick={() => void handleClear()}
-					>
-						<Trash2 class="h-3.5 w-3.5" />
-						{t('app.wifihistory.clear')}
-					</button>
-					<button
-						type="button"
-						class="btn btn-sm btn-ghost"
-						data-testid="wifihistory-boot"
-						disabled={!canControl || busy || status.job.running}
-						onclick={() => void triggerService(status?.enabled ? 'disable' : 'enable')}
-					>
-						{status.enabled
-							? t('app.wifihistory.disable_boot')
-							: t('app.wifihistory.enable_boot')}
-					</button>
-				</div>
-			</div>
-		</Section>
+		<ServiceControls
+			testid="wifihistory"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			{canControl}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={(action: ServiceAction) => void act(() => api.service(action))}
+		/>
+	{:else if !error}
+		<Loading />
 	{/if}
+</Section>
 
+{#if status}
 	<Section title={t('app.wifihistory.stations')}>
-		<div class="mb-4 flex flex-wrap items-center gap-3">
-			<div class="join">
-				<button
-					type="button"
-					class="btn btn-xs join-item {filterState === 'all'
-						? 'btn-primary'
-						: 'btn-outline'}"
-					onclick={() => (filterState = 'all')}
-				>
-					{t('app.wifihistory.filter_all')}
-				</button>
-				<button
-					type="button"
-					class="btn btn-xs join-item {filterState === 'connected'
-						? 'btn-primary'
-						: 'btn-outline'}"
-					onclick={() => (filterState = 'connected')}
-				>
-					{t('app.wifihistory.filter_connected')}
-				</button>
-				<button
-					type="button"
-					class="btn btn-xs join-item {filterState === 'disconnected'
-						? 'btn-primary'
-						: 'btn-outline'}"
-					onclick={() => (filterState = 'disconnected')}
-				>
-					{t('app.wifihistory.filter_disconnected')}
-				</button>
-			</div>
-			<input
-				type="text"
-				class="input input-bordered input-xs w-64"
-				aria-label={t('app.wifihistory.search')}
-				placeholder={t('app.wifihistory.search')}
-				bind:value={search}
+		{#snippet actions()}
+			<Select
+				inline
+				label={t('app.wifihistory.show')}
+				bind:value={show}
+				options={['all', 'connected', 'offline'].map((value) => ({
+					value,
+					label: t(`app.wifihistory.${value}`),
+				}))}
+				testid="wifihistory-show"
 			/>
-		</div>
-
-		{#if visibleStations.length === 0}
-			<p class="text-sm text-base-content/70" data-testid="wifihistory-empty">
-				{t('app.wifihistory.no_stations')}
-			</p>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="table table-sm" data-testid="wifihistory-table">
-					<thead>
-						<tr>
-							<th>{t('app.wifihistory.col_status')}</th>
-							<th>{t('app.wifihistory.col_mac')}</th>
-							<th>{t('app.wifihistory.col_host')}</th>
-							<th>{t('app.wifihistory.col_network')}</th>
-							<th>{t('app.wifihistory.col_signal')}</th>
-							<th>{t('app.wifihistory.col_first')}</th>
-							<th>{t('app.wifihistory.col_last')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each visibleStations as sta (sta.mac)}
-							<tr>
-								<td>
-									<span
-										class="badge badge-xs {sta.connected
-											? 'badge-success'
-											: 'badge-neutral'}"
-									>
-										{sta.connected
-											? t('app.wifihistory.connected')
-											: t('app.wifihistory.disconnected')}
-									</span>
-								</td>
-								<td class="font-mono text-xs">{sta.mac}</td>
-								<td class="text-xs">
-									<div>{sta.hostname || '-'}</div>
-									{#if sta.ipv4}
-										<div class="font-mono text-base-content/70">{sta.ipv4}</div>
-									{/if}
-								</td>
-								<td class="text-xs">
-									<div>{sta.network || '-'}</div>
-									{#if sta.ifname}
-										<div class="font-mono text-base-content/70">
-											{sta.ifname}
-										</div>
-									{/if}
-								</td>
-								<td class="font-mono text-xs">{sta.signal} / {sta.noise} dBm</td>
-								<td class="text-xs">{formatTimestamp(sta.first_seen)}</td>
-								<td class="text-xs">{formatTimestamp(sta.last_seen)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+			{#if canControl}
+				<Button
+					icon={Radar}
+					busy={status?.check.running}
+					disabled={busy}
+					onclick={() => void act(api.poll)}
+					testid="wifihistory-poll">{t('app.wifihistory.check')}</Button
+				>
+				<Button
+					kind="ghost-danger"
+					icon={Trash2}
+					disabled={busy || !status?.history.length}
+					onclick={() => (clearing = true)}
+					testid="wifihistory-clear">{t('app.wifihistory.clear')}</Button
+				>
+			{/if}
+		{/snippet}
+		{#if status.check.rc}
+			<Alert kind="error">{t('app.wifihistory.check_failed')}</Alert>
 		{/if}
+		<DataTable
+			testid="wifihistory-table"
+			rows={stations}
+			rowKey={(s) => s.mac}
+			filter={status.history.length > 0}
+			empty={t(status.history.length ? 'app.wifihistory.none_shown' : 'app.wifihistory.none')}
+			columns={[
+				{
+					key: 'hostname',
+					label: t('app.wifihistory.station'),
+					sortable: true,
+					value: (s) => `${s.hostname} ${s.mac}`,
+				},
+				{ key: 'ipv4', label: t('app.wifihistory.address'), mono: true },
+				{
+					key: 'network',
+					label: t('app.wifihistory.network'),
+					sortable: true,
+					value: (s) => `${s.network} ${s.ifname}`,
+				},
+				{
+					key: 'signal',
+					label: t('app.wifihistory.signal'),
+					align: 'right',
+					sortable: true,
+				},
+				{
+					key: 'first_seen',
+					label: t('app.wifihistory.first'),
+					sortable: true,
+				},
+				{
+					key: 'last_seen',
+					label: t('app.wifihistory.last'),
+					sortable: true,
+					value: (s) => (s.connected ? Infinity : s.last_seen),
+				},
+			]}
+		>
+			{#snippet cell(s, column)}
+				{#if column.key === 'hostname'}
+					{#if s.hostname}<div>{s.hostname}</div>{/if}
+					<div class="font-mono text-xs">{s.mac}</div>
+				{:else if column.key === 'network'}
+					{#if s.network}<div>{s.network}</div>{/if}
+					<div class="font-mono text-xs">{s.ifname || '—'}</div>
+				{:else if column.key === 'ipv4'}
+					{s.ipv4 || '—'}
+				{:else if column.key === 'signal'}
+					{s.signal ? t('app.wifihistory.dbm', { value: s.signal }) : '—'}
+				{:else if column.key === 'last_seen' && s.connected}
+					<Badge kind="success">{t('app.wifihistory.connected')}</Badge>
+				{:else}
+					{formatDateTime(column.key === 'first_seen' ? s.first_seen : s.last_seen)}
+				{/if}
+			{/snippet}
+		</DataTable>
 	</Section>
-</div>
+{/if}
+
+<Modal bind:open={clearing} title={t('app.wifihistory.clear_title')} testid="wifihistory-confirm">
+	{t('app.wifihistory.clear_text')}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (clearing = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" {busy} onclick={() => void clear()} testid="wifihistory-clear-confirm"
+			>{t('app.wifihistory.clear')}</Button
+		>
+	{/snippet}
+</Modal>

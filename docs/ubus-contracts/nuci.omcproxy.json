@@ -1,29 +1,46 @@
 {
 	"object": "nuci.omcproxy",
-	"package": "nuci-app-omcproxy",
-	"methods": {
-		"status": {
-			"access": "read",
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "number|null",
-				"active_proxies": "string[]",
-				"networks": "string[]",
-				"job": "object"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 4253,
+				"active_proxies": [
+					"eth1,br-lan,scope=global"
+				],
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "omcproxy",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"access": "write",
+		{
+			"method": "service",
 			"args": {
-				"action": "start|stop|restart|reload|enable|disable"
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"status": 2
 		}
-	}
+	]
 }

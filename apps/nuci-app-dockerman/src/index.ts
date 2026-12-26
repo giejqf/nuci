@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-dockerman: Dockerman (services/dockerman).
+// nuci-app-dockerman: Docker (services/dockerman).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Dockerman from './Dockerman.svelte';
@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'dockerman',
 	path: 'services/dockerman',
-	title: 'Dockerman',
+	title: 'Docker',
 	titleKey: 'dockerman.nav',
 	component: Dockerman,
 	css,

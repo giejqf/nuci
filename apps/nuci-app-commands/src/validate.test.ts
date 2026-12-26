@@ -1,23 +1,33 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from 'vitest';
-import { idOk, pathOk, parseArgs } from './validate';
-test('IDs, executable locations and argument arrays', () => {
-	expect(idOk('test_1')).toBe(true);
-	expect(idOk('../x')).toBe(false);
-	expect(pathOk('/bin/echo')).toBe(true);
-	expect(pathOk('/bin/../sh')).toBe(false);
-	expect(pathOk('/tmp/x')).toBe(false);
-	expect(parseArgs('["hello world","$(reboot)",""]')).toEqual(['hello world', '$(reboot)', '']);
+import { argsError, commandLine, idError, pathError, toArgs } from './validate';
+
+test('names and program locations', () => {
+	expect(idError('test_1')).toBeNull();
+	for (const id of ['../x', 'Test', '1st', 'a-b', 'a'.repeat(25), 'ok\n'])
+		expect(idError(id)).toBe('commands.id_invalid');
+	expect(pathError('/bin/echo')).toBeNull();
+	expect(pathError('/etc/nuci/commands/report.sh')).toBeNull();
+	for (const path of ['/bin/../sh', '/tmp/x', 'echo', '/bin/', '/bin/a b', '/bin/echo\n/tmp/x'])
+		expect(pathError(path)).toBe('commands.path_invalid');
 });
-test('argument bounds and malformed arrays', () => {
-	for (const s of [
-		'{}',
-		'[1]',
-		'null',
-		'["\\u0000"]',
-		'["\\n"]',
-		JSON.stringify(Array(33).fill('x')),
-		JSON.stringify(['é'.repeat(1100)]),
+
+test('arguments are lines, taken literally', () => {
+	expect(toArgs('')).toEqual([]);
+	expect(toArgs('hello world\n$(reboot)\n; ls\n')).toEqual(['hello world', '$(reboot)', '; ls']);
+	expect(toArgs('  a\n\nb\r\n\n')).toEqual(['  a', '', 'b']);
+	expect(argsError('-la\n/tmp')).toBeNull();
+	expect(argsError('a\0b')).toBe('commands.args_invalid');
+	for (const text of [
+		'x\n'.repeat(33),
+		'é'.repeat(1100),
+		Array(9).fill('x'.repeat(1000)).join('\n'),
 	])
-		expect(parseArgs(s)).toBeNull();
+		expect(argsError(text)).toBe('commands.args_too_long');
+});
+
+test('the shown command line quotes what is not a plain word', () => {
+	expect(commandLine('/bin/echo', ['-n', 'a b', '$(x)', ''])).toBe(
+		'/bin/echo -n "a b" "$(x)" ""',
+	);
 });

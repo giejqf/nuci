@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
-import { login } from '../lib/ui';
+import { login, saveAndApply } from '../lib/ui';
 import { slow } from '../lib/timing';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
@@ -17,13 +17,7 @@ async function api() {
 }
 
 /** Save & Apply and wait for the confirm; asserts the rollback countdown ran. */
-async function applyWithRollback(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
+const applyWithRollback = (page: Page) => saveAndApply(page, { countdown: true });
 
 test.describe.configure({ mode: 'serial' });
 
@@ -452,7 +446,12 @@ test('interfaces: a protocol installed later is usable after restarting the netw
 		timeout: slow(150_000),
 	});
 	await expect(page.getByTestId('iface-proto-pending')).toHaveCount(0);
-	expect(Object.keys(await rpc.network.protoHandlers())).toContain('ipip');
+	// The restart can also close the connection this client kept open: ask again.
+	await expect
+		.poll(async () => Object.keys(await rpc.network.protoHandlers().catch(() => ({}))), {
+			timeout: slow(30_000),
+		})
+		.toContain('ipip');
 
 	await page.getByTestId('iface-add').click();
 	await page.getByTestId('new-iface-name').fill('e2eipip');

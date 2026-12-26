@@ -30,8 +30,8 @@ const ACTIONS = {
 	start: [ INIT, 'start' ],
 	stop: [ INIT, 'stop' ],
 	restart: [ INIT, 'restart' ],
-	enable: [ '/bin/sh', '-c', `${INIT} enable && ${INIT} start` ],
-	disable: [ '/bin/sh', '-c', `${INIT} stop; ${INIT} disable` ],
+	enable: [ INIT, 'enable' ],
+	disable: [ INIT, 'disable' ],
 };
 
 const MAX_SOURCES = 512;
@@ -42,12 +42,11 @@ const DEFAULT_SINCE = 3600;
 const MIN_POINTS = 10;
 const MAX_POINTS = 720;
 const DEFAULT_POINTS = 240;
-const LOG_LINES = 15;
+const LOG_LINES = 50;
 
-const PATH_RE = /^\/[A-Za-z0-9_.\/-]*$/;
-const NAME_RE = /^[A-Za-z0-9_]{1,64}$/;
-const TYPE_RE = /^[A-Za-z0-9_]{1,64}$/;
-const NUM_RE = /^-?[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?$/;
+const PATH_RE = /^\/[A-Za-z0-9_.\/-]*$/s;
+const NAME_RE = /^[A-Za-z0-9_]{1,64}$/s;
+const TYPE_RE = /^[A-Za-z0-9_]{1,64}$/s;
 
 // Directory the rrdtool plugin writes to; null when it is not (validly) set,
 // in which case collectd would write relative to its BaseDir.
@@ -111,7 +110,7 @@ function split_file(file) {
 }
 
 function rrd_files(c, path) {
-	return filter(sort(lsdir(c.root + path) ?? []), (f) => safe_name(f) && match(f, /\.rrd$/) != null);
+	return filter(sort(lsdir(c.root + path) ?? []), (f) => safe_name(f) && match(f, /\.rrd$/s) != null);
 }
 
 // Which data sets exist: [{ plugin, instance, files: ["cpu-idle", ...] }]
@@ -145,54 +144,46 @@ function sources(ctx) {
 	return { datadir: dir, host, hosts: hosts(c, dir), sources: out };
 }
 
-// rrdtool fetch output ("timestamp ds1 ds2" header, then "<ts>: v1 v2" rows;
-// "nan" for unknown) -> { ds: [...], rows: [[ts, [v...]]] }
-function parse_fetch(text) {
-	let ds = null, rows = [];
-
+// The data sources of a file: the header of `rrdtool fetch` ("timestamp ds1 ds2").
+function parse_header(text) {
 	for (let l in lines(text)) {
-		let m = match(l, /^([0-9]+):\s+(.*)$/);
+		if (index(l, ':') >= 0)
+			break;
 
-		if (!m) {
-			if (ds == null) {
-				let words = split(trim(l), /\s+/);
+		let ds = filter(split(trim(l), ' '), (w) => length(w) && w != 'timestamp');
 
-				if (words[0] == 'timestamp')
-					shift(words);
-
-				ds = words;
-			}
-
-			continue;
-		}
-
-		push(rows, [ +m[1], map(split(trim(m[2]), /\s+/), (v) => match(v, NUM_RE) ? +v : null) ]);
+		if (length(ds))
+			return ds;
 	}
 
-	return (ds == null) ? null : { ds, rows };
+	return [];
 }
 
-// Average the non-null values of every `k` consecutive rows.
-function downsample(times, columns, k) {
-	let t = [], cols = map(columns, () => []);
+// The rows of `rrdtool xport` ("<row><t>ts</t><v>v1</v>...</row>", "NaN" for
+// unknown) and its step -> { step, rows: [[ts, v...]] }.
+function parse_xport(text) {
+	let step = 0, rows = [];
 
-	for (let i = 0; i < length(times); i += k) {
-		push(t, times[i]);
+	for (let l in split(text ?? '', '\n')) {
+		let row = [];
 
-		for (let j = 0; j < length(columns); j++) {
-			let sum = 0, n = 0;
+		for (let part in split(l, '<')) {
+			let value = +substr(part, index(part, '>') + 1);
 
-			for (let r = i; r < i + k && r < length(times); r++)
-				if (columns[j].values[r] != null) {
-					sum += columns[j].values[r];
-					n++;
-				}
-
-			push(cols[j], n ? sum / n : null);
+			if (substr(part, 0, 5) == 'step>')
+				step = value;
+			else if (substr(part, 0, 2) == 't>')
+				push(row, value);
+			else if (substr(part, 0, 2) == 'v>')
+				// NaN and infinity have no difference to themselves
+				push(row, (value - value == 0) ? value : null);
 		}
+
+		if (length(row) > 1)
+			push(rows, row);
 	}
 
-	return { times: t, values: cols };
+	return { step, rows };
 }
 
 // The values of one plugin instance over the last `since` seconds, at most
@@ -242,71 +233,37 @@ function series(ctx, args) {
 	if (!length(found))
 		return STATUS.NOT_FOUND;
 
-	let res = int((since + points - 1) / points);
-	let ts = {}, cols = [];
+	// rrdtool averages and puts all files on one axis itself: rpcd answers
+	// nobody else meanwhile, and a month can be thousands of stored rows.
+	let argv = [ RRDTOOL, 'xport', '-s', `-${since}`, '-m', `${points}` ], cols = [];
 
 	for (let s in found) {
-		let out = c.run([ RRDTOOL, 'fetch', `${base}/${s.file}.rrd`, 'AVERAGE', '-r', `${res}`, '-s', `-${since}` ]);
-		let doc = parse_fetch(out);
+		let file = `${base}/${s.file}.rrd`;
 
-		if (doc == null)
-			continue;
+		for (let ds in parse_header(c.run([ RRDTOOL, 'fetch', file, 'AVERAGE', '-s', '-1' ]))) {
+			let id = `d${length(cols)}`;
 
-		for (let j = 0; j < length(doc.ds); j++) {
-			let values = {};
-
-			for (let row in doc.rows) {
-				ts[row[0]] = true;
-				values[row[0]] = row[1][j];
-			}
-
-			push(cols, { file: s.file, type: s.type, type_instance: s.type_instance, ds: doc.ds[j], map: values });
+			push(argv, `DEF:${id}=${replace(file, /[\\:]/gs, '\\$&')}:${ds}:AVERAGE`, `XPORT:${id}`);
+			push(cols, { file: s.file, type: s.type, type_instance: s.type_instance, ds });
 		}
 	}
 
-	let times = sort(map(keys(ts), (k) => +k));
+	let doc = length(cols) ? parse_xport(c.run(argv)) : { step: 0, rows: [] };
+	let rows = doc.rows, known = (row) => length(filter(row, (v) => v != null)) > 1;
 
-	// Rows nobody has a value for (RRD not filled yet, the row still open).
-	let first = null, last = null;
+	// Where rrdtool 1.0.50 averages, its first row holds a stray single sample.
+	shift(rows);
 
-	for (let i = 0; i < length(times); i++)
-		for (let col in cols)
-			if (col.map[times[i]] != null) {
-				first ??= i;
-				last = i;
-				break;
-			}
+	// From the first to the last row with a value.
+	while (length(rows) && !known(rows[0]))
+		shift(rows);
 
-	let columns = [];
-
-	if (first != null) {
-		times = slice(times, first, last + 1);
-
-		for (let col in cols)
-			push(columns, { ...col, values: map(times, (tm) => col.map[tm]) });
-	}
-	else {
-		times = [];
-	}
-
-	let step = (length(times) > 1) ? times[1] - times[0] : res;
-
-	if (length(times) > points * 5 / 4) {
-		let k = int((length(times) + points - 1) / points);
-		let d = downsample(times, columns, k);
-
-		times = d.times;
-		step *= k;
-
-		for (let j = 0; j < length(columns); j++)
-			columns[j].values = d.values[j];
-	}
+	while (length(rows) && !known(rows[-1]))
+		pop(rows);
 
 	return {
-		host, plugin, instance, since, step, times,
-		series: map(columns, (col) => ({
-			file: col.file, type: col.type, type_instance: col.type_instance, ds: col.ds, values: col.values,
-		})),
+		host, plugin, instance, since, step: doc.step, times: map(rows, (row) => row[0]),
+		series: map(cols, (col, i) => ({ ...col, values: map(rows, (row) => row[i + 1]) })),
 	};
 }
 
@@ -339,6 +296,13 @@ function parse_log(text) {
 	return slice(out, -LOG_LINES);
 }
 
+// The init script links this file in place of the generated configuration.
+function custom_config(c) {
+	let path = c.uci?.get('collectd', 'globals', 'alt_config_file');
+
+	return (type(path) == 'string' && length(path) && stat(c.root + path)) ? path : null;
+}
+
 function status(ctx) {
 	let c = context(ctx);
 
@@ -353,11 +317,12 @@ function status(ctx) {
 	let host = (dir != null) ? pick_host(c, dir) : null;
 
 	return {
-		enabled: length(glob(`${c.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
 		running,
 		rrdtool: stat(c.root + RRDTOOL) != null,
 		installed: filter(MODULES, (m) => stat(`${c.root}${PLUGIN_DIR}/${m}.so`) != null),
 		hostname: own_host(c),
+		custom_config: custom_config(c),
 		datadir: dir,
 		host,
 		...((host != null) ? dir_size(c, `${dir}/${host}`) : { bytes: 0, files: 0 }),
@@ -377,4 +342,4 @@ function service(ctx, action) {
 	return start(ctx, NAME, argv);
 }
 
-export { data_dir, parse_fetch, parse_log, sources, series, status, service };
+export { data_dir, parse_header, parse_log, parse_xport, sources, series, status, service };

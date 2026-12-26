@@ -51,7 +51,7 @@ test('SmartDNS: staged server/upstream settings, address.conf editor, live DNS r
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('smartdns-start')).toBeVisible();
+		await expect(page.getByTestId('smartdns-running')).toBeVisible();
 	}
 
 	try {
@@ -62,12 +62,17 @@ cp -p /etc/config/smartdns '${home}/config'
 [ -f /etc/smartdns/address.conf ] && cp -p /etc/smartdns/address.conf '${home}/address.conf' || true
 for c in network firewall dhcp uhttpd; do sha256sum "/etc/config/$c"; done > '${home}/core.sha'
 /etc/init.d/smartdns stop >/dev/null 2>&1 || true
+uci set smartdns.@smartdns[0].enabled='0'
 uci set smartdns.@smartdns[0].nuci_unknown='preserved'
 uci commit smartdns
 `);
 
 		await login(page, 'services/smartdns');
 		await expect(page.getByTestId('smartdns-enabled')).toBeVisible();
+
+		// Switched off in its settings, the init script starts nothing.
+		await expect(page.getByTestId('smartdns-switched-off')).toBeVisible();
+		await expect(page.getByTestId('smartdns-start')).toBeDisabled();
 
 		// Configure SmartDNS on port 6053 WITHOUT auto-modifying dnsmasq
 		await page.getByTestId('smartdns-enabled').click();
@@ -76,51 +81,53 @@ uci commit smartdns
 		await page.getByTestId('smartdns-port').fill('6053');
 
 		// Add local upstream server
-		await page.getByRole('tab', { name: 'Upstream Servers' }).click();
-		await page.getByTestId('smartdns-server-add').click();
-		await page.getByTestId('smartdns-upstream-name-0').fill('local-dns');
-		await page.getByTestId('smartdns-upstream-ip-0').fill('127.0.0.1');
-		await page.getByTestId('smartdns-upstream-port-0').fill('53');
+		await page.getByRole('tab', { name: 'Upstream servers' }).click();
+		await page.getByTestId('smartdns-servers-add').click();
+		const done = page.getByTestId('smartdns-servers-done');
+		await page.getByTestId('smartdns-server-label').fill('local-dns');
+		await page.getByTestId('smartdns-server-address').fill('127.0.0.1:53');
+		await done.click();
+		await expect(page.getByTestId('smartdns-servers-editor').getByRole('alert')).toBeVisible();
+		await page.getByTestId('smartdns-server-address').fill('127.0.0.1');
+		await page.getByTestId('smartdns-server-port').fill('53');
+		await done.click();
+		await expect(page.getByTestId('smartdns-servers')).toContainText('127.0.0.1:53');
 
 		await apply();
+		await expect(page.getByTestId('smartdns-switched-off')).toHaveCount(0);
 
 		// Edit /etc/smartdns/address.conf with a deterministic static A record
-		await page.getByRole('tab', { name: 'Config Files' }).click();
-		await page.getByTestId('smartdns-file-tab-address').click();
+		await page.getByRole('tab', { name: 'Files' }).click();
+		await page.getByTestId('smartdns-file').selectOption('address');
+		await expect(page.getByTestId('smartdns-file-save')).toBeDisabled();
 		await page
 			.getByTestId('smartdns-file-editor')
 			.fill('address /nuci.smartdns.test/10.99.88.77\n');
 		await page.getByTestId('smartdns-file-save').click();
+		await expect(page.getByTestId('smartdns-file-save')).toBeDisabled();
 
 		// Restart/start real smartdns and verify live UDP DNS query on 127.0.0.1:6053
 		await page.getByTestId('smartdns-restart').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).running).toBe(true);
 
-		const dnsAns = (
-			await ssh(`python3 - <<'PY'
-import socket, struct, time
-def build_q(name):
-    q = b''.join(bytes([len(p)]) + p.encode() for p in name.split('.')) + b'\\x00'
-    return struct.pack('!HHHHHH', 0x1234, 0x0100, 1, 0, 0, 0) + q + struct.pack('!HH', 1, 1)
-pkt = build_q('nuci.smartdns.test')
-for _ in range(20):
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.settimeout(1.5)
-        s.sendto(pkt, ('127.0.0.1', 6053))
-        resp, _ = s.recvfrom(512)
-        s.close()
-        ip = '.'.join(str(b) for b in resp[-4:])
-        print(ip)
-        raise SystemExit(0)
-    except Exception:
-        time.sleep(0.3)
-print('FAILED')
-raise SystemExit(1)
-PY`)
-		).trim();
-		expect(dnsAns).toBe('10.99.88.77');
+		// BusyBox nslookup only asks port 53: a private dnsmasq on 127.0.0.2
+		// passes the question on to SmartDNS over UDP.
+		const dnsAns = await ssh(`set -eu
+dnsmasq -C /dev/null -R -h -z -a 127.0.0.2 -p 53 -S 127.0.0.1#6053 -c 0 -x '${home}/dnsmasq.pid'
+trap 'kill "$(cat '${home}/dnsmasq.pid')"' EXIT
+for _ in $(seq 1 20); do
+	nslookup -type=a nuci.smartdns.test 127.0.0.2 && exit 0
+	sleep 1
+done
+exit 1`);
+		expect(dnsAns).toMatch(/Address(?: 1)?: 10\.99\.88\.77\b/);
+
+		// An emptied file is saved too, so the record can be taken back.
+		await page.getByTestId('smartdns-file-editor').fill('');
+		await page.getByTestId('smartdns-file-save').click();
+		await expect(page.getByTestId('smartdns-file-save')).toBeDisabled();
+		expect(await ssh('wc -c < /etc/smartdns/address.conf')).toBe('0\n');
 
 		const uciDump = await ssh('uci show smartdns');
 		expect(uciDump).toContain("nuci_unknown='preserved'");
@@ -153,7 +160,7 @@ appChecks({
 	id: 'smartdns',
 	route: 'services/smartdns',
 	username: 'nucisdnsview',
-	ready: 'smartdns-start',
+	ready: 'smartdns-running',
 	control: { object: 'nuci.smartdns', method: 'service', args: { action: 'restart' } },
 	extraDenied: [
 		{

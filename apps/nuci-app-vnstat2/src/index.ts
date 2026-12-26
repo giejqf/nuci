@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'vnstat2',
 	path: 'status/vnstat2',
-	title: 'vnStat Traffic',
+	title: 'vnStat traffic',
 	titleKey: 'app.vnstat2.nav',
 	component: Page,
 	css,

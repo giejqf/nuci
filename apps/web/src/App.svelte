@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { t } from '@nuci/i18n';
 	import { isRpcError } from '@nuci/rpc';
-	import { toasts } from '@nuci/ui';
+	import { Loading, toasts } from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { HANDOFF_RE } from './lib/handoff';
 	import { rpc } from './lib/services';
@@ -33,10 +33,7 @@
 </script>
 
 {#if !session.ready}
-	<div class="flex min-h-screen items-center justify-center" role="status">
-		<span class="loading loading-spinner loading-lg" role="img" aria-label={t('ui.loading')}
-		></span>
-	</div>
+	<div class="flex min-h-screen items-center justify-center"><Loading /></div>
 {:else if session.authenticated}
 	<Shell />
 {:else}

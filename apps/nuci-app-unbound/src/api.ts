@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface UnboundInstanceStatus {
 	name: string;
@@ -10,9 +11,9 @@ export interface UnboundInstanceStatus {
 export interface UnboundJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
+	started?: number | null;
+	finished?: number | null;
 }
 
 export interface UnboundStatus {
@@ -20,6 +21,8 @@ export interface UnboundStatus {
 	enabled: boolean;
 	running: boolean;
 	has_control: boolean;
+	/** Port on which dnsmasq answers DNS queries; null when it does not. */
+	dnsmasq_port: number | null;
 	instances: UnboundInstanceStatus[];
 	job: UnboundJob;
 }
@@ -33,8 +36,8 @@ export interface UnboundStats {
 	log: string;
 }
 
-export type UnboundFileName = 'srv' | 'ext' | 'manual' | 'generated';
 export type UnboundWritableFile = 'srv' | 'ext' | 'manual';
+export type UnboundFileName = UnboundWritableFile | 'generated';
 
 export interface UnboundFileContent {
 	name: UnboundFileName;
@@ -45,17 +48,12 @@ export interface UnboundFileContent {
 	content: string;
 }
 
-export type UnboundAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
 export function getStatus(host: HostContext): Promise<UnboundStatus> {
 	return host.call<UnboundStatus>('nuci.unbound', 'status');
 }
 
-export function runService(
-	host: HostContext,
-	action: UnboundAction,
-): Promise<{ name: string; running: boolean }> {
-	return host.call<{ name: string; running: boolean }>('nuci.unbound', 'service', { action });
+export function runService(host: HostContext, action: ServiceAction): Promise<UnboundJob> {
+	return host.call<UnboundJob>('nuci.unbound', 'service', { action });
 }
 
 export function getStats(host: HostContext): Promise<UnboundStats> {
@@ -74,12 +72,5 @@ export function writeConfigFile(
 	name: UnboundWritableFile,
 	content: string,
 ): Promise<{ saved: boolean; path: string; bytes: number }> {
-	return host.call<{ saved: boolean; path: string; bytes: number }>(
-		'nuci.unbound',
-		'write_file',
-		{
-			name,
-			content,
-		},
-	);
+	return host.call('nuci.unbound', 'write_file', { name, content });
 }

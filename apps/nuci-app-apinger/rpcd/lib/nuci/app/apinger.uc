@@ -4,25 +4,25 @@ import { glob, lstat, open } from 'fs';
 import { context } from 'nuci.util';
 import { start, status as job_status } from 'nuci.job';
 import { STATUS } from 'nuci.rpc';
-function name_ok(s){return type(s)=='string'&&match(s,/^[A-Za-z_][A-Za-z0-9_]{0,31}$/)!=null;}
+function name_ok(s){return type(s)=='string'&&length(s)<=32&&match(s,/^[A-Za-z_][A-Za-z0-9_]*$/s)!=null;}
 function ipv4(s){
  let p=split(s,'.');if(length(p)!=4)return false;
- for(let n in p)if(!match(n,/^(0|[1-9][0-9]{0,2})$/)||+n>255)return false;return true;
+ for(let n in p)if(!match(n,/^(0|[1-9][0-9]{0,2})$/s)||+n>255)return false;return true;
 }
 function address_ok(s){
  if(type(s)!='string'||!length(s)||length(s)>45)return false;
  if(index(s,':')<0)return ipv4(s);
- if(!match(s,/^[0-9A-Fa-f:.]+$/))return false;
+ if(!match(s,/^[0-9A-Fa-f:.]+$/s))return false;
  let halves=split(s,'::');if(length(halves)>2)return false;
  let groups=[];for(let h in halves)if(length(h))for(let g in split(h,':'))push(groups,g);
  let count=0;
  for(let i=0;i<length(groups);i++){
   let g=groups[i];if(index(g,'.')>=0){if(i!=length(groups)-1||!ipv4(g))return false;count+=2;}
-  else{if(!match(g,/^[0-9A-Fa-f]{1,4}$/))return false;count++;}
+  else{if(!match(g,/^[0-9A-Fa-f]{1,4}$/s))return false;count++;}
  }
  return length(halves)==2?count<8:count==8;
 }
-function uint_ok(v,min,max){return type(v)=='string'&&match(v,/^[0-9]+$/)!=null&&+v>=min&&+v<=max;}
+function uint_ok(v,min,max){return type(v)=='string'&&match(v,/^[0-9]+$/s)!=null&&+v>=min&&+v<=max;}
 function optional(v,min,max){return v==null||v==''||uint_ok(v,min,max);}
 function configs(ctx){let c=context(ctx);let rows=[];for(let t in ['interface','target','alarm_down','alarm_delay','alarm_loss'])c.uci?.foreach('apinger',t,s=>push(rows,s));return rows;}
 function config_valid(ctx){
@@ -57,7 +57,7 @@ function bounded(path,limit){
 }
 function decimal(s,suffix){
  if(type(s)!='string')return null;let v=suffix?replace(s,suffix,''):s;
- if(!match(v,/^[0-9]+(\.[0-9]+)?$/))return null;return +v;
+ if(!match(v,/^[0-9]+(\.[0-9]+)?$/s))return null;return +v;
 }
 function parse_status(text,instance){
  let rows=[];let seen=[];
@@ -65,10 +65,23 @@ function parse_status(text,instance){
   let p=split(trim(line),'|');if(length(p)!=9||!address_ok(p[0])||!name_ok(p[2]))continue;
   if(!uint_ok(p[3],0,4294967295)||!uint_ok(p[4],0,4294967295)||!uint_ok(p[5],0,4294967295))continue;
   if(index(seen,p[2])>=0)continue;push(seen,p[2]);
-  push(rows,{instance,target:p[2],address:p[0],source:p[1],sent:+p[3],received:+p[4],timestamp:+p[5],latency:decimal(p[6],/ms$/),loss:decimal(p[7],/%$/),alarms:p[8]=='none'?[]:filter(split(p[8],','),v=>length(trim(v)))});
+  push(rows,{instance,target:p[2],address:p[0],source:p[1],sent:+p[3],received:+p[4],timestamp:+p[5],latency:decimal(p[6],/ms$/s),loss:decimal(p[7],/%$/s),alarms:p[8]=='none'?[]:filter(split(p[8],','),v=>length(trim(v)))});
   if(length(rows)>=256)break;
  }
  return rows;
+}
+// The start script passes a static address of the interface on as it is
+// saved: apinger refuses "192.168.1.1/24" (the usual form since 25.12), a list
+// or several addresses, and then ignores the target.
+function unusable(c){
+ let out=[];let saved={};
+ c.uci?.foreach('network','interface',s=>{saved[s['.name']]=s;});
+ c.uci?.foreach('apinger','target',s=>{
+  let name=s.interface??'wan';if(!name_ok(s['.name'])||!address_ok(s.address)||length(out)>=64)return;
+  let v=saved[name]?.[index(s.address,':')>=0?'ip6addr':'ipaddr'];let address=type(v)=='array'?join(' ',v):v;
+  if(address&&!address_ok(address))push(out,{target:s['.name'],interface:name,address:substr(address,0,128)});
+ });
+ return out;
 }
 function status(ctx){
  let c=context(ctx);let svc=c.ubus?.call('service','list',{name:'apinger'})?.apinger;let instances=[];let targets=[];let truncated=false;
@@ -80,7 +93,8 @@ function status(ctx){
   for(let row in found)if(length(targets)<256)push(targets,row);
  });
  let interfaces=[];c.uci?.foreach('network','interface',s=>{if(name_ok(s['.name'])&&index(interfaces,s['.name'])<0)push(interfaces,s['.name']);});
- return {instances,targets,truncated,interfaces:sort(interfaces),enabled:length(glob(c.root+'/etc/rc.d/S*apinger')??[])>0,rrdtool:lstat(c.root+'/usr/bin/rrdtool')?.type=='file',config_valid:config_valid(c),job:job_status(c,'apinger')};
+ let job=job_status(c,'apinger');delete job.log;
+ return {instances,targets,truncated,interfaces:sort(interfaces),unusable:unusable(c),enabled:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]apinger')??[])>0,rrdtool:lstat(c.root+'/usr/bin/rrdtool')?.type=='file',config_valid:config_valid(c),job};
 }
 function service(ctx,action){
  if(type(action)!='string'||index(['start','stop','restart','enable','disable'],action)<0)return STATUS.INVALID_ARGUMENT;
@@ -90,12 +104,15 @@ function service(ctx,action){
 function parse_history(text){
  let rows=[];let columns=[];let truncated=false;
  for(let line in split(text??'','\n')){
-  let fields=split(trim(line),/\s+/);
+  let fields=split(trim(line),/\s+/s);
   if(!length(columns)&&index(fields,'loss')>=0&&index(fields,'delay')>=0){columns=filter(fields,f=>f!='timestamp');continue;}
-  let m=match(fields[0]??'',/^([0-9]+):$/);if(!m||!length(columns))continue;
-  function val(key){let v=fields[index(columns,key)+1];if(!v||!match(v,/^[+-]?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$/))return null;let n=+v;return n>=0&&n<=100000?n:null;}
+  let m=match(fields[0]??'',/^([0-9]+):$/s);if(!m||!length(columns))continue;
+  function val(key){let v=fields[index(columns,key)+1];if(!v||!match(v,/^[+-]?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$/s))return null;let n=+v;return n>=0&&n<=100000?n:null;}
   if(length(rows)>=512){truncated=true;break;}
-  push(rows,{time:+m[1],loss:val('loss'),delay:val('delay')});
+  // The RRD file has seconds, and 0 while nothing answers.
+  let loss=val('loss'),delay=val('delay');
+  if(delay!=null)delay=loss>=100&&!delay?null:int(delay*1000000+0.5)/1000.0;
+  push(rows,{time:+m[1],loss,delay});
  }
  return {rows,truncated};
 }
@@ -106,6 +123,6 @@ function history(ctx,target,span){
  let path='/apinger/rrd/apinger-target-'+target+'.rrd';let file=lstat(c.root+path);if(file?.type!='file')return STATUS.NOT_FOUND;
  if(file.size>8388608)return STATUS.NOT_SUPPORTED;
  let text=c.run(['/usr/bin/rrdtool','fetch',path,'AVERAGE','--start','now-'+span,'--end','now','--resolution',''+max(1,int(span/300))]);if(text==null)return STATUS.UNKNOWN_ERROR;
- let out=parse_history(substr(text,0,65536));let last=c.run(['/usr/bin/rrdtool','last',path]);return {...out,truncated:out.truncated||length(text)>65536,updated:match(trim(last??''),/^[0-9]+$/)?+trim(last):null};
+ let out=parse_history(substr(text,0,65536));let last=c.run(['/usr/bin/rrdtool','last',path]);return {...out,truncated:out.truncated||length(text)>65536,updated:match(trim(last??''),/^[0-9]+$/s)?+trim(last):null};
 }
 export {name_ok,address_ok,uint_ok,config_valid,parse_status,parse_history,status,service,history};

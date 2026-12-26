@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface XfrpcInstanceStatus {
 	name: string;
@@ -10,9 +11,7 @@ export interface XfrpcInstanceStatus {
 export interface XfrpcJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
 }
 
 export interface XfrpcStatus {
@@ -24,15 +23,13 @@ export interface XfrpcStatus {
 	job: XfrpcJob;
 }
 
-export type XfrpcAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
 export function getStatus(host: HostContext): Promise<XfrpcStatus> {
 	return host.call<XfrpcStatus>('nuci.xfrpc', 'status');
 }
 
 export function runService(
 	host: HostContext,
-	action: XfrpcAction,
+	action: ServiceAction,
 ): Promise<{ name: string; running: boolean }> {
 	return host.call<{ name: string; running: boolean }>('nuci.xfrpc', 'service', { action });
 }

@@ -135,10 +135,16 @@ test('narrow screens keep status, log messages and configuration controls readab
 	await page.getByTestId('bvlan-device').selectOption('br-lan');
 	const ports = page.getByTestId('bvlan-ports');
 	await expect(ports).toBeVisible();
-	// A native table-caption inside a block table shrinks to a single character.
+	// The heading and the controls use the full width of the dialog.
 	await expect
 		.poll(() =>
-			ports.evaluate((el) => el.querySelector('caption')!.clientWidth / el.clientWidth),
+			ports.evaluate((el) =>
+				Math.min(
+					...[...el.querySelectorAll('h3, select')].map(
+						(e) => e.clientWidth / el.clientWidth,
+					),
+				),
+			),
 		)
 		.toBeGreaterThan(0.9);
 	await page.keyboard.press('Escape');

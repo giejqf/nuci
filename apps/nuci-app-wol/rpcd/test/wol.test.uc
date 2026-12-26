@@ -63,6 +63,10 @@ test('wake: bad input, unknown or non-Ethernet interface, missing program, failu
 	eq(wake(c, { mac: 'aabbccddee01', interface: 'br-lan; reboot' }), 2);
 	eq(wake(c, { mac: 'aabbccddee01', interface: 'br-lan', password: 'xyz' }), 2);
 	eq(wake(c, { mac: 'aabbccddee01' }), 2);
+	eq(wake(c, { mac: 'aabbccddee01\nx', interface: 'br-lan' }), 2);
+	eq(wake(c, { mac: 'x\naabbccddee01', interface: 'br-lan' }), 2);
+	eq(wake(c, { mac: 'aabbccddee01', interface: 'br-lan\nx' }), 2);
+	eq(wake(c, { mac: 'aabbccddee01', interface: 'br-lan', password: 'AABBCCDD\nx' }), 2);
 	eq(wake(c, { mac: 'aabbccddee01', interface: 'wg0' }), 4);
 	eq(wake(c, { mac: 'aabbccddee01', interface: 'lo' }), 4);
 	eq(wake(c, { mac: 'aabbccddee01', interface: 'eth9' }), 4);

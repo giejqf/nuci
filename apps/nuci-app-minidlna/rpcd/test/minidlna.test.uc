@@ -4,7 +4,7 @@
 import { readfile } from 'fs';
 import { test, eq, here, done } from 'harness';
 import { uci_stub, ubus_stub } from 'stubs';
-import { parse_status, status, rescan } from 'nuci.app.minidlna';
+import { parse_status, status, service, rescan } from 'nuci.app.minidlna';
 import { RUNNER } from 'nuci.job';
 
 const fixtures = here() + '/../../apps/nuci-app-minidlna/rpcd/test/fixtures';
@@ -41,6 +41,23 @@ test('status: the page on the configured port, only while running', () => {
 	ran = [];
 	s = status(ctx({ port: 'x' }, null, ran));
 	eq([ s.running, s.port, s.library, ran ], [ false, 8200, null, [] ]);
+});
+
+test('status: ready only with what the init script needs', () => {
+	eq(status(ctx({ enabled: '1', interface: 'br-lan' })).ready, true);
+	eq(status(ctx({ enabled: '0', interface: 'br-lan' })).ready, false);
+	eq(status(ctx({ enabled: '1' })).ready, false);
+	eq(status(ctx({})).boot, false);
+});
+
+test('service: only the known actions', () => {
+	let spawned = [];
+
+	service(ctx({}, null, [], spawned), 'restart');
+	eq(spawned, [ [ RUNNER, 'minidlna', '/etc/init.d/minidlna', 'restart' ] ]);
+	for (let bad in [ 'reload', '', null, 'start; reboot', [ 'start' ] ])
+		eq(service(ctx({}, null, [], spawned), bad), 2);
+	eq(length(spawned), 1);
 });
 
 test('rescan: the database folder is an argument, and only a plain path', () => {

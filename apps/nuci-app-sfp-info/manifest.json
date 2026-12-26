@@ -1,6 +1,6 @@
 {
 	"id": "sfp-info",
-	"title": "SFP Diagnostics",
+	"title": "SFP diagnostics",
 	"icon": "Radio",
 	"entry": "apps/sfp-info/index.js",
 	"version": "0.6.0",

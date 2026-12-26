@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { createRpc } from '../../packages/rpc/src/index';
-import type { TtydStatus } from '../../apps/nuci-app-ttyd/src/api';
+import type { Status } from '../../apps/nuci-app-ttyd/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
@@ -40,38 +40,44 @@ test('ttyd: stage port 7682 on loopback, start ttyd, verify live HTTP terminal p
 		await ssh('/etc/init.d/ttyd stop >/dev/null 2>&1 || true');
 
 		await login(page, 'services/ttyd');
-		await expect(page.getByTestId('ttyd-port-0')).toBeVisible();
+		await page
+			.getByTestId('ttyd-instances')
+			.getByRole('button', { name: /^Edit / })
+			.click();
 
 		// Stage port 7682 and bind lo so loopback HTTP probe succeeds.
-		await page.getByTestId('ttyd-port-0').fill('7682');
-		await page.getByTestId('ttyd-iface-0').fill('lo');
+		await page.getByTestId('ttyd-port').fill('7682');
+		await page.getByTestId('ttyd-interface').fill('lo');
+		// Keeps what is typed, also the space before an argument.
+		await page.getByTestId('ttyd-command').fill('');
+		await page.getByTestId('ttyd-command').pressSequentially('/bin/login -p');
+		await expect(page.getByTestId('ttyd-command')).toHaveValue('/bin/login -p');
+		// ttyd would take this "-p" for its own port option and exit.
+		await page.getByTestId('ttyd-instances-done').click();
+		await expect(page.getByText('Put -- before the program')).toBeVisible();
+		await page.getByTestId('ttyd-command').fill('-- /bin/login -p');
+		await page.getByTestId('ttyd-instances-done').click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
+		expect(await ssh('uci get ttyd.@ttyd[0].command')).toBe('-- /bin/login -p\n');
 
 		// Start ttyd via UI and verify live HTTP response on 127.0.0.1:7682.
 		await page.getByTestId('ttyd-start').click();
-		await expect(page.getByTestId('ttyd-stop')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('ttyd-running')).toHaveText('Running', { timeout: 15000 });
 
-		const st = await rpc.client.call<TtydStatus>('nuci.ttyd', 'status');
+		const st = await rpc.client.call<Status>('nuci.ttyd', 'status');
 		expect(st.running).toBe(true);
 		expect(st.instances.some((i) => i.running)).toBe(true);
 
 		const probe = await ssh(`
-			python3 -c '
-import socket, time
-for _ in range(20):
-    try:
-        s = socket.create_connection(("127.0.0.1", 7682), timeout=2)
-        s.sendall(b"GET / HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n")
-        resp = s.recv(4096).decode("latin1", "replace")
-        s.close()
-        if "200" in resp and ("ttyd" in resp.lower() or "html" in resp.lower()):
-            print("TTYD_HTTP_OK")
-            raise SystemExit(0)
-    except OSError:
-        time.sleep(0.4)
-raise SystemExit(1)
-'
+			for _ in 1 2 3 4 5 6 7 8 9 10; do
+				printf 'GET / HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' |
+					nc 127.0.0.1 7682 > /tmp/nuci-ttyd-probe 2>/dev/null
+				grep -q '^HTTP/1.[01] 200' /tmp/nuci-ttyd-probe &&
+					grep -qi '<html' /tmp/nuci-ttyd-probe && echo TTYD_HTTP_OK && break
+				sleep 1
+			done
+			rm -f /tmp/nuci-ttyd-probe
 		`);
 		expect(probe).toContain('TTYD_HTTP_OK');
 
@@ -81,7 +87,8 @@ raise SystemExit(1)
 
 		// Stop ttyd via UI.
 		await page.getByTestId('ttyd-stop').click();
-		await expect(page.getByTestId('ttyd-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('ttyd-running')).toHaveText('Stopped', { timeout: 15000 });
+		await expect(page.getByTestId('ttyd-iframe')).toHaveCount(0);
 	} finally {
 		await ssh(`
 			/etc/init.d/ttyd stop >/dev/null 2>&1 || true
@@ -96,7 +103,7 @@ appChecks({
 	id: 'ttyd',
 	route: 'services/ttyd',
 	username: 'nucittydview',
-	ready: 'ttyd-refresh',
+	ready: 'ttyd-instances',
 	control: {
 		object: 'nuci.ttyd',
 		method: 'service',

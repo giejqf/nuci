@@ -1,26 +1,47 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
-	Services → Media server: minidlna's settings and media folders (staged in
-	the host; an apply restarts it), the library counts and connected
-	players from its status page, and a full rescan (nuci.minidlna, a job).
+	Services → Media server: minidlna's state, library counts and connected
+	players (from its status page), its settings and media folders (staged in
+	the host; an apply restarts it), and a full rescan (nuci.minidlna, a job).
 -->
 <script lang="ts">
-	import { Plus, RefreshCw, Trash2 } from '@lucide/svelte';
+	import { FolderSync, Pencil, Plus, Trash2 } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		Fields,
+		Form,
 		getNuciContext,
+		ListField,
+		Loading,
+		Modal,
 		poll,
 		Section,
 		Select,
+		ServiceControls,
 		Stat,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { minidlnaApi, type Status } from './api';
+	import { minidlnaApi, type Action, type Status } from './api';
+	import {
+		folderEntry,
+		folderPath,
+		KINDS,
+		parseFolder,
+		requiredDevices,
+		requiredPort,
+		type Folder,
+		type Kind,
+	} from './folders';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
@@ -29,82 +50,106 @@
 
 	let st = $state<Status | null>(null);
 	let busy = $state(false);
-	const canWrite = $derived(host.hasAccess('nuci-app-minidlna', 'write'));
+	let error = $state('');
+	const writable = $derived(host.uci.canWrite('minidlna'));
+	const canControl = $derived(host.hasAccess('nuci-app-minidlna', 'write'));
 	const loaded = $derived(uci.isLoaded('minidlna') && !!uci.getSection('minidlna', S));
 	const num = $derived(new Intl.NumberFormat(host.locale));
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
 
-	// media_dir entries: "/path" (everything) or "A,/path" (audio), "V," (video), "P," (pictures).
-	type Kind = '' | 'A' | 'V' | 'P';
-	const dirs = $derived.by(() => {
+	// A single `option media_dir` is one path, also with spaces in it.
+	const entries = $derived.by(() => {
 		const v = loaded ? uci.get('minidlna', S, 'media_dir') : undefined;
-		const list = Array.isArray(v) ? v : v ? [String(v)] : [];
-		return list.map((e) => {
-			const m = /^([AVP]{1,3}),(.*)$/.exec(e);
-			return { kind: (m ? m[1]!.slice(0, 1) : '') as Kind, path: m ? m[2]! : e };
-		});
+		return Array.isArray(v) ? v : v ? [v] : [];
 	});
-	const kinds = $derived([
-		{ value: '', label: t('dlna.kind.all') },
-		{ value: 'A', label: t('dlna.kind.audio') },
-		{ value: 'V', label: t('dlna.kind.video') },
-		{ value: 'P', label: t('dlna.kind.pictures') },
-	]);
-	function setDirs(list: { kind: Kind; path: string }[]) {
-		uci.set(
-			'minidlna',
-			S,
-			'media_dir',
-			list.length ? list.map((d) => (d.kind ? `${d.kind},${d.path}` : d.path)) : null,
-		);
+	const folders = $derived(entries.map((e, index) => ({ index, ...parseFolder(e) })));
+	const kindLabel: Record<Kind, string> = {
+		A: t('dlna.kind.audio'),
+		V: t('dlna.kind.video'),
+		P: t('dlna.kind.pictures'),
+	};
+	const kindOptions = KINDS.map((k) => ({ value: k, label: kindLabel[k] }));
+	const kindsText = (f: Folder) =>
+		f.kinds.length ? f.kinds.map((k) => kindLabel[k]).join(', ') : t('dlna.kind.all');
+
+	/** The folder in the dialog; index -1 is a new one. */
+	let editing = $state<{ index: number; kinds: string[]; path: string } | null>(null);
+	let form = $state<{ reveal(): boolean }>();
+
+	const setEntries = (list: string[]) =>
+		uci.set('minidlna', S, 'media_dir', list.length ? list : null);
+	const unusedPath = (v: string) =>
+		folders.some((f) => f.index !== editing?.index && f.path === v) ? 'dlna.path_used' : null;
+
+	function folderDone() {
+		if (!editing || !form?.reveal()) return;
+		const entry = folderEntry({ kinds: editing.kinds as Kind[], path: editing.path });
+		const i = editing.index;
+		setEntries(i < 0 ? [...entries, entry] : entries.map((e, j) => (j === i ? entry : e)));
+		editing = null;
 	}
-	const absPath = (v: string) => (v === '' || /^\/\S*$/.test(v) ? null : 'dlna.path_invalid');
-	const ifaceList = (v: string) =>
-		v === '' || /^[A-Za-z0-9_.@-]+(,[A-Za-z0-9_.@-]+)*$/.test(v) ? null : 'dlna.iface_invalid';
 
 	async function refresh() {
 		try {
 			st = await api.status();
-		} catch {
-			// best effort: the configuration stays usable
+			error = '';
+		} catch (e) {
+			error = message(e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci.load('minidlna');
+		host.uci.load('minidlna').catch((e: unknown) => (error = message(e)));
 		return poll(refresh, 5000);
 	});
 
-	async function rescan() {
+	async function act(call: () => Promise<unknown>) {
 		busy = true;
 		try {
-			await api.rescan();
-			toasts.success(t('dlna.rescan_started'));
+			await call();
 			await refresh();
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
+	const run = (action: ServiceAction) => act(() => api.service(action as Action));
+	const rescan = () =>
+		act(async () => {
+			await api.rescan();
+			toasts.success(t('dlna.rescan_started'));
+		});
 </script>
 
-<Section title={t('dlna.status')} description={t('dlna.help')}>
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('dlna.help')}>
 	{#if st}
-		<div class="flex flex-wrap items-center gap-2">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="dlna-running"
-				>{st.running ? t('dlna.running') : t('dlna.stopped')}</span
+		<ServiceControls
+			testid="dlna"
+			running={st.running}
+			enabled={st.boot}
+			{canControl}
+			busy={busy || uci.busy || st.job.running}
+			blocked={!st.ready}
+			rc={st.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if st?.library?.version}<Badge mono>MiniDLNA {st.library.version}</Badge>{/if}
+			{/snippet}
+			<Button
+				icon={FolderSync}
+				disabled={busy || uci.busy || st.job.running || !st.running}
+				onclick={rescan}
+				testid="dlna-rescan">{t('dlna.rescan')}</Button
 			>
-			{#if st.library?.version}<span class="badge badge-ghost"
-					>MiniDLNA {st.library.version}</span
-				>{/if}
-		</div>
+		</ServiceControls>
+		{#if !st.ready}<Alert testid="dlna-off">{t('dlna.off')}</Alert>{/if}
 		{#if st.library}
-			<div
-				class="stats stats-vertical sm:stats-horizontal bg-base-200"
-				data-testid="dlna-library"
-			>
+			<dl class="grid gap-x-8 sm:grid-cols-3" data-testid="dlna-library">
 				<Stat label={t('dlna.audio')} value={num.format(st.library.audio ?? 0)} />
 				<Stat label={t('dlna.video')} value={num.format(st.library.video ?? 0)} />
 				<Stat
@@ -112,164 +157,173 @@
 					value={num.format(st.library.image ?? 0)}
 					testid="dlna-pictures"
 				/>
-			</div>
-			<h3 class="text-sm font-semibold">{t('dlna.clients')}</h3>
-			{#if st.library.clients.length}
-				<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div
-					class="overflow-x-auto"
-					role="region"
-					tabindex="0"
-					aria-label={t('ui.table.region')}
-				>
-					<table class="table-sm nuci-stack table" data-testid="dlna-clients">
-						<thead>
-							<tr>
-								<th>{t('dlna.client_type')}</th>
-								<th>{t('dlna.client_ip')}</th>
-								<th>{t('dlna.client_mac')}</th>
-								<th>{t('dlna.client_conns')}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each st.library.clients as c (c.mac + c.ip)}
-								<tr>
-									<td data-label={t('dlna.client_type')}>{c.type}</td>
-									<td class="font-mono text-xs" data-label={t('dlna.client_ip')}
-										>{c.ip}</td
-									>
-									<td class="font-mono text-xs" data-label={t('dlna.client_mac')}
-										>{c.mac}</td
-									>
-									<td data-label={t('dlna.client_conns')}>{c.connections}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{:else}
-				<p class="text-base-content/70 text-sm">{t('dlna.no_clients')}</p>
-			{/if}
+			</dl>
+		{:else if st.running}
+			<p class="text-base-content/70 text-sm">{t('dlna.no_library')}</p>
 		{/if}
-		{#if canWrite && st.running}
-			<div>
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={busy || st.job.running}
-					onclick={rescan}
-					data-testid="dlna-rescan"
-					><RefreshCw size={16} aria-hidden="true" />{t('dlna.rescan')}</button
-				>
-			</div>
-		{/if}
-	{:else}
-		<span class="loading loading-spinner" role="status" aria-label={t('dlna.loading')}></span>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-{#if loaded}
-	<Section title={t('dlna.settings')}>
-		<Toggle label={t('dlna.enabled')} uci="minidlna.{S}.enabled" testid="dlna-enabled" />
-		<TextField
-			label={t('dlna.name')}
-			uci="minidlna.{S}.friendly_name"
-			description={t('dlna.name_help')}
-			testid="dlna-name"
-		/>
-		<TextField
-			label={t('dlna.interface')}
-			uci="minidlna.{S}.interface"
-			validate={ifaceList}
-			placeholder="br-lan"
-			description={t('dlna.interface_help')}
-		/>
-		<TextField
-			label={t('dlna.port')}
-			uci="minidlna.{S}.port"
-			validate={validators.port}
-			placeholder="8200"
-		/>
-		<Toggle
-			label={t('dlna.inotify')}
-			uci="minidlna.{S}.inotify"
-			default={true}
-			description={t('dlna.inotify_help')}
-		/>
-		<Select
-			label={t('dlna.root')}
-			uci="minidlna.{S}.root_container"
-			options={[
-				{ value: '.', label: t('dlna.root.standard') },
-				{ value: 'B', label: t('dlna.root.folders') },
-				{ value: 'M', label: t('dlna.root.music') },
-				{ value: 'V', label: t('dlna.root.video') },
-				{ value: 'P', label: t('dlna.root.pictures') },
+{#if st?.library}
+	<Section title={t('dlna.clients')}>
+		<DataTable
+			testid="dlna-clients"
+			columns={[
+				{ key: 'type', label: t('dlna.client_type') },
+				{ key: 'ip', label: t('dlna.client_ip'), mono: true },
+				{ key: 'mac', label: t('dlna.client_mac'), mono: true },
+				{ key: 'connections', label: t('dlna.client_conns'), align: 'right' },
 			]}
-			placeholder={t('dlna.root.standard')}
-		/>
-		<Toggle
-			label={t('dlna.strict')}
-			uci="minidlna.{S}.strict_dlna"
-			description={t('dlna.strict_help')}
-		/>
-		<Toggle label={t('dlna.tivo')} uci="minidlna.{S}.enable_tivo" />
-	</Section>
-
-	<Section title={t('dlna.folders')} description={t('dlna.folders_help')}>
-		<div class="flex flex-col gap-2" data-testid="dlna-folders">
-			{#each dirs as d, i (i)}
-				<div class="flex flex-wrap items-end gap-2">
-					<div class="w-40">
-						<Select
-							label={t('dlna.kind')}
-							options={kinds}
-							value={d.kind}
-							readonly={!canWrite}
-							onchange={(v) =>
-								setDirs(
-									dirs.map((x, j) => (j === i ? { ...x, kind: v as Kind } : x)),
-								)}
-							testid="dlna-folder-kind"
-						/>
-					</div>
-					<div class="min-w-48 flex-1">
-						<TextField
-							label={t('dlna.path')}
-							bind:value={
-								() => d.path,
-								(v) =>
-									setDirs(dirs.map((x, j) => (j === i ? { ...x, path: v } : x)))
-							}
-							validate={validators.all(validators.required, absPath)}
-							testid="dlna-folder-path"
-						/>
-					</div>
-					{#if canWrite}
-						<button
-							type="button"
-							class="btn btn-ghost btn-sm mb-2"
-							aria-label={t('dlna.remove_folder', { path: d.path })}
-							onclick={() => setDirs(dirs.filter((_, j) => j !== i))}
-							><Trash2 size={16} aria-hidden="true" /></button
-						>
-					{/if}
-				</div>
-			{:else}
-				<p class="text-base-content/70 text-sm">{t('dlna.no_folders')}</p>
-			{/each}
-			{#if canWrite}
-				<div>
-					<button
-						type="button"
-						class="btn btn-sm"
-						onclick={() => setDirs([...dirs, { kind: '', path: '/mnt' }])}
-						data-testid="dlna-folder-add"
-						><Plus size={16} aria-hidden="true" />{t('dlna.add_folder')}</button
-					>
-				</div>
-			{/if}
-		</div>
+			rows={st.library.clients}
+			rowKey={(c) => c.mac + c.ip}
+			empty={t('dlna.no_clients')}
+		>
+			{#snippet cell(c, col)}
+				{#if col.key === 'type'}{c.type}
+				{:else if col.key === 'connections'}{num.format(c.connections)}
+				{:else}{col.key === 'ip' ? c.ip : c.mac}{/if}
+			{/snippet}
+		</DataTable>
 	</Section>
 {/if}
+
+{#if loaded}
+	<Section title={t('dlna.folders')} description={t('dlna.folders_help')}>
+		<DataTable
+			testid="dlna-folders"
+			columns={[
+				{ key: 'path', label: t('dlna.path'), mono: true },
+				{ key: 'kinds', label: t('dlna.kind') },
+				...(writable ? [{ key: 'actions', label: '', align: 'right' as const }] : []),
+			]}
+			rows={folders}
+			rowKey={(f) => f.index}
+			empty={t('dlna.no_folders')}
+		>
+			{#snippet cell(f, col)}
+				{#if col.key === 'path'}{f.path}
+				{:else if col.key === 'kinds'}{kindsText(f)}
+				{:else}
+					<Button
+						kind="ghost"
+						size="xs"
+						icon={Pencil}
+						label={t('ui.edit_entry', { name: f.path })}
+						onclick={() =>
+							(editing = { index: f.index, kinds: [...f.kinds], path: f.path })}
+					/>
+					<Button
+						kind="ghost-danger"
+						size="xs"
+						icon={Trash2}
+						label={t('ui.delete_entry', { name: f.path })}
+						onclick={() => setEntries(entries.filter((_, j) => j !== f.index))}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+		{#if writable}
+			<div>
+				<Button
+					icon={Plus}
+					onclick={() => (editing = { index: -1, kinds: [], path: '' })}
+					testid="dlna-folder-add">{t('dlna.add_folder')}</Button
+				>
+			</div>
+		{/if}
+	</Section>
+
+	<Section title={t('dlna.settings')}>
+		<Fields>
+			<Toggle
+				label={t('dlna.enabled')}
+				uci="minidlna.{S}.enabled"
+				description={t('dlna.enabled_help')}
+				testid="dlna-enabled"
+			/>
+			<TextField
+				label={t('dlna.name')}
+				uci="minidlna.{S}.friendly_name"
+				description={t('dlna.name_help')}
+				testid="dlna-name"
+			/>
+			<TextField
+				label={t('dlna.interface')}
+				uci="minidlna.{S}.interface"
+				validate={requiredDevices}
+				placeholder="br-lan"
+				description={t('dlna.interface_help')}
+				testid="dlna-interface"
+			/>
+			<TextField
+				label={t('dlna.port')}
+				uci="minidlna.{S}.port"
+				validate={requiredPort}
+				placeholder="8200"
+				testid="dlna-port"
+			/>
+			<Select
+				label={t('dlna.root')}
+				uci="minidlna.{S}.root_container"
+				options={[
+					{ value: '.', label: t('dlna.root.standard') },
+					{ value: 'B', label: t('dlna.root.folders') },
+					{ value: 'M', label: t('dlna.root.music') },
+					{ value: 'V', label: t('dlna.root.video') },
+					{ value: 'P', label: t('dlna.root.pictures') },
+				]}
+				placeholder={t('dlna.root.standard')}
+			/>
+			<Toggle
+				label={t('dlna.inotify')}
+				uci="minidlna.{S}.inotify"
+				default={true}
+				description={t('dlna.inotify_help')}
+			/>
+			<Toggle
+				label={t('dlna.strict')}
+				uci="minidlna.{S}.strict_dlna"
+				description={t('dlna.strict_help')}
+			/>
+			<Toggle
+				label={t('dlna.tivo')}
+				uci="minidlna.{S}.enable_tivo"
+				description={t('dlna.tivo_help')}
+			/>
+		</Fields>
+	</Section>
+{/if}
+
+<Modal
+	open={!!editing}
+	title={t(editing && editing.index >= 0 ? 'dlna.edit_folder' : 'dlna.add_folder')}
+	onclose={() => (editing = null)}
+	testid="dlna-folder-editor"
+>
+	{#if editing}
+		<Form bind:this={form} onsubmit={folderDone}>
+			<TextField
+				label={t('dlna.path')}
+				bind:value={editing.path}
+				validate={validators.all(validators.required, folderPath, unusedPath)}
+				placeholder="/mnt/sda1/media"
+				description={t('dlna.path_help')}
+				testid="dlna-folder-path"
+			/>
+			<ListField
+				label={t('dlna.kind')}
+				options={kindOptions}
+				bind:values={editing.kinds}
+				description={t('dlna.kind_help')}
+				testid="dlna-folder-kind"
+			/>
+		</Form>
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (editing = null)}>{t('ui.cancel')}</Button>
+		<Button kind="primary" onclick={folderDone} testid="dlna-folder-done">{t('ui.done')}</Button
+		>
+	{/snippet}
+</Modal>

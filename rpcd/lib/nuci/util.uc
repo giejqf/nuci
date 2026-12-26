@@ -16,8 +16,9 @@ function shell_quote(s) {
 // Run a command given as an argv array and return its stdout. fs.popen()
 // needs a command string, so every argument is quoted: argv reaches the
 // program unchanged and nothing is ever interpreted by the shell. Callers
-// still validate user input against allowlists before building argv.
-function default_run(argv) {
+// still validate user input against allowlists before building argv. With
+// `max` only that many bytes are read; the program is cut off after that.
+function default_run(argv, max) {
 	for (let a in argv)
 		if (type(a) != 'string' || index(a, '\n') >= 0 || index(a, '\u0000') >= 0)
 			return null;
@@ -27,7 +28,7 @@ function default_run(argv) {
 	if (!p)
 		return null;
 
-	let out = p.read('all');
+	let out = p.read(max ?? 'all');
 	p.close();
 
 	return out;
@@ -63,7 +64,7 @@ function read_trim(ctx, path) {
 function read_int(ctx, path) {
 	let s = read_trim(ctx, path);
 
-	return (s == null || !match(s, /^-?[0-9]+$/)) ? null : +s;
+	return (s == null || !match(s, /^-?[0-9]+$/s)) ? null : +s;
 }
 
 function list(ctx, path) {

@@ -1,38 +1,79 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Services → AdGuard Home: service state and the options its init script reads (uci adguardhome). -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Button,
 		DynamicList,
+		Fields,
 		Form,
 		getNuciContext,
+		Loading,
 		Modal,
 		poll,
 		Section,
+		ServiceControls,
 		Stat,
 		TextField,
+		toasts,
 		Toggle,
 		validators,
+		type ServiceAction,
 	} from '@nuci/ui';
+	import { ExternalLink, Eye, Pencil } from '@lucide/svelte';
 	import { onMount } from 'svelte';
-	import { adguardhomeApi, type Action, type Status } from './api';
-	import { directory, configFile } from './validate';
+	import { adguardhomeApi, type Status } from './api';
+	import { account, configFile, directory } from './validate';
+
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(adguardhomeApi(host));
-	let st = $state<Status | null>(null);
-	let busy = $state(false),
-		error = $state(''),
-		loadError = $state(''),
-		open = $state(false);
-	let draft = $state<Record<string, string>>({});
-	let mounts = $state<string[]>([]),
-		writableMounts = $state<string[]>([]);
-	let form = $state<{ reveal(): boolean }>();
-	const canRun = $derived(host.hasAccess('nuci-app-adguardhome', 'write'));
+
+	let status = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let loadError = $state('');
+
 	const canEdit = $derived(host.uci.canWrite('adguardhome'));
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const keys = [
+	const text = (option: string) => String(uci.get('adguardhome', 'config', option) ?? '');
+	// Its own web interface has the filters, clients and DNS settings.
+	const webUrl = $derived(
+		status?.running && status.web_port
+			? `http://${location.hostname}:${status.web_port}/`
+			: undefined,
+	);
+
+	async function refresh() {
+		try {
+			status = await api.status();
+			error = '';
+		} catch (e) {
+			error = String((e as Error).message ?? e);
+		}
+	}
+	onMount(() => {
+		host.uci.load('adguardhome').catch((e) => (loadError = String((e as Error).message ?? e)));
+		return poll(refresh, 3000);
+	});
+
+	async function run(action: ServiceAction) {
+		if (action === 'reload') return;
+		busy = true;
+		try {
+			await api.service(action);
+			await refresh();
+		} catch (e) {
+			toasts.error(String((e as Error).message ?? e));
+		} finally {
+			busy = false;
+		}
+	}
+
+	// The init script changes the ownership of the directories named here, so
+	// the values are checked together in a dialog before any of them is staged.
+	const OPTIONS = [
 		'config_file',
 		'work_dir',
 		'user',
@@ -41,196 +82,188 @@
 		'gc',
 		'maxprocs',
 		'memlimit',
-	];
-	const list = (name: string) => {
-		const v = uci.get('adguardhome', 'config', name);
-		return Array.isArray(v) ? [...v] : v ? [v] : [];
-	};
-	async function refresh() {
-		try {
-			st = await api.status();
-			error = '';
-		} catch (e) {
-			error = String((e as Error).message ?? e);
-		}
-	}
-	onMount(() => {
-		void host.uci.load('adguardhome').catch((e: unknown) => {
-			loadError = String(e);
-		});
-		return poll(refresh, 3000);
+	] as const;
+	const LISTS = ['jail_mount', 'jail_mount_rw'] as const;
+	let open = $state(false);
+	let form = $state<{ reveal(): boolean }>();
+	let draft = $state<Record<(typeof OPTIONS)[number], string>>(blank());
+	let mounts = $state<Record<(typeof LISTS)[number], string[]>>({
+		jail_mount: [],
+		jail_mount_rw: [],
 	});
-	async function run(action: Action) {
-		busy = true;
-		try {
-			await api.service(action);
-			await refresh();
-		} catch (e) {
-			error = String((e as Error).message ?? e);
-		} finally {
-			busy = false;
-		}
+
+	function blank() {
+		return Object.fromEntries(OPTIONS.map((o) => [o, ''])) as Record<
+			(typeof OPTIONS)[number],
+			string
+		>;
+	}
+	function list(option: string): string[] {
+		const v = uci.get('adguardhome', 'config', option);
+		return Array.isArray(v) ? [...v] : v ? [v] : [];
 	}
 	function edit() {
-		draft = Object.fromEntries(
-			keys.map((k) => [k, String(uci.get('adguardhome', 'config', k) ?? '')]),
-		);
-		mounts = list('jail_mount');
-		writableMounts = list('jail_mount_rw');
+		draft = blank();
+		for (const o of OPTIONS) draft[o] = text(o);
+		for (const l of LISTS) mounts[l] = list(l);
 		open = true;
 	}
 	function done() {
-		if (!canEdit) {
-			open = false;
-			return;
-		}
 		if (!form?.reveal()) return;
-		for (const k of keys) {
-			const value = draft[k] ?? '';
-			if (value !== String(uci.get('adguardhome', 'config', k) ?? ''))
-				uci.set('adguardhome', 'config', k, value || null);
-		}
-		for (const [k, values] of [
-			['jail_mount', mounts],
-			['jail_mount_rw', writableMounts],
-		] as const)
-			if (JSON.stringify(values) !== JSON.stringify(list(k)))
-				uci.set('adguardhome', 'config', k, values.length ? [...values] : null);
+		for (const o of OPTIONS)
+			if (draft[o] !== text(o)) uci.set('adguardhome', 'config', o, draft[o] || null);
+		for (const l of LISTS)
+			if (JSON.stringify(mounts[l]) !== JSON.stringify(list(l)))
+				uci.set('adguardhome', 'config', l, mounts[l].length ? [...mounts[l]] : null);
 		open = false;
 	}
+	const optional = (check: (v: string) => string | null) => (v: string) =>
+		v === '' ? null : check(v);
 </script>
 
-<Section title={t('adguardhome.nav')} description={t('adguardhome.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{loadError || error}</p>{/if}
-	{#if !canEdit}<p>{t('adguardhome.read_only')}</p>{/if}
-	{#if st}
-		<dl>
-			<Stat
-				label={t('adguardhome.state')}
-				value={st.running ? t('adguardhome.running') : t('adguardhome.stopped')}
-				testid="agh-state"
-			/><Stat
-				label={t('adguardhome.boot')}
-				value={st.enabled ? t('adguardhome.enabled') : t('adguardhome.disabled')}
-				testid="agh-boot"
-			/>
-		</dl>
-		{#if canRun}<div class="flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(a as Action)}
-						data-testid="agh-{a}">{t(`adguardhome.${a}`)}</button
-					>{/each}
-			</div>{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('adguardhome.failed', { code: st.job.rc })}
-			</p>{/if}
+{#if !canEdit}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{loadError || error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('adguardhome.help')}>
+	{#if status}
+		<ServiceControls
+			testid="agh"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-adguardhome', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={run}
+		/>
+		{#if webUrl}
+			{#if !status.configured}
+				<Alert testid="agh-setup">{t('adguardhome.setup')}</Alert>
+			{/if}
+			<div>
+				<Button
+					kind={status.configured ? 'default' : 'primary'}
+					icon={ExternalLink}
+					href={webUrl}
+					external
+					testid="agh-web"
+					>{t(status.configured ? 'adguardhome.open' : 'adguardhome.open_setup')}</Button
+				>
+			</div>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
+
 {#if uci.isLoaded('adguardhome')}
 	<Section title={t('adguardhome.settings')}>
 		<dl>
 			<Stat
 				label={t('adguardhome.config_file')}
-				value={String(uci.get('adguardhome', 'config', 'config_file') ?? '')}
+				value={text('config_file') || '—'}
 				testid="agh-config"
-			/><Stat
-				label={t('adguardhome.work_dir')}
-				value={String(uci.get('adguardhome', 'config', 'work_dir') ?? '')}
+			/>
+			<Stat label={t('adguardhome.work_dir')} value={text('work_dir') || '—'} />
+			<Stat
+				label={t('adguardhome.account')}
+				value={text('user') === text('group')
+					? text('user') || '—'
+					: `${text('user') || '—'}:${text('group') || '—'}`}
 			/>
 		</dl>
-		<button
-			type="button"
-			class="btn btn-sm"
-			disabled={working}
-			onclick={edit}
-			data-testid="agh-edit">{canEdit ? t('adguardhome.edit') : t('adguardhome.view')}</button
-		>
+		<div>
+			<Button
+				icon={canEdit ? Pencil : Eye}
+				disabled={canEdit && uci.busy}
+				onclick={edit}
+				testid="agh-edit">{t(canEdit ? 'adguardhome.edit' : 'adguardhome.view')}</Button
+			>
+		</div>
 	</Section>
 {/if}
+
 <Modal bind:open title={t('adguardhome.settings')} testid="agh-modal">
 	{#if open}
-		<Form bind:this={form} onsubmit={done} class="grid gap-3">
-			<TextField
-				label={t('adguardhome.config_file')}
-				bind:value={draft.config_file}
-				validate={configFile}
-				readonly={!canEdit}
-				testid="agh-config-input"
-			/>
-			<TextField
-				label={t('adguardhome.work_dir')}
-				bind:value={draft.work_dir}
-				validate={directory}
-				readonly={!canEdit}
-			/>
-			<TextField
-				label={t('adguardhome.user')}
-				bind:value={draft.user}
-				validate={validators.required}
-				readonly={!canEdit}
-			/>
-			<TextField
-				label={t('adguardhome.group')}
-				bind:value={draft.group}
-				validate={validators.required}
-				readonly={!canEdit}
-			/>
-			<Toggle
-				label={t('adguardhome.verbose')}
-				checked={draft.verbose === '1'}
-				onchange={(v) => {
-					draft.verbose = v ? '1' : '0';
-				}}
-				readonly={!canEdit}
-				testid="agh-verbose"
-			/>
-			<TextField
-				label={t('adguardhome.gc')}
-				bind:value={draft.gc}
-				validate={validators.integer(0, 100000)}
-				readonly={!canEdit}
-			/>
-			<TextField
-				label={t('adguardhome.maxprocs')}
-				bind:value={draft.maxprocs}
-				validate={validators.integer(0, 1024)}
-				readonly={!canEdit}
-				testid="agh-maxprocs"
-			/>
-			<TextField
-				label={t('adguardhome.memlimit')}
-				bind:value={draft.memlimit}
-				validate={validators.integer(0, 1099511627776)}
-				readonly={!canEdit}
-			/>
-			<DynamicList
-				label={t('adguardhome.mounts')}
-				bind:values={mounts}
-				validate={directory}
-				readonly={!canEdit}
-			/>
-			<DynamicList
-				label={t('adguardhome.mounts_rw')}
-				bind:values={writableMounts}
-				validate={directory}
-				readonly={!canEdit}
-			/>
+		<Form bind:this={form} onsubmit={done}>
+			<Fields>
+				<TextField
+					label={t('adguardhome.config_file')}
+					bind:value={draft.config_file}
+					validate={configFile}
+					readonly={!canEdit}
+					testid="agh-config-input"
+				/>
+				<TextField
+					label={t('adguardhome.work_dir')}
+					bind:value={draft.work_dir}
+					validate={directory}
+					readonly={!canEdit}
+				/>
+				<TextField
+					label={t('adguardhome.user')}
+					bind:value={draft.user}
+					validate={account}
+					readonly={!canEdit}
+				/>
+				<TextField
+					label={t('adguardhome.group')}
+					bind:value={draft.group}
+					validate={account}
+					readonly={!canEdit}
+				/>
+				<TextField
+					label={t('adguardhome.gc')}
+					description={t('adguardhome.gc_help')}
+					bind:value={draft.gc}
+					validate={optional(validators.integer(0, 100000))}
+					readonly={!canEdit}
+				/>
+				<TextField
+					label={t('adguardhome.maxprocs')}
+					description={t('adguardhome.maxprocs_help')}
+					bind:value={draft.maxprocs}
+					validate={optional(validators.integer(0, 1024))}
+					readonly={!canEdit}
+					testid="agh-maxprocs"
+				/>
+				<TextField
+					label={t('adguardhome.memlimit')}
+					description={t('adguardhome.memlimit_help')}
+					bind:value={draft.memlimit}
+					validate={optional(validators.integer(0, 1099511627776))}
+					readonly={!canEdit}
+				/>
+				<Toggle
+					label={t('adguardhome.verbose')}
+					checked={draft.verbose === '1'}
+					onchange={(v) => (draft.verbose = v ? '1' : '0')}
+					readonly={!canEdit}
+					testid="agh-verbose"
+				/>
+				<DynamicList
+					label={t('adguardhome.mounts')}
+					bind:values={mounts.jail_mount}
+					validate={directory}
+					readonly={!canEdit}
+				/>
+				<DynamicList
+					label={t('adguardhome.mounts_rw')}
+					bind:values={mounts.jail_mount_rw}
+					validate={directory}
+					readonly={!canEdit}
+				/>
+			</Fields>
 		</Form>
 	{/if}
 	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => {
-				open = false;
-			}}
-			data-testid="agh-cancel">{t('adguardhome.cancel')}</button
-		>
-		<button type="button" class="btn btn-primary" onclick={done} data-testid="agh-done"
-			>{t('adguardhome.done')}</button
-		>
+		{#if canEdit}
+			<Button kind="ghost" onclick={() => (open = false)} testid="agh-cancel"
+				>{t('ui.cancel')}</Button
+			>
+			<Button kind="primary" onclick={done} testid="agh-done">{t('ui.done')}</Button>
+		{:else}
+			<Button onclick={() => (open = false)} testid="agh-cancel">{t('ui.close')}</Button>
+		{/if}
 	{/snippet}
 </Modal>

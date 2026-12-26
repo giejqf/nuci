@@ -7,9 +7,10 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
+import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 import { restoreConfig } from '../lib/uci';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
@@ -20,14 +21,6 @@ async function api() {
 	return rpc;
 }
 type Rpc = Awaited<ReturnType<typeof api>>;
-
-async function apply(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
 
 async function exec(rpc: Rpc, cmd: string, args: string[]) {
 	const r = await rpc.file.exec(cmd, args);
@@ -60,7 +53,9 @@ test.describe('mwan3', () => {
 		rpc = await api();
 		mwanBefore = await rpc.uci.getAll('mwan3');
 		netBefore = await rpc.uci.getAll('network');
+		// Installing the package starts it and switches the start at boot on.
 		await exec(rpc, '/etc/init.d/mwan3', ['stop']).catch(() => {});
+		await exec(rpc, '/etc/init.d/mwan3', ['disable']).catch(() => {});
 
 		// The second uplink: a veth pair (kmod-veth) with the router at both ends. It is
 		// not the default route, so the lab's own traffic keeps using wan.
@@ -118,6 +113,14 @@ test.describe('mwan3', () => {
 		await restoreConfig(rpc, 'mwan3', mwanBefore);
 		await restoreConfig(rpc, 'network', netBefore);
 		await rpc.uci.apply(false);
+		// A new session only sees what is committed.
+		const check = await api();
+		expect(Object.keys(await check.uci.getAll('mwan3')).sort()).toEqual(
+			Object.keys(mwanBefore).sort(),
+		);
+		expect(Object.keys(await check.uci.getAll('network')).sort()).toEqual(
+			Object.keys(netBefore).sort(),
+		);
 	});
 
 	test('mwan3: interfaces, members, a policy and a rule from the page; mwan3 builds the routing from them', async ({
@@ -125,10 +128,11 @@ test.describe('mwan3', () => {
 	}) => {
 		test.setTimeout(slow(360_000));
 		await login(page, 'network/mwan3');
-		await expect(page.getByTestId('mwan3-running')).toHaveText('stopped');
-		await expect(page.getByTestId('mwan3-howto')).toContainText('Members');
+		await expect(page.getByTestId('mwan3-running')).toHaveText('Stopped');
+		await expect(page.getByTestId('mwan3-off')).toContainText('mwan3 is not running');
 
 		// Interfaces: the lab's wan (checked through the QEMU gateway) and the veth uplink.
+		await page.getByRole('tab', { name: 'Interfaces' }).click();
 		const ifaces = page.getByTestId('mwan3-interfaces');
 		for (const [name, target] of [
 			['wan', '10.0.2.2'],
@@ -136,7 +140,6 @@ test.describe('mwan3', () => {
 		] as const) {
 			await page.getByTestId('mwan3-interfaces-add').click();
 			await page.getByTestId('mwan3-interfaces-name').selectOption(name);
-			await page.getByTestId('mwan3-interfaces-create').click();
 			await setTargets(page, target);
 			await page.getByTestId('mwan3-iface-interval').fill('5');
 			await page.getByTestId('mwan3-interfaces-done').click();
@@ -158,7 +161,6 @@ test.describe('mwan3', () => {
 		] as const) {
 			await page.getByTestId('mwan3-members-add').click();
 			await page.getByTestId('mwan3-members-name').fill(name);
-			await page.getByTestId('mwan3-members-create').click();
 			await page.getByTestId('mwan3-member-interface').selectOption(iface);
 			await page.getByTestId('mwan3-member-metric').fill('1');
 			await page.getByTestId('mwan3-member-weight').fill(weight);
@@ -168,9 +170,7 @@ test.describe('mwan3', () => {
 		// Names are validated.
 		await page.getByTestId('mwan3-members-add').click();
 		await page.getByTestId('mwan3-members-name').fill('wan_m1');
-		await expect(
-			page.getByText('This name is reserved or already used in the mwan3 configuration.'),
-		).toBeVisible();
+		await expect(page.getByText('This name is already in use.')).toBeVisible();
 		await page.getByTestId('mwan3-members-name').fill('a name with spaces');
 		await expect(page.getByText('Use 1 to 15 letters, digits or underscores.')).toBeVisible();
 		await page.getByRole('button', { name: 'Cancel' }).click();
@@ -179,7 +179,6 @@ test.describe('mwan3', () => {
 		await page.getByRole('tab', { name: 'Policies' }).click();
 		await page.getByTestId('mwan3-policies-add').click();
 		await page.getByTestId('mwan3-policies-name').fill('balanced');
-		await page.getByTestId('mwan3-policies-create').click();
 		const pm = page.getByTestId('mwan3-policy-members');
 		await pm.getByRole('checkbox', { name: /^wan_m1 / }).check();
 		await pm.getByRole('checkbox', { name: /^wanb_m1 / }).check();
@@ -192,10 +191,7 @@ test.describe('mwan3', () => {
 		await page.getByRole('tab', { name: 'Rules' }).click();
 		await page.getByTestId('mwan3-rules-add').click();
 		await page.getByTestId('mwan3-rules-name').fill('probe');
-		await page.getByTestId('mwan3-rules-create').click();
-		await expect(
-			page.getByText('Ports can be set when the protocol is tcp or udp.'),
-		).toBeVisible();
+		await expect(page.getByText('TCP and UDP rules can also match ports.')).toBeVisible();
 		await page.getByTestId('mwan3-rule-proto').selectOption('tcp');
 		await page.getByTestId('mwan3-rule-family').selectOption('ipv4');
 		await page.getByTestId('mwan3-rule-policy').selectOption('balanced');
@@ -210,7 +206,7 @@ test.describe('mwan3', () => {
 		).toContainText('tcp any → 203.0.113.0/24:443');
 
 		// Apply with the rollback protocol, then start mwan3.
-		await apply(page);
+		await saveAndApply(page, { countdown: true });
 		const cfg = await rpc.uci.getAll('mwan3');
 		expect(cfg.balanced).toMatchObject({
 			'.type': 'policy',
@@ -232,17 +228,15 @@ test.describe('mwan3', () => {
 		});
 
 		await page.getByTestId('mwan3-start').click();
-		await expect(page.getByTestId('mwan3-running')).toHaveText('running', {
+		await expect(page.getByTestId('mwan3-running')).toHaveText('Running', {
 			timeout: slow(90_000),
 		});
-		const state = page.getByTestId('mwan3-state');
+		await page.getByRole('tab', { name: 'State' }).click();
 		for (const name of ['wan', 'wanb'])
-			await expect(state.locator(`tr[data-iface="${name}"]`)).toContainText('online', {
+			await expect(page.getByTestId(`mwan3-state-${name}`)).toContainText('Online', {
 				timeout: slow(90_000),
 			});
-		const dist = page
-			.getByTestId('mwan3-policies-state')
-			.locator('tr[data-policy="balanced"][data-family="IPv4"]');
+		const dist = page.getByTestId('mwan3-share-balanced-IPv4');
 		await expect(dist).toContainText('wan 60%');
 		await expect(dist).toContainText('wanb 40%');
 
@@ -275,51 +269,48 @@ test.describe('mwan3', () => {
 	}) => {
 		test.setTimeout(slow(300_000));
 		await login(page, 'network/mwan3');
-		await expect(page.getByTestId('mwan3-running')).toHaveText('running', {
+		await expect(page.getByTestId('mwan3-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
-		const state = page.getByTestId('mwan3-state');
-		const dist = page
-			.getByTestId('mwan3-policies-state')
-			.locator('tr[data-policy="balanced"][data-family="IPv4"]');
+		const dist = page.getByTestId('mwan3-share-balanced-IPv4');
 		await expect(dist).toContainText('wanb 40%', { timeout: slow(60_000) });
 
 		// wanb goes down: its share moves to wan.
 		await rpc.client.call('network.interface.wanb', 'down');
-		await expect(state.locator('tr[data-iface="wanb"]')).not.toContainText('online', {
+		await expect(page.getByTestId('mwan3-state-wanb')).not.toContainText('Online', {
 			timeout: slow(60_000),
 		});
 		await expect(dist).toContainText('wan 100%', { timeout: slow(60_000) });
 		await expect(dist).not.toContainText('wanb');
 		await rpc.client.call('network.interface.wanb', 'up');
-		await expect(state.locator('tr[data-iface="wanb"]')).toContainText('online', {
+		await expect(page.getByTestId('mwan3-state-wanb')).toContainText('Online', {
 			timeout: slow(90_000),
 		});
 		await expect(dist).toContainText('wanb 40%', { timeout: slow(60_000) });
 
 		// Start at boot.
-		await expect(page.getByTestId('mwan3-boot')).toHaveText('does not start at boot');
-		await page.getByTestId('mwan3-boot-toggle').click();
-		await expect(page.getByText('mwan3 will start at boot.')).toBeVisible();
-		await expect(page.getByTestId('mwan3-boot')).toHaveText('starts at boot', {
+		await expect(page.getByTestId('mwan3-boot')).toHaveText('Does not start at boot');
+		await page.getByTestId('mwan3-enable').click();
+		await expect(page.getByTestId('mwan3-boot')).toHaveText('Starts at boot', {
 			timeout: slow(30_000),
 		});
-		await page.getByTestId('mwan3-boot-toggle').click();
-		await expect(page.getByTestId('mwan3-boot')).toHaveText('does not start at boot', {
+		await page.getByTestId('mwan3-disable').click();
+		await expect(page.getByTestId('mwan3-boot')).toHaveText('Does not start at boot', {
 			timeout: slow(30_000),
 		});
 
 		// Switching the boot start leaves the running service alone. Restart and stop: the routing rules go away with the service.
 		await page.getByTestId('mwan3-restart').click();
-		await expect(page.getByText('mwan3 is restarting.')).toBeVisible();
-		await expect(state.locator('tr[data-iface="wanb"]')).toContainText('online', {
+		await expect(page.getByTestId('mwan3-stop')).toBeDisabled({ timeout: slow(10_000) });
+		await expect(page.getByTestId('mwan3-stop')).toBeEnabled({ timeout: slow(90_000) });
+		await expect(page.getByTestId('mwan3-state-wanb')).toContainText('Online', {
 			timeout: slow(90_000),
 		});
 		await page.getByTestId('mwan3-stop').click();
-		await expect(page.getByTestId('mwan3-running')).toHaveText('stopped', {
+		await expect(page.getByTestId('mwan3-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
-		await expect(page.getByTestId('mwan3-start')).toBeVisible();
+		await expect(page.getByTestId('mwan3-start')).toBeEnabled({ timeout: slow(30_000) });
 		await expect
 			.poll(async () => exec(rpc, '/sbin/ip', ['rule']), { timeout: slow(30_000) })
 			.not.toContain('fwmark 0x100/0x3f00');
@@ -341,16 +332,13 @@ test.describe('mwan3', () => {
 		await page.getByRole('tab', { name: 'Rules' }).click();
 		await page.getByTestId('mwan3-rules-add').click();
 		await page.getByTestId('mwan3-rules-name').fill('first');
-		await page.getByTestId('mwan3-rules-create').click();
 		await page.getByTestId('mwan3-rule-policy').selectOption('default');
 		await page.getByTestId('mwan3-rule-family').selectOption('ipv4');
 		await page.getByTestId('mwan3-rule-dest-ip').fill('203.0.113.7');
 		await page.getByTestId('mwan3-rules-done').click();
-		// The order of sections that are added in the same batch is not staged by
-		// @nuci/uci, so the new rule is applied first and moved afterwards.
-		await apply(page);
+		// The new rule keeps its place although it was moved before it was saved.
 		await page.getByRole('button', { name: 'Move first up' }).click();
-		await apply(page);
+		await saveAndApply(page, { countdown: true });
 
 		const cfg = await rpc.uci.getAll('mwan3');
 		expect(cfg.balanced).toMatchObject({ use_member: ['wan_m1'] });
@@ -360,4 +348,13 @@ test.describe('mwan3', () => {
 			.map(([n]) => n);
 		expect(order).toEqual(['first', 'probe']);
 	});
+});
+
+appChecks({
+	id: 'mwan3',
+	route: 'network/mwan3',
+	username: 'e2emwanview',
+	ready: 'mwan3-running',
+	control: { object: 'nuci.mwan3', method: 'service', args: { action: 'stop' } },
+	config: { name: 'mwan3', section: 'globals', option: 'logging', value: '1' },
 });

@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'sfp-info',
 	path: 'status/sfp-info',
-	title: 'SFP Diagnostics',
+	title: 'SFP diagnostics',
 	titleKey: 'app.sfp.nav',
 	component: Page,
 	css,

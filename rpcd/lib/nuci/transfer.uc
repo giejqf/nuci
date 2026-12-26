@@ -7,7 +7,7 @@
 
 'use strict';
 
-const SID_RE = /^[0-9a-f]{32}$/;
+const SID_RE = /^[0-9a-f]{32}$/s;
 const NULL_SID = '00000000000000000000000000000000';
 
 // name -> { path, method, filename? }. GET downloads, POST uploads.
@@ -34,7 +34,7 @@ function session_of(headers) {
 /** Available KiB from `df -k <dir>` output, or null. */
 function parse_df_avail(text) {
 	let lines = filter(split(text ?? '', '\n'), (l) => length(l));
-	let f = split(trim(lines[-1] ?? ''), /\s+/);
+	let f = split(trim(lines[-1] ?? ''), /\s+/s);
 	let avail = +f[3];
 	return (length(f) >= 6 && avail >= 0 && avail == avail) ? avail : null;
 }
@@ -44,7 +44,8 @@ function fits(bytes, avail_kb) {
 	return avail_kb != null && bytes >= 0 && (bytes / 1024) + RESERVE_KB <= avail_kb;
 }
 
-const INT_RE = /^[0-9]{1,12}$/;
+const INT_RE = /^[0-9]{1,12}$/s;
+const RANGE_RE = /^bytes=([0-9]{1,12})-([0-9]{0,12})$/s;
 
 /** Query string -> { key: value } (values url-decoded by `decode`). */
 function query(qs, decode) {
@@ -68,7 +69,7 @@ const as_int = (v) => (type(v) == 'string' && match(v, INT_RE)) ? +v : null;
  * when nothing of the file is in range (416).
  */
 function parse_range(header, size) {
-	let m = (type(header) == 'string') ? match(header, /^bytes=([0-9]{1,12})-([0-9]{0,12})$/) : null;
+	let m = (type(header) == 'string') ? match(header, RANGE_RE) : null;
 
 	if (!m)
 		return null;

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type SshTunnelAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+export type SshClient = 'openssh' | 'dropbear';
 
 export interface SshTunnelInstance {
+	/** The server's section name. */
 	name: string;
 	running: boolean;
 	pid: number | null;
@@ -12,6 +14,8 @@ export interface SshTunnelInstance {
 export interface SshKeyEntry {
 	name: string;
 	path: string;
+	/** Which client reads the private key. */
+	format: SshClient;
 	public_key: string;
 }
 
@@ -23,7 +27,7 @@ export interface KnownHostEntry {
 export interface SshTunnelJob {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
 }
 
 export interface SshTunnelStatus {
@@ -31,8 +35,8 @@ export interface SshTunnelStatus {
 	enabled: boolean;
 	running: boolean;
 	instances: SshTunnelInstance[];
-	has_ssh_keygen: boolean;
-	has_dropbearkey: boolean;
+	client: SshClient | null;
+	can_generate: boolean;
 	keys: SshKeyEntry[];
 	known_hosts: KnownHostEntry[];
 	job: SshTunnelJob;
@@ -43,13 +47,13 @@ export interface GenerateKeyResult {
 	name: string;
 	path: string;
 	public_key: string;
-	error?: string;
+	error?: 'exists' | 'no_tool' | 'failed';
 }
 
 export const sshtunnelApi = (host: HostContext) => ({
 	status: () => host.call<SshTunnelStatus>('nuci.sshtunnel', 'status', {}),
 	generateKey: (name: string) =>
 		host.call<GenerateKeyResult>('nuci.sshtunnel', 'generate_key', { name }),
-	service: (action: SshTunnelAction) =>
+	service: (action: ServiceAction) =>
 		host.call<SshTunnelJob>('nuci.sshtunnel', 'service', { action }),
 });

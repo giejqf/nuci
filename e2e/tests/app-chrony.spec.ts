@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status, Report } from '../../apps/nuci-app-chrony/src/api';
 import { appChecks } from '../lib/app-coverage';
@@ -38,7 +37,9 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 	const selected = async (address: string) =>
 		(await status()).sources.some((s) => s.address === address && s.state === '*');
 	try {
-		expect(initial.running).toBe(false);
+		// The package starts chronyd when it is installed.
+		if (initial.running) await run('stop');
+		await expect.poll(async () => (await status()).running).toBe(false);
 		expect(before.pool).toBeUndefined();
 		await exec('/bin/mkdir', ['-m', '700', base]);
 		await rpc.file.write(
@@ -59,39 +60,63 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 			`${base}/peer.conf`,
 		]);
 		await login(page, 'system/chrony');
-		await expect(page.getByTestId('ch-config')).toBeVisible();
-		await page.getByTestId('ch-edit-makestep').click();
-		await page.getByTestId('ch-field-threshold').fill('12');
-		await page.getByTestId('ch-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('ch-add-server').click();
-		await page.getByTestId('ch-name').fill('cancelled');
+		const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+		const staged = page.getByTestId('apply-apply');
+		// Cancelling stages nothing, neither for a new source nor for an existing one.
+		await tab('Time sources');
+		await page.getByTestId('ch-server-add').click();
 		await page.getByTestId('ch-field-hostname').fill('127.0.0.1');
-		await page.getByTestId('ch-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		const editor = (type: string) => page.getByTestId(`ch-${type}-editor`);
+		await editor('server').getByRole('button', { name: 'Cancel' }).click();
+		await expect(staged).toHaveCount(0);
 		const pool = Object.values(before).find((s) => s['.type'] === 'pool')!;
-		await page.getByTestId(`ch-edit-${pool['.name']}`).click();
-		if (pool['.anonymous']) await expect(page.getByTestId('ch-name')).toHaveValue('pool');
-		else await page.getByTestId('ch-name').fill('pool');
+		const editPool = () =>
+			page
+				.getByTestId('ch-pool')
+				.getByRole('button', { name: /^Edit / })
+				.click();
+		await editPool();
+		await page.getByTestId('ch-field-maxsources').fill('1');
+		await editor('pool').getByRole('button', { name: 'Cancel' }).click();
+		await expect(staged).toHaveCount(0);
+
+		await editPool();
 		await page.getByTestId('ch-field-hostname').fill('bad server');
-		await page.getByTestId('ch-done').click();
-		await expect(page.getByTestId('ch-editor')).toBeVisible();
+		await page.getByTestId('ch-pool-done').click();
+		await expect(page.getByText('Enter a host name or an IP address.')).toBeVisible();
 		await page.getByTestId('ch-field-hostname').fill('127.0.0.1');
 		await page.getByTestId('ch-field-port').fill('43123');
-		await page.getByTestId('ch-field-minpoll').fill('0');
-		await page.getByTestId('ch-field-maxpoll').fill('0');
+		await page.getByTestId('ch-field-minpoll').selectOption('12');
+		await page.getByTestId('ch-field-maxpoll').selectOption('0');
+		await page.getByTestId('ch-pool-done').click();
+		await expect(page.getByText('Must not be shorter than the shortest')).toBeVisible();
+		await page.getByTestId('ch-field-minpoll').selectOption('0');
+		await page.getByTestId('ch-field-maxpoll').selectOption('0');
 		await page.getByTestId('ch-field-maxsources').fill('1');
-		await page.getByTestId('ch-done').click();
-		for (const s of Object.values(before))
-			if (['allow', 'makestep', 'nts'].includes(s['.type']))
-				await page.getByTestId(`ch-remove-${s['.name']}`).click();
-		await page.getByTestId('ch-edit-dhcp_ntp_server').click();
-		await page.getByTestId('ch-field-disabled').selectOption('1');
-		await page.getByTestId('ch-done').click();
-		await page.getByTestId('ch-add-allow').click();
-		await page.getByTestId('ch-name').fill('local_access');
-		await page.getByTestId('ch-field-interface').fill('loopback');
-		await page.getByTestId('ch-done').click();
+		await page.getByTestId('ch-pool-done').click();
+		// The init script honours the limit only for the section named "pool".
+		if (pool['.name'] !== 'pool') await page.getByTestId('ch-name-pool').click();
+		await expect(page.getByTestId('ch-name-pool')).toHaveCount(0);
+		await page.getByTestId('ch-dhcp-use').uncheck();
+
+		await tab('Clock and access');
+		const threshold = page.getByTestId('ch-field-threshold');
+		await threshold.fill('1,5');
+		await expect(page.getByText('Enter a number like 1.5')).toBeVisible();
+		await threshold.fill('1.0');
+		for (const type of ['makestep', 'nts']) {
+			const reset = page.getByTestId(`ch-reset-${type}`);
+			if (await reset.count()) await reset.click();
+		}
+		const access = page.getByTestId('ch-allow').getByRole('button', { name: /^Delete / });
+		while ((await access.count()) > 0) await access.first().click();
+		await page.getByTestId('ch-allow-add').click();
+		const networks = page.getByTestId('ch-field-interface');
+		await networks.getByLabel('lan', { exact: true }).uncheck();
+		await page.getByTestId('ch-allow-done').click();
+		await expect(editor('allow')).toBeVisible();
+		await networks.getByLabel('loopback', { exact: true }).check();
+		await page.getByTestId('ch-allow-done').click();
 		expect(await rpc.uci.getAll('chrony')).toEqual(before);
 		await apply();
 		expect((await status()).running).toBe(false);
@@ -107,6 +132,7 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 			await page.getByTestId('ch-stop-sysntpd').click();
 			await expect.poll(async () => (await status()).sysntpd_running).toBe(false);
 		}
+		await tab('Status');
 		await page.getByTestId('ch-start').click();
 		await expect.poll(() => selected('127.0.0.1'), { timeout: slow(60000) }).toBe(true);
 		await expect(page.getByTestId('ch-track-stratum')).toContainText('9');
@@ -126,13 +152,10 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 			'port 0',
 			`pidfile ${base}/query.pid`,
 		]);
-		writeFileSync(
-			'/tmp/nuci-chrony-browser-live.json',
-			JSON.stringify(await status(), null, 2) + '\n',
-		);
-		await page.getByTestId('ch-edit-pool').click();
+		await tab('Time sources');
+		await editPool();
 		await page.getByTestId('ch-field-hostname').fill('127.0.0.2');
-		await page.getByTestId('ch-done').click();
+		await page.getByTestId('ch-pool-done').click();
 		await apply();
 		await expect
 			.poll(
@@ -144,15 +167,14 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 			)
 			.toBe(true);
 		expect(await selected('127.0.0.1')).toBe(false);
-		await page.getByTestId('ch-edit-pool').click();
+		await editPool();
 		await page.getByTestId('ch-field-hostname').fill('127.0.0.1');
-		await page.getByTestId('ch-done').click();
+		await page.getByTestId('ch-pool-done').click();
 		await apply();
 		await expect.poll(() => selected('127.0.0.1'), { timeout: slow(60000) }).toBe(true);
-		await page.getByTestId('ch-report-config').click();
-		await expect(page.getByTestId('ch-report')).toContainText('maxsources 1');
-		await page.getByTestId('ch-report-log').click();
-		await expect(page.getByTestId('ch-report')).toBeVisible();
+		await tab('Reports');
+		await expect(page.getByTestId('ch-report-config')).toContainText('maxsources 1');
+		await expect(page.getByTestId('ch-report-log')).toContainText('chronyd');
 		await run('enable');
 		expect((await status()).boot).toBe(true);
 		await run('disable');
@@ -173,7 +195,12 @@ test('chrony: staged pool normalization, local NTP exchange, applied source repl
 			if (!isRpcError(e) || e.code !== 5) throw e;
 		});
 		await run(initial.boot ? 'enable' : 'disable');
-		if (initial.running) await run('start');
+		if (initial.running) {
+			// NuCI starts chronyd only without sysntpd.
+			await exec('/etc/init.d/sysntpd', ['stop']);
+			await expect.poll(async () => (await status()).sysntpd_running).toBe(false);
+			await run('start');
+		}
 		if (initial.sysntpd_running) await exec('/etc/init.d/sysntpd', ['start']);
 		await rpc.file.exec('/bin/rm', ['-rf', base]);
 		await rpc.session.logout();
@@ -183,8 +210,7 @@ appChecks({
 	id: 'chrony',
 	route: 'system/chrony',
 	username: 'e2echview',
-	ready: 'ch-config',
-	readonlyDialog: { open: 'ch-edit-makestep', field: 'ch-field-threshold' },
+	ready: 'ch-sources',
 	control: { object: 'nuci.chrony', method: 'service', args: { action: 'stop' } },
 	extraDenied: [{ object: 'nuci.chrony', method: 'service', args: { action: 'stop-sysntpd' } }],
 	config: { name: 'chrony', section: 'makestep', option: 'threshold', value: '99' },

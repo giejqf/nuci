@@ -34,7 +34,7 @@ test('processes parses stat/status/cmdline and resolves users', () => {
 	eq(byPid[2561].cpu_ticks, 57);
 	eq(byPid[2561].state, 'S');
 	eq(byPid[1].user, 'root');
-	ok(match(byPid[2].command, /^\[.+\]$/), 'kernel threads show [name]');
+	ok(match(byPid[2].command, /^\[.+\]$/s), 'kernel threads show [name]');
 	eq(map(p, x => x.pid), sort(map(p, x => x.pid), (a, b) => a - b));
 });
 
@@ -49,7 +49,7 @@ test('kernel_log parses priority, facility and continuation lines', () => {
 	eq(log[0].priority, 5);
 	eq(log[0].facility, 0);
 	ok(log[0].time == 0);
-	ok(match(log[0].msg, /^Linux version/));
+	ok(match(log[0].msg, /^Linux version/s));
 	eq(parse_dmesg('<14>[   12.5] hello\n  world\n<3>[13.000001] err'), [
 		{ time: 12.5, facility: 1, priority: 6, msg: 'hello\n  world' },
 		{ time: 13.000001, facility: 0, priority: 3, msg: 'err' }
@@ -93,7 +93,7 @@ test('cpu_total sums all jiffy columns', () => {
 
 test('signal validates pid and signal and calls kill without a shell', () => {
 	let ran = [];
-	let c = { root: ROOT, run: (argv) => { push(ran, argv); return ''; } };
+	let c = { root: ROOT, spawn: (argv) => { push(ran, argv); return 0; } };
 	eq(signal(c, 2561, 15), 0);
 	eq(ran, [ [ 'kill', '-15', '2561' ] ]);
 	eq(signal(c, 1, 15), 2, 'pid 1 refused');
@@ -101,6 +101,7 @@ test('signal validates pid and signal and calls kill without a shell', () => {
 	eq(signal(c, '2561', 15), 2, 'pid must be an integer');
 	eq(signal(c, 99999, 9), 4, 'missing process');
 	eq(length(ran), 1);
+	eq(signal({ root: ROOT, spawn: () => 1 }, 2561, 15), 9, 'kill failed');
 });
 
 done();

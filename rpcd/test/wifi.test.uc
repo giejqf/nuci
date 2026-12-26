@@ -66,6 +66,15 @@ test('scan creates and removes a temporary managed interface on AP-only radios',
 	eq(scan({ ubus: ubus_stub({ 'iwinfo.scan': { results: [] } }) }, 'radio9'), 4);
 });
 
+test('scan refuses anything but a radio name', () => {
+	let ran = [];
+	let ctx = { iw: true, run: (argv) => push(ran, argv), ubus: ubus_stub({}) };
+
+	for (let radio in [ 'radio0\nx', '\nradio0', 'a b', '--help', '', null ])
+		eq(scan(ctx, radio), 2, `${radio}`);
+	eq(ran, []);
+});
+
 test('parse_iw_dev maps interfaces to phys and types', () => {
 	eq(parse_iw_dev(readfile(here() + '/fixtures/iw/dev.txt')), [
 		{ phy: 'phy1', ifname: 'phy1-sta0', type: 'managed' },

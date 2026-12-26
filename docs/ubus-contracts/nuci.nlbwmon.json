@@ -1,8 +1,8 @@
 {
 	"object": "nuci.nlbwmon",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -19,7 +19,7 @@
 			"result": {
 				"running": true,
 				"periods": [
-					"2026-10-01"
+					"2026-12-01"
 				]
 			}
 		},
@@ -37,27 +37,27 @@
 						"ips": [
 							"10.0.2.15"
 						],
-						"conns": 14,
-						"rx_bytes": 10168115,
-						"rx_pkts": 358,
-						"tx_bytes": 15899,
-						"tx_pkts": 361,
+						"conns": 353,
+						"rx_bytes": 9316893,
+						"rx_pkts": 1412,
+						"tx_bytes": 96934,
+						"tx_pkts": 1588,
 						"protocols": [
 							{
 								"name": "HTTPS",
-								"conns": 2,
-								"rx_bytes": 10167203,
-								"rx_pkts": 346,
-								"tx_bytes": 14987,
-								"tx_pkts": 349
+								"conns": 39,
+								"rx_bytes": 9292953,
+								"rx_pkts": 1097,
+								"tx_bytes": 72842,
+								"tx_pkts": 1271
 							},
 							{
 								"name": "IP",
-								"conns": 12,
-								"rx_bytes": 912,
-								"rx_pkts": 12,
-								"tx_bytes": 912,
-								"tx_pkts": 12
+								"conns": 314,
+								"rx_bytes": 23940,
+								"rx_pkts": 315,
+								"tx_bytes": 24092,
+								"tx_pkts": 317
 							}
 						]
 					},
@@ -67,35 +67,35 @@
 						"ips": [
 							"192.168.1.2"
 						],
-						"conns": 18,
-						"rx_bytes": 823466,
-						"rx_pkts": 255,
-						"tx_bytes": 49545,
-						"tx_pkts": 796,
+						"conns": 443,
+						"rx_bytes": 7288538,
+						"rx_pkts": 6987,
+						"tx_bytes": 662424,
+						"tx_pkts": 11528,
 						"protocols": [
 							{
 								"name": "HTTP",
-								"conns": 12,
-								"rx_bytes": 817180,
-								"rx_pkts": 206,
-								"tx_bytes": 29344,
-								"tx_pkts": 691
-							},
-							{
-								"name": "SSH",
-								"conns": 3,
-								"rx_bytes": 6286,
-								"rx_pkts": 49,
-								"tx_bytes": 10537,
-								"tx_pkts": 73
+								"conns": 412,
+								"rx_bytes": 7280646,
+								"rx_pkts": 6945,
+								"tx_bytes": 603390,
+								"tx_pkts": 11301
 							},
 							{
 								"name": "IP",
-								"conns": 3,
+								"conns": 30,
 								"rx_bytes": 0,
 								"rx_pkts": 0,
-								"tx_bytes": 9664,
-								"tx_pkts": 32
+								"tx_bytes": 51340,
+								"tx_pkts": 170
+							},
+							{
+								"name": "SSH",
+								"conns": 1,
+								"rx_bytes": 7892,
+								"rx_pkts": 42,
+								"tx_bytes": 7694,
+								"tx_pkts": 57
 							}
 						]
 					}
@@ -103,39 +103,39 @@
 				"protocols": [
 					{
 						"name": "HTTPS",
-						"conns": 2,
-						"rx_bytes": 10167203,
-						"rx_pkts": 346,
-						"tx_bytes": 14987,
-						"tx_pkts": 349,
+						"conns": 39,
+						"rx_bytes": 9292953,
+						"rx_pkts": 1097,
+						"tx_bytes": 72842,
+						"tx_pkts": 1271,
 						"clients": 1
 					},
 					{
 						"name": "HTTP",
-						"conns": 12,
-						"rx_bytes": 817180,
-						"rx_pkts": 206,
-						"tx_bytes": 29344,
-						"tx_pkts": 691,
-						"clients": 1
-					},
-					{
-						"name": "SSH",
-						"conns": 3,
-						"rx_bytes": 6286,
-						"rx_pkts": 49,
-						"tx_bytes": 10537,
-						"tx_pkts": 73,
+						"conns": 412,
+						"rx_bytes": 7280646,
+						"rx_pkts": 6945,
+						"tx_bytes": 603390,
+						"tx_pkts": 11301,
 						"clients": 1
 					},
 					{
 						"name": "IP",
-						"conns": 15,
-						"rx_bytes": 912,
-						"rx_pkts": 12,
-						"tx_bytes": 10576,
-						"tx_pkts": 44,
+						"conns": 344,
+						"rx_bytes": 23940,
+						"rx_pkts": 315,
+						"tx_bytes": 75432,
+						"tx_pkts": 487,
 						"clients": 2
+					},
+					{
+						"name": "SSH",
+						"conns": 1,
+						"rx_bytes": 7892,
+						"rx_pkts": 42,
+						"tx_bytes": 7694,
+						"tx_pkts": 57,
+						"clients": 1
 					}
 				]
 			}

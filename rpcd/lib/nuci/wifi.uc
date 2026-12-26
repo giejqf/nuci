@@ -9,7 +9,7 @@ import { access } from 'fs';
 import { context } from 'nuci.util';
 import { hosts } from 'nuci.dhcp';
 
-const RADIO_RE = /^[A-Za-z0-9_]{1,32}$/;
+const RADIO_RE = /^[A-Za-z0-9_]{1,32}$/s;
 const SCAN_IFACE = 'nuci-scan0';
 
 function wifi_stats(ctx) {
@@ -87,11 +87,11 @@ function parse_iw_dev(text) {
 	for (let l in split(text ?? '', '\n')) {
 		let m;
 
-		if ((m = match(l, /^phy#([0-9]+)/)))
+		if ((m = match(l, /^phy#([0-9]+)/s)))
 			phy = `phy${m[1]}`;
-		else if ((m = match(l, /^\s+Interface (\S+)/)))
+		else if ((m = match(l, /^\s+Interface (\S+)/s)))
 			push(out, (cur = { phy, ifname: m[1] }));
-		else if (cur && (m = match(l, /^\s+type (.+)$/)))
+		else if (cur && (m = match(l, /^\s+type (.+)$/s)))
 			cur.type = trim(m[1]);
 	}
 
@@ -105,7 +105,7 @@ function parse_iw_scan(text) {
 	for (let l in split(text ?? '', '\n')) {
 		let m;
 
-		if ((m = match(l, /^BSS ([0-9a-fA-F:]{17})/))) {
+		if ((m = match(l, /^BSS ([0-9a-fA-F:]+)/s)) && length(m[1]) == 17) {
 			push(out, (bss = { bssid: uc(m[1]), encryption: { enabled: false } }));
 			continue;
 		}
@@ -113,27 +113,27 @@ function parse_iw_scan(text) {
 		if (!bss)
 			continue;
 
-		if ((m = match(l, /^\s+freq: ([0-9.]+)/)))
+		if ((m = match(l, /^\s+freq: ([0-9.]+)/s)))
 			bss.frequency = int(+m[1]);
-		else if ((m = match(l, /^\s+signal: (-?[0-9.]+) dBm/)))
+		else if ((m = match(l, /^\s+signal: (-?[0-9.]+) dBm/s)))
 			bss.signal = int(+m[1]);
-		else if ((m = match(l, /^\s+SSID: (.*)$/)))
+		else if ((m = match(l, /^\s+SSID: (.*)$/s)))
 			bss.ssid = m[1];
-		else if ((m = match(l, /^\s+DS Parameter set: channel ([0-9]+)/)) || (m = match(l, /primary channel: ([0-9]+)/)))
+		else if ((m = match(l, /^\s+DS Parameter set: channel ([0-9]+)/s)) || (m = match(l, /primary channel: ([0-9]+)/s)))
 			bss.channel ??= +m[1];
-		else if (match(l, /^\s+(RSN|WPA):/)) {
+		else if (match(l, /^\s+(RSN|WPA):/s)) {
 			bss.encryption.enabled = true;
 			bss.encryption.wpa ??= [];
-			push(bss.encryption.wpa, match(l, /RSN/) ? 2 : 1);
+			push(bss.encryption.wpa, match(l, /RSN/s) ? 2 : 1);
 		}
-		else if ((m = match(l, /Authentication suites: (.+)$/))) {
+		else if ((m = match(l, /Authentication suites: (.+)$/s))) {
 			bss.encryption.authentication = uniq(map(split(trim(m[1]), ' '), a =>
 				(a == 'PSK' || a == 'PSK/SHA-256') ? 'psk' : (a == 'SAE') ? 'sae' : (a == 'OWE') ? 'owe' : '802.1x'));
 		}
-		else if ((m = match(l, /Pairwise ciphers: (.+)$/))) {
+		else if ((m = match(l, /Pairwise ciphers: (.+)$/s))) {
 			bss.encryption.ciphers = map(split(trim(m[1]), ' '), lc);
 		}
-		else if (match(l, /^\s+capability:.*Privacy/) && !bss.encryption.enabled) {
+		else if (match(l, /^\s+capability:.*Privacy/s) && !bss.encryption.enabled) {
 			bss.encryption.enabled = true; // WEP
 		}
 	}

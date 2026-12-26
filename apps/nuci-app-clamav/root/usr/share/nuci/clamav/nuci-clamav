@@ -1,6 +1,8 @@
 #!/bin/sh /etc/rc.common
 # SPDX-License-Identifier: Apache-2.0
 # Keep native configuration generation and track the foreground scanner in procd.
+# The stock script makes /var/run/clamav for a scanner that runs as another user.
+umask 022
 . /etc/init.d/clamav
 PROG=/usr/libexec/nuci/clamav-foreground
 stop_service() { :; }

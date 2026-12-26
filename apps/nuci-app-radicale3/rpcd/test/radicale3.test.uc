@@ -23,7 +23,7 @@ function with_root(name, fn) {
 	writefile(dir + '/usr/bin/radicale3', 'bin');
 	writefile(
 		dir + '/lib/apk/db/installed',
-		'P:python3-openssl\nV:3.13.18-r1\n\nP:python3-libpass\nV:1.9.3-r1\n\nP:python3-bcrypt\nV:5.0.0-r1\n\n'
+		'P:python3-openssl\nV:3.13.18-r1\n\nP:python3-passlib\nV:1.9.6-r1\n\nP:python3-bcrypt\nV:5.0.0-r1\n\n'
 	);
 	symlink('../init.d/radicale3', dir + '/etc/rc.d/S90radicale3');
 	let err = null;
@@ -51,13 +51,14 @@ test('status: reports procd state, custom config flag and package capabilities',
 		eq(st.pid, 5232);
 		eq(st.custom_config, false);
 		eq(st.capabilities.ssl, true);
-		eq(st.capabilities.libpass, true);
-		eq(st.capabilities.bcrypt, true);
-		eq(st.capabilities.argon2, false);
+		eq(st.capabilities, { ssl: true, bcrypt: true });
 
 		writefile(root + '/etc/radicale3/config', '[server]\n');
 		let st2 = status({ root, ubus });
 		eq(st2.custom_config, true);
+
+		writefile(root + '/lib/apk/db/installed', 'P:radicale3\nV:3.9.3-r1\n');
+		eq(status({ root, ubus }).capabilities, { ssl: false, bcrypt: false });
 	});
 });
 
@@ -74,6 +75,7 @@ test('encrypt: validates method and password and delegates to rad3-enc', () => {
 	eq(seen, [ 'sha512', 's3cr3t' ]);
 
 	eq(encrypt({}, 'bogus', 'pw'), STATUS.INVALID_ARGUMENT);
+	eq(encrypt({}, 'argon2', 'pw'), STATUS.INVALID_ARGUMENT);
 	eq(encrypt({}, 'sha512', ''), STATUS.INVALID_ARGUMENT);
 	eq(encrypt({}, 'sha512', 'bad\npass'), STATUS.INVALID_ARGUMENT);
 	eq(encrypt({ encrypt: () => ({ error: 'failed' }) }, 'sha512', 'pw'), STATUS.UNKNOWN_ERROR);

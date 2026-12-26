@@ -1,9 +1,9 @@
 {
 	"object": "service",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"set": {
@@ -79,13 +79,27 @@
 			"args": {},
 			"status": 0,
 			"result": {
+				"adblock": {
+					"instances": {
+						"adblock": {
+							"running": false,
+							"command": [
+								"/usr/bin/adblock.sh",
+								"boot"
+							],
+							"term_timeout": 5,
+							"exit_code": 0,
+							"pidfile": "/var/run/adblock/adblock.pid"
+						}
+					}
+				},
 				"cron": {},
 				"ddns": {},
 				"dnsmasq": {
 					"instances": {
 						"cfg01411c": {
 							"running": true,
-							"pid": 28683,
+							"pid": 4372,
 							"command": [
 								"/usr/sbin/dnsmasq",
 								"-C",
@@ -141,7 +155,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 1847,
+							"pid": 2077,
 							"command": [
 								"/usr/sbin/dropbear",
 								"-F",
@@ -180,7 +194,7 @@
 					"instances": {
 						"logd": {
 							"running": true,
-							"pid": 1521,
+							"pid": 1742,
 							"command": [
 								"/sbin/logd",
 								"-S",
@@ -195,12 +209,13 @@
 						}
 					}
 				},
+				"minidlna": {},
 				"miniupnpd": {},
 				"network": {
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 2018,
+							"pid": 2250,
 							"command": [
 								"/sbin/netifd"
 							],
@@ -216,26 +231,51 @@
 						}
 					}
 				},
-				"nuci": {},
-				"nuci-wireguard": {
+				"nlbwmon": {
 					"instances": {
 						"instance1": {
-							"running": false,
+							"running": true,
+							"pid": 3165,
 							"command": [
-								"/bin/sh",
-								"-c",
-								"sleep 2; exec /usr/libexec/nuci/wireguard-sync"
+								"/usr/sbin/nlbwmon",
+								"-o",
+								"/var/lib/nlbwmon",
+								"-b",
+								"524288",
+								"-i",
+								"24h",
+								"-r",
+								"30s",
+								"-p",
+								"/usr/share/nlbwmon/protocols",
+								"-G",
+								"10",
+								"-I",
+								"1",
+								"-L",
+								"10000",
+								"-Z",
+								"-s",
+								"192.168.0.0/16",
+								"-s",
+								"172.16.0.0/12",
+								"-s",
+								"10.0.0.0/8",
+								"-s",
+								"192.168.1.1/24",
+								"-s",
+								"fd53:a00:fa32::1/60"
 							],
-							"term_timeout": 5,
-							"exit_code": 0
+							"term_timeout": 5
 						}
 					}
 				},
+				"nuci": {},
 				"odhcpd": {
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 2141,
+							"pid": 2515,
 							"command": [
 								"/usr/sbin/odhcpd"
 							],
@@ -253,7 +293,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 5563,
+							"pid": 4699,
 							"command": [
 								"/sbin/rpcd",
 								"-s",
@@ -275,7 +315,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 3261,
+							"pid": 3830,
 							"command": [
 								"/usr/sbin/ntpd",
 								"-n",
@@ -328,7 +368,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 1071,
+							"pid": 1198,
 							"command": [
 								"/sbin/ubusd"
 							],
@@ -347,7 +387,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 6171,
+							"pid": 4977,
 							"command": [
 								"/usr/sbin/uhttpd",
 								"-f",
@@ -360,6 +400,10 @@
 								"-u",
 								"/ubus",
 								"-o",
+								"/nuci/events",
+								"-O",
+								"/usr/share/nuci/events.uc",
+								"-o",
 								"/nuci/probe",
 								"-O",
 								"/usr/share/nuci/probe.uc",
@@ -367,10 +411,6 @@
 								"/nuci/transfer",
 								"-O",
 								"/usr/share/nuci/transfer.uc",
-								"-o",
-								"/nuci/events",
-								"-O",
-								"/usr/share/nuci/events.uc",
 								"-t",
 								"60",
 								"-T",
@@ -381,13 +421,23 @@
 								"1",
 								"-n",
 								"6",
+								"-W",
+								"0",
 								"-N",
 								"100",
 								"-R",
 								"-p",
 								"0.0.0.0:80",
 								"-p",
-								"[::]:80"
+								"[::]:80",
+								"-C",
+								"/etc/uhttpd.crt",
+								"-K",
+								"/etc/uhttpd.key",
+								"-s",
+								"0.0.0.0:443",
+								"-s",
+								"[::]:443"
 							],
 							"term_timeout": 5,
 							"respawn": {
@@ -414,7 +464,7 @@
 					"instances": {
 						"instance1": {
 							"running": true,
-							"pid": 1108,
+							"pid": 1236,
 							"command": [
 								"/sbin/urngd"
 							],
@@ -426,7 +476,7 @@
 					"instances": {
 						"hostapd": {
 							"running": true,
-							"pid": 1953,
+							"pid": 2184,
 							"command": [
 								"/usr/sbin/hostapd",
 								"-s",
@@ -461,7 +511,7 @@
 						},
 						"supplicant": {
 							"running": true,
-							"pid": 1954,
+							"pid": 2185,
 							"command": [
 								"/usr/sbin/wpa_supplicant",
 								"-n",

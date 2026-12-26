@@ -48,7 +48,7 @@ test('Mosquitto: staged UCI generation, private permissions, real pub/sub on pri
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('mosquitto-ready')).toBeVisible();
+		await expect(page.getByTestId('mosquitto-running')).toBeVisible();
 	}
 
 	try {
@@ -64,56 +64,68 @@ uci commit mosquitto
 `);
 
 		await login(page, 'services/mosquitto');
-		await expect(page.getByTestId('mosquitto-ready')).toBeVisible();
 		await expect(page.getByTestId('mosquitto-stock-notice')).toBeVisible();
 
 		// Enable UCI generation and configure general settings.
 		await page.getByTestId('mosquitto-use-uci').check();
-		await page.getByTestId('mosquitto-log-syslog').check();
-		await page.getByTestId('mosquitto-no-remote').selectOption('1');
-		await page.getByTestId('mosquitto-allow-anon').selectOption('1');
-		await page.getByTestId('mosquitto-sys-interval').fill('10');
+		await page.getByRole('checkbox', { name: 'System log' }).check();
+		await page.getByTestId('mosquitto-no_remote_access').selectOption('1');
+		await page.getByTestId('mosquitto-allow_anonymous').selectOption('1');
+		await page.getByTestId('mosquitto-sys_interval').fill('10');
 
-		// Configure persistence.
+		// Configure persistence. A directory without its slash stays on the page.
 		await page.getByRole('tab', { name: 'Persistence', exact: true }).click();
 		await page.getByTestId('mosquitto-persistence').check();
-		await page.getByTestId('mosquitto-client-expiration').fill('6h');
-		await page.getByTestId('mosquitto-persist-file').fill('mosquitto.db');
-		await page.getByTestId('mosquitto-persist-location').fill(persistDir);
+		await page.getByTestId('mosquitto-client_expiration').fill('6h');
+		await page.getByTestId('mosquitto-file').fill('mosquitto.db');
+		await page.getByTestId('mosquitto-location').fill(persistDir.slice(0, -1));
+		await expect(page.getByText('ends with a slash')).toBeVisible();
+		await page.getByTestId('mosquitto-location').fill(persistDir);
 
 		// Listeners: cancel stages nothing, invalid port rejected, valid listener added.
 		await page.getByRole('tab', { name: 'Listeners', exact: true }).click();
-		await page.getByTestId('mosquitto-add-listener').click();
-		await page.getByTestId('mosquitto-listener-port').fill('1899');
-		await page.getByTestId('mosquitto-listener-cancel').click();
-		await expect(page.getByTestId('mosquitto-listeners-table')).toHaveCount(0);
+		const listeners = page.getByTestId('mosquitto-listeners');
+		const listener = page.getByTestId('mosquitto-listeners-editor');
+		await page.getByTestId('mosquitto-listeners-add').click();
+		await listener.getByTestId('mosquitto-port').fill('1899');
+		await listener.getByRole('button', { name: 'Cancel' }).click();
+		await expect(listeners).toContainText('No further listeners.');
 
-		await page.getByTestId('mosquitto-add-listener').click();
-		await page.getByTestId('mosquitto-listener-port').fill('70000');
-		await page.getByTestId('mosquitto-listener-done').click();
-		await expect(page.getByRole('alert')).toBeVisible();
+		await page.getByTestId('mosquitto-listeners-add').click();
+		await listener.getByTestId('mosquitto-port').fill('70000');
+		await page.getByTestId('mosquitto-listeners-done').click();
+		await expect(listener.getByRole('alert')).toBeVisible();
 
-		await page.getByTestId('mosquitto-listener-bind').fill('127.0.0.1');
-		await page.getByTestId('mosquitto-listener-port').fill('1885');
-		await page.getByTestId('mosquitto-listener-protocol').selectOption('mqtt');
-		await page.getByTestId('mosquitto-listener-done').click();
-		await expect(page.getByTestId('mosquitto-listeners-table')).toContainText('1885');
+		await listener.getByTestId('mosquitto-bind_address').fill('127.0.0.1');
+		await listener.getByTestId('mosquitto-port').fill('1885');
+		await listener.getByTestId('mosquitto-protocol').selectOption('mqtt');
+		await page.getByTestId('mosquitto-listeners-done').click();
+		await expect(listeners).toContainText('1885');
 
 		// Bridges: missing topic rejected, valid bridge added without leaking secrets to DOM.
 		await page.getByRole('tab', { name: 'Bridges', exact: true }).click();
-		await page.getByTestId('mosquitto-add-bridge').click();
-		await page.getByTestId('mosquitto-bridge-connection').fill('edge1');
-		await page.getByTestId('mosquitto-bridge-address').fill('127.0.0.1:1886');
-		await page.getByTestId('mosquitto-bridge-done').click();
-		await expect(page.getByRole('alert')).toBeVisible();
+		const bridge = page.getByTestId('mosquitto-bridges-editor');
+		const done = page.getByTestId('mosquitto-bridges-done');
+		await page.getByTestId('mosquitto-bridges-add').click();
+		await bridge.getByTestId('mosquitto-connection').fill('edge1');
+		await bridge.getByTestId('mosquitto-address').fill('127.0.0.1:1886');
+		await done.click();
+		await expect(bridge.getByTestId('mosquitto-incomplete')).toContainText(
+			'at least one topic',
+		);
 
-		await page.getByTestId('mosquitto-bridge-topics').fill('sensors/# out 1');
-		await page.getByTestId('mosquitto-bridge-password').fill('nuci-secret-pass-99');
-		await page.getByTestId('mosquitto-bridge-identity').fill('edge-psk-id');
-		await page.getByTestId('mosquitto-bridge-psk').fill('0123456789abcdef');
-		await page.getByTestId('mosquitto-bridge-done').click();
-		await expect(page.getByTestId('mosquitto-bridges-table')).toContainText('edge1');
-		await expect(page.getByTestId('mosquitto-bridges-table')).toContainText('PSK');
+		const topic = bridge.getByTestId('mosquitto-topic').getByRole('textbox');
+		await topic.fill('sensors/# out 1');
+		await topic.press('Enter');
+		await bridge.getByTestId('mosquitto-remote_password').fill('nuci-secret-pass-99');
+		await bridge.getByTestId('mosquitto-identity').fill('edge-psk-id');
+		await done.click();
+		await expect(bridge.getByTestId('mosquitto-incomplete')).toContainText('belong together');
+		await bridge.getByTestId('mosquitto-psk').fill('0123456789abcdef');
+		await done.click();
+		const bridges = page.getByTestId('mosquitto-bridges');
+		await expect(bridges).toContainText('edge1');
+		await expect(bridges).toContainText('PSK');
 		await expect(page.locator('body')).not.toContainText('nuci-secret-pass-99');
 		await expect(page.locator('body')).not.toContainText('0123456789abcdef');
 
@@ -150,12 +162,12 @@ echo PUBSUB_OK
 		expect(targetOut).toContain('PUBSUB_OK');
 
 		// Exercise boot toggle and stop.
-		await page.getByTestId('mosquitto-disable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).boot).toBe(false);
-		await page.getByTestId('mosquitto-enable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).boot).toBe(true);
+		for (let i = 0; i < 2; i++) {
+			const boot = (await status()).boot;
+			await page.getByTestId(boot ? 'mosquitto-disable' : 'mosquitto-enable').click();
+			await waitJob();
+			await expect.poll(async () => (await status()).boot).toBe(!boot);
+		}
 		await page.getByTestId('mosquitto-stop').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).running).toBe(false);
@@ -176,7 +188,7 @@ appChecks({
 	id: 'mosquitto',
 	route: 'services/mosquitto',
 	username: 'nucimosqview',
-	ready: 'mosquitto-ready',
+	ready: 'mosquitto-running',
 	control: { object: 'nuci.mosquitto', method: 'service', args: { action: 'restart' } },
 	config: { name: 'mosquitto', section: 'owrt', option: 'use_uci', value: '1' },
 });

@@ -5,6 +5,7 @@
 			"ubus": {
 				"nuci.openlist": [
 					"status",
+					"setup",
 					"log"
 				]
 			},

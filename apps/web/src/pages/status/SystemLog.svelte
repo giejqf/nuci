@@ -2,8 +2,16 @@
 <!-- Status → System log: logd history, then live follow over the `syslog` stream. -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
-	import { isRpcError, type LogEntry } from '@nuci/rpc';
-	import { LogView, Page, Section, type LogLine } from '@nuci/ui';
+	import { type LogEntry } from '@nuci/rpc';
+	import {
+		Alert,
+		errorText,
+		formatDateTime,
+		type LogLine,
+		LogView,
+		Page,
+		Section,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc } from '../../lib/services';
 
@@ -41,7 +49,7 @@
 		rpc.log
 			.read(500)
 			.then((log) => append(log))
-			.catch((e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)))
+			.catch((e) => (error = errorText(e)))
 			.finally(() => {
 				if (gone) return;
 				off = rpc.events.subscribe('syslog', (d) => append(d.entries), {
@@ -57,7 +65,7 @@
 	const lines: LogLine[] = $derived(
 		entries.map((e) => ({
 			key: e.id,
-			time: new Date(e.time).toLocaleString(),
+			time: formatDateTime(e.time / 1000),
 			level: e.priority & 7,
 			source: FACILITIES[e.priority >> 3] ?? String(e.priority >> 3),
 			msg: e.msg,
@@ -67,7 +75,7 @@
 
 <Page title={t('syslog.title')} description={t('syslog.description')}>
 	<Section>
-		{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+		{#if error}<Alert kind="error">{error}</Alert>{/if}
 		<LogView {lines} bind:follow filename="syslog.txt" testid="syslog" />
 	</Section>
 </Page>

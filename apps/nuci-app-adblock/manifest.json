@@ -3,7 +3,7 @@
 	"title": "Adblock",
 	"icon": "ShieldBan",
 	"entry": "apps/adblock/index.js",
-	"version": "0.4.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "services",
 		"order": 40

@@ -9,7 +9,7 @@
 		uci?: string;
 		checked?: boolean;
 		description?: string;
-		/** Value stored when on / off (default '1' / '0'). */
+		/** Value stored when on / off (default '1' / '0'; reads like config_get_bool). */
 		on?: string;
 		off?: string;
 		/** Meaning of an unset option. */
@@ -39,7 +39,8 @@
 		binding && uci
 			? raw === undefined
 				? dflt
-				: asString(raw) === on || asString(raw) === 'true'
+				: asString(raw) === on ||
+					(on === '1' && ['on', 'true', 'yes', 'enabled'].includes(asString(raw)))
 			: checked,
 	);
 	const locked = $derived(
@@ -57,19 +58,21 @@
 	}
 </script>
 
-<fieldset class="fieldset">
-	<label class="label cursor-pointer gap-3" for={id}>
-		<input
-			{id}
-			type="checkbox"
-			class="toggle"
-			checked={current}
-			disabled={locked}
-			data-uci={uci}
-			data-testid={testid}
-			onchange={toggle}
-		/>
-		<span class="text-base-content">{label}</span>
-	</label>
-	{#if description}<p class="label whitespace-normal">{description}</p>{/if}
-</fieldset>
+<div class="fieldset nuci-toggle">
+	<div class="nuci-control">
+		<label class="label cursor-pointer gap-3" for={id}>
+			<input
+				{id}
+				type="checkbox"
+				class="toggle"
+				checked={current}
+				disabled={locked}
+				data-uci={uci}
+				data-testid={testid}
+				onchange={toggle}
+			/>
+			<span class="text-base-content">{label}</span>
+		</label>
+		{#if description}<p class="label whitespace-normal">{description}</p>{/if}
+	</div>
+</div>

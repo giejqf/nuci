@@ -40,5 +40,6 @@ assert(st.instances[0].pid === 7000, 'pid');
 assert(index(st.generated_ini, 'supersecret') < 0, 'token redacted');
 assert(index(st.generated_ini, 'token = [redacted]') >= 0, 'redaction marker');
 assert(service({ root, jobs: `${root}/jobs` }, 'invalid') === STATUS.INVALID_ARGUMENT, 'rejects invalid action');
+assert(service({ root, jobs: `${root}/jobs` }, 'start\nreboot') === STATUS.INVALID_ARGUMENT, 'rejects an action with a second line');
 
 print('ok - xfrpc ucode tests\n');

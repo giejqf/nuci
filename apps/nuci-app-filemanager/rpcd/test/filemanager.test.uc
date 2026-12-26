@@ -38,5 +38,10 @@ test('copy traversal rejects special files, deep trees and over-budget byte tota
 test('cleanup cancels active work, then removes only finished owned state without deleting published copies',()=>{
  let p='/mnt/data/text',u=duplicate(ctx,one,p,'/mnt/data/cleanup-cancel',version(lstat(root+p)));ok(u.id);eq(cleanup(ctx),false);eq(finish(u.id).cancelled,true);eq(cleanup(ctx),true);eq(length(records(ctx)),0);eq(readfile(root+'/mnt/data/copied/sub/data'),'binary\u0000bytes');eq(lstat(root+'/mnt/data/cleanup-cancel'),null);
 });
+test('a valid line does not carry other text past the checks, and copies need a session',()=>{
+ let p='/mnt/data/text',rev=version(lstat(root+p));eq(properties(ctx,one,p,rev,'644\n4755',0,0),2);eq(properties(ctx,one+'\n',p,rev,'644',0,0),2);eq(properties(ctx,one,p+'\n',rev,'644',0,0),6);eq(edit_begin(ctx,one,p+'\n/x',rev,4),6);
+ for(let to in ['/mnt/data/a\nb','/mnt/data/x\n/etc/config/y'])eq(duplicate(ctx,one,p,to,rev),6);let u=duplicate(ctx,one,p,'/mnt/data/owned',rev);ok(u.id);for(let sid in [null,'']){eq(copy_status(ctx,sid,u.id),2);eq(copy_cancel(ctx,sid,u.id),2);}eq(copy_status(ctx,one,u.id+'\n'),6);eq(finish(u.id).ok,true);
+ writefile(root+'/etc/passwd','root:x:0:0::/:\nbad name:x:5:5::/:\nlong:x:12x:5::/:\n');eq(accounts(ctx).users,[{name:'root',id:0}]);eq(cleanup(ctx),true);
+});
 function clean(path){let s=lstat(path);if(s?.type=='directory'){chmod(path,448);for(let n in lsdir(path)??[])clean(path+'/'+n);rmdir(path);}else if(s)unlink(path);}
 clean(root);done();

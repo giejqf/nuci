@@ -51,7 +51,6 @@ test('OpenWISP: staged controller settings, masked credentials, running agent an
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('openwisp-ready')).toBeVisible();
 	}
 
 	try {
@@ -66,21 +65,31 @@ uci commit openwisp
 `);
 
 		await login(page, 'services/openwisp');
-		await expect(page.getByTestId('openwisp-ready')).toBeVisible();
+		// Without a controller the agent would exit at once.
+		await expect(page.getByTestId('openwisp-missing')).toContainText('address');
+		await expect(page.getByTestId('openwisp-start')).toBeDisabled();
 
 		await page.getByTestId('openwisp-url').fill('http://127.0.0.1:18999');
 		await page.getByTestId('openwisp-secret').fill('nuci-shared-secret-token');
-		await page.getByTestId('openwisp-interval').fill('180');
-
-		await page.getByRole('tab', { name: 'Advanced', exact: true }).click();
 		await page.getByTestId('openwisp-verify-ssl').uncheck();
-		const tagInput = page.locator('[data-testid="openwisp-tags"] input').last();
-		await tagInput.fill('lab-node');
-		await page.locator('[data-testid="openwisp-tags"] button').last().click();
+
+		await page.getByRole('tab', { name: 'Device', exact: true }).click();
+		const tag = page.getByTestId('openwisp-tags').getByRole('textbox').last();
+		await tag.fill('lab-node');
+		await tag.press('Enter');
+
+		await page.getByRole('tab', { name: 'Updates', exact: true }).click();
+		await page.getByTestId('openwisp-interval').fill('180');
+		await expect(page.getByTestId('openwisp-management-interval')).toHaveAttribute(
+			'placeholder',
+			'15',
+		);
+		await page.getByTestId('openwisp-test-retries').fill('7');
 
 		await apply();
 
 		// Start agent and confirm procd reports it running without leaking shared_secret in status RPC.
+		await expect(page.getByTestId('openwisp-missing')).toHaveCount(0);
 		await page.getByTestId('openwisp-start').click();
 		await waitJob();
 		await expect
@@ -96,17 +105,17 @@ uci commit openwisp
 [ "$(uci get openwisp.http.url)" = "http://127.0.0.1:18999" ]
 [ "$(uci get openwisp.http.interval)" = "180" ]
 uci show openwisp.http.tags | grep -q 'lab-node'
+ubus call service list '{"name":"openwisp-config"}' | grep -A1 -e '--test-retries' | grep -q '"7"'
 echo "OPENWISP_OK"
 `);
 		expect(check).toContain('OPENWISP_OK');
 
 		// Boot enable/disable and stop controls.
-		await page.getByTestId('openwisp-disable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).enabled).toBe(false);
-		await page.getByTestId('openwisp-enable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).enabled).toBe(true);
+		for (const enabled of [!initial.enabled, initial.enabled]) {
+			await page.getByTestId(enabled ? 'openwisp-enable' : 'openwisp-disable').click();
+			await waitJob();
+			await expect.poll(async () => (await status()).enabled).toBe(enabled);
+		}
 		await page.getByTestId('openwisp-stop').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).running).toBe(false);
@@ -127,7 +136,7 @@ appChecks({
 	id: 'openwisp',
 	route: 'services/openwisp',
 	username: 'nuciopenwispview',
-	ready: 'openwisp-ready',
+	ready: 'openwisp-running',
 	control: { object: 'nuci.openwisp', method: 'service', args: { action: 'restart' } },
 	config: { name: 'openwisp', section: 'http', option: 'interval', value: '120' },
 });

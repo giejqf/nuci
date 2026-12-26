@@ -1,0 +1,293 @@
+{
+	"pid": 12033,
+	"systemTime": 1798172920,
+	"timeSinceStartup": 342229,
+	"configurationChecksum": "7bd44c38",
+	"links": [
+		{
+			"localIP": "10.99.0.1",
+			"remoteIP": "10.99.0.2",
+			"olsrInterface": "nucimesh0",
+			"ifName": "nucimesh0",
+			"validityTime": 37678,
+			"symmetryTime": 19152,
+			"asymmetryTime": 361381,
+			"vtime": 20000,
+			"currentLinkStatus": "SYMMETRIC",
+			"previousLinkStatus": "SYMMETRIC",
+			"hysteresis": 0.0,
+			"pending": false,
+			"lostLinkTime": 0,
+			"helloTime": 0,
+			"lastHelloTime": 0,
+			"seqnoValid": false,
+			"seqno": 0,
+			"lossHelloInterval": 2000,
+			"lossTime": 2152,
+			"lossMultiplier": 65536,
+			"linkCost": 1.0,
+			"linkQuality": 1.0,
+			"neighborLinkQuality": 1.0
+		},
+		{
+			"localIP": "10.99.4.1",
+			"remoteIP": "10.99.4.2",
+			"olsrInterface": "nucimesh1",
+			"ifName": "nucimesh1",
+			"validityTime": 18989,
+			"symmetryTime": 0,
+			"asymmetryTime": 361315,
+			"vtime": 20000,
+			"currentLinkStatus": "ASYMMETRIC",
+			"previousLinkStatus": "UNSPECIFIED",
+			"hysteresis": 0.0,
+			"pending": false,
+			"lostLinkTime": 0,
+			"helloTime": 0,
+			"lastHelloTime": 0,
+			"seqnoValid": false,
+			"seqno": 0,
+			"lossHelloInterval": 2000,
+			"lossTime": 2086,
+			"lossMultiplier": 65536,
+			"linkCost": 4194304.0,
+			"linkQuality": 1.0,
+			"neighborLinkQuality": 0.0
+		}
+	],
+	"routes": [
+		{
+			"destination": "0.0.0.0",
+			"genmask": 0,
+			"gateway": "10.99.0.2",
+			"metric": 3,
+			"etx": 3.0,
+			"rtpMetricCost": 3.0,
+			"networkInterface": "nucimesh0"
+		},
+		{
+			"destination": "10.22.0.0",
+			"genmask": 24,
+			"gateway": "10.99.0.2",
+			"metric": 1,
+			"etx": 1.0,
+			"rtpMetricCost": 1.0,
+			"networkInterface": "nucimesh0"
+		},
+		{
+			"destination": "10.33.0.0",
+			"genmask": 24,
+			"gateway": "10.99.0.2",
+			"metric": 2,
+			"etx": 2.0,
+			"rtpMetricCost": 2.0,
+			"networkInterface": "nucimesh0"
+		}
+	],
+	"hna": [
+		{
+			"gateway": "10.99.0.1",
+			"destination": "192.168.1.0",
+			"genmask": 24,
+			"validityTime": 0
+		},
+		{
+			"gateway": "10.99.1.2",
+			"destination": "10.33.0.0",
+			"genmask": 24,
+			"validityTime": 286334
+		},
+		{
+			"gateway": "10.99.1.2",
+			"destination": "192.0.2.0",
+			"genmask": 24,
+			"validityTime": 280923
+		},
+		{
+			"gateway": "10.99.2.2",
+			"destination": "0.0.0.0",
+			"genmask": 0,
+			"validityTime": 286783
+		},
+		{
+			"gateway": "10.99.0.2",
+			"destination": "10.22.0.0",
+			"genmask": 24,
+			"validityTime": 279704
+		}
+	],
+	"mid": [
+		{
+			"main": {
+				"ipAddress": "10.99.1.2",
+				"validityTime": 287152
+			},
+			"aliases": [
+				{
+					"ipAddress": "10.99.2.1",
+					"validityTime": 287152
+				}
+			]
+		},
+		{
+			"main": {
+				"ipAddress": "10.99.0.2",
+				"validityTime": 285115
+			},
+			"aliases": [
+				{
+					"ipAddress": "10.99.1.1",
+					"validityTime": 285115
+				}
+			]
+		}
+	],
+	"topology": [
+		{
+			"lastHopIP": "10.99.0.1",
+			"pathCost": 0.0,
+			"validityTime": 0,
+			"refCount": 3,
+			"msgSeq": 0,
+			"msgHops": 0,
+			"hops": 0,
+			"ansn": 0,
+			"tcIgnored": 0,
+			"errSeq": 0,
+			"errSeqValid": false,
+			"destinationIP": "10.99.0.2",
+			"tcEdgeCost": 1.0,
+			"ansnEdge": 0,
+			"linkQuality": 1.0,
+			"neighborLinkQuality": 1.0
+		},
+		{
+			"lastHopIP": "10.99.0.2",
+			"pathCost": 1.0,
+			"validityTime": 279505,
+			"refCount": 6,
+			"msgSeq": 59181,
+			"msgHops": 0,
+			"hops": 1,
+			"ansn": 53,
+			"tcIgnored": 0,
+			"errSeq": 0,
+			"errSeqValid": false,
+			"destinationIP": "10.99.0.1",
+			"tcEdgeCost": 1.0,
+			"ansnEdge": 53,
+			"linkQuality": 1.0,
+			"neighborLinkQuality": 1.0
+		},
+		{
+			"lastHopIP": "10.99.0.2",
+			"pathCost": 1.0,
+			"validityTime": 279505,
+			"refCount": 6,
+			"msgSeq": 59181,
+			"msgHops": 0,
+			"hops": 1,
+			"ansn": 53,
+			"tcIgnored": 0,
+			"errSeq": 0,
+			"errSeqValid": false,
+			"destinationIP": "10.99.1.2",
+			"tcEdgeCost": 1.0,
+			"ansnEdge": 53,
+			"linkQuality": 1.0,
+			"neighborLinkQuality": 1.0
+		}
+	],
+	"interfaces": [
+		{
+			"name": "nucimesh0",
+			"configured": true,
+			"hostEmulation": false,
+			"hostEmulationAddress": "0.0.0.0",
+			"olsrInterface": {
+				"up": true,
+				"ipv4Address": "10.99.0.1",
+				"ipv4Netmask": "255.255.255.0",
+				"ipv4Broadcast": "10.99.0.255",
+				"mode": "mesh",
+				"ipv6Address": "::",
+				"ipv6Multicast": "::",
+				"ipAddress": "10.99.0.1",
+				"emulatedInterface": false,
+				"olsrSocket": 7,
+				"sendSocket": 8,
+				"metric": 0,
+				"mtu": 1472,
+				"flags": 4163,
+				"index": 15,
+				"wireless": false,
+				"name": "nucimesh0",
+				"seqNum": 23490,
+				"messageTimes": {
+					"hello": 930,
+					"tc": 993,
+					"mid": 117,
+					"hna": 3768
+				},
+				"icmpRedirectBackup": true,
+				"spoofFilterBackup": true,
+				"helloEmissionInterval": 2000,
+				"validityTimes": {
+					"hello": 20000,
+					"tc": 288000,
+					"mid": 288000,
+					"hna": 288000
+				},
+				"forwardingTimeout": 342700,
+				"sgwZeroBwTimeout": 0,
+				"ttlIndex": 4,
+				"immediateSendTc": false
+			}
+		},
+		{
+			"name": "nucimesh1",
+			"configured": true,
+			"hostEmulation": false,
+			"hostEmulationAddress": "0.0.0.0",
+			"olsrInterface": {
+				"up": true,
+				"ipv4Address": "10.99.4.1",
+				"ipv4Netmask": "255.255.255.0",
+				"ipv4Broadcast": "10.99.4.255",
+				"mode": "ether",
+				"ipv6Address": "::",
+				"ipv6Multicast": "::",
+				"ipAddress": "10.99.4.1",
+				"emulatedInterface": false,
+				"olsrSocket": 9,
+				"sendSocket": 10,
+				"metric": 2,
+				"mtu": 1472,
+				"flags": 4163,
+				"index": 21,
+				"wireless": false,
+				"name": "nucimesh1",
+				"seqNum": 49280,
+				"messageTimes": {
+					"hello": 1373,
+					"tc": 4111,
+					"mid": 1430,
+					"hna": 2645
+				},
+				"icmpRedirectBackup": true,
+				"spoofFilterBackup": true,
+				"helloEmissionInterval": 2000,
+				"validityTimes": {
+					"hello": 20000,
+					"tc": 288000,
+					"mid": 288000,
+					"hna": 288000
+				},
+				"forwardingTimeout": 343170,
+				"sgwZeroBwTimeout": 0,
+				"ttlIndex": 6,
+				"immediateSendTc": false
+			}
+		}
+	]
+}

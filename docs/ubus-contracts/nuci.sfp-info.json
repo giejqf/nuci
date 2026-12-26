@@ -1,14 +1,26 @@
 {
 	"object": "nuci.sfp-info",
-	"app": "nuci-app-sfp-info",
-	"methods": {
-		"list": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"list": {}
+	},
+	"calls": [
+		{
+			"method": "list",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"interfaces_scanned": "string[]",
-				"modules": "array of SFP/QSFP module telemetry objects"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"interfaces_scanned": [
+					"eth0",
+					"eth1"
+				],
+				"modules": []
 			}
 		}
-	}
+	]
 }

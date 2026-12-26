@@ -27,7 +27,7 @@ export interface Status {
 	running: boolean;
 	instances: Instance[];
 	force_dns: boolean;
-	dnsmasq: { section: string; doh_servers: string[]; noresolv: boolean }[];
+	dnsmasq: { section: string; doh_servers: string[]; stale: string[]; noresolv: boolean }[];
 	job: Job;
 }
 export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';

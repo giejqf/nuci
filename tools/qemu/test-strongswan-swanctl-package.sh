@@ -14,6 +14,10 @@ home=/tmp/nuci-strongswan-package
 [ ! -e "$home" ]
 mkdir -m 700 "$home"
 
+# The backend stays when the app goes: apk removes what nothing else asks for.
+apk add strongswan-default strongswan-swanctl strongswan-mod-kdf strongswan-mod-gcm \
+	strongswan-mod-curve25519 swanmon >/dev/null
+
 cp -p /etc/config/ipsec "$home/config"
 if /etc/init.d/swanctl enabled; then echo 1 > "$home/boot"; else echo 0 > "$home/boot"; fi
 if /etc/init.d/swanctl running; then echo 1 > "$home/active"; else echo 0 > "$home/active"; fi
@@ -63,6 +67,9 @@ run_cycle() {
 		sleep 1
 		[ -f /usr/share/nuci/apps/strongswan-swanctl.json ]
 		[ -f /usr/share/rpcd/ucode/nuci-strongswan-swanctl.uc ]
+		/etc/init.d/nuci-swanctl enabled
+		# swanctl.conf holds the keys: only root gets at it.
+		[ "$(ls -ld /var/swanctl | cut -c1-10)" = "drwx------" ]
 		[ "$(sha256sum /etc/config/ipsec | awk '{print $1}')" = "$cfg_hash" ]
 		[ "$(sha256sum /etc/config/system /etc/config/network /etc/config/firewall /etc/config/uhttpd | sha256sum | awk '{print $1}')" = "$core_hash" ]
 		pid_after="$(ubus call service list '{"name":"swanctl"}' | jsonfilter -e '@.swanctl.instances.*.pid' 2>/dev/null | head -n 1 || true)"

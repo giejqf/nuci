@@ -1,6 +1,6 @@
 {
 	"id": "vnstat2",
-	"title": "vnStat Traffic",
+	"title": "vnStat traffic",
 	"icon": "BarChart3",
 	"entry": "apps/vnstat2/index.js",
 	"version": "0.6.0",

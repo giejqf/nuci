@@ -6,7 +6,7 @@
 	Series colors follow `slot` (1-4), so filtering never repaints survivors.
 -->
 <script lang="ts">
-	import { t } from '@nuci/i18n';
+	import { getLocale, t } from '@nuci/i18n';
 	import { uid } from '../form.svelte';
 	import { compact, niceTicks } from './scale';
 	import type { Series } from './types';
@@ -42,12 +42,9 @@
 	}: Props = $props();
 
 	const id = uid('chart');
-	const M = { top: 8, right: 12, bottom: 22, left: 48 };
 	let width = $state(600);
 	let active = $state<number | null>(null);
 
-	const plotW = $derived(Math.max(10, width - M.left - M.right));
-	const plotH = $derived(height - M.top - M.bottom);
 	const tEnd = $derived(times.at(-1) ?? Date.now());
 	const tStart = $derived(tEnd - windowMs);
 	const visibleFrom = $derived(
@@ -66,6 +63,15 @@
 	);
 	const ticks = $derived(niceTicks(yMin, yMaxData > yMin ? yMaxData : yMin + 1));
 	const yMax = $derived(ticks.at(-1)!);
+	// Room for the longest label of the y axis ("1.5 Gbit/s").
+	const M = $derived({
+		top: 8,
+		right: 12,
+		bottom: 22,
+		left: Math.max(48, 14 + 6.5 * Math.max(...ticks.map((v) => tickFormat(v).length))),
+	});
+	const plotW = $derived(Math.max(10, width - M.left - M.right));
+	const plotH = $derived(height - M.top - M.bottom);
 
 	const x = (tm: number) => M.left + ((tm - tStart) / windowMs) * plotW;
 	const y = (v: number) => M.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
@@ -99,10 +105,12 @@
 	const lastIndex = $derived(times.length - 1);
 	const shown = $derived(active ?? lastIndex);
 	const timeLabel = (tm: number) =>
-		new Date(tm).toLocaleTimeString([], {
+		new Date(tm).toLocaleString(getLocale(), {
+			// A day or more: the time alone would not tell the ends apart.
+			...(windowMs >= 86_400_000 ? { day: 'numeric', month: 'short' } : {}),
 			hour: '2-digit',
 			minute: '2-digit',
-			second: '2-digit',
+			...(windowMs < 3_600_000 ? { second: '2-digit' } : {}),
 		});
 	// Three full timestamps overlap on narrow plots.
 	const xTicks = $derived(plotW < 280 ? [tStart, tEnd] : [tStart, tStart + windowMs / 2, tEnd]);

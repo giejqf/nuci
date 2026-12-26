@@ -3,11 +3,12 @@
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { methods } from 'nuci.rpc';
-import { status, service, log } from 'nuci.app.openlist';
+import { status, setup, service, log } from 'nuci.app.openlist';
 
 return {
 	'nuci.openlist': methods({
 		log: { call: () => log(null) },
+		setup: { call: () => setup({ uci: cursor() }) },
 		status: {
 			call: () => {
 				// procd is outside rpcd; this synchronous call cannot deadlock.

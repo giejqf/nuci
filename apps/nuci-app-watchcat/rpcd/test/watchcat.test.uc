@@ -37,6 +37,7 @@ let mockCtx = {
 let st = status(mockCtx);
 assert(st.installed === true && st.enabled === true && st.running === true, 'status running');
 assert(st.instances[0].pid === 3333, 'pid');
-assert(service(mockCtx, 'invalid') === STATUS.INVALID_ARGUMENT, 'rejects invalid action');
+for (let a in [ 'invalid', 'start\nstop' ])
+	assert(service(mockCtx, a) === STATUS.INVALID_ARGUMENT, 'rejects invalid action');
 
 print('ok - watchcat ucode tests\n');

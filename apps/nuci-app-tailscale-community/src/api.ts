@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type TailscaleServiceAction = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
 export type TailscaleOp = 'up' | 'down' | 'logout';
 
 export interface TailscalePeer {
@@ -10,8 +10,10 @@ export interface TailscalePeer {
 	ips: string[];
 	os: string;
 	online: boolean;
-	endpoint: string;
-	exit_node: boolean;
+	/** Current direct address; empty while idle or relayed. */
+	address: string;
+	/** Code of the relay region. */
+	relay: string;
 	exit_node_option: boolean;
 	tx_bytes: number;
 	rx_bytes: number;
@@ -22,6 +24,7 @@ export interface TailscalePrefs {
 	accept_routes: boolean;
 	advertise_exit_node: boolean;
 	advertise_routes: string[];
+	/** '', 'auto:any' or the device's Tailscale address. */
 	exit_node: string;
 	exit_node_allow_lan_access: boolean;
 	shields_up: boolean;
@@ -34,7 +37,9 @@ export interface TailscalePrefs {
 export interface TailscaleJob {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
+	/** What a failed CLI command said. */
+	error?: string;
 }
 
 export interface TailscaleStatus {
@@ -45,22 +50,28 @@ export interface TailscaleStatus {
 	backend_state: string;
 	version: string;
 	tun: boolean;
-	ipv4: string;
-	ipv6: string;
+	ips: string[];
 	tailnet: string;
-	auth_url: string;
+	login_pending: boolean;
 	health: string[];
+	/** Online first, at most 128. */
 	peers: TailscalePeer[];
-	prefs: TailscalePrefs;
+	peer_count: number;
+	/** null while the daemon does not answer. */
+	prefs: TailscalePrefs | null;
+	/** Service actions. */
 	job: TailscaleJob;
+	/** Connection and preference changes. */
+	cli: TailscaleJob;
 }
 
+const OBJECT = 'nuci.tailscale-community';
+
 export const tailscaleApi = (host: HostContext) => ({
-	status: () => host.call<TailscaleStatus>('nuci.tailscale-community', 'status', {}),
-	applyPrefs: (prefs: TailscalePrefs) =>
-		host.call<TailscaleJob>('nuci.tailscale-community', 'apply_prefs', { ...prefs }),
-	action: (op: TailscaleOp) =>
-		host.call<TailscaleJob>('nuci.tailscale-community', 'action', { op }),
-	service: (action: TailscaleServiceAction) =>
-		host.call<TailscaleJob>('nuci.tailscale-community', 'service', { action }),
+	status: () => host.call<TailscaleStatus>(OBJECT, 'status'),
+	loginUrl: () => host.call<{ url: string }>(OBJECT, 'login_url'),
+	applyPrefs: (changes: Partial<TailscalePrefs>) =>
+		host.call<TailscaleJob>(OBJECT, 'apply_prefs', changes),
+	action: (op: TailscaleOp) => host.call<TailscaleJob>(OBJECT, 'action', { op }),
+	service: (action: ServiceAction) => host.call<TailscaleJob>(OBJECT, 'service', { action }),
 });

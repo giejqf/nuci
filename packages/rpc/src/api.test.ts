@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { Acl } from './acl';
 import { createApi } from './api';
-import { NULL_SESSION, RpcClient } from './client';
-import { fixtureHandler, loadFixtures, mockFetch } from './test/mock-ubus';
+import { NULL_SESSION, RpcClient, SESSION_STORAGE_KEY } from './client';
+import { fixtureHandler, loadFixtures, memoryStorage, mockFetch } from './test/mock-ubus';
 
 const fixtures = loadFixtures();
 function api() {
@@ -20,6 +20,21 @@ describe('typed wrappers (25.12 fixtures)', () => {
 		const board = await a.system.board();
 		expect(board.release.distribution).toBe('OpenWrt');
 		expect((m.requests[0] as { params: string[] }).params[0]).toBe(NULL_SESSION);
+	});
+
+	it('logout forgets the stored session before the router has answered', async () => {
+		const sid = 'c'.repeat(32);
+		const storage = memoryStorage();
+		storage.setItem(SESSION_STORAGE_KEY, sid);
+		const calls: { sid: string; method: string; stored: string | null }[] = [];
+		const m = mockFetch((s, _object, method) => {
+			calls.push({ sid: s, method, stored: storage.getItem(SESSION_STORAGE_KEY) });
+			return {};
+		});
+		const client = new RpcClient({ fetch: m.fetch, storage });
+		await createApi(client).session.logout();
+		expect(calls).toEqual([{ sid, method: 'destroy', stored: null }]);
+		expect(client.authenticated).toBe(false);
 	});
 
 	it('system.info', async () => {

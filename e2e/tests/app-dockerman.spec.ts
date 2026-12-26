@@ -60,24 +60,65 @@ test('dockerman: installed app manages real containers, terminal, archives, imag
 			.poll(async () => (await status()).refresh.running, { timeout: slow(30000) })
 			.toBe(false);
 	}
-	const view = (tab: string) =>
-		page
-			.getByRole('navigation', { name: 'Docker views' })
-			.getByRole('button', { name: tab, exact: true })
-			.click();
-	async function choose(op: string) {
-		await view('Actions');
-		await page.getByLabel('Operation', { exact: true }).selectOption(op);
+	const view = (tab: string) => page.getByRole('tab', { name: tab, exact: true }).click();
+	const dialog = page.getByTestId('docker-dialog');
+	const field = (key: string) => dialog.getByTestId(`docker-field-${key}`);
+	const row = (text: string) => page.locator('main').getByRole('row').filter({ hasText: text });
+	/** Opens an operation of a resource from its "More actions" dialog. */
+	async function choose(tab: string, resource: string, op: string) {
+		await view(tab);
+		await row(resource).first().getByTestId('docker-row-more').click();
+		await page.getByTestId('docker-more').getByTestId(`docker-more-${op}`).click();
 	}
-	async function execute() {
-		await page.getByTestId('docker-execute').click();
-		await expect(page.getByTestId('docker-execute')).toBeEnabled({ timeout: slow(120000) });
-		await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+	const execute = () => dialog.getByTestId('docker-execute').click();
+	/** Runs a dialog that closes when the Engine has done it. */
+	async function complete() {
+		await execute();
+		await expect(dialog).toBeHidden({ timeout: slow(120000) });
 	}
+	/** Starts, stops or restarts the daemon and waits for the end of the job. */
+	async function daemon(name: string) {
+		await call('service', { action: name });
+		await expect
+			.poll(async () => (await status()).service.running, { timeout: slow(120000) })
+			.toBe(false);
+	}
+	/** The daemon opens its socket a while after its start. */
+	const connect = () =>
+		expect
+			.poll(
+				async () => {
+					await renew();
+					return (await status()).connected;
+				},
+				{ timeout: slow(120000), intervals: [2000] },
+			)
+			.toBe(true);
+	/** The router's own overlay cannot carry Docker's: move its data for this test. */
+	const daemonSettings = async (values: Record<string, string | null>) => {
+		for (const [option, value] of Object.entries(values))
+			if (value === null) await rpc.uci.delete('dockerd', 'globals', [option]);
+			else await rpc.uci.set('dockerd', 'globals', { [option]: value });
+		await rpc.uci.apply(false);
+		await daemon('restart');
+		await connect();
+	};
+	const moved = '/overlay/nuci-e2e-docker';
+	let dataRoot: string | null | undefined;
 	let transferred = '';
+	let started = false;
 	try {
 		await renew();
-		expect((await status()).connected).toBe(true);
+		started = !(await status()).connected;
+		if (started) {
+			await daemon('start');
+			await connect();
+		}
+		if ((await status()).info.RootFilesystem === 'overlay') {
+			dataRoot = ((await rpc.uci.get('dockerd', 'globals', 'data_root')) as string) ?? null;
+			await daemonSettings({ data_root: moved });
+			expect((await status()).info.DockerRootDir).toBe(moved);
+		}
 		const tar = ssh(
 			`set -e
 umask 077
@@ -90,40 +131,64 @@ tar -C '/tmp/${name}' -cf - .
 			true,
 		) as Buffer;
 		await login(page, 'services/dockerman');
-		await expect(page.getByTestId('docker-connection')).toContainText('Connected');
-		await choose('image.import');
-		await page.getByLabel('Repository', { exact: true }).fill(image.split(':')[0]!);
-		await page.getByLabel('Tag', { exact: true }).fill('local');
-		await page
-			.getByLabel('Tar archive', { exact: true })
-			.setInputFiles({ name: 'rootfs.tar', mimeType: 'application/x-tar', buffer: tar });
+		await expect(page.getByTestId('docker-connection')).toContainText('Engine');
+		await expect(page.getByTestId('docker-stacked')).toHaveCount(0);
+		await view('Images');
+		await page.getByTestId('docker-image-import').click();
+		await field('repo').fill(image.split(':')[0]!);
+		await field('tag').fill('local');
 		await execute();
+		await expect(dialog.getByText('Choose a file.')).toBeVisible();
+		await dialog
+			.getByLabel('Root file system', { exact: true })
+			.setInputFiles({ name: 'rootfs.tar', mimeType: 'application/x-tar', buffer: tar });
+		await complete();
 		expect(await action('image.inspect', { id: image })).toHaveProperty('Id');
 		await action('network.create', {
 			spec: { Name: network + '-base', Driver: 'bridge', Internal: true },
 		});
-		await choose('volume.create');
-		await page
-			.getByLabel('Engine API JSON configuration')
-			.fill(JSON.stringify({ Name: volume }));
+		await renew();
+		await view('Volumes');
+		await page.getByTestId('docker-volume-create').click();
+		await field('name').fill('not a name');
 		await execute();
-		await choose('container.create');
-		await page.getByLabel('Name', { exact: true }).fill(name);
-		await page.getByLabel('Engine API JSON configuration').fill(
-			JSON.stringify({
-				Image: image,
-				Cmd: ['/bin/busybox', 'sleep', '3600'],
-				Env: ['NUCI_PRIVATE=secret-value'],
-				HostConfig: {
-					NetworkMode: network + '-base',
-					Memory: 16777216,
-					PidsLimit: 32,
-					Mounts: [{ Type: 'volume', Source: volume, Target: '/data' }],
-				},
-			}),
-		);
-		await execute();
-		await action('container.start', { id: name });
+		await expect(field('name')).toHaveAttribute('aria-invalid', 'true');
+		await field('name').fill(volume);
+		await complete();
+		await view('Containers');
+		await page.getByTestId('docker-container-create').click();
+		await field('image').selectOption(image);
+		await field('name').fill(name);
+		await field('command').fill('/bin/busybox sleep 3600');
+		await field('network').selectOption(network + '-base');
+		await field('memory').fill('16');
+		await field('pids').fill('32');
+		for (const [key, value] of [
+			['binds', `${volume}:/data`],
+			['env', 'NUCI_PRIVATE=secret-value'],
+		])
+			await field(key!).getByRole('textbox').last().fill(value!);
+		await field('extra').fill('{"Labels":{"nuci":"e2e"}}');
+		await field('start').uncheck();
+		await complete();
+		const created = (await action('container.inspect', { id: name })) as {
+			Config: { Labels: Record<string, string>; Env: string[]; Cmd: string[] };
+			HostConfig: { Memory: number; PidsLimit: number; Binds: string[]; NetworkMode: string };
+			State: { Status: string };
+		};
+		expect(created.State.Status).toBe('created');
+		expect(created.Config.Labels.nuci).toBe('e2e');
+		expect(created.Config.Cmd).toEqual(['/bin/busybox', 'sleep', '3600']);
+		expect(created.HostConfig).toMatchObject({
+			Memory: 16777216,
+			PidsLimit: 32,
+			Binds: [`${volume}:/data`],
+			NetworkMode: network + '-base',
+		});
+		await row(name).getByTestId('docker-row-start').click();
+		await expect(row(name).getByTestId('docker-state')).toHaveText('Running', {
+			timeout: slow(60000),
+		});
 		await renew();
 		expect(JSON.stringify(await status())).not.toContain('secret-value');
 		const exec = (await action('container.exec', {
@@ -136,16 +201,32 @@ tar -C '/tmp/${name}' -cf - .
 		})) as { output_b64: string; exit_code: number };
 		expect(Buffer.from(exec.output_b64, 'base64').toString()).toContain('nuci-native-exec');
 		expect(exec.exit_code).toBe(0);
-		await choose('container.console');
-		await page.getByLabel('Resource ID or name').fill(name);
+		// Everyone who may look at the page sees the events, but not the commands.
+		// A refresh in the same second as the command does not list it yet.
+		await expect
+			.poll(
+				async () => {
+					await renew();
+					return (await status()).events.map((e) => e.action);
+				},
+				{ timeout: slow(20000) },
+			)
+			.toContain('exec_start');
+		expect(JSON.stringify((await status()).events)).not.toContain('nuci-native-exec');
+		await choose('Containers', name, 'exec');
+		await field('command').fill('/bin/sh -c "echo \'two  words\'; exit 3"');
 		await execute();
+		await expect(dialog.getByTestId('docker-result')).toHaveText('two  words\n');
+		await expect(dialog.getByTestId('docker-exit')).toContainText('3');
+		await dialog.getByTestId('docker-close').click();
+		await row(name).getByTestId('docker-row-console').click();
 		const terminal = page.getByRole('textbox', { name: 'Container terminal', exact: true });
-		await terminal.focus();
+		await expect(terminal).toBeFocused();
 		await terminal.pressSequentially('echo nuci-terminal-roundtrip');
 		await terminal.press('Enter');
 		await expect.poll(() => terminal.inputValue()).toContain('nuci-terminal-roundtrip\n');
-		await page.getByRole('button', { name: 'Close console', exact: true }).click();
-		await expect(page.getByText('Console closed', { exact: true })).toBeVisible();
+		await page.getByTestId('docker-console-close').click();
+		await expect(page.getByTestId('docker-console')).toBeHidden();
 		await expect
 			.poll(async () => {
 				const top = (await action('container.top', { id: name })) as {
@@ -156,6 +237,12 @@ tar -C '/tmp/${name}' -cf - .
 			.toBe(false);
 		const stats = await action('container.stats', { id: name });
 		expect(stats).toHaveProperty('memory_stats');
+		await choose('Containers', name, 'stats');
+		await expect(dialog.getByTestId('docker-result')).toContainText('of 16 MiB');
+		await dialog.getByTestId('docker-close').click();
+		await choose('Containers', name, 'top');
+		await expect(dialog.getByTestId('docker-result')).toContainText('sleep 3600');
+		await dialog.getByTestId('docker-close').click();
 		await action('container.pause', { id: name });
 		const inspected = (await action('container.inspect', { id: name })) as {
 			State: { Paused: boolean };
@@ -226,26 +313,39 @@ tar -C '/tmp/${name}' -cf - .
 		});
 		await action('image.tag', { id: image, repo: image.split(':')[0], tag: 'tagged' });
 		expect(await action('image.history', { id: image })).toBeInstanceOf(Array);
-		await choose('image.save');
-		await page.getByLabel('Resource ID or name').fill(image);
+		await renew();
+		await view('Images');
 		const dl = page.waitForEvent('download');
-		await execute();
+		await choose('Images', image, 'save');
 		const download = await dl;
+		await expect(dialog).toBeHidden();
 		const downloaded = await download.path();
 		expect(downloaded).toBeTruthy();
-		await choose('image.load');
-		await page.getByLabel('Tar archive', { exact: true }).setInputFiles(downloaded!);
+		await page.getByTestId('docker-image-load').click();
+		await dialog.getByLabel('Saved images', { exact: true }).setInputFiles(downloaded!);
+		await complete();
+		// What the Engine refuses is said in the dialog, which stays open.
+		await page.getByTestId('docker-image-pull').click();
+		await field('image').fill('127.0.0.1:1/nuci/none');
 		await execute();
+		await expect(dialog.getByTestId('docker-error')).toContainText('127.0.0.1:1', {
+			timeout: slow(60000),
+		});
+		await dialog.getByTestId('docker-close').click();
 		const buildTar = ssh(
 			`set -e\nprintf 'FROM scratch\\nCOPY data/proof /proof\\n' >'/tmp/${name}/Dockerfile'\nprintf 'build-roundtrip\\n' >'/tmp/${name}/data/proof'\ntar -C '/tmp/${name}' -cf - Dockerfile data/proof\n`,
 			true,
 		) as Buffer;
-		await choose('image.build');
-		await page.getByLabel('Tag', { exact: true }).fill(image.split(':')[0] + ':built');
-		await page
-			.getByLabel('Tar archive', { exact: true })
+		await page.getByTestId('docker-image-build').click();
+		await field('tag').fill(image.split(':')[0] + ':built');
+		await dialog
+			.getByLabel('Build context', { exact: true })
 			.setInputFiles({ name: 'build.tar', mimeType: 'application/x-tar', buffer: buildTar });
 		await execute();
+		await expect(dialog.getByTestId('docker-result')).toContainText('COPY data/proof', {
+			timeout: slow(120000),
+		});
+		await dialog.getByTestId('docker-close').click();
 		expect(
 			await action('image.inspect', { id: image.split(':')[0] + ':built' }),
 		).toHaveProperty('Id');
@@ -260,16 +360,29 @@ tar -C '/tmp/${name}' -cf - .
 		await action('container.logs', { id: name });
 		expect(await action('system.df')).toHaveProperty('Images');
 		await view('Settings');
-		const logLevel = page.getByLabel('Log level', { exact: true }),
+		const logLevel = page.getByTestId('docker-log-level'),
 			prior = await logLevel.inputValue();
-		await logLevel.fill(prior === 'error' ? 'warn' : 'error');
-		expect(await rpc.uci.get('dockerd', 'globals', 'log_level')).toBe(prior || undefined);
-		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await view('Settings');
-		await logLevel.fill(prior);
-		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
+		for (const level of [prior === 'error' ? 'warn' : 'error', prior]) {
+			const committed = await rpc.uci.get('dockerd', 'globals', 'log_level');
+			await logLevel.selectOption(level);
+			expect(await rpc.uci.get('dockerd', 'globals', 'log_level')).toBe(committed);
+			await page.getByTestId('apply-apply').click();
+			await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
+			expect(await rpc.uci.get('dockerd', 'globals', 'log_level')).toBe(level || undefined);
+		}
+		// The daemon has restarted with the applied setting; deleting asks first.
+		await expect(page.getByTestId('docker-connection')).toContainText('Engine', {
+			timeout: slow(120000),
+		});
+		await renew();
+		await choose('Containers', name, 'remove');
+		await expect(dialog.getByTestId('docker-warning')).toBeVisible();
+		await dialog.getByTestId('docker-close').click();
+		await action('container.inspect', { id: name });
+		await choose('Containers', name, 'remove');
+		await field('force').check();
+		await complete();
+		await expect(row(name)).toHaveCount(0, { timeout: slow(60000) });
 		expect(
 			String(ssh('sha256sum /etc/config/network /etc/config/firewall /etc/init.d/dockerd\n')),
 		).toBe(before);
@@ -285,7 +398,13 @@ tar -C '/tmp/${name}' -cf - .
 				id: image.split(':')[0] + ':' + tag,
 				force: true,
 			}).catch(() => {});
+		if (dataRoot !== undefined) {
+			await daemonSettings({ data_root: dataRoot });
+			// The daemon leaves its data directory mounted on itself.
+			ssh(`umount '${moved}' 2>/dev/null\nrm -rf '${moved}'\n`);
+		}
 		ssh(`rm -rf '/tmp/${name}'\n`);
+		if (started) await daemon('stop');
 		await renew();
 		await rpc.session.logout();
 	}

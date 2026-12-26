@@ -98,11 +98,6 @@
 			"kind": "device"
 		},
 		{
-			"key": "scope",
-			"kind": "enum",
-			"choices": ["global", "site", "link", "host", "nowhere"]
-		},
-		{
 			"key": "table",
 			"kind": "token"
 		},
@@ -184,6 +179,26 @@
 			"kind": "int",
 			"min": -253.0,
 			"max": 253.0
+		}
+	],
+	"interface_up_down_delays": [
+		{
+			"key": "device",
+			"kind": "device",
+			"required": true
+		},
+		{
+			"key": "down_delay",
+			"kind": "float",
+			"min": 0,
+			"max": 255,
+			"required": true
+		},
+		{
+			"key": "up_delay",
+			"kind": "float",
+			"min": 0,
+			"max": 255
 		}
 	],
 	"track_script": [
@@ -466,10 +481,6 @@
 			"choices": ["TCP", "UDP"]
 		},
 		{
-			"key": "fwmark",
-			"kind": "mark"
-		},
-		{
 			"key": "real_server",
 			"kind": "list",
 			"ref": "real_server"
@@ -492,7 +503,20 @@
 		{
 			"key": "lb_algo",
 			"kind": "enum",
-			"choices": ["rr", "wrr", "lc", "wlc"]
+			"choices": [
+				"rr",
+				"wrr",
+				"lc",
+				"wlc",
+				"sh",
+				"dh",
+				"sed",
+				"nq",
+				"lblc",
+				"lblcr",
+				"fo",
+				"ovf"
+			]
 		},
 		{
 			"key": "persistence_timeout",

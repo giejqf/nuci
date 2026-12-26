@@ -1,50 +1,105 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.tailscale-community",
-	"description": "Tailscale daemon state, tailscale status --json telemetry, validated tailscale set preferences, and detached lifecycle controls.",
-	"methods": {
-		"status": {
-			"args": {},
-			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"backend_state": "string",
-				"version": "string",
-				"tun": "boolean",
-				"ipv4": "string",
-				"ipv6": "string",
-				"tailnet": "string",
-				"auth_url": "string",
-				"health": "array<string>",
-				"peers": "array<object>",
-				"prefs": "object",
-				"job": "object"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"login_url": {},
 		"apply_prefs": {
-			"args": {
-				"accept_routes": "boolean",
-				"advertise_exit_node": "boolean",
-				"advertise_routes": "array<string>",
-				"exit_node": "string",
-				"exit_node_allow_lan_access": "boolean",
-				"shields_up": "boolean",
-				"ssh": "boolean",
-				"run_webclient": "boolean",
-				"snat_subnet_routes": "boolean",
-				"accept_dns": "boolean"
-			},
-			"result": { "name": "string", "running": "boolean" }
+			"accept_routes": "Boolean",
+			"advertise_exit_node": "Boolean",
+			"advertise_routes": "Array",
+			"exit_node": "String",
+			"exit_node_allow_lan_access": "Boolean",
+			"shields_up": "Boolean",
+			"ssh": "Boolean",
+			"run_webclient": "Boolean",
+			"snat_subnet_routes": "Boolean",
+			"accept_dns": "Boolean"
 		},
 		"action": {
-			"args": { "op": "up | down | logout" },
-			"result": { "name": "string", "running": "boolean" }
+			"op": "String"
 		},
 		"service": {
-			"args": { "action": "start | stop | restart | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 3666,
+				"backend_state": "NeedsLogin",
+				"version": "1.106.4",
+				"tun": true,
+				"ips": [],
+				"tailnet": "",
+				"login_pending": false,
+				"health": [
+					"Tailscale is stopped."
+				],
+				"peers": [],
+				"peer_count": 0,
+				"prefs": {
+					"accept_routes": false,
+					"exit_node_allow_lan_access": false,
+					"shields_up": false,
+					"ssh": false,
+					"run_webclient": false,
+					"accept_dns": true,
+					"advertise_exit_node": false,
+					"advertise_routes": [],
+					"snat_subnet_routes": true,
+					"exit_node": ""
+				},
+				"job": {
+					"name": "tailscale",
+					"running": false
+				},
+				"cli": {
+					"name": "tailscale-cli",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "login_url",
+			"args": {},
+			"status": 0,
+			"result": {
+				"url": ""
+			}
+		},
+		{
+			"method": "apply_prefs",
+			"args": {
+				"advertise_routes": [
+					"10.0.0.1/8"
+				]
+			},
+			"status": 2
+		},
+		{
+			"method": "action",
+			"args": {
+				"op": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

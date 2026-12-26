@@ -1,48 +1,104 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.unbound",
-	"description": "Unbound recursive DNS resolver procd status, unbound-control stats, symlink-safe config file editor, and detached service lifecycle.",
-	"methods": {
-		"status": {
-			"args": {},
-			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"has_control": "boolean",
-				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
-				"job": "object"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
 		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+			"action": "String"
 		},
-		"stats": {
-			"args": {},
-			"result": {
-				"has_control": "boolean",
-				"running": "boolean",
-				"stats": "string",
-				"local_zones": "string",
-				"local_data": "string",
-				"log": "string"
-			}
-		},
+		"stats": {},
 		"read_file": {
-			"args": { "name": "srv | ext | manual | generated" },
-			"result": {
-				"name": "string",
-				"path": "string",
-				"writable": "boolean",
-				"exists": "boolean",
-				"truncated": "boolean",
-				"content": "string"
-			}
+			"name": "String"
 		},
 		"write_file": {
-			"args": { "name": "srv | ext | manual", "content": "string" },
-			"result": { "saved": "boolean", "path": "string", "bytes": "integer" }
+			"name": "String",
+			"content": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"scenario": "recursive resolver on port 1053 beside dnsmasq",
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": false,
+				"running": true,
+				"has_control": true,
+				"dnsmasq_port": 53,
+				"instances": [
+					{
+						"name": "unbound",
+						"running": true,
+						"pid": 17632
+					}
+				],
+				"job": {
+					"name": "unbound",
+					"running": false,
+					"command": "/etc/init.d/unbound stop",
+					"started": 1798176101,
+					"finished": 1798176103,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "stats",
+			"args": {},
+			"status": 0,
+			"result": {
+				"has_control": true,
+				"running": true,
+				"stats": "thread0.num.queries=0\nthread0.num.queries_ip_ratelimited=0\nthread0.num.queries_cookie_valid=0\nthread0.num.queries_cookie_client=0\nthread0.num.queries_cookie_invalid=0\nthread0.num.queries_discard_timeout=0\nthread0.num.queries_replyaddr_limit=0\nthread0.num.queries_wait_limit=0\nthread0.num.cachehits=0\nthread0.num.cachemiss=0\nthread0.num.prefetch=0\nthread0.num.queries_timed_out=0\nthread0.query.queue_time_us.max=0\nthread0.num.expired=0\nthread0.num.recursivereplies=0\nthread0.num.dns_error_reports=0\nthread0.requestlist.avg=0\nthread0.requestlist.max=0\nthread0.requestlist.overwritten=0\nthread0.requestlist.exceeded=0\nthread0.requestlist.current.all=0\nthread0.requestlist.current.user=0\nthread0.requestlist.current.replies=0\nthread0.recursion.time.avg=0.000000\nthread0.recursion.time.median=0\nthread0.tcpusage=0\ntotal.num.queries=0\ntotal.num.queries_ip_ratelimited=0\ntotal.num.queries_cookie_valid=0\ntotal.num.queries_cookie_client=0\ntotal.num.queries_cookie_invalid=0\ntotal.num.queries_discard_timeout=0\ntotal.num.queries_replyaddr_limit=0\ntotal.num.queries_wait_limit=0\ntotal.num.cachehits=0\ntotal.num.cachemiss=0\ntotal.num.prefetch=0\ntotal.num.queries_timed_out=0\ntotal.query.queue_time_us.max=0\ntotal.num.expired=0\ntotal.num.recursivereplies=0\ntotal.num.dns_error_reports=0\ntotal.requestlist.avg=0\ntotal.requestlist.max=0\ntotal.requestlist.overwritten=0\ntotal.requestlist.exceeded=0\ntotal.requestlist.current.all=0\ntotal.requestlist.current.user=0\ntotal.requestlist.current.replies=0\n",
+				"local_zones": "lan. static\n0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa. static\n1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa. static\n8.b.d.0.1.0.0.2.ip6.arpa. static\nd.f.ip6.arpa. static\n0.0.0.2.3.a.f.0.0.a.0.3.5.d.f.ip6.arpa. static\n8.e.f.ip6.arpa. static\n9.e.f.ip6.arpa. static\na.e.f.ip6.arpa. static\nb.e.f.ip6.arpa. static\nhome.arpa. static\n0.in-addr.arpa. static\n10.in-addr.arpa. static\n15.2.0.10.in-addr.arpa. transparent\n64.100.in-addr.arpa. static\n65.100.in-addr.arpa. static\n66.100.in-addr.arpa. static\n67.100.in-addr.arpa. static\n68.100.in-addr.arpa. static\n69.100.in-addr.arpa. static\n70.100.in-addr.arpa. static\n71.100.in-addr.arpa. static\n72.100.in-addr.arpa. static\n73.100.in-addr.arpa. static\n74.100.in-addr.arpa. static\n75.100.in-addr.arpa. static\n76.100.in-addr.arpa. static\n77.100.in-addr.arpa. static\n78.100.in-addr.arpa. static\n79.100.in-addr.arpa. static\n80.100.in-addr.arpa. static\n81.100.in-addr.arpa. static\n82.100.in-addr.arpa. static\n83.100.in-addr.arpa. static\n84.100.in-addr.arpa. static\n85.100.in-addr.arpa. static\n86.100.in-addr.arpa. static\n87.100.in-addr.arpa. static\n88.100.in-addr.arpa. static\n89.100.in-addr.arpa. static\n90.100.in-addr.arpa. static\n91.100.in-addr.arpa. static\n92.100.in-addr.arpa. static\n93.100.in-addr.arpa. static\n94.100.in-addr.arpa. static\n95.100.in-addr.arpa. static\n96.100.in-addr.arpa. static\n97.100.in-addr.arpa. static\n98.100.in-addr.arpa. static\n99.100.in-addr.arpa. static\n",
+				"local_data": "lan.\t7200\tIN\tSOA\tlocalhost. nobody.invalid. 29969702 3600 1200 9600 300\n\nlan.\t7200\tIN\tNS\tlocalhost.\n\nlan.\t7200\tIN\tTXT\t\"comment=local intranet dns zone\"\n\nopenwrt.lan.\t300\tIN\tA\t192.168.1.1\n\nopenwrt.lan.\t300\tIN\tAAAA\tfd53:a00:fa32::1\n\nbr-lan.openwrt.lan.\t300\tIN\tA\t192.168.1.1\n\nbr-lan.openwrt.lan.\t300\tIN\tAAAA\tfd53:a00:fa32::1\n\n0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa.\t10800\tIN\tNS\tlocalhost.\n\n0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa.\t10800\tIN\tSOA\tlocalhost. nobody.invalid. 1 3600 1200 604800 10800\n\n1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa.\t10800\tIN\tPTR\tlocalhost.\n\n1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa.\t10800\tIN\tNS\tlocalhost.\n\n1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.ip6.arpa.\t10800\tIN\tSOA\tlocalhost. nobody.invalid. 1 3600 1200 604800 10800\n\n8.b.d.0.1.0.0.2.ip6.arpa.\t10800\tIN\tNS\tlocalhost.\n\n8.b.d.0.1.0.0.2.ip6.arpa.\t10800\tIN\tSOA\tlocalhost. nobody.invalid. 1 3600 1200 604800 10800\n\nd.f.ip6.arpa.\t10800\tIN\tNS\tlocalhost.\n\nd.f.ip6.arpa.\t10800\tIN\tSOA\tlocalhost. nobody.invalid. 1 3600 1200 604800 10800\n\n0.0.0.2.3.a.f.0.0.a.0.3.5.d.f.ip6.arpa.\t7200\tIN\tSOA\tlocalhost. nobody.invalid. 29969702 3600 1200 9600 300\n\n0.0.0.2.3.a.f.0.0.a.0.3.5.d.f.ip6.arpa.\t7200\tIN\tNS\tlocalhost.\n\n0.0.0.2.3.a.f.0.0.a.0.3.5.d.f.ip6.arpa.\t7200\tIN\tTXT\t\"comment=local intranet dns zone\"\n\n",
+				"log": "Fri Dec 25 04:53:20 2026 user.notice unbound: default protocol configuration\nFri Dec 25 04:53:20 2026 user.notice unbound: default memory configuration\nFri Dec 25 04:53:20 2026 user.notice unbound: default recursion configuration\nFri Dec 25 04:53:22 2026 daemon.warn unbound: [16565:0] warning: duplicate local-zone 0.0.0.2.3.a.f.0.0.a.0.3.5.d.f.ip6.arpa.\nFri Dec 25 04:53:22 2026 daemon.warn unbound: [16565:0] warning: duplicate local-zone 1.168.192.in-addr.arpa.\nFri Dec 25 04:53:22 2026 daemon.notice unbound: [16565:0] notice: init module 0: respip\nFri Dec 25 04:53:22 2026 daemon.notice unbound: [16565:0] notice: init module 1: dns64\nFri Dec 25 04:53:22 2026 daemon.notice unbound: [16565:0] notice: init module 2: validator\nFri Dec 25 04:53:22 2026 daemon.notice unbound: [16565:0] notice: init module 3: iterator\nFri Dec 25 04:53:22 2026 daemon.info unbound: [16565:0] info: start of service (unbound 1.26.3).\nFri Dec 25 04:53:22 2026 daemon.info unbound: [16565:0] info: generate keytag query _ta-4f66-9728. NULL IN\nFri Dec 25 05:21:24 2026 daemon.info unbound: [16565:0] info: service stopped (unbound 1.26.3).\nFri Dec 25 05:21:24 2026 daemon.info unbound: [16565:0] info: server stats for thread 0: 0 queries, 0 answers from cache, 0 recursions, 0 prefetch, 0 rejected by ip ratelimiting\nFri Dec 25 05:21:24 2026 daemon.info unbound: [16565:0] info: server stats for thread 0: requestlist max 0 avg 0 exceeded 0 jostled 0\n"
+			},
+			"scenario": "shortened for this file: stats, local_zones, local_data, log"
+		},
+		{
+			"method": "read_file",
+			"args": {
+				"name": "srv"
+			},
+			"status": 0,
+			"result": {
+				"name": "srv",
+				"path": "/etc/unbound/unbound_srv.conf",
+				"writable": true,
+				"exists": true,
+				"truncated": false,
+				"content": "##############################################################################\n# User custom options added in the server: clause part of UCI 'unbound.conf'\n#\n# Add your own option statements here when they are not covered by UCI. This\n# file is placed _inside_ the server: clause with an include: statement. Do\n# not start other clauses here, because that would break the server: clause.\n# Use 'unbound_ext.conf' to start new clauses at the end of 'unbound.conf'.\n##############################################################################\n\n"
+			}
+		},
+		{
+			"method": "read_file",
+			"args": {
+				"name": "srv\n"
+			},
+			"scenario": "a trailing line is refused",
+			"status": 2
+		},
+		{
+			"method": "write_file",
+			"args": {
+				"name": "../shadow",
+				"content": "x"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

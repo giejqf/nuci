@@ -5,24 +5,30 @@
 	staged and applied at the end with the rollback protocol.
 -->
 <script lang="ts">
-	import { Check, ChevronLeft, ChevronRight, CircleCheck, KeyRound } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, CircleCheck, KeyRound } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { isRpcError } from '@nuci/rpc';
 	import {
+		Alert,
 		applyStaged,
+		Button,
 		ChangeList,
+		errorText,
+		Fields,
 		Form,
 		getNuciContext,
+		Loading,
 		Page,
 		Section,
 		Select,
 		TextField,
 		toasts,
+		Toggle,
 		validators,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc, uci } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
+	import { countryError, encryptionLabel, keyError, ssidError } from '../../lib/wifi';
 	import { router } from '../../router/router.svelte';
 	import { DEFAULT_PATH } from '../../router/routes';
 	import ProtoFields from '../network/ProtoFields.svelte';
@@ -76,7 +82,11 @@
 		Object.keys(zones).map((z) => ({ value: z, label: z.replaceAll('_', ' ') })),
 	);
 	// Leaving the password step needs a password on the router.
-	const blocked = $derived(!valid || (step === 'password' && !rootPassword && !passwordSet));
+	const blocked = $derived(
+		!valid ||
+			(step === 'password' && !rootPassword && !passwordSet) ||
+			(step === 'internet' && wanProto === 'static' && !uci.get('network', 'wan', 'ipaddr')),
+	);
 
 	onMount(() => {
 		void (async () => {
@@ -88,7 +98,7 @@
 					.catch(() => false);
 				loaded = true;
 			} catch (e) {
-				error = isRpcError(e) ? t(e.messageKey) : String(e);
+				error = errorText(e);
 			}
 		})();
 		rpc.network
@@ -115,7 +125,7 @@
 			passwordSet = true;
 			toasts.success(t('admin.password_changed'));
 		} catch (err) {
-			toasts.error(isRpcError(err) ? t(err.messageKey) : String(err));
+			toasts.error(errorText(err));
 		} finally {
 			pwBusy = false;
 		}
@@ -187,25 +197,15 @@
 			applying = false;
 		}
 	}
-
-	const keyValid = (v: string) => (v.length < 8 || v.length > 63 ? 'wireless.key_invalid' : null);
-	const countryValid = (v: string) => (/^[A-Z]{2}$/.test(v) ? null : 'wireless.country_invalid');
-	const ssidValid = (v: string) =>
-		v.length < 1 || v.length > 32 ? 'wireless.ssid_invalid' : null;
 </script>
 
 <Page title={t('setup.title')} description={t('setup.description')}>
 	{#snippet actions()}
 		{#if step !== 'done'}
-			<button
-				type="button"
-				class="btn btn-ghost btn-sm"
-				onclick={leave}
-				data-testid="setup-skip">{t('setup.skip')}</button
-			>
+			<Button onclick={leave} testid="setup-skip">{t('setup.skip')}</Button>
 		{/if}
 	{/snippet}
-	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+	{#if error}<Alert kind="error">{error}</Alert>{/if}
 
 	{#if step !== 'done'}
 		<ol
@@ -224,82 +224,75 @@
 	{/if}
 
 	{#if !loaded}
-		<span class="loading loading-spinner" role="status" aria-label={t('ui.loading')}></span>
+		{#if !error}<Loading />{/if}
 	{:else if step === 'password'}
 		<Section title={t('setup.password.title')} description={t('setup.password.help')}>
 			{#if rootPassword || passwordSet}
-				<div
-					role="status"
-					class="alert alert-success alert-soft"
-					data-testid="setup-password-ok"
+				<Alert kind="success" testid="setup-password-ok"
+					>{passwordSet ? t('setup.password.done') : t('setup.password.already')}</Alert
 				>
-					<Check size={16} aria-hidden="true" />{passwordSet
-						? t('setup.password.done')
-						: t('setup.password.already')}
-				</div>
 			{:else}
-				<div role="alert" class="alert alert-warning alert-soft">
-					{t('setup.password.none')}
-				</div>
+				<Alert kind="warning">{t('setup.password.none')}</Alert>
 			{/if}
 			<form
-				class="flex flex-col gap-1"
+				class="flex flex-col gap-3"
 				onsubmit={setPassword}
 				data-testid="setup-password-form"
 			>
-				<TextField
-					label={t('admin.new_password')}
-					type="password"
-					autocomplete="new-password"
-					bind:value={pw1}
-					readonly={!canPassword}
-					testid="setup-pw1"
-				/>
-				<TextField
-					label={t('admin.confirm_password')}
-					type="password"
-					autocomplete="new-password"
-					bind:value={pw2}
-					readonly={!canPassword}
-					validate={() => pwError}
-					testid="setup-pw2"
-				/>
+				<Fields>
+					<TextField
+						label={t('admin.new_password')}
+						type="password"
+						autocomplete="new-password"
+						bind:value={pw1}
+						readonly={!canPassword}
+						testid="setup-pw1"
+					/>
+					<TextField
+						label={t('admin.confirm_password')}
+						type="password"
+						autocomplete="new-password"
+						bind:value={pw2}
+						readonly={!canPassword}
+						validate={() => pwError}
+						testid="setup-pw2"
+					/>
+				</Fields>
 				<div>
-					<button
-						class="btn btn-primary btn-sm mt-2"
+					<Button
 						type="submit"
-						disabled={!canPassword || !pw1 || pw1 !== pw2 || pwBusy}
-						data-testid="setup-set-password"
+						icon={KeyRound}
+						busy={pwBusy}
+						disabled={!canPassword || !pw1 || pw1 !== pw2}
+						testid="setup-set-password">{t('admin.set_password')}</Button
 					>
-						<KeyRound size={16} aria-hidden="true" />{t('admin.set_password')}
-					</button>
 				</div>
 			</form>
 		</Section>
 	{:else if step === 'internet'}
 		<Section title={t('setup.internet.title')} description={t('setup.internet.help')}>
 			{#if hasWan}
-				<Form bind:valid class="flex flex-col gap-1">
-					<Select
-						label={t('setup.internet.type')}
-						uci="network.wan.proto"
-						options={protoOptions}
-						onchange={setWanProto}
-						testid="setup-wan-proto"
-					/>
-					{#if wanProto === 'dhcp'}
-						<p class="text-base-content/70 text-sm">{t('setup.internet.dhcp_help')}</p>
-					{/if}
-					<ProtoFields iface="wan" fields={wanFields} />
+				<Form bind:valid>
+					<Fields>
+						<Select
+							label={t('setup.internet.type')}
+							uci="network.wan.proto"
+							options={protoOptions}
+							onchange={setWanProto}
+							description={['dhcp', 'static'].includes(wanProto)
+								? t(`setup.internet.${wanProto}_help`)
+								: undefined}
+							testid="setup-wan-proto"
+						/>
+						<ProtoFields iface="wan" fields={wanFields} />
+					</Fields>
 				</Form>
 			{:else}
-				<div role="status" class="alert alert-info alert-soft">
-					{t('setup.internet.no_wan')}
-				</div>
+				<Alert>{t('setup.internet.no_wan')}</Alert>
 			{/if}
 		</Section>
 	{:else if step === 'wifi'}
-		<Form bind:valid class="grid gap-4 xl:grid-cols-2">
+		<Form bind:valid class="flex flex-col gap-5">
 			{#each radios as radio (radio)}
 				{@const ap = apOf(radio)}
 				{@const band = uci.get('wireless', radio, 'band')}
@@ -312,70 +305,71 @@
 					})}
 					testid="setup-radio-{radio}"
 				>
-					<label class="label cursor-pointer justify-start gap-3">
-						<input
-							type="checkbox"
-							class="toggle toggle-primary"
-							checked={apEnabled(radio)}
-							onchange={(e) => setApEnabled(radio, e.currentTarget.checked)}
-							data-testid="setup-wifi-enable-{radio}"
-						/>
-						<span>{t('setup.wifi.enable')}</span>
-					</label>
+					<Toggle
+						label={t('setup.wifi.enable')}
+						checked={apEnabled(radio)}
+						readonly={!session.canWriteUci('wireless')}
+						onchange={(on) => setApEnabled(radio, on)}
+						testid="setup-wifi-enable-{radio}"
+					/>
 					{#if ap && apEnabled(radio)}
-						<TextField
-							label={t('wireless.ssid')}
-							uci="wireless.{ap}.ssid"
-							validate={ssidValid}
-							testid="setup-wifi-ssid-{radio}"
-						/>
-						<Select
-							label={t('wireless.encryption')}
-							uci="wireless.{ap}.encryption"
-							options={wifiEncryptions(band).map((e) => ({
-								value: e,
-								label: t(`wireless.enc.${e}`),
-							}))}
-							testid="setup-wifi-encryption-{radio}"
-						/>
-						<TextField
-							label={t('wireless.key')}
-							uci="wireless.{ap}.key"
-							type="password"
-							autocomplete="new-password"
-							validate={keyValid}
-							testid="setup-wifi-key-{radio}"
-						/>
-						<TextField
-							label={t('wireless.country')}
-							uci="wireless.{radio}.country"
-							validate={countryValid}
-							description={t('wireless.country_help')}
-							testid="setup-wifi-country-{radio}"
-						/>
+						<Fields>
+							<TextField
+								label={t('wireless.ssid')}
+								uci="wireless.{ap}.ssid"
+								validate={ssidError}
+								testid="setup-wifi-ssid-{radio}"
+							/>
+							<Select
+								label={t('wireless.encryption')}
+								uci="wireless.{ap}.encryption"
+								options={wifiEncryptions(band).map((e) => ({
+									value: e,
+									label: encryptionLabel(e),
+								}))}
+								testid="setup-wifi-encryption-{radio}"
+							/>
+							<TextField
+								label={t('wireless.key')}
+								uci="wireless.{ap}.key"
+								type="password"
+								autocomplete="new-password"
+								validate={keyError}
+								testid="setup-wifi-key-{radio}"
+							/>
+							<TextField
+								label={t('wireless.country')}
+								uci="wireless.{radio}.country"
+								validate={countryError}
+								description={t('wireless.country_help')}
+								testid="setup-wifi-country-{radio}"
+							/>
+						</Fields>
 					{/if}
 				</Section>
 			{/each}
 		</Form>
 	{:else if step === 'time'}
 		<Section title={t('setup.time.title')} description={t('setup.time.help')}>
-			<Form bind:valid class="flex flex-col gap-1">
-				<TextField
-					label={t('general.hostname')}
-					uci="system.{sys}.hostname"
-					validate={validators.all(validators.required, validators.hostname)}
-					testid="setup-hostname"
-				/>
-				{#if zoneOptions.length}
-					<Select
-						label={t('general.timezone')}
-						uci="system.{sys}.zonename"
-						options={zoneOptions}
-						placeholder={String(uci.get('system', sys, 'zonename') ?? 'UTC')}
-						onchange={setZone}
-						testid="setup-zonename"
+			<Form bind:valid>
+				<Fields>
+					<TextField
+						label={t('general.hostname')}
+						uci="system.{sys}.hostname"
+						validate={validators.all(validators.required, validators.hostname)}
+						testid="setup-hostname"
 					/>
-				{/if}
+					{#if zoneOptions.length}
+						<Select
+							label={t('general.timezone')}
+							uci="system.{sys}.zonename"
+							options={zoneOptions}
+							placeholder={String(uci.get('system', sys, 'zonename') ?? 'UTC')}
+							onchange={setZone}
+							testid="setup-zonename"
+						/>
+					{/if}
+				</Fields>
 			</Form>
 		</Section>
 	{:else if step === 'review'}
@@ -384,18 +378,16 @@
 				<p data-testid="setup-no-changes">{t('setup.review.nothing')}</p>
 			{:else}
 				<ChangeList changes={uci.changes} pending={uci.pending} />
-				<div role="note" class="alert alert-info alert-soft text-sm">
-					{t('setup.review.rollback', { seconds: ctx.apply?.timeout ?? 90 })}
-				</div>
+				<Alert>{t('setup.review.rollback', { seconds: ctx.apply?.timeout ?? 90 })}</Alert>
 			{/if}
 			<div aria-live="polite" data-testid="setup-apply-status">
 				{#if applying}
-					<span class="inline-flex items-center gap-2">
-						<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-						{uci.apply.phase === 'confirming' && uci.apply.remaining
+					{@const progress =
+						uci.apply.phase === 'confirming' && uci.apply.remaining
 							? t('ui.apply.confirming', { seconds: uci.apply.remaining })
 							: t('ui.apply.applying')}
-					</span>
+					<p class="text-sm">{progress}</p>
+					<Loading label={progress} />
 				{/if}
 			</div>
 		</Section>
@@ -403,46 +395,32 @@
 		<Section title={t('setup.done.title')} testid="setup-done">
 			<p>{t('setup.done.text')}</p>
 			<div>
-				<button type="button" class="btn btn-primary" onclick={leave}
-					>{t('setup.done.overview')}</button
-				>
+				<Button kind="primary" onclick={leave}>{t('setup.done.overview')}</Button>
 			</div>
 		</Section>
 	{/if}
 
 	{#if loaded && step !== 'done'}
 		<div class="flex flex-wrap justify-between gap-2">
-			<button
-				type="button"
-				class="btn"
+			<Button
+				icon={ChevronLeft}
 				disabled={index === 0 || applying}
 				onclick={() => go(-1)}
-				data-testid="setup-back"
+				testid="setup-back">{t('setup.back')}</Button
 			>
-				<ChevronLeft size={16} aria-hidden="true" />{t('setup.back')}
-			</button>
 			{#if step === 'review'}
-				<button
-					type="button"
-					class="btn btn-primary"
+				<Button
+					kind="primary"
+					icon={CircleCheck}
 					disabled={applying}
 					onclick={uci.totalChanges ? apply : () => (step = 'done')}
-					data-testid="setup-apply"
+					testid="setup-apply"
+					>{uci.totalChanges ? t('setup.review.apply') : t('setup.review.finish')}</Button
 				>
-					<CircleCheck size={16} aria-hidden="true" />{uci.totalChanges
-						? t('setup.review.apply')
-						: t('setup.review.finish')}
-				</button>
 			{:else}
-				<button
-					type="button"
-					class="btn btn-primary"
-					disabled={blocked}
-					onclick={() => go(1)}
-					data-testid="setup-next"
+				<Button kind="primary" disabled={blocked} onclick={() => go(1)} testid="setup-next"
+					>{t('setup.next')}<ChevronRight size={16} aria-hidden="true" /></Button
 				>
-					{t('setup.next')}<ChevronRight size={16} aria-hidden="true" />
-				</button>
 			{/if}
 		</div>
 	{/if}

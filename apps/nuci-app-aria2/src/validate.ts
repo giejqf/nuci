@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Validator } from '@nuci/ui';
 import definitions from './fields.json';
 export type Group = 'general' | 'rpc' | 'downloads' | 'http' | 'proxy' | 'bt' | 'advanced';
 export interface Field {
@@ -35,6 +36,12 @@ function portsOk(s: string) {
 		})
 	);
 }
+/**
+ * The init script passes text through an unquoted `echo`: wildcards become file names,
+ * spaces are squeezed, and `-e` would turn a typed \n into a new line of the file.
+ */
+const survivesEcho = (f: Field, v: string) =>
+	!/^-|^\s|\s$|\s\s|[*?]/.test(v) && (f.key === 'all_proxy' || !v.includes('['));
 export function valueOk(f: Field, v: string | string[] | undefined): boolean {
 	if (v === undefined || v === '') return true;
 	if (f.kind === 'list')
@@ -54,6 +61,7 @@ export function valueOk(f: Field, v: string | string[] | undefined): boolean {
 			)
 		);
 	if (typeof v !== 'string' || !oneLine(v)) return false;
+	if ((f.kind === 'text' || f.kind === 'path') && !survivesEcho(f, v)) return false;
 	if (f.kind === 'enum')
 		return f.choices?.join(',') === '0,1'
 			? ['0', '1', 'true', 'false', 'yes', 'no', 'on', 'off', 'enabled', 'disabled'].includes(
@@ -74,6 +82,20 @@ export function valueOk(f: Field, v: string | string[] | undefined): boolean {
 	if (f.key === 'user') return /^[a-z_][a-z0-9_-]{0,31}$/.test(v);
 	return true;
 }
+/** The rule of one field for the form; the message says what fits. */
+export const check =
+	(f: Field): Validator =>
+	(v) =>
+		valueOk(f, f.kind === 'list' ? [v] : v)
+			? null
+			: f.key === 'log'
+				? 'aria2.err_log'
+				: f.key === 'config_dir'
+					? 'aria2.err_config_dir'
+					: f.kind === 'list'
+						? `aria2.err_${f.key}`
+						: `aria2.err_${f.kind}`;
+
 export function validate(name: string, values: Values): { key: string; field?: string } | null {
 	if (!nameOk(name)) return { key: 'aria2.invalid_name' };
 	if (new TextEncoder().encode(JSON.stringify(values)).length > 32768)
@@ -112,6 +134,26 @@ export function writeDht(values: Values): Values {
 		if (next[key] === 'false') extras.push(key.replaceAll('_', '-') + '=false');
 	next.extra_settings = extras;
 	return next;
+}
+
+/**
+ * The init script puts quotes around the entries of `header`, and aria2 sends them along.
+ * As `header=…` among the extra settings they arrive as written.
+ */
+export function readHeaders(headers: string[], extras: string[]): [string[], string[]] {
+	const own = extras.filter((line) => line.startsWith('header='));
+	return [
+		[...headers.filter(Boolean), ...own.map((line) => line.slice('header='.length))],
+		extras.filter((line) => line && !own.includes(line)),
+	];
+}
+export function writeHeaders(values: Values): Values {
+	const list = (key: string) => (Array.isArray(values[key]) ? (values[key] as string[]) : []);
+	return {
+		...values,
+		header: [],
+		extra_settings: [...list('extra_settings'), ...list('header').map((h) => 'header=' + h)],
+	};
 }
 
 export function overlapDirs(a: string, b: string): boolean {

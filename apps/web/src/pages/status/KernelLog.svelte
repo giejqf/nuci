@@ -2,8 +2,8 @@
 <!-- Status → Kernel log: the ring buffer, then live follow over the `kernlog` stream. -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
-	import { isRpcError, type KernelLogEntry, type StreamParams } from '@nuci/rpc';
-	import { LogView, Page, Section, type LogLine } from '@nuci/ui';
+	import { type KernelLogEntry, type StreamParams } from '@nuci/rpc';
+	import { Alert, errorText, type LogLine, LogView, Page, Section } from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc } from '../../lib/services';
 
@@ -30,7 +30,7 @@
 				entries = log.slice(-MAX);
 				last = log.at(-1)?.time ?? -1;
 			})
-			.catch((e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)))
+			.catch((e) => (error = errorText(e)))
 			.finally(() => {
 				if (gone) return;
 				off = rpc.events.subscribe('kernlog', (d) => append(d.entries), {
@@ -55,7 +55,7 @@
 
 <Page title={t('kernlog.title')} description={t('kernlog.description')}>
 	<Section>
-		{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+		{#if error}<Alert kind="error">{error}</Alert>{/if}
 		<LogView {lines} bind:follow filename="dmesg.txt" testid="kernlog" />
 	</Section>
 </Page>

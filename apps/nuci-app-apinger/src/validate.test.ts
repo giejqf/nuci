@@ -1,40 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 vi.mock('@nuci/ui', async () => ({
 	validators: await import('../../../packages/ui/src/validators.ts'),
 }));
-import { validate, addressOk, nameOk } from './validate';
-const alarms = { alarm_down: ['down', 'custom'], alarm_delay: ['delay'], alarm_loss: ['loss'] };
+import { above, address, alarmName, sectionName, unusedAddress } from './validate';
+
 describe('Apinger configuration', () => {
 	it('requires literal IPs and safe names', () => {
 		for (const s of ['10.0.2.2', '::1', '2001:db8::1', '::ffff:192.0.2.1'])
-			expect(addressOk(s)).toBe(true);
-		for (const s of ['', '::::', 'example.net', '10.0.2.2/24', '256.1.1.1'])
-			expect(addressOk(s)).toBe(false);
-		expect(nameOk('wan_6')).toBe(true);
-		expect(nameOk('../wan')).toBe(false);
+			expect(address(s)).toBeNull();
+		for (const s of ['::::', 'example.net', '10.0.2.2/24', '256.1.1.1'])
+			expect(address(s)).not.toBeNull();
+		expect(sectionName('wan_6')).toBeNull();
+		for (const s of ['../wan', '6wan', 'x'.repeat(33)])
+			expect(sectionName(s)).toBe('apinger.invalid_name');
 	});
-	it('checks references, windows and threshold order before staging', () => {
-		const target = { interface: 'wan', address: '10.0.2.2', alarm_down: 'custom' };
-		expect(validate('target', 'probe', target, ['wan'], alarms)).toBe(null);
-		expect(
-			validate('target', 'probe', { ...target, avg_loss_samples: '0' }, ['wan'], alarms),
-		).toBe('apinger.invalid_samples');
-		expect(
-			validate('target', 'probe', { ...target, alarm_down: 'missing' }, ['wan'], alarms),
-		).toBe('apinger.invalid_alarm');
-		expect(validate('interface', 'wan', { status_interval: '1' }, ['wan'], alarms)).toBe(null);
-		expect(validate('interface', 'wan', { status_interval: '0' }, ['wan'], alarms)).toBe(
-			'apinger.invalid_interval',
-		);
-		expect(validate('alarm_down', 'down', { time: '5' }, [], alarms)).toBe(
-			'apinger.reserved_name',
-		);
-		expect(
-			validate('alarm_loss', 'custom', { percent_low: '50', percent_high: '20' }, [], alarms),
-		).toBe('apinger.invalid_threshold');
-		expect(
-			validate('alarm_delay', 'custom', { delay_low: '5', delay_high: '20' }, [], alarms),
-		).toBe(null);
+	it('keeps the built-in alarm names and the threshold order', () => {
+		expect(alarmName('custom')).toBeNull();
+		expect(alarmName('down')).toBe('apinger.reserved_name');
+		expect(above('5')('20')).toBeNull();
+		expect(above('50')('20')).toBe('apinger.invalid_threshold');
+		expect(above('20')('20')).toBe('apinger.invalid_threshold');
+	});
+	it('refuses a second target with the same address on one interface', () => {
+		const targets = [
+			{ '.name': 'a', address: '2001:DB8::1' },
+			{ '.name': 'b', interface: 'wan', address: '' },
+			{ '.name': 'c', interface: 'lan', address: '' },
+		];
+		expect(unusedAddress('b', targets)('2001:db8::1')).toBe('apinger.duplicate_address');
+		expect(unusedAddress('c', targets)('2001:db8::1')).toBeNull();
+		expect(unusedAddress('a', targets)('2001:db8::1')).toBeNull();
 	});
 });

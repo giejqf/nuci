@@ -1,8 +1,8 @@
 {
 	"object": "nuci.mwan3",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -15,8 +15,10 @@
 		{
 			"method": "status",
 			"args": {},
+			"scenario": "two uplinks online; wanb needs one answer, so its later targets are skipped",
 			"status": 0,
 			"result": {
+				"installed": true,
 				"enabled": false,
 				"running": true,
 				"interfaces": [
@@ -26,79 +28,55 @@
 						"family": "ipv4",
 						"status": "online",
 						"tracking": "active",
-						"online": 492,
+						"online": 199,
 						"offline": 0,
 						"score": 10,
 						"lost": 0,
-						"turn": 49,
+						"turn": 20,
 						"targets": [
 							{
-								"ip": "1.0.0.1",
+								"ip": "10.0.2.2",
 								"state": "up",
 								"latency": null,
 								"loss": null
-							},
+							}
+						],
+						"up": true,
+						"uptime": 17601
+					},
+					{
+						"name": "wanb",
+						"enabled": true,
+						"family": "ipv4",
+						"status": "online",
+						"tracking": "active",
+						"online": 199,
+						"offline": 0,
+						"score": 10,
+						"lost": 0,
+						"turn": 20,
+						"targets": [
 							{
-								"ip": "1.1.1.1",
+								"ip": "10.99.0.1",
 								"state": "up",
-								"latency": null,
-								"loss": null
+								"latency": 0,
+								"loss": 0
 							},
 							{
-								"ip": "208.67.222.222",
+								"ip": "10.99.0.77",
 								"state": "skipped",
 								"latency": null,
 								"loss": null
 							},
 							{
-								"ip": "208.67.220.220",
+								"ip": "tracking-target.with-a-long-name.example.com",
 								"state": "skipped",
 								"latency": null,
 								"loss": null
 							}
 						],
 						"up": true,
-						"uptime": 7695
-					},
-					{
-						"name": "wanb",
-						"enabled": false,
-						"family": "ipv4",
-						"status": "unknown",
-						"tracking": "down",
-						"online": 0,
-						"offline": 0,
-						"score": null,
-						"lost": null,
-						"turn": null,
-						"targets": [
-							{
-								"ip": "1.0.0.1",
-								"state": "unknown",
-								"latency": null,
-								"loss": null
-							},
-							{
-								"ip": "1.1.1.1",
-								"state": "unknown",
-								"latency": null,
-								"loss": null
-							},
-							{
-								"ip": "208.67.222.222",
-								"state": "unknown",
-								"latency": null,
-								"loss": null
-							},
-							{
-								"ip": "208.67.220.220",
-								"state": "unknown",
-								"latency": null,
-								"loss": null
-							}
-						],
-						"up": false,
-						"uptime": 0
+						"uptime": 3461
 					},
 					{
 						"name": "wan6",
@@ -138,7 +116,7 @@
 							}
 						],
 						"up": true,
-						"uptime": 7681
+						"uptime": 17577
 					},
 					{
 						"name": "wanb6",
@@ -181,14 +159,40 @@
 						"uptime": 0
 					}
 				],
+				"networks": [
+					{
+						"name": "lan",
+						"ipv6": false
+					},
+					{
+						"name": "wan",
+						"ipv6": false
+					},
+					{
+						"name": "wan6",
+						"ipv6": true
+					},
+					{
+						"name": "wanb",
+						"ipv6": false
+					},
+					{
+						"name": "wanbpeer",
+						"ipv6": false
+					}
+				],
 				"policies": {
 					"ipv4": [
 						{
 							"name": "balanced",
 							"members": [
 								{
+									"interface": "wanb",
+									"percent": 50
+								},
+								{
 									"interface": "wan",
-									"percent": 100
+									"percent": 50
 								}
 							],
 							"fallback": null
@@ -215,14 +219,19 @@
 						},
 						{
 							"name": "wanb_only",
-							"members": [],
-							"fallback": "unreachable"
+							"members": [
+								{
+									"interface": "wanb",
+									"percent": 100
+								}
+							],
+							"fallback": null
 						},
 						{
 							"name": "wanb_wan",
 							"members": [
 								{
-									"interface": "wan",
+									"interface": "wanb",
 									"percent": 100
 								}
 							],
@@ -259,49 +268,253 @@
 				},
 				"log": [
 					{
-						"time": "Tue Oct 27 02:38:22 2026",
+						"time": "Fri Dec 25 07:55:54 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:55:58 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wan (eth1)"
+					},
+					{
+						"time": "Fri Dec 25 07:56:13 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wan (eth1) is online"
+					},
+					{
+						"time": "Fri Dec 25 07:56:13 2026",
 						"level": "notice",
 						"source": "mwan3track",
 						"text": "Interface wanb (mwlab0) is online"
 					},
 					{
-						"time": "Tue Oct 27 02:38:22 2026",
+						"time": "Fri Dec 25 07:56:15 2026",
 						"level": "warn",
 						"source": "mwan3rtmon",
 						"text": "failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists"
 					},
 					{
-						"time": "Tue Oct 27 02:38:28 2026",
-						"level": "notice",
+						"time": "Fri Dec 25 07:57:28 2026",
+						"level": "info",
 						"source": "mwan3track",
-						"text": "Stopping mwan3track for interface \"wan\". Status was \"online\""
+						"text": "Check (ping) failed for target \"10.99.0.1\" on interface wanb (mwlab0). Current score: 10"
 					},
 					{
-						"time": "Tue Oct 27 02:38:28 2026",
+						"time": "Fri Dec 25 07:57:28 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is disconnecting"
+					},
+					{
+						"time": "Fri Dec 25 07:57:42 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifdown event on interface wanb (unknown)"
+					},
+					{
+						"time": "Fri Dec 25 07:57:55 2026",
+						"level": "info",
+						"source": "mwan3track",
+						"text": "Detect ifdown event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:57:56 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is offline"
+					},
+					{
+						"time": "Fri Dec 25 07:58:10 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute disconnected event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:58:16 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:58:37 2026",
+						"level": "info",
+						"source": "mwan3track",
+						"text": "Detect ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:58:37 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is online"
+					},
+					{
+						"time": "Fri Dec 25 07:59:45 2026",
 						"level": "notice",
 						"source": "mwan3track",
 						"text": "Stopping mwan3track for interface \"wanb\". Status was \"online\""
 					},
 					{
-						"time": "Tue Oct 27 02:38:50 2026",
+						"time": "Fri Dec 25 07:59:45 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wan\". Status was \"online\""
+					},
+					{
+						"time": "Fri Dec 25 07:59:58 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 07:59:59 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wan (eth1)"
+					},
+					{
+						"time": "Fri Dec 25 08:00:29 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wan (eth1) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:00:36 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:00:41 2026",
+						"level": "warn",
+						"source": "mwan3rtmon",
+						"text": "failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists"
+					},
+					{
+						"time": "Fri Dec 25 08:01:37 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wanb\". Status was \"online\""
+					},
+					{
+						"time": "Fri Dec 25 08:01:37 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wan\". Status was \"online\""
+					},
+					{
+						"time": "Fri Dec 25 08:03:55 2026",
 						"level": "warn",
 						"source": "mwan3-hotplug",
 						"text": "hotplug called on wanb before mwan3 has been set up"
 					},
 					{
-						"time": "Tue Oct 27 02:39:48 2026",
+						"time": "Fri Dec 25 08:05:42 2026",
 						"level": "warn",
 						"source": "mwan3-hotplug",
 						"text": "hotplug called on wanb before mwan3 has been set up"
+					},
+					{
+						"time": "Fri Dec 25 08:05:54 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wan (eth1)"
+					},
+					{
+						"time": "Fri Dec 25 08:05:55 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "mwan3 hotplug on wan6 not called because interface disabled"
+					},
+					{
+						"time": "Fri Dec 25 08:05:55 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 08:06:09 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:06:09 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wan (eth1) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:06:10 2026",
+						"level": "warn",
+						"source": "mwan3rtmon",
+						"text": "failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists"
+					},
+					{
+						"time": "Fri Dec 25 08:06:29 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "mwan3 hotplug on wanbpeer not called because interface disabled"
+					},
+					{
+						"time": "Fri Dec 25 08:26:34 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wanb\". Status was \"online\""
+					},
+					{
+						"time": "Fri Dec 25 08:26:34 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Stopping mwan3track for interface \"wan\". Status was \"online\""
+					},
+					{
+						"time": "Fri Dec 25 08:59:47 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wan (eth1)"
+					},
+					{
+						"time": "Fri Dec 25 08:59:48 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "Execute ifup event on interface wanb (mwlab0)"
+					},
+					{
+						"time": "Fri Dec 25 08:59:48 2026",
+						"level": "notice",
+						"source": "mwan3-hotplug",
+						"text": "mwan3 hotplug on wan6 not called because interface disabled"
+					},
+					{
+						"time": "Fri Dec 25 08:59:57 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wanb (mwlab0) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:59:58 2026",
+						"level": "notice",
+						"source": "mwan3track",
+						"text": "Interface wan (eth1) is online"
+					},
+					{
+						"time": "Fri Dec 25 08:59:59 2026",
+						"level": "warn",
+						"source": "mwan3rtmon",
+						"text": "failed to add 10.99.0.0/24 dev mwlab1 proto kernel scope link src 10.99.0.2 to table 2 - error: RTNETLINK answers: File exists"
 					}
 				],
 				"job": {
 					"name": "mwan3",
 					"running": false,
 					"command": "/etc/init.d/mwan3 stop",
-					"started": 1793068846,
+					"started": 1798185645,
 					"log": "",
-					"finished": 1793068848,
+					"finished": 1798185697,
 					"rc": 0
 				}
 			}
@@ -309,16 +522,16 @@
 		{
 			"method": "service",
 			"args": {
-				"action": "start"
+				"action": "invalid"
 			},
-			"status": 0,
-			"result": {
-				"name": "mwan3",
-				"running": true,
-				"command": "/etc/init.d/mwan3 start",
-				"started": 1793069481,
-				"log": ""
-			}
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start\n"
+			},
+			"status": 2
 		}
 	]
 }

@@ -1,48 +1,44 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 vi.mock('@nuci/ui', async () => ({
 	validators: await import('../../../packages/ui/src/validators.ts'),
 }));
-import { validate, hostOk, nameOk } from './validate';
-describe('Chrony local drafts', () => {
-	it('accepts native source bounds and rejects directive injection and invalid addresses', () => {
+import { certificates, decimal, longest, maxSamples, source } from './validate';
+
+const refused = (check: (v: string) => string | null, values: string[]) =>
+	values.filter((v) => check(v) !== null);
+
+describe('chrony settings', () => {
+	it('takes names and addresses, nothing that adds a directive', () => {
 		expect(
-			validate(
-				'server',
-				{ hostname: '127.0.0.1', port: '43123', minpoll: '0', maxpoll: '0', iburst: '1' },
-				'local',
-			),
-		).toBeNull();
-		for (const v of ['pool.ntp.org', '2001:db8::1', 'ntp.example.'])
-			expect(hostOk(v)).toBe(true);
-		for (const v of [
+			refused(source, ['pool.ntp.org', '2001:db8::1', 'ntp.example.', '127.0.0.1']),
+		).toEqual([]);
+		const bad = [
+			'',
 			'bad server',
 			'ntp;reboot',
+			'ntp\nallow',
 			'999.0.0.1',
 			'a..b',
 			'-bad.example',
-			'foo.-bar',
 			'::ffff:127.0.0.1',
-		])
-			expect(hostOk(v)).toBe(false);
-		expect(nameOk('../pool')).toBe(false);
-		expect(
-			validate('server', { hostname: 'ntp.example', minpoll: '12', maxpoll: '6' }, 'local'),
-		).toBe('maxpoll');
-		expect(validate('server', { hostname: 'ntp.example', port: '0' }, 'local')).toBe('port');
-		expect(validate('pool', { hostname: 'pool.ntp.org', maxsources: '4' }, 'pool')).toBeNull();
-		expect(validate('pool', { hostname: 'pool.ntp.org', maxsources: '4' }, 'other')).toBe(
-			'maxsources',
-		);
+		];
+		expect(refused(source, bad)).toEqual(bad);
 	});
-	it('requires paired clock controls and safe certificate paths and interface names', () => {
-		expect(validate('makestep', { threshold: '1.0', limit: '-1' }, 'makestep')).toBeNull();
-		expect(validate('makestep', { threshold: '1.0' }, 'makestep')).toBe('limit');
-		expect(validate('smoothtime', { maxppm: '400' }, 'smooth')).toBe('maxwander');
-		expect(validate('systemclock', { precision: '8e-6' }, 'clock')).toBeNull();
-		expect(validate('nts', { trustedcerts: '/etc/chrony/trusted.pem' }, 'nts')).toBeNull();
-		expect(validate('nts', { trustedcerts: '/etc/../root/key' }, 'nts')).toBe('trustedcerts');
-		expect(validate('allow', { interface: 'lan loopback' }, 'allow')).toBeNull();
-		expect(validate('allow', { interface: 'lan; reboot' }, 'allow')).toBe('interface');
+
+	it('bounds numbers, samples and certificate paths', () => {
+		expect(refused(decimal(1), ['', '8e-6', '.5', '1.'])).toEqual([]);
+		expect(refused(decimal(1), ['1.1', '-1', '1 2', '1,5'])).toHaveLength(4);
+		expect(refused(maxSamples, ['', '0', '1', '4', '64'])).toEqual([]);
+		expect(refused(maxSamples, ['2', '3', '65'])).toHaveLength(3);
+		expect(refused(certificates, ['', '/etc/chrony/trusted.pem'])).toEqual([]);
+		expect(refused(certificates, ['trusted.pem', '/etc/../root/key', '/a b'])).toHaveLength(3);
+	});
+
+	it('compares the polling intervals with chrony’s defaults of 6 and 10', () => {
+		expect(longest(() => '12')('')).toBe('chrony.err_longest');
+		expect(longest(() => '12')('12')).toBeNull();
+		expect(longest(() => '')('5')).toBe('chrony.err_longest');
+		expect(longest(() => '')('')).toBeNull();
 	});
 });

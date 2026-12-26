@@ -13,7 +13,7 @@ let spawned=[],ctx={root,uci:uci_stub(data),ubus:ubus_stub({'service.list':{'nuc
 test('native configuration and typed filter fields validate independently of UCI metadata',()=>{
  eq(config_valid(ctx),true);eq(runtime_valid(ctx),true);
  for(let p in [['source_ip','[2001:db8::/64]'],['source_ip','192.0.2.1-192.0.2.20'],['source_port','80-443'],['protocol','udp6'],['interfaces','eth0 phy0-ap0']])eq(field_ok(p[0],p[1]),true);
- for(let p in [['source_ip','2001:db8::/64'],['source_ip','[2001:db8::/129]'],['source_ip','999.1.1.1'],['source_port','443-80'],['packet_size','65536'],['tmpdir','/tmp/../etc'],['interfaces','eth0;reboot'],['ssid','x\n'],['filters',['filter0']]])eq(field_ok(p[0],p[1]),false);
+ for(let p in [['source_ip','2001:db8::/64'],['source_ip','[2001:db8::/129]'],['source_ip','999.1.1.1'],['source_port','443-80'],['packet_size','65536'],['tmpdir','/tmp/../etc'],['interfaces','eth0;reboot'],['ssid','x\n'],['source_port','80\n443'],['protocol','tcp\nudp'],['bridge','br0\nx'],['interfaces','eth0\nphy0'],['mac','02:11:22:33:44:55\nx'],['tmpdir','/tmp/a\nb'],['filters','a\nb'],['filters',['filter0']]])eq(field_ok(p[0],p[1]),false);
 });
 test('native profile limits and graph references reject missing and unsafe targets',()=>{
  data.dcwapd.TFP_Default.filters='missing';eq(config_valid(ctx),false);data.dcwapd.TFP_Default.filters=join(' ',['filter0','filter0','filter0','filter0','filter0','filter0','filter0','filter0','filter0','filter0','filter0']);eq(config_valid(ctx),false);data.dcwapd.TFP_Default.filters='filter0';

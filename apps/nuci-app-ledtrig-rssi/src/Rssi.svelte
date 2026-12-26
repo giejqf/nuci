@@ -1,374 +1,337 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import type { HostContext, UciSection } from '@nuci/app-sdk';
+	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { Section, TextField, Select, Modal, getNuciContext, poll } from '@nuci/ui';
-	import { rssiApi, type Status, type Action } from './api';
 	import {
-		idOk,
-		monitorFields,
-		profileFields,
-		validate,
-		brightness,
-		arithmetic,
-	} from './validate';
+		Alert,
+		Button,
+		DataTable,
+		Fields,
+		formatPercent,
+		formatNumber,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		ServiceControls,
+		TextField,
+		toasts,
+		validators,
+		type SelectOption,
+		type ServiceAction,
+		type Validator,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { rssiApi, type Action, type Status } from './api';
+	import { atLeast, brightness, deviceName, inBounds, monitorId } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(rssiApi(host)),
-		writable = $derived(host.uci.canWrite('system')),
-		canRun = $derived(host.hasAccess('nuci-app-ledtrig-rssi', 'write'));
-	let st = $state<Status | null>(null),
-		qualities = $state<Record<string, number | null>>({}),
-		error = $state(''),
-		busy = $state(false),
-		open = $state(false),
-		kind = $state('monitor'),
-		editing = $state<string | null>(null),
-		monitorId = $state(''),
-		values = $state<Record<string, string>>({}),
-		dialogError = $state(''),
-		preview = $state(50);
-	const working = $derived(busy || uci.busy || !!st?.job.running),
-		monitors = $derived(uci.sections('system', 'rssid')),
-		profiles = $derived(uci.sections('system', 'led'));
-	async function refresh() {
+	const uci = getNuciContext().uci;
+	const api = $derived(rssiApi(host));
+	const writable = $derived(host.uci.canWrite('system'));
+	const canRun = $derived(host.hasAccess('nuci-app-ledtrig-rssi', 'write'));
+	const { all, required, integer } = validators;
+
+	let st = $state<Status | null>(null);
+	let qualities = $state<Record<string, number | null>>({});
+	let error = $state('');
+	let busy = $state(false);
+
+	const get = (id: string, option: string) => String(uci.get('system', id, option) ?? '');
+	const monitors = $derived(uci.sections('system', 'rssid'));
+	const leds = $derived(uci.sections('system', 'led'));
+	const isOurs = (id: string) => get(id, 'trigger') === 'rssi';
+	const options = (values: string[]): SelectOption[] =>
+		values.map((value) => ({ value, label: value }));
+	const percent = (n: number | null | undefined) => formatPercent(n == null ? n : n / 100);
+
+	const defaults = $derived({
+		trigger: 'rssi',
+		sysfs: st?.leds.find((l) => !leds.some((s) => s.sysfs === l.name))?.name ?? '',
+		iface: monitors[0]?.['.name'] ?? '',
+		minq: '0',
+		maxq: '100',
+		offset: '0',
+		factor: '1',
+	});
+
+	const oneMonitor =
+		(id: string): Validator =>
+		(v) =>
+			monitors.some((m) => m['.name'] !== id && m.dev === v) ? 'rssi.duplicate_device' : null;
+	const freeLed =
+		(id: string): Validator =>
+		(v) =>
+			leds.some((s) => s['.name'] !== id && s.sysfs === v) ? 'rssi.duplicate_led' : null;
+
+	/** Brightness at some signal qualities, for the settings in the dialog. */
+	const preview = (id: string) =>
+		[0, 25, 50, 75, 100]
+			.map((q) => {
+				const v = (option: string, unset: number) => Number(get(id, option) || unset);
+				const b = brightness(
+					q,
+					v('minq', 0),
+					v('maxq', 100),
+					v('offset', 0),
+					v('factor', 1),
+				);
+				return `${percent(q)}: ${formatNumber(b)}`;
+			})
+			.join(' · ');
+
+	async function read() {
 		try {
+			await uci.load('system');
 			st = await api.status();
-			const devs = [...new Set(monitors.map((m) => String(m.dev ?? '')).filter(Boolean))];
-			const pairs = await Promise.all(
-				devs.slice(0, 32).map(async (dev) => [dev, await api.quality(dev)] as const),
+			const devices = [...new Set(monitors.map((m) => String(m.dev ?? '')).filter(Boolean))];
+			qualities = Object.fromEntries(
+				await Promise.all(
+					devices
+						.slice(0, 32)
+						.map(async (device) => [device, await api.quality(device)] as const),
+				),
 			);
-			qualities = Object.fromEntries(pairs);
 			error = '';
 		} catch (e) {
 			error = String(e);
 		}
 	}
-	onMount(() => {
-		void host.uci.load('system').catch((e) => (error = String(e)));
-		return poll(refresh, 3000);
-	});
-	async function run(action: Action) {
+
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
-			await api.service(action);
-			await refresh();
+			await api.service(action as Action);
 		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
+			toasts.error(String(e));
 		}
+		await read();
+		busy = false;
 	}
-	function edit(nextKind: string, id: string | null) {
-		kind = nextKind;
-		editing = id;
-		const s = id ? uci.getSection('system', id) : null;
-		monitorId = id ?? '';
-		values =
-			kind === 'monitor'
-				? {
-						dev: String(s?.dev ?? st?.wireless[0] ?? ''),
-						refresh: String(s?.refresh ?? '200000'),
-						threshold: String(s?.threshold ?? '1'),
-					}
-				: {
-						name: String(s?.name ?? ''),
-						sysfs: String(s?.sysfs ?? st?.leds[0]?.name ?? ''),
-						iface: String(s?.iface ?? monitors[0]?.['.name'] ?? ''),
-						minq: String(s?.minq ?? '0'),
-						maxq: String(s?.maxq ?? '100'),
-						offset: String(s?.offset ?? '0'),
-						factor: String(s?.factor ?? '1'),
-					};
-		dialogError = '';
-		preview = 50;
-		open = true;
+
+	/** Take over an LED: change its section, or add one if it has none. */
+	function use(sysfs: string) {
+		if (!monitors.length) return toasts.error(t('rssi.no_monitors'));
+		const id = leds.find((s) => s.sysfs === sysfs)?.['.name'];
+		if (!id) return void uci.add('system', 'led', undefined, { ...defaults, sysfs });
+		for (const [option, value] of Object.entries(defaults))
+			if (option !== 'sysfs' && (option === 'trigger' || !get(id, option)))
+				uci.set('system', id, option, value);
 	}
-	function done() {
-		if (!writable) return;
-		const invalid = validate(kind, values);
-		if (invalid) {
-			dialogError = t('rssi.invalid', { field: t(`rssi.field_${invalid}`) });
-			return;
-		}
-		if (kind === 'monitor') {
-			if (!editing && (!idOk(monitorId) || uci.getSection('system', monitorId))) {
-				dialogError = t('rssi.id_invalid');
-				return;
-			}
-			if (monitors.some((m) => m['.name'] !== editing && m.dev === values.dev)) {
-				dialogError = t('rssi.duplicate_device');
-				return;
-			}
-			if (!editing && monitors.length >= 32) {
-				dialogError = t('rssi.limit');
-				return;
-			}
-		} else {
-			if (!monitors.some((m) => m['.name'] === values.iface)) {
-				dialogError = t('rssi.missing_monitor');
-				return;
-			}
-			if (profiles.some((p) => p['.name'] !== editing && p.sysfs === values.sysfs)) {
-				dialogError = t('rssi.duplicate_led');
-				return;
-			}
-			if (!editing && profiles.length >= 128) {
-				dialogError = t('rssi.limit');
-				return;
-			}
-		}
-		const options = { ...values, ...(kind === 'profile' ? { trigger: 'rssi' } : {}) };
-		if (!editing)
-			uci.add(
-				'system',
-				kind === 'monitor' ? 'rssid' : 'led',
-				kind === 'monitor' ? monitorId : undefined,
-				options,
-			);
-		else
-			for (const [key, v] of Object.entries(options))
-				if (uci.get('system', editing, key) !== v)
-					uci.set('system', editing, key, v || null);
-		open = false;
-	}
-	function removeMonitor(id: string) {
-		if (profiles.some((p) => p.trigger === 'rssi' && p.iface === id)) {
-			error = t('rssi.in_use');
-			return;
-		}
-		uci.remove('system', id);
-	}
-	const number = (n: number | null | undefined) =>
-		n == null ? '—' : new Intl.NumberFormat(host.locale).format(n);
-	function actual(row: UciSection) {
-		return st?.leds.find((l) => l.name === row.sysfs);
-	}
+
+	onMount(() => poll(read, 3000));
 </script>
 
-<Section title={t('rssi.nav')} description={t('rssi.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p>{t('rssi.read_only')}</p>{/if}
-	{#if st}<p data-testid="rssi-ready">
-			<span class="badge badge-ghost">{t(st.running ? 'rssi.running' : 'rssi.stopped')}</span>
-			<span class="badge badge-ghost">{t(st.boot ? 'rssi.boot_on' : 'rssi.boot_off')}</span>
-		</p>
-		<div class="flex flex-wrap gap-2 my-3">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as action (action)}<button
-					type="button"
-					class="btn btn-sm"
-					disabled={working ||
-						!canRun ||
-						(['start', 'restart'].includes(action) &&
-							(st.eligible === 0 || st.issues.length > 0))}
-					onclick={() => run(action as Action)}
-					data-testid={`rssi-${action}`}>{t(`rssi.${action}`)}</button
-				>{/each}
-		</div>
-		{#if st.leds.length === 0}<p>{t('rssi.no_leds')}</p>{/if}{#if st.wireless.length === 0}<p>
-				{t('rssi.no_wifi')}
-			</p>{/if}
-		{#if st.legacy.length}<p>{t('rssi.legacy')}</p>{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('rssi.job_failed', { code: st.job.rc })}
-			</p>{/if}
-		{#each st.issues as issue, i (i)}<p role="alert" class="text-error">
-				{issue.id}: {t('rssi.invalid', { field: t(`rssi.field_${issue.field}`) })}
-			</p>{/each}
-	{/if}
-</Section>
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if st}
+	<Section title={t('ui.service.title')} description={t('rssi.help')}>
+		<ServiceControls
+			running={st.running}
+			enabled={st.boot}
+			canControl={canRun}
+			busy={busy || uci.busy || st.job.running}
+			blocked={st.eligible === 0 || st.issues.length > 0}
+			rc={st.job.rc}
+			onaction={run}
+			testid="rssi"
+		/>
+		{#each st.issues as issue, i (i)}
+			<Alert kind="error"
+				>{t('rssi.issue', {
+					id: issue.id || '—',
+					field: t(`rssi.field_${issue.field}`),
+				})}</Alert
+			>
+		{/each}
+		{#if !st.leds.length}<Alert kind="warning">{t('rssi.no_leds')}</Alert>
+		{:else if !st.wireless.length}<Alert kind="warning">{t('rssi.no_wifi')}</Alert>
+		{:else if st.eligible === 0 && !st.issues.length}<Alert>{t('rssi.nothing')}</Alert>{/if}
+		{#if st.legacy.length}<Alert>{t('rssi.legacy')}</Alert>{/if}
+	</Section>
+{:else if !error}
+	<Loading />
+{/if}
+
 {#if uci.isLoaded('system')}
 	<Section title={t('rssi.monitors')} description={t('rssi.monitors_help')}>
-		<button
-			type="button"
-			class="btn btn-sm my-3"
-			disabled={!writable || working}
-			onclick={() => edit('monitor', null)}
-			data-testid="rssi-add-monitor">{t('rssi.add_monitor')}</button
-		>
-		<table class="table">
-			<thead
-				><tr
-					>{#each ['id', 'dev', 'quality', 'actions'] as c (c)}<th scope="col"
-							>{t(`rssi.column_${c}`)}</th
-						>{/each}</tr
-				></thead
-			><tbody
-				>{#each monitors as row (row['.name'])}<tr
-						data-testid={`rssi-monitor-${row['.name']}`}
-						><th scope="row">{row['.name']}</th><td>{row.dev}</td><td
-							>{qualities[String(row.dev)] == null
-								? t('rssi.unavailable')
-								: t('rssi.percent', {
-										value: number(qualities[String(row.dev)]),
-									})}</td
-						><td
-							><button
-								type="button"
-								class="btn btn-ghost btn-sm"
-								disabled={working}
-								onclick={() => edit('monitor', row['.name'])}
-								data-testid={`rssi-edit-monitor-${row['.name']}`}
-								>{t(writable ? 'rssi.edit' : 'rssi.view')}</button
-							><button
-								type="button"
-								class="btn btn-ghost btn-sm"
-								disabled={!writable || working}
-								onclick={() => removeMonitor(row['.name'])}
-								data-testid={`rssi-remove-monitor-${row['.name']}`}
-								>{t('rssi.remove')}</button
-							></td
-						></tr
-					>{:else}<tr><td colspan="4">{t('rssi.empty')}</td></tr>{/each}</tbody
-			>
-		</table>
+		<SectionList
+			config="system"
+			type="rssid"
+			testid="rssi-monitors"
+			named={{ label: t('rssi.field_id'), validate: monitorId, placeholder: 'wifi5' }}
+			defaults={{
+				dev: st?.wireless.find((d) => !monitors.some((m) => m.dev === d)) ?? '',
+				refresh: '200000',
+				threshold: '1',
+			}}
+			canRemove={(id) =>
+				leds.some((s) => isOurs(s['.name']) && s.iface === id) ? t('rssi.in_use') : null}
+			columns={[
+				{ option: '.name', label: t('rssi.field_id') },
+				{ option: 'dev', label: t('rssi.field_dev'), mono: true },
+				{
+					option: 'dev',
+					key: 'quality',
+					label: t('rssi.quality'),
+					format: (dev) => percent(qualities[String(dev)]),
+				},
+			]}
+			addLabel={t('rssi.add_monitor')}
+			editTitle={t('rssi.monitor_title')}
+			empty={t('rssi.monitors_empty')}
+			editor={monitor}
+		/>
 	</Section>
+
 	<Section title={t('rssi.profiles')} description={t('rssi.profiles_help')}>
-		<button
-			type="button"
-			class="btn btn-sm my-3"
-			disabled={!writable || working}
-			onclick={() => edit('profile', null)}
-			data-testid="rssi-add-profile">{t('rssi.add_profile')}</button
+		<SectionList
+			config="system"
+			type="led"
+			testid="rssi-leds"
+			filter={isOurs}
+			{defaults}
+			columns={[
+				{ option: 'sysfs', label: t('rssi.led'), mono: true },
+				{ option: 'name', label: t('rssi.field_name') },
+				{ option: 'iface', label: t('rssi.field_iface') },
+				{
+					option: 'minq',
+					label: t('rssi.range'),
+					format: (min, id) =>
+						`${formatNumber(Number(min ?? 0))}–${percent(Number(get(id, 'maxq') || 100))}`,
+				},
+			]}
+			addLabel={t('rssi.add_profile')}
+			editTitle={t('rssi.profile_title')}
+			empty={t('rssi.profiles_empty')}
+			editor={profile}
+		/>
+	</Section>
+{/if}
+
+{#if st?.leds.length && uci.isLoaded('system')}
+	<Section title={t('rssi.hardware')} description={t('rssi.hardware_help')}>
+		<DataTable
+			testid="rssi-hardware"
+			columns={[
+				{ key: 'name', label: t('rssi.led'), mono: true },
+				{ key: 'active', label: t('rssi.trigger') },
+				{ key: 'brightness', label: t('rssi.brightness') },
+				...(writable
+					? [{ key: 'actions', label: t('rssi.actions'), align: 'right' as const }]
+					: []),
+			]}
+			rows={st.leds}
+			rowKey={(l) => l.name}
 		>
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="overflow-x-auto" role="region" aria-label={t('rssi.profiles')} tabindex="0">
-			<table class="table">
-				<thead
-					><tr
-						>{#each ['name', 'led', 'monitor', 'trigger', 'brightness', 'actions'] as c (c)}<th
-								scope="col">{t(`rssi.column_${c}`)}</th
-							>{/each}</tr
-					></thead
-				><tbody
-					>{#each profiles as row (row['.name'])}<tr
-							data-testid={`rssi-profile-${row['.name']}`}
-							><th scope="row">{row.name ?? row['.name']}</th><td>{row.sysfs}</td><td
-								>{row.trigger === 'rssi' ? row.iface : '—'}</td
-							><td>{row.trigger ?? 'none'}</td><td
-								>{number(actual(row)?.brightness)} / {number(actual(row)?.max)}</td
-							><td
-								><button
-									type="button"
-									class="btn btn-ghost btn-sm"
-									disabled={working}
-									onclick={() => edit('profile', row['.name'])}
-									data-testid={`rssi-edit-profile-${row['.name']}`}
-									>{t(
-										!writable
-											? 'rssi.view'
-											: row.trigger === 'rssi'
-												? 'rssi.edit'
-												: 'rssi.convert',
-									)}</button
-								><button
-									type="button"
-									class="btn btn-ghost btn-sm"
-									disabled={!writable || working || row.trigger !== 'rssi'}
-									onclick={() => uci.remove('system', row['.name'])}
-									data-testid={`rssi-remove-profile-${row['.name']}`}
-									>{t('rssi.remove')}</button
-								></td
-							></tr
-						>{:else}<tr><td colspan="6">{t('rssi.empty')}</td></tr>{/each}</tbody
-				>
-			</table>
-		</div>
-	</Section>{/if}
-<Modal
-	bind:open
-	title={t(kind === 'monitor' ? 'rssi.monitor_title' : 'rssi.profile_title')}
-	testid="rssi-editor"
->
-	{#if open}
-		{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-		{#if kind === 'monitor'}<TextField
-				label={t('rssi.monitor_id')}
-				bind:value={monitorId}
-				readonly={!writable || !!editing}
-				testid="rssi-monitor-id"
+			{#snippet cell(led, column)}
+				{#if column.key === 'name'}
+					{led.name}
+				{:else if column.key === 'brightness'}
+					{formatNumber(led.brightness)} / {formatNumber(led.max)}
+				{:else if column.key === 'actions'}
+					{#if leds.some((s) => s.sysfs === led.name && isOurs(s['.name']))}
+						{t('rssi.used')}
+					{:else}
+						<Button
+							size="xs"
+							testid="rssi-use-{led.name}"
+							disabled={uci.busy}
+							onclick={() => use(led.name)}>{t('rssi.convert')}</Button
+						>
+					{/if}
+				{:else}
+					{led.active === 'none' ? '—' : led.active}
+				{/if}
+			{/snippet}
+		</DataTable>
+	</Section>
+{/if}
+
+{#snippet monitor(id: string)}
+	<Fields>
+		<TextField
+			label={t('rssi.field_dev')}
+			uci="system.{id}.dev"
+			validate={all(required, deviceName, oneMonitor(id))}
+			placeholder="phy0-ap0"
+			description={st?.wireless.length
+				? t('rssi.devices', { names: st.wireless.slice(0, 8).join(', ') })
+				: t('rssi.no_devices')}
+			testid="rssi-field-dev"
+		/>
+		<TextField
+			label={t('rssi.field_refresh')}
+			uci="system.{id}.refresh"
+			validate={all(required, integer(10000, 60000000))}
+			description={t('rssi.refresh_help')}
+			testid="rssi-field-refresh"
+		/>
+		<TextField
+			label={t('rssi.field_threshold')}
+			uci="system.{id}.threshold"
+			validate={all(required, integer(0, 100))}
+			description={t('rssi.threshold_help')}
+			testid="rssi-field-threshold"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet profile(id: string)}
+	<Fields>
+		<div>
+			<TextField
+				label={t('rssi.field_name')}
+				uci="system.{id}.name"
+				maxlength={64}
+				testid="rssi-field-name"
 			/>
-			{#each monitorFields as key (key)}<TextField
-					label={t(`rssi.field_${key}`)}
-					bind:value={values[key]}
-					readonly={!writable}
-					description={key === 'refresh'
-						? t('rssi.refresh_help')
-						: key === 'threshold'
-							? t('rssi.threshold_help')
-							: t('rssi.devices', {
-									names: (st?.wireless ?? []).join(', ') || t('rssi.empty'),
-								})}
-					testid={`rssi-field-${key}`}
-				/>{/each}
-		{:else}
-			{#each profileFields as key (key)}{#if key === 'iface'}<Select
-						label={t('rssi.field_iface')}
-						bind:value={values.iface}
-						options={[
-							{ value: '', label: t('rssi.choose_monitor') },
-							...monitors.map((m) => ({
-								value: m['.name'],
-								label: `${m['.name']} (${m.dev ?? ''})`,
-							})),
-						]}
-						readonly={!writable}
-						testid="rssi-field-iface"
-					/>{:else}<TextField
-						label={t(`rssi.field_${key}`)}
-						bind:value={values[key]}
-						readonly={!writable}
-						description={key === 'sysfs'
-							? t('rssi.devices', {
-									names:
-										(st?.leds ?? []).map((l) => l.name).join(', ') ||
-										t('rssi.empty'),
-								})
-							: undefined}
-						testid={`rssi-field-${key}`}
-					/>{/if}{/each}
-			<p>{t('rssi.formula')}</p>
-			<label class="block"
-				><span class="label text-base-content"
-					>{t('rssi.preview_quality', { quality: preview })}</span
-				><input
-					type="range"
-					class="range"
-					min="0"
-					max="100"
-					step="1"
-					bind:value={preview}
-					data-testid="rssi-preview-quality"
-				/></label
-			>
-			{#if arithmetic(values.offset ?? '', values.factor ?? '')}<p
-					data-testid="rssi-preview-value"
-				>
-					{t('rssi.preview_brightness', {
-						brightness: brightness(
-							preview,
-							Number(values.minq),
-							Number(values.maxq),
-							Number(values.offset),
-							Number(values.factor),
-						),
-					})}
-				</p>{/if}
-		{/if}
-		<div class="modal-action">
-			<button
-				type="button"
-				class="btn"
-				onclick={() => (open = false)}
-				data-testid="rssi-cancel">{t('rssi.cancel')}</button
-			><button
-				type="button"
-				class="btn btn-primary"
-				disabled={!writable}
-				onclick={done}
-				data-testid="rssi-done">{t('rssi.done')}</button
-			>
 		</div>
-	{/if}
-</Modal>
+		<Select
+			label={t('rssi.led')}
+			uci="system.{id}.sysfs"
+			options={options((st?.leds ?? []).map((l) => l.name))}
+			validate={all(required, freeLed(id))}
+			testid="rssi-field-sysfs"
+		/>
+		<Select
+			label={t('rssi.field_iface')}
+			uci="system.{id}.iface"
+			options={options(monitors.map((m) => m['.name']))}
+			validate={(v) =>
+				monitors.some((m) => m['.name'] === v) ? null : 'rssi.missing_monitor'}
+			testid="rssi-field-iface"
+		/>
+		<TextField
+			label={t('rssi.field_minq')}
+			uci="system.{id}.minq"
+			validate={all(required, integer(0, 100))}
+			testid="rssi-field-minq"
+		/>
+		<TextField
+			label={t('rssi.field_maxq')}
+			uci="system.{id}.maxq"
+			validate={all(required, integer(0, 100), atLeast(get(id, 'minq')))}
+			testid="rssi-field-maxq"
+		/>
+		<TextField
+			label={t('rssi.field_offset')}
+			uci="system.{id}.offset"
+			validate={all(required, inBounds('offset', get(id, 'factor')))}
+			testid="rssi-field-offset"
+		/>
+		<TextField
+			label={t('rssi.field_factor')}
+			uci="system.{id}.factor"
+			validate={all(required, inBounds('factor', get(id, 'offset')))}
+			testid="rssi-field-factor"
+		/>
+		<div class="space-y-1 text-sm">
+			<p class="text-base-content/70">{t('rssi.formula')}</p>
+			<p data-testid="rssi-preview">{preview(id)}</p>
+		</div>
+	</Fields>
+{/snippet}

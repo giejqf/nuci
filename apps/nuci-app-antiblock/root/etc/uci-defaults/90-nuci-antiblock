@@ -1,6 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Preserve the stock controller's boot flag before adopting the NuCI adapter.
+# Nothing to adopt without the backend; a failure keeps this script for the next boot.
+[ -x /etc/init.d/antiblock ] || exit 1
 [ ! -L /etc/antiblock ] || exit 1
 umask 077
 mkdir -p /etc/antiblock

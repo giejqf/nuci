@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+// Typed wrappers for nuci.chrony (fixture: docs/ubus-contracts/nuci.chrony.json).
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable' | 'stop-sysntpd';
+import type { ServiceAction } from '@nuci/ui';
+export type Action = ServiceAction | 'stop-sysntpd';
 export interface Job {
 	running: boolean;
 	rc?: number | null;
@@ -23,10 +25,12 @@ export interface Tracking {
 	leap: string;
 }
 export interface Source {
+	/** ^ server, = peer, # reference clock. */
 	mode: string;
 	state: string;
 	address: string;
 	stratum: number;
+	/** Exponent of two, seconds. */
 	poll: number;
 	reach: string;
 	last_rx: number;
@@ -51,6 +55,8 @@ export interface Status {
 	nts: boolean;
 	version: string;
 	config_valid: boolean;
+	/** Interface names, for the access list. */
+	networks: string[];
 	tracking: Tracking | null;
 	sources: Source[];
 	stats: SourceStats[];

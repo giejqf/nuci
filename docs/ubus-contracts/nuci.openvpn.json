@@ -1,9 +1,10 @@
 {
 	"object": "nuci.openvpn",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "armsr/armv8"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "openvpn-openssl-2.7.10-r1; two instances connected over guest loopback; throwaway certificates"
 	},
 	"signature": {
 		"status": {},
@@ -32,26 +33,11 @@
 	},
 	"calls": [
 		{
-			"method": "file_write",
-			"args": {
-				"name": "sample.ovpn",
-				"content": "client\ndev tun\nproto udp\nremote vpn.example.net 1194\nremote-cert-tls server\n<ca>\n-----BEGIN CERTIFICATE-----\nMIIBexample\n-----END CERTIFICATE-----\n</ca>\n<key>\n-----BEGIN PRIVATE KEY-----\nMIGHexamplefakekey\n-----END PRIVATE KEY-----\n</key>\n"
-			},
-			"status": 0,
-			"result": {
-				"name": "sample.ovpn",
-				"size": 239,
-				"mtime": 1793064586,
-				"kind": "config",
-				"secrets": true
-			}
-		},
-		{
 			"method": "status",
 			"args": {},
 			"status": 0,
 			"result": {
-				"enabled": false,
+				"enabled": true,
 				"running": true,
 				"autostart": true,
 				"instances": [
@@ -99,33 +85,33 @@
 						"missing": []
 					},
 					{
-						"name": "srv",
+						"name": "office_server",
 						"uci": true,
 						"enabled": true,
 						"running": true,
-						"pid": 8465,
+						"pid": 28721,
 						"state": "up",
 						"device": "tun1",
 						"address": "10.99.0.1/24",
 						"error": null,
 						"clients": [
 							{
-								"name": "client",
-								"address": "udp4:127.0.0.1:54585",
-								"virtual_address": null,
-								"rx": 12949,
-								"tx": 12554,
-								"since": "2026-10-27 00:52:59"
+								"name": "anna-laptop",
+								"address": "127.0.0.1:36510",
+								"virtual_address": "10.99.0.2",
+								"rx": 15192,
+								"tx": 15191,
+								"since": "2026-12-25 06:13:50"
 							}
 						],
 						"missing": []
 					},
 					{
-						"name": "cli",
+						"name": "anna",
 						"uci": true,
 						"enabled": true,
 						"running": true,
-						"pid": 8466,
+						"pid": 28722,
 						"state": "up",
 						"device": "tun2",
 						"address": "10.99.0.2/24",
@@ -136,7 +122,12 @@
 				],
 				"job": {
 					"name": "openvpn",
-					"running": false
+					"running": false,
+					"command": "/etc/init.d/openvpn stop",
+					"started": 1798178843,
+					"log": "Command failed: ubus call service delete { \"name\": \"openvpn\" } (Not found)\n",
+					"finished": 1798178843,
+					"rc": 0
 				}
 			}
 		},
@@ -149,41 +140,61 @@
 					{
 						"name": "ca.crt",
 						"size": 570,
-						"mtime": 1793062035,
+						"mtime": 1798176153,
 						"kind": "credential"
 					},
 					{
 						"name": "client.crt",
-						"size": 518,
-						"mtime": 1793062035,
+						"size": 526,
+						"mtime": 1798176153,
 						"kind": "credential"
 					},
 					{
 						"name": "client.key",
 						"size": 241,
-						"mtime": 1793062035,
+						"mtime": 1798176153,
 						"kind": "credential"
 					},
 					{
-						"name": "sample.ovpn",
-						"size": 239,
-						"mtime": 1793064586,
-						"kind": "config",
-						"secrets": true
+						"name": "client2.crt",
+						"size": 562,
+						"mtime": 1798176153,
+						"kind": "credential"
+					},
+					{
+						"name": "client2.key",
+						"size": 241,
+						"mtime": 1798176153,
+						"kind": "credential"
 					},
 					{
 						"name": "server.crt",
 						"size": 518,
-						"mtime": 1793062035,
+						"mtime": 1798176153,
 						"kind": "credential"
 					},
 					{
 						"name": "server.key",
 						"size": 241,
-						"mtime": 1793062035,
+						"mtime": 1798176153,
 						"kind": "credential"
 					}
 				]
+			}
+		},
+		{
+			"method": "file_write",
+			"args": {
+				"name": "sample.ovpn",
+				"content": "client\ndev tun\nproto udp\nremote vpn.example.net 1194\nremote-cert-tls server\n<ca>\n-----BEGIN CERTIFICATE-----\nMIIBexample\n-----END CERTIFICATE-----\n</ca>\n<key>\n-----BEGIN PRIVATE KEY-----\nMIGHexamplefakekey\n-----END PRIVATE KEY-----\n</key>\n"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.ovpn",
+				"size": 239,
+				"mtime": 1798182326,
+				"kind": "config",
+				"secrets": true
 			}
 		},
 		{
@@ -200,39 +211,88 @@
 			}
 		},
 		{
+			"method": "file_read",
+			"args": {
+				"name": "ca.crt"
+			},
+			"status": 2
+		},
+		{
+			"method": "genkey",
+			"args": {
+				"name": "sample.key",
+				"kind": "secret"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.key",
+				"size": 636,
+				"mtime": 1798182326,
+				"kind": "credential"
+			}
+		},
+		{
+			"method": "file_delete",
+			"args": {
+				"name": "sample.ovpn"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.ovpn"
+			}
+		},
+		{
+			"method": "file_delete",
+			"args": {
+				"name": "sample.key"
+			},
+			"status": 0,
+			"result": {
+				"name": "sample.key"
+			}
+		},
+		{
 			"method": "log",
 			"args": {
-				"name": "srv"
+				"name": "anna"
 			},
 			"status": 0,
 			"result": {
 				"lines": [
 					{
-						"time": "Tue Oct 27 00:52:59 2026",
-						"text": "client/udp4:127.0.0.1:54585 MULTI: Learn: 10.99.0.2 -> client/udp4:127.0.0.1:54585"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "VERIFY EKU OK"
 					},
 					{
-						"time": "Tue Oct 27 00:52:59 2026",
-						"text": "client/udp4:127.0.0.1:54585 MULTI: primary virtual IP for client/udp4:127.0.0.1:54585: 10.99.0.2"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "VERIFY OK: depth=0, CN=server"
 					},
 					{
-						"time": "Tue Oct 27 00:52:59 2026",
-						"text": "client/udp4:127.0.0.1:54585 SENT CONTROL [client]: 'PUSH_REPLY,route 10.77.0.0 255.255.255.0,route-gateway 10.99.0.1,topology subnet,ping 10,ping-restart 60,ifconfig 10.99.0.2 255.255.255.0,peer-id 0,cipher AES-256-GCM,protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch,tun-mtu 1500' (status=1)"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 256 bits ECprime256v1, signature: ecdsa-with-SHA256, peer signing digest/type: ecdsa_secp256r1_sha256 ECDSA, key agreement: X25519MLKEM768"
 					},
 					{
-						"time": "Tue Oct 27 00:53:00 2026",
-						"text": "client/udp4:127.0.0.1:54585 Data Channel: cipher 'AES-256-GCM', peer-id: 0"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "[server] Peer Connection Initiated with [AF_INET]127.0.0.1:11941"
 					},
 					{
-						"time": "Tue Oct 27 00:53:00 2026",
-						"text": "client/udp4:127.0.0.1:54585 Timers: ping 10, ping-restart 120"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1"
 					},
 					{
-						"time": "Tue Oct 27 00:53:00 2026",
-						"text": "client/udp4:127.0.0.1:54585 Protocol options: protocol-flags cc-exit tls-ekm dyn-tls-crypt aead-epoch"
+						"time": "Fri Dec 25 05:33:22 2026",
+						"text": "TLS: tls_multi_process: initial untrusted session promoted to trusted"
 					}
 				]
 			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop",
+				"name": "x\nanna"
+			},
+			"status": 2
 		}
 	]
 }

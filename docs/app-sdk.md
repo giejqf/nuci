@@ -8,8 +8,8 @@ This guide uses the test-only app in `e2e/fixtures/nuci-app-hello/` as the
 running example; the e2e suite installs it and checks that it works.
 
 The installable reference in [`apps/nuci-app-example`](../apps/nuci-app-example/)
-adds host-staged forms, committed read-only views, typed RPC/error handling and
-mixed-data table/section renderings. Its isolated demo configuration and narrow
+shows fields, a list of sections, an own ubus object with polling, a table and
+error handling. Its isolated demo configuration and narrow
 ACLs make it suitable for experimentation. See its
 [integration guide](../apps/nuci-app-example/INTEGRATION.md) for source entry points,
 validation limits and verification evidence. Use synthetic password values:
@@ -100,14 +100,34 @@ What `@nuci/app-kit` does for you:
   your components and in `@nuci/ui` uses the host's catalogs and active
   language. Ship your own keys (prefixed with your app id) in `messages`.
 - **Toasts** from `@nuci/ui` appear in the host's toaster.
-- **Styles:** your CSS is injected once; it contains only the utilities and
-  DaisyUI components you use, without preflight or themes, so the host's
-  light/dark theme applies.
-- The host renders the page heading: compose `<Section>`s, not `<Page>`.
+- **Styles:** your CSS holds the Tailwind utilities you use. They apply inside
+  your page only and are removed when the user leaves it. Component styles and
+  the light/dark theme come from the host (ADR-0018).
+- The host renders the page heading: compose `<Section>`s, not `<Page>`, and
+  do not add a title of your own.
+
+Use the components of `@nuci/ui` for every control, so that your page looks and
+behaves like the rest of NuCI:
+
+| For | Component |
+|-----|-----------|
+| Service state, start, stop, start at boot | `<ServiceControls>` in the first `<Section>` |
+| Settings | `<Fields>` around `<TextField>`, `<Select>`, `<Toggle>`, `<TextArea>`, `<ListField>`, `<DynamicList>` |
+| A list of uci sections with add and edit dialogs | `<SectionList>` |
+| Any other table | `<DataTable>` with a `cell` snippet |
+| Actions | `<Button>`: one `primary` per card, `ghost` for secondary ones, `size="xs"` with an `icon` and `label` in table rows |
+| Messages, states, output | `<Alert>`, `<Badge>`, `<Loading>`, `<Output>`, `<LogView>`, `toasts` |
+| More than about four cards of settings | `<Tabs>` |
+
+In this repository `pnpm lint` rejects raw controls, component classes, fixed
+colours and inline styles in pages. `apps/nuci-app-example` shows the pattern.
 
 Budget: the built `dist/index.js` must stay ≤ 60 KB gzipped (`pnpm size`
 checks first-party apps). The Svelte runtime and a few fields are about
-35 KB.
+35 KB. A larger app loads what is not visible at once with `import()`, for
+example a settings tab or a dialog. Each such part becomes a file next to
+`index.js` and must stay ≤ 20 KB. Show `nav.load_failed` when it cannot be
+loaded; `apps/nuci-app-dockerman` is an example.
 
 ## The manifest
 
@@ -182,13 +202,8 @@ The host records declarations before importing the app. When one of those
 configs changes, Apply uses the existing ten-second connectivity settle window,
 with rollback, probe and confirm. This metadata grants no UCI permission and
 cannot shorten the core's checks. App pages still use `host.uci` and the host's
-Apply bar. Declare a package dependency on `nuci-base >= 0.5.0-r3` and
-`rpcd-mod-nuci >= 0.5.0-r2`; older hosts do not understand this field.
-
-First-party feed packages can set
-`NUCI_APP_EXTRA_DEPENDS:=nuci-base (>=0.5.0-r3), rpcd-mod-nuci (>=0.5.0-r2)`
-before including `nuci-app.mk`. Keep the normal backend dependencies in
-`NUCI_APP_DEPENDS`.
+Apply bar. Hosts before `nuci-base` 0.5.0-r3 and `rpcd-mod-nuci` 0.5.0-r2 do not
+understand this field.
 
 ## HostContext
 
@@ -199,7 +214,7 @@ before including `nuci-app.mk`. Keep the normal backend dependencies in
 | `t(key, params?)` / `addMessages(locale, messages)` | i18n; prefix your keys with your app id |
 | `hasAccess(group, perm?)` | Check an ACL group before offering an action |
 | `navigate(path)` | Go to a host route |
-| `theme` | `'light'` or `'dark'`; style with DaisyUI classes or your own CSS |
+| `theme` | `'light'` or `'dark'`, for what CSS cannot follow (a canvas, an image); components follow the theme themselves |
 | `sdkVersion` | The host's SDK version |
 | `uci` (0.2) | The host's staging model: `load`, `isLoaded`, `get`, `getBase`, `getSection`, `sections`, `resolve`, `set`, `add`, `remove`, `order`, `canWrite`, `busy`, `subscribe` |
 | `notify(kind, message)` (0.2) | Toast in the host's toaster |
@@ -253,8 +268,12 @@ service that reacts to network config changes.
 
 ## Packaging
 
-Packages built with `feed/nuci-app.mk` require `rpcd-mod-nuci >= 0.5.0-r5`.
-Their install/removal hooks use `/usr/libexec/nuci/reload`, which waits for a
+Packages built with `feed/nuci-app.mk` require `nuci-base` and `rpcd-mod-nuci`
+0.6.0 or later: the host brings the component styles and texts that apps use,
+and the matching ucode library (a regex with the `s` flag means the opposite in
+older ones). A minimum version of the backend goes into
+`NUCI_APP_EXTRA_DEPENDS:=pkg (>=1.2.3-r1)`, the plain dependency into
+`NUCI_APP_DEPENDS`. Install and removal hooks use `/usr/libexec/nuci/reload`, which waits for a
 fresh registration and completed plugin initialization before returning. Sending
 SIGHUP alone is asynchronous and can race a following package operation
 (ADR-0012). App hooks preserve sessions and saved UCI deltas; a core-package
@@ -284,18 +303,18 @@ endef
 define Build/Compile
 endef
 
-# dist/index.js is built beforehand (pnpm build); NUCI_SRC points at the checkout.
+# dist/*.js is built beforehand (pnpm build); NUCI_SRC points at the checkout.
 define Package/nuci-app-hello/install
 	$(INSTALL_DIR) $(1)/usr/share/nuci/apps $(1)/www/nuci/apps/hello
 	$(INSTALL_DATA) $(NUCI_SRC)/apps/nuci-app-hello/manifest.json $(1)/usr/share/nuci/apps/hello.json
-	$(INSTALL_DATA) $(NUCI_SRC)/apps/nuci-app-hello/dist/index.js $(1)/www/nuci/apps/hello/index.js
+	$(INSTALL_DATA) $(NUCI_SRC)/apps/nuci-app-hello/dist/*.js $(1)/www/nuci/apps/hello/
 endef
 
 $(eval $(call BuildPackage,nuci-app-hello))
 ```
 
-Build the entry module as a single ES module (`@nuci/app-kit/vite` does
-this; see `e2e/fixtures/nuci-app-hello/` and the first-party apps in
+Build the entry as an ES module with its CSS inlined (`@nuci/app-kit/vite`
+does this; see `e2e/fixtures/nuci-app-hello/` and the first-party apps in
 `apps/nuci-app-*/`). `PKG_RELEASE` must be a plain
 integer (apk version rules).
 

@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { validators, type Validator } from '@nuci/ui';
+
+/** Limits of the backend: rules, and excluded networks besides its own. */
+export const MAX_RULES = 32;
+export const MAX_EXCLUDED = 122;
+
 export const device: Validator = (v) =>
 	/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,14}$/.test(v) && v !== 'lo' ? null : 'antiblock.invalid_device';
 export const subnet: Validator = (v) => {

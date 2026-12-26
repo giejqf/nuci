@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-samba4: Samba 4 Network Shares (services/samba4).
+// nuci-app-samba4: Samba network shares (services/samba4).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Page from './Page.svelte';
@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'samba4',
 	path: 'services/samba4',
-	title: 'Network Shares',
+	title: 'Network shares (Samba)',
 	titleKey: 'app.samba4.nav',
 	component: Page,
 	css,

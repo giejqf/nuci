@@ -23,8 +23,8 @@ return {
 			call: (args) => write_custom(null, args.content)
 		},
 		service: {
-			args: { action: 'start', target: 'tor' },
-			call: (args) => service(null, args.action, args.target)
+			args: { action: 'start' },
+			call: (args) => service(null, args.action)
 		}
 	})
 };

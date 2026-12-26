@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-export const shareFields = [
-	['name', 'text'],
-	['path', 'text'],
-	['browseable', 'yesno'],
-	['read_only', 'yesno'],
-	['force_root', 'bool'],
-	['users', 'text'],
-	['guest_ok', 'yesno'],
-	['inherit_owner', 'yesno'],
-	['hide_dot_files', 'yesno'],
-	['create_mask', 'mask'],
-	['dir_mask', 'mask'],
-] as const;
+//
+// What the plugin accepts (rpcd/lib/nuci/app/ksmbd.uc): the init script writes
+// these into an INI file, partly through sed, without quoting them.
+
+import type { Validator } from '@nuci/ui';
+
+export const MAX_SHARES = 128;
+/** smb.conf's own defaults apply to options that are not set. */
 export const defaults: Record<string, string> = {
 	browseable: 'yes',
 	read_only: 'no',
@@ -22,35 +17,50 @@ export const defaults: Record<string, string> = {
 	create_mask: '0666',
 	dir_mask: '0777',
 };
-export function fieldOk(key: string, v: string): boolean {
-	if (!v) return true;
-	if (v.length > 1024 || /[\0\r\n]/.test(v)) return false;
-	if (key === 'workgroup') return /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(v);
-	if (key === 'description') return v.length <= 128 && !/[#&\\]/.test(v);
-	if (key === 'name')
-		return (
-			v.length <= 64 &&
-			v.trim() === v &&
-			!['[', ']', '/', '\\', ':', '='].some((ch) => v.includes(ch)) &&
-			!['global', 'ipc$'].includes(v.toLowerCase())
-		);
-	if (key === 'path')
-		return (
-			v.startsWith('/') &&
-			!v.split('/').some((p) => p === '.' || p === '..') &&
-			!['[', ']', '\\'].some((ch) => v.includes(ch))
-		);
-	if (key === 'users')
-		return (
-			v.split(/[ ,]+/).length <= 64 &&
-			v.split(/[ ,]+/).every((n) => /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/.test(n))
-		);
-	if (key === 'create_mask' || key === 'dir_mask') return /^0?[0-7]{3}$/.test(v);
-	return true;
+
+const has = (v: string, chars: string) => [...chars].some((c) => v.includes(c));
+const line = (v: string, max = 1024) => v.length <= max && !/\p{Cc}/u.test(v);
+
+function check(ok: (v: string) => boolean, message: string): Validator {
+	return (v) => (v === '' || ok(v) ? null : message);
 }
-export function validate(values: Record<string, string>): string | null {
-	for (const [key] of shareFields)
-		if (!fieldOk(key, values[key] ?? '') || (['name', 'path'].includes(key) && !values[key]))
-			return key;
-	return null;
-}
+
+export const workgroup = check(
+	(v) => /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(v),
+	'ksmbd.invalid_workgroup',
+);
+export const description = check((v) => line(v, 128) && !has(v, '#&\\'), 'ksmbd.invalid_text');
+export const shareName = check(
+	(v) =>
+		line(v, 64) &&
+		v.trim() === v &&
+		!has(v, '[]/\\:=') &&
+		!['global', 'ipc$'].includes(v.toLowerCase()),
+	'ksmbd.invalid_name',
+);
+export const sharePath = check(
+	(v) =>
+		line(v) &&
+		v.startsWith('/') &&
+		!v.split('/').some((p) => p === '.' || p === '..') &&
+		!has(v, '[]\\'),
+	'ksmbd.invalid_path',
+);
+export const users = check((v) => {
+	const names = v.split(/[ ,]+/);
+	return names.length <= 64 && names.every((n) => /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/.test(n));
+}, 'ksmbd.invalid_users');
+export const mask = check((v) => /^0?[0-7]{3}$/.test(v), 'ksmbd.invalid_mask');
+
+/** The template must stay one the init script can fill in. */
+export const templateText: Validator = (v) => {
+	const first = v
+		.split(/\r?\n/)
+		.map((l) => l.trim())
+		.find((l) => l && !/^[#;]/.test(l));
+	return first?.toLowerCase() === '[global]' &&
+		['|NAME|', '|DESCRIPTION|', '|WORKGROUP|', '|INTERFACES|'].every((k) => v.includes(k)) &&
+		new Blob([v]).size <= 16384
+		? null
+		: 'ksmbd.invalid_template';
+};

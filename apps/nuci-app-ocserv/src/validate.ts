@@ -1,99 +1,49 @@
 // SPDX-License-Identifier: Apache-2.0
+import { validators, type Validator } from '@nuci/ui';
 
-const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-const IPV6_RE = /^[0-9a-fA-F:]+$/;
-const DOMAIN_RE =
-	/^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
-const USER_RE = /^[A-Za-z0-9._-]{1,64}$/;
-const GROUP_RE = /^(\*|[A-Za-z0-9._-]{1,64})$/;
-const PATH_RE = /^\/[A-Za-z0-9._/+-]{1,255}$/;
+const NAME_RE = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
+const USER_RE = /^[A-Za-z0-9_][A-Za-z0-9._@-]{0,63}$/;
+const { ipv4, integer } = validators;
 
-export function portOk(v: string, allowEmpty = false): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	if (!/^\d{1,5}$/.test(s)) return false;
-	const n = Number(s);
-	return n >= 1 && n <= 65535;
+const check =
+	(ok: (v: string) => boolean, key: string): Validator =>
+	(v) =>
+		v === '' || ok(v) ? null : key;
+
+/** The init script writes these into the generated files unquoted. */
+export const path = check(
+	(v) => /^\/[A-Za-z0-9._/+-]{1,255}$/.test(v) && !v.includes('..'),
+	'ocserv.err_path',
+);
+/** A leading dash would be read as an option by ocpasswd. */
+export const username = check((v) => USER_RE.test(v), 'ocserv.err_user');
+export const group = check((v) => NAME_RE.test(v), 'ocserv.err_group');
+export const password = check((v) => v.length <= 128 && !/[\0\r\n]/.test(v), 'ocserv.err_password');
+
+const contiguous = (mask: string): boolean => {
+	const bits = mask
+		.split('.')
+		.map((n) => Number(n).toString(2).padStart(8, '0'))
+		.join('');
+	return /^1*0*$/.test(bits);
+};
+
+export const netmask = check((v) => ipv4(v) === null && contiguous(v), 'ocserv.err_netmask');
+
+/** A netmask or a prefix length that fits the route's address. */
+export const routeMask = (address: string): Validator =>
+	address.includes(':')
+		? check((v) => integer(0, 128)(v) === null, 'ocserv.err_prefix6')
+		: check((v) => netmask(v) === null || integer(0, 32)(v) === null, 'ocserv.err_mask');
+
+/** Already hashed (crypt format), e.g. copied from another router. */
+export const isCryptHash = (v: string): boolean => /^\$[0-9a-zA-Z]+\$/.test(v.trim());
+
+/** "(TLS1.3)-(ECDHE-SECP256R1)-(RSA-PSS-RSAE-SHA256)-(AES-256-GCM)" → "TLS1.3, AES-256-GCM" */
+export function shortCipher(suite: string): string {
+	const parts = [...suite.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]!);
+	return parts.length > 2 ? `${parts[0]}, ${parts.at(-1)}` : suite;
 }
 
-export function uintOk(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	if (!/^\d{1,9}$/.test(s)) return false;
-	return Number(s) >= 0;
-}
-
-export function ipv4Ok(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	const m = IPV4_RE.exec(s);
-	if (!m) return false;
-	return [m[1], m[2], m[3], m[4]].every((oct) => Number(oct) <= 255);
-}
-
-export function ipv6AddrOk(v: string): boolean {
-	const s = v.trim();
-	if (!s || !s.includes(':') || !IPV6_RE.test(s)) return false;
-	const parts = s.split('::');
-	if (parts.length > 2) return false;
-	const groups = s.split(':').filter((g) => g.length > 0);
-	if (groups.length > 8) return false;
-	return groups.every((g) => g.length <= 4);
-}
-
-export function ipv6CidrOk(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	const slash = s.indexOf('/');
-	if (slash < 0) return false;
-	const addr = s.slice(0, slash);
-	const prefix = s.slice(slash + 1);
-	if (!/^\d{1,3}$/.test(prefix)) return false;
-	const p = Number(prefix);
-	return p >= 1 && p <= 128 && ipv6AddrOk(addr);
-}
-
-export function ipOk(v: string): boolean {
-	const s = v.trim();
-	return ipv4Ok(s, false) || ipv6AddrOk(s);
-}
-
-export function routeMaskOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return false;
-	if (ipv4Ok(s, false)) return true;
-	if (/^\d{1,3}$/.test(s)) {
-		const n = Number(s);
-		return n >= 0 && n <= 128;
-	}
-	return false;
-}
-
-export function domainOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	return DOMAIN_RE.test(s);
-}
-
-export function pathOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	return PATH_RE.test(s) && !s.includes('..');
-}
-
-export function usernameOk(v: string): boolean {
-	return USER_RE.test(v.trim());
-}
-
-export function groupOk(v: string): boolean {
-	const s = v.trim();
-	return !s || GROUP_RE.test(s);
-}
-
-export function passwordInputOk(v: string): boolean {
-	return v.length > 0 && v.length <= 128 && !/[\0\r\n]/.test(v);
-}
-
-export function isCryptHash(v: string): boolean {
-	return /^\$[0-9a-zA-Z]+\$/.test(v.trim());
-}
+/** uci booleans as the init script compares them. */
+export const isOn = (v: string): boolean => v === '1';

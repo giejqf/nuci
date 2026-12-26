@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
+import type { Graph, Period } from './vnstat2';
 
 export interface VnstatInstanceStatus {
 	name: string;
@@ -10,31 +12,23 @@ export interface VnstatInstanceStatus {
 export interface VnstatJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
 }
 
 export interface VnstatTrafficEntry {
-	id?: number;
-	date?: { year?: number; month?: number; day?: number };
-	time?: { hour?: number; minute?: number };
+	date: { year: number; month?: number; day?: number };
+	time?: { hour: number; minute: number };
+	/** Bytes. */
 	rx: number;
 	tx: number;
 }
 
-export interface VnstatInterfaceStats {
-	name: string;
-	alias?: string;
-	traffic?: {
-		total?: { rx: number; tx: number };
-		fiveminute?: VnstatTrafficEntry[];
-		hour?: VnstatTrafficEntry[];
-		day?: VnstatTrafficEntry[];
-		month?: VnstatTrafficEntry[];
-		year?: VnstatTrafficEntry[];
-		top?: VnstatTrafficEntry[];
-	};
+export interface VnstatTraffic {
+	iface: string;
+	period: Period;
+	total: { rx: number; tx: number };
+	/** Oldest first; the top days start with the busiest. */
+	entries: VnstatTrafficEntry[];
 }
 
 export interface VnstatStatus {
@@ -43,26 +37,34 @@ export interface VnstatStatus {
 	enabled: boolean;
 	running: boolean;
 	db_interfaces: string[];
-	stats: { vnstatversion?: string; interfaces?: VnstatInterfaceStats[] } | null;
+	/** The recorded traffic is lost at a reboot: the database is on a RAM disk. */
+	volatile: boolean;
 	instances: VnstatInstanceStatus[];
 	job: VnstatJob;
 }
-
-export type VnstatGraphMode = 's' | 't' | '5' | 'h' | 'd' | 'm' | 'y';
-export type VnstatAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
 
 export function getStatus(host: HostContext): Promise<VnstatStatus> {
 	return host.call<VnstatStatus>('nuci.vnstat2', 'status');
 }
 
+export function getTraffic(
+	host: HostContext,
+	iface: string,
+	period: Period,
+): Promise<VnstatTraffic> {
+	return host.call<VnstatTraffic>('nuci.vnstat2', 'traffic', { iface, period });
+}
+
 export function getGraph(
 	host: HostContext,
 	iface: string,
-	mode: VnstatGraphMode,
+	mode: Graph,
+	dark: boolean,
 ): Promise<{ available: boolean; png_base64: string }> {
 	return host.call<{ available: boolean; png_base64: string }>('nuci.vnstat2', 'graph', {
 		iface,
 		mode,
+		dark,
 	});
 }
 
@@ -82,7 +84,7 @@ export function resetInterface(
 
 export function runService(
 	host: HostContext,
-	action: VnstatAction,
+	action: ServiceAction,
 ): Promise<{ name: string; running: boolean }> {
 	return host.call<{ name: string; running: boolean }>('nuci.vnstat2', 'service', { action });
 }

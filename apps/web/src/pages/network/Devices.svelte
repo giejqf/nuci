@@ -2,47 +2,63 @@
 <!-- Network → Devices: bridges, 802.1q VLANs and device options; physical status. -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
-	import { isRpcError, type DeviceStatus } from '@nuci/rpc';
+	import { type DeviceStatus } from '@nuci/rpc';
 	import {
+		Alert,
 		asList,
+		Badge,
 		DataTable,
+		errorText,
+		Fields,
 		formatBytes,
 		ListField,
+		Loading,
 		Page,
+		poll,
 		Section,
 		SectionList,
 		Select,
 		TextField,
 		Toggle,
 		validators,
-		poll,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { rpc, uci } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
+	import { mac } from '../../lib/validate';
 	import BridgeVlanPorts from './BridgeVlanPorts.svelte';
 	import { parsePort } from './bridge-vlan';
 
 	let status = $state<Record<string, DeviceStatus>>({});
+	let loaded = $state(false);
 	let error = $state('');
 
-	const physical = $derived(
+	// Radios join bridges through their wireless network, not as a port.
+	const live = $derived(
 		Object.entries(status)
-			.filter(
-				([n, d]) =>
-					n !== 'lo' &&
-					(d.devtype === 'ethernet' || d.type === 'Network device') &&
-					!n.includes('.'),
-			)
-			.map(([n]) => n)
-			.sort(),
+			.filter(([n]) => n !== 'lo' && !/^(phy|wlan)/.test(n))
+			.map(([name, d]) => ({ name, bridge: d.type === 'bridge' })),
 	);
+	const configured = $derived(
+		uci
+			.sections('network', 'device')
+			.filter((d) => d.name)
+			.map((d) => ({ name: String(d.name), bridge: d.type === 'bridge' })),
+	);
+	/** Devices another one can be built on: not itself, and no bridge inside a bridge. */
+	const devicesFor = (own: unknown, bridges: boolean) =>
+		[...configured, ...live]
+			.filter((d) => d.name !== own && (bridges || !d.bridge))
+			.map((d) => d.name)
+			.filter((n, i, all) => all.indexOf(n) === i)
+			.sort()
+			.map((n) => ({ value: n, label: n }));
 	const rows = $derived(
 		Object.entries(status)
 			.filter(([n]) => n !== 'lo')
 			.map(([name, d]) => ({
 				name,
-				type: String(d.devtype ?? d.type ?? ''),
+				type: typeLabel(d.devtype ?? d.type),
 				up: d.up,
 				carrier: d.carrier,
 				mac: String(d.macaddr ?? ''),
@@ -64,19 +80,33 @@
 			.map(parsePort)
 			.map(
 				(p) =>
-					`${p.port} (${t(p.mode === 't' ? 'network.port_tagged' : 'network.port_untagged')}${p.pvid ? ', PVID' : ''})`,
+					`${p.port} (${t(p.mode === 't' ? 'network.port_tagged' : 'network.port_untagged').toLowerCase()}${p.pvid ? ', PVID' : ''})`,
 			)
 			.join(', ') || '—';
-	const MAC = (v: string) =>
-		v === '' || /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(v) ? null : 'network.mac_invalid';
+	/** Types as in the configuration and as netifd reports them. */
+	function typeLabel(type: unknown): string {
+		if (!type || type === 'ethernet') return t('network.ethernet');
+		if (type === 'bridge') return t('network.bridge');
+		if (type === '8021q' || type === 'vlan') return t('network.vlan');
+		return type === 'macvlan' ? 'MACVLAN' : String(type);
+	}
+	const nameRule = (section: string) => (v: string) =>
+		!/^[A-Za-z0-9_.-]{1,15}$/.test(v)
+			? 'network.device_name_invalid'
+			: uci.sections('network', 'device').some((d) => d.name === v && d['.name'] !== section)
+				? 'validate.name_taken'
+				: null;
 
 	onMount(() => {
-		uci.load('network').catch((e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)));
+		uci.load('network').catch((e) => (error = errorText(e)));
 		const load = () =>
 			rpc.network
 				.devices()
-				.then((d) => (status = d))
-				.catch((e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)));
+				.then((d) => {
+					status = d;
+					loaded = true;
+				})
+				.catch((e) => (error = errorText(e)));
 		return poll(load, 5000);
 	});
 </script>
@@ -86,7 +116,7 @@
 	description={t('network.devices_help')}
 	readonly={!session.canWriteUci('network')}
 >
-	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+	{#if error}<Alert kind="error">{error}</Alert>{/if}
 	{#if uci.isLoaded('network')}
 		<Section title={t('network.device_config')}>
 			<SectionList
@@ -101,84 +131,85 @@
 					{
 						option: 'type',
 						label: t('network.device_type'),
-						format: (v) =>
-							v === '8021q'
-								? t('network.vlan')
-								: v === 'bridge'
-									? t('network.bridge')
-									: String(v ?? t('network.ethernet')),
+						format: typeLabel,
 					},
 					{
 						option: 'ports',
+						mono: true,
 						label: t('network.ports'),
 						format: (v, s) =>
-							uci.get('network', s, 'type') === '8021q'
-								? `${uci.get('network', s, 'ifname') ?? ''} · VLAN ${uci.get('network', s, 'vid') ?? ''}`
-								: asList(v).join(' ') || '—',
+							[
+								asList(v ?? uci.get('network', s, 'ifname')).join(', '),
+								uci.get('network', s, 'vid') &&
+									`VLAN ${uci.get('network', s, 'vid')}`,
+							]
+								.filter(Boolean)
+								.join(' · ') || '—',
 					},
-					{ option: 'mtu', label: t('network.mtu') },
+					{ option: 'mtu', mono: true, label: t('network.mtu') },
 				]}
 			>
 				{#snippet editor(s)}
 					{@const kind = String(uci.get('network', s, 'type') ?? '')}
-					<Select
-						label={t('network.device_type')}
-						uci="network.{s}.type"
-						options={[
-							{ value: 'bridge', label: t('network.bridge') },
-							{ value: '8021q', label: t('network.vlan') },
-						]}
-						placeholder={t('network.ethernet')}
-					/>
-					<TextField
-						label={t('network.device_name')}
-						uci="network.{s}.name"
-						validate={validators.all(validators.required, (v) =>
-							/^[A-Za-z0-9_.-]{1,15}$/.test(v) ? null : 'network.device_name_invalid',
-						)}
-						testid="device-name"
-					/>
-					{#if kind === 'bridge'}
-						<ListField
-							label={t('network.ports')}
-							uci="network.{s}.ports"
-							options={physical.map((p) => ({ value: p, label: p }))}
-							testid="device-ports"
-						/>
-						<TextField
-							label={t('network.stp')}
-							uci="network.{s}.stp"
-							placeholder="0"
-							validate={validators.integer(0, 1)}
-						/>
-					{:else if kind === '8021q'}
+					{@const own = uci.get('network', s, 'name')}
+					<Fields>
 						<Select
-							label={t('network.vlan_base')}
-							uci="network.{s}.ifname"
-							options={physical.map((p) => ({ value: p, label: p }))}
-							placeholder="—"
+							label={t('network.device_type')}
+							uci="network.{s}.type"
+							options={['bridge', '8021q', ''].map((v) => ({
+								value: v,
+								label: typeLabel(v),
+							}))}
 						/>
 						<TextField
-							label={t('network.vlan_id')}
-							uci="network.{s}.vid"
-							validate={validators.all(
-								validators.required,
-								validators.integer(1, 4094),
-							)}
+							label={t('network.device_name')}
+							uci="network.{s}.name"
+							validate={validators.all(validators.required, nameRule(s))}
+							testid="device-name"
 						/>
-					{/if}
-					<TextField
-						label={t('network.mtu')}
-						uci="network.{s}.mtu"
-						validate={validators.integer(576, 9200)}
-						placeholder="1500"
-					/>
-					<TextField
-						label={t('network.macaddr')}
-						uci="network.{s}.macaddr"
-						validate={MAC}
-						placeholder="aa:bb:cc:dd:ee:ff"
-					/>
+						{#if kind === 'bridge'}
+							<ListField
+								label={t('network.ports')}
+								uci="network.{s}.ports"
+								options={devicesFor(own, false)}
+								testid="device-ports"
+							/>
+							<Toggle
+								label={t('network.stp')}
+								uci="network.{s}.stp"
+								default={false}
+							/>
+						{:else if /^(8021|macvlan)/.test(kind)}
+							<Select
+								label={t('network.vlan_base')}
+								uci="network.{s}.ifname"
+								options={devicesFor(own, true)}
+								validate={validators.required}
+							/>
+							{#if kind.startsWith('8021')}
+								<TextField
+									label={t('network.vlan_id')}
+									uci="network.{s}.vid"
+									validate={validators.all(
+										validators.required,
+										validators.integer(1, 4094),
+									)}
+								/>
+							{/if}
+						{/if}
+						<TextField
+							label={t('network.mtu')}
+							uci="network.{s}.mtu"
+							validate={validators.integer(576, 9200)}
+							placeholder="1500"
+						/>
+						<TextField
+							label={t('network.macaddr')}
+							uci="network.{s}.macaddr"
+							validate={mac}
+							placeholder="aa:bb:cc:dd:ee:ff"
+						/>
+					</Fields>
 				{/snippet}
 			</SectionList>
 		</Section>
@@ -193,72 +224,82 @@
 				defaults={{ device: bridges[0]?.name ?? '' }}
 				columns={[
 					{ option: 'device', label: t('network.bridge') },
-					{ option: 'vlan', label: t('network.vlan_id') },
-					{ option: 'ports', label: t('network.ports'), format: describePorts },
+					{ option: 'vlan', mono: true, label: t('network.vlan_id') },
+					{
+						option: 'ports',
+						mono: true,
+						label: t('network.ports'),
+						format: describePorts,
+					},
 				]}
 			>
 				{#snippet editor(s)}
-					<Select
-						label={t('network.bridge')}
-						uci="network.{s}.device"
-						options={bridges.map((b) => ({ value: b.name, label: b.name }))}
-						testid="bvlan-device"
-					/>
-					<TextField
-						label={t('network.vlan_id')}
-						uci="network.{s}.vlan"
-						validate={validators.all(validators.required, validators.integer(1, 4094))}
-						testid="bvlan-vid"
-					/>
+					<Fields>
+						<Select
+							label={t('network.bridge')}
+							uci="network.{s}.device"
+							options={bridges.map((b) => ({ value: b.name, label: b.name }))}
+							validate={validators.required}
+							testid="bvlan-device"
+						/>
+						<TextField
+							label={t('network.vlan_id')}
+							uci="network.{s}.vlan"
+							validate={validators.all(
+								validators.required,
+								validators.integer(1, 4094),
+							)}
+							testid="bvlan-vid"
+						/>
+						<Toggle
+							label={t('network.bridge_vlan_local')}
+							uci="network.{s}.local"
+							default={true}
+							description={t('network.bridge_vlan_local_help')}
+						/>
+					</Fields>
 					<BridgeVlanPorts
 						section={s}
 						ports={portsOf(uci.get('network', s, 'device'))}
 						readonly={!session.canWriteUci('network')}
 					/>
-					<Toggle
-						label={t('network.bridge_vlan_local')}
-						uci="network.{s}.local"
-						default={true}
-						description={t('network.bridge_vlan_local_help')}
-					/>
 				{/snippet}
 			</SectionList>
 		</Section>
+	{:else if !error}
+		<Loading />
 	{/if}
 
 	<Section title={t('network.device_status')}>
-		<DataTable
-			testid="device-status"
-			{rows}
-			rowKey={(r) => r.name}
-			columns={[
-				{ key: 'name', label: t('network.device_name'), sortable: true },
-				{ key: 'type', label: t('network.device_type') },
-				{ key: 'up', label: t('overview.col.status') },
-				{ key: 'mac', label: t('network.macaddr') },
-				{ key: 'mtu', label: t('network.mtu'), align: 'right' },
-				{ key: 'rx', label: t('realtime.rx_total'), align: 'right', sortable: true },
-				{ key: 'tx', label: t('realtime.tx_total'), align: 'right', sortable: true },
-			]}
-		>
-			{#snippet cell(r, c)}
-				{#if c.key === 'up'}
-					<span
-						class="badge badge-sm {r.up && r.carrier
-							? 'badge-success'
-							: r.up
-								? 'badge-warning'
-								: 'badge-ghost'}"
-						>{r.up
-							? r.carrier
-								? t('network.link_up')
-								: t('network.no_carrier')
-							: t('overview.down')}</span
-					>
-				{:else if c.key === 'rx' || c.key === 'tx'}{formatBytes(r[c.key])}
-				{:else if c.key === 'mac'}<span class="font-mono text-xs">{r.mac}</span>
-				{:else}{r[c.key as 'name' | 'type' | 'mtu']}{/if}
-			{/snippet}
-		</DataTable>
+		{#if !loaded}<Loading />{:else}
+			<DataTable
+				testid="device-status"
+				{rows}
+				rowKey={(r) => r.name}
+				columns={[
+					{ key: 'name', label: t('network.device_name'), sortable: true },
+					{ key: 'type', label: t('network.device_type') },
+					{ key: 'up', label: t('overview.col.status') },
+					{ key: 'mac', label: t('network.macaddr') },
+					{ key: 'mtu', label: t('network.mtu'), align: 'right' },
+					{ key: 'rx', label: t('realtime.rx_total'), align: 'right', sortable: true },
+					{ key: 'tx', label: t('realtime.tx_total'), align: 'right', sortable: true },
+				]}
+			>
+				{#snippet cell(r, c)}
+					{#if c.key === 'up'}
+						<Badge kind={r.up && r.carrier ? 'success' : r.up ? 'warning' : 'neutral'}
+							>{r.up
+								? r.carrier
+									? t('network.link_up')
+									: t('network.no_carrier')
+								: t('overview.down')}</Badge
+						>
+					{:else if c.key === 'rx' || c.key === 'tx'}{formatBytes(r[c.key])}
+					{:else if c.key === 'mac'}<span class="font-mono text-xs">{r.mac}</span>
+					{:else}{r[c.key as 'name' | 'type' | 'mtu']}{/if}
+				{/snippet}
+			</DataTable>
+		{/if}
 	</Section>
 </Page>

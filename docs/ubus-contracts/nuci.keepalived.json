@@ -1,10 +1,10 @@
 {
 	"object": "nuci.keepalived",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
 		"target": "armsr/armv8",
-		"backend": "keepalived 2.3.3-r2"
+		"backend": "keepalived 2.3.3-r2",
+		"revision": "r33553-be3d18fc70"
 	},
 	"signature": {
 		"status": {},
@@ -39,25 +39,25 @@
 				"issues": [],
 				"instances": [],
 				"groups": [],
-				"snapshot_time": 1794557666,
+				"snapshot_time": 1798177853,
 				"truncated": false,
 				"job": {
 					"name": "keepalived",
 					"running": false,
 					"command": "/etc/init.d/keepalived stop",
-					"started": 1794557667,
-					"log": "",
-					"finished": 1794557667,
+					"started": 1798187231,
+					"log": "Command failed: ubus call service delete { \"name\": \"keepalived\" } (Not found)\n",
+					"finished": 1798187235,
 					"rc": 0
 				},
 				"snapshot_job": {
 					"name": "keepalived-stats",
 					"running": false,
 					"command": "/usr/libexec/nuci/keepalived-snapshot",
-					"started": 1794557666,
+					"started": 1798187236,
 					"log": "",
-					"finished": 1794557667,
-					"rc": 0
+					"finished": 1798187236,
+					"rc": 1
 				}
 			}
 		},
@@ -67,6 +67,7 @@
 			"status": 0,
 			"result": {
 				"path": "/etc/keepalived.user",
+				"exists": true,
 				"text": "# Owned NuCI notification fixture\n",
 				"revision": "IyBPd25lZCBOdUNJIG5vdGlmaWNhdGlvbiBmaXh0dXJlCg=="
 			}
@@ -82,6 +83,7 @@
 			"status": 0,
 			"result": {
 				"path": "/etc/keepalived/nuci-contract.conf",
+				"exists": true,
 				"text": "# Owned NuCI contract fixture\n",
 				"revision": "IyBPd25lZCBOdUNJIGNvbnRyYWN0IGZpeHR1cmUK"
 			}
@@ -95,8 +97,53 @@
 			"status": 0,
 			"result": {
 				"path": "/etc/keepalived/nuci-contract.conf",
+				"exists": true,
 				"text": "# Owned NuCI contract fixture\n",
 				"revision": "IyBPd25lZCBOdUNJIGNvbnRyYWN0IGZpeHR1cmUK"
+			}
+		},
+		{
+			"method": "file_get",
+			"args": {
+				"kind": "key",
+				"name": "nuci-contract.key"
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/keepalived/keys/nuci-contract.key",
+				"exists": false,
+				"text": "",
+				"revision": "absent"
+			}
+		},
+		{
+			"method": "file_set",
+			"args": {
+				"kind": "key",
+				"name": "nuci-contract.key",
+				"text": "synthetic, not a real key\n",
+				"revision": "absent"
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/keepalived/keys/nuci-contract.key",
+				"exists": true,
+				"text": "",
+				"revision": "MjAxOToyNjoxNzk4MTg3MjQy"
+			}
+		},
+		{
+			"method": "file_get",
+			"args": {
+				"kind": "key",
+				"name": "nuci-contract.key"
+			},
+			"status": 0,
+			"result": {
+				"path": "/etc/keepalived/keys/nuci-contract.key",
+				"exists": true,
+				"text": "",
+				"revision": "MjAxOToyNjoxNzk4MTg3MjQy"
 			}
 		},
 		{
@@ -108,9 +155,10 @@
 			"status": 2
 		},
 		{
-			"method": "service",
+			"method": "file_get",
 			"args": {
-				"action": "constructor"
+				"kind": "key",
+				"name": "a\nb"
 			},
 			"status": 2
 		},
@@ -124,9 +172,16 @@
 				"name": "keepalived",
 				"running": true,
 				"command": "/etc/init.d/keepalived stop",
-				"started": 1794557845,
+				"started": 1798187231,
 				"log": ""
 			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "constructor"
+			},
+			"status": 2
 		},
 		{
 			"method": "snapshot",
@@ -136,7 +191,7 @@
 				"name": "keepalived-stats",
 				"running": true,
 				"command": "/usr/libexec/nuci/keepalived-snapshot",
-				"started": 1794557845,
+				"started": 1798187236,
 				"log": ""
 			}
 		}

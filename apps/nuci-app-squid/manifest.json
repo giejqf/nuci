@@ -1,6 +1,6 @@
 {
 	"id": "squid",
-	"title": "Squid Proxy",
+	"title": "Squid proxy",
 	"icon": "Server",
 	"entry": "apps/squid/index.js",
 	"version": "0.6.0",

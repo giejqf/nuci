@@ -15,6 +15,9 @@ function with_root(name, fn) {
 	mkdir(dir + '/lib/nut', 448);
 	mkdir(dir + '/usr', 448);
 	mkdir(dir + '/usr/sbin', 448);
+	mkdir(dir + '/var', 448);
+	mkdir(dir + '/var/etc', 448);
+	mkdir(dir + '/var/etc/nut', 448);
 	let err = null;
 	try {
 		fn(dir);
@@ -75,7 +78,7 @@ test('status: reports services, installed drivers, SSL detection and live upsc t
 		eq(st.server.running, true);
 		eq(st.server.enabled, true);
 		eq(st.monitor, { running: true, enabled: false, pid: 1003 });
-		eq(st.cgi.enabled, true);
+		eq(st.cgi, { enabled: true, published: false });
 		eq(st.drivers, [ 'dummy-ups', 'usbhid-ups' ]);
 		eq(st.ssl, { upsd: true, upsmon: true });
 		eq(st.ups, [
@@ -91,6 +94,8 @@ test('status: reports services, installed drivers, SSL detection and live upsc t
 			}
 		]);
 		eq(index(sprintf('%J', st), 'secret-nut-password'), -1);
+		writefile(root + '/var/etc/nut/hosts.conf', 'MONITOR labups@localhost "Lab"\n');
+		eq(status({ root, uci, ubus, run }).cgi.published, true);
 	});
 });
 
@@ -125,11 +130,40 @@ test('service: validates target and action allowlists strictly', () => {
 			[ 'other', 'start' ],
 			[ '__proto__', 'start' ],
 			[ 'server', 'exec; id' ],
+			[ 'server', 'start\n' ],
+			[ 'server\n', 'start' ],
 			[ null, 'start' ],
 			[ 'server', null ]
 		])
 			eq(service(ctx, pair[0], pair[1]), 2);
 		eq(length(spawned), 3);
+	});
+});
+
+test('status: never asks upsc about names or addresses with a line break', () => {
+	with_root('names', (root) => {
+		let asked = [];
+		let run = (argv) => {
+			if (argv[0] == '/usr/bin/upsc')
+				push(asked, argv[1]);
+			return null;
+		};
+		let uci = uci_stub({
+			nut_server: {
+				l1: { '.type': 'listen_address', address: '10.0.0.1\n-x', port: '3493' },
+				l2: { '.type': 'listen_address', address: '::1', port: '3493\n1' },
+				'bad\nname': { '.type': 'driver', driver: 'dummy-ups' },
+				good: { '.type': 'driver', driver: 'dummy-ups' }
+			}
+		});
+		let ubus = {
+			call: (obj, method, args) => ({
+				[args.name]: { instances: { upsd: { running: true, pid: 7 } } }
+			})
+		};
+		let st = status({ root, uci, ubus, run });
+		eq(asked, [ 'good@[::1]' ]);
+		eq(st.ups, [ { name: 'good', target: 'good@[::1]', online: false, data: {} } ]);
 	});
 });
 

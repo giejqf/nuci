@@ -68,20 +68,42 @@ uci commit qos
 		await login(page, 'network/qos');
 		await expect(page.getByTestId('qos-ready')).toBeVisible();
 
-		await page.getByTestId('qos-iface-wan-enabled').check();
-		await page.getByTestId('qos-iface-wan-down').fill('50000');
-		await page.getByTestId('qos-iface-wan-up').fill('10000');
+		// The kernel's own queues do not count as running QoS.
+		expect((await status()).active_qdiscs).toEqual([]);
+		await expect(page.getByTestId('qos-running')).toHaveText('Stopped');
 
+		await page
+			.locator('[data-section="wan"]')
+			.getByRole('button', { name: 'Edit wan' })
+			.click();
+		await page.getByTestId('qos-iface-enabled').check();
+		await page.getByTestId('qos-iface-down').fill('fast');
+		await page.getByTestId('qos-ifaces-done').click();
+		await expect(page.getByTestId('qos-ifaces-editor')).toBeVisible();
+		await page.getByTestId('qos-iface-down').fill('50000');
+		await page.getByTestId('qos-iface-up').fill('10000');
+		await page.getByTestId('qos-ifaces-done').click();
+		await expect(page.locator('[data-section="wan"]')).toContainText('50000');
+
+		await page.getByTestId('qos-rules-add').click();
 		await page.getByTestId('qos-rule-target').selectOption('Express');
-		await page.getByTestId('qos-rule-proto').fill('udp');
+		await page.getByTestId('qos-rule-proto').selectOption('esp');
 		await page.getByTestId('qos-rule-ports').fill('51820');
+		await page.getByTestId('qos-rules-done').click();
+		await expect(page.getByTestId('qos-rules-editor')).toContainText('Ports need TCP, UDP');
+		await page.getByTestId('qos-rule-proto').selectOption('udp');
+		await page.getByTestId('qos-rule-ports').fill('5000-5010,51820');
 		await page.getByTestId('qos-rule-comment').fill('WireGuard');
-		await page.getByTestId('qos-rule-add').click();
-		await expect(page.getByTestId('qos-rules-table')).toContainText('WireGuard');
+		await page.getByTestId('qos-rules-done').click();
+		await expect(page.getByTestId('qos-rules')).toContainText('WireGuard');
 
 		await apply();
 
-		await page.getByTestId('qos-start').click();
+		// Applying starts QoS through the init script's reload trigger.
+		await expect
+			.poll(async () => (await status()).active_qdiscs.length, { timeout: slow(30000) })
+			.toBeGreaterThan(0);
+		await page.getByTestId('qos-restart').click();
 		await waitJob();
 
 		const check = await ssh(`set -eu
@@ -90,9 +112,12 @@ uci commit qos
 [ "$(uci get qos.wan.download)" = "50000" ]
 [ "$(uci get qos.wan.upload)" = "10000" ]
 uci show qos | grep -q "comment='WireGuard'"
+/sbin/tc qdisc show dev eth1 | grep -q '^qdisc hfsc 1:'
+iptables -t mangle -S | grep 'WireGuard' | grep -q -- '--ports 5000:5010,51820'
 echo "QOS_OK"
 `);
 		expect(check).toContain('QOS_OK');
+		await expect(page.getByTestId('qos-running')).toHaveText('Running');
 
 		await page.getByTestId('qos-disable').click();
 		await waitJob();
@@ -102,6 +127,8 @@ echo "QOS_OK"
 		await expect.poll(async () => (await status()).enabled).toBe(true);
 		await page.getByTestId('qos-stop').click();
 		await waitJob();
+		await expect.poll(async () => (await status()).active_qdiscs).toEqual([]);
+		await expect(page.getByTestId('qos-running')).toHaveText('Stopped');
 	} finally {
 		await ssh(`set -eu
 qos-stop >/dev/null 2>&1 || true

@@ -1,1048 +1,394 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → Transmission: service state and the settings the stock init
+	script writes into settings.json (uci transmission). The daemon reads them
+	only when it starts, so the page offers a restart after an apply.
+-->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { ExternalLink } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs } from '@nuci/ui';
-	import { ExternalLink, Play, Power, RefreshCw, RotateCw, Square } from '@lucide/svelte';
-	import { transmissionApi, type TransmissionAction, type TransmissionStatus } from './api';
-	import { isTrueFlag } from './transmission';
+	import {
+		Alert,
+		Badge,
+		Button,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
+		type Validator,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { getStatus, runService, type TransmissionStatus } from './api';
+	import { count, directory, ratio, text, url, webPath, whitelist } from './transmission';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
-	const api = $derived(transmissionApi(host));
-	const canWriteUci = $derived(host.uci.canWrite('transmission'));
-	const canControl = $derived(host.hasAccess('nuci-app-transmission', 'write'));
 
 	let status = $state<TransmissionStatus | null>(null);
-	let loading = $state(true);
-	let refreshing = $state(false);
-	let busyAction = $state<string | null>(null);
-	let error = $state<string | null>(null);
-	let activeTab = $state('general');
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
-	let disposed = false;
+	let busy = $state(false);
+	let error = $state('');
+	const canControl = $derived(host.hasAccess('nuci-app-transmission', 'write'));
+	const id = $derived(uci.sections('transmission', 'transmission')[0]?.['.name']);
+	const at = $derived(`transmission.${id}`);
 
-	const sections = $derived(uci.sections('transmission', 'transmission'));
-	const sec = $derived(sections[0] ?? null);
-	const secId = $derived(sec?.['.name'] ?? '');
+	const get = (option: string) => String((id && uci.get('transmission', id, option)) ?? '');
+	const isOn = (option: string, unset: boolean) => {
+		const v = get(option);
+		return v === '' ? unset : v === 'true' || v === '1';
+	};
+	// Transmission's defaults: remote control on, password off, whitelist on.
+	const openToAll = $derived(
+		isOn('rpc_enabled', true) &&
+			!isOn('rpc_authentication_required', false) &&
+			!isOn('rpc_whitelist_enabled', true),
+	);
 
-	const tabs = $derived([
-		{ id: 'general', label: t('app.transmission.tabGeneral') },
-		{ id: 'bandwidth', label: t('app.transmission.tabBandwidth') },
-		{ id: 'peers', label: t('app.transmission.tabPeers') },
-		{ id: 'rpc', label: t('app.transmission.tabRpc') },
-	]);
-
-	function ensureSec(): string {
-		if (secId) return secId;
-		return uci.add('transmission', 'transmission');
-	}
-
-	function setOpt(key: string, val: string) {
-		if (!canWriteUci) return;
-		const id = ensureSec();
-		const trimmed = val.trim();
-		uci.set('transmission', id, key, trimmed === '' ? undefined : trimmed);
-	}
-
-	function setBool(key: string, checked: boolean) {
-		if (!canWriteUci) return;
-		const id = ensureSec();
-		uci.set('transmission', id, key, checked ? 'true' : 'false');
-	}
-
-	function setNumFlag(key: string, checked: boolean) {
-		if (!canWriteUci) return;
-		const id = ensureSec();
-		uci.set('transmission', id, key, checked ? '1' : '0');
-	}
-
-	function clearPoll() {
-		if (pollTimer !== null) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadStatus(silent = false) {
-		if (!silent) refreshing = true;
+	async function refresh() {
 		try {
-			const next = await api.status();
-			if (disposed) return;
-			status = next;
-			error = null;
-			if (next.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void loadStatus(true), 700);
-			}
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
-		} finally {
-			if (!disposed) {
-				loading = false;
-				refreshing = false;
-			}
+			status = await getStatus(host);
+			error = '';
+		} catch (e) {
+			error = String((e as Error).message ?? e);
 		}
 	}
 
-	async function handleService(action: TransmissionAction) {
-		if (!canControl || busyAction) return;
-		busyAction = action;
-		error = null;
-		try {
-			await api.service(action);
-			for (let i = 0; i < 8; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (status?.job?.running) continue;
-				if (action === 'start' && status?.running) break;
-				if (action === 'stop' && !status?.running) break;
-				if (action !== 'start' && action !== 'stop') break;
-			}
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			busyAction = null;
-		}
-	}
-
-	onMount(async () => {
-		try {
-			await uci.load('transmission');
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		}
-		await loadStatus();
+	onMount(() => {
+		host.uci.load('transmission').catch((e) => (error = String((e as Error).message ?? e)));
+		return poll(refresh, 3000);
 	});
 
-	onDestroy(() => {
-		disposed = true;
-		clearPoll();
-	});
+	async function run(action: ServiceAction) {
+		busy = true;
+		try {
+			await runService(host, action);
+			await refresh();
+		} catch (e) {
+			toasts.error(String((e as Error).message ?? e));
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-bold">{t('app.transmission.title')}</h1>
-			<p class="text-base-content/70 mt-1 text-sm">{t('app.transmission.subtitle')}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if status}
-				{#if status.running}
-					<span class="badge badge-success">
-						{t('app.transmission.runningPid', { pid: String(status.pid ?? '') })}
-					</span>
-				{:else}
-					<span class="badge badge-ghost">{t('app.transmission.stopped')}</span>
-				{/if}
-			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				onclick={() => void loadStatus()}
-				disabled={refreshing}
-				data-testid="transmission-refresh"
-			>
-				<RefreshCw class="h-4 w-4 {refreshing ? 'animate-spin' : ''}" />
-				{t('app.transmission.refresh')}
-			</button>
-		</div>
-	</div>
+{#snippet flag(option: string, label: string, unset = false, description?: string)}
+	<Toggle
+		{label}
+		{description}
+		uci="{at}.{option}"
+		on="true"
+		off="false"
+		default={unset}
+		testid="transmission-{option}"
+	/>
+{/snippet}
 
-	{#if error}
-		<div role="alert" class="alert alert-error text-sm">{error}</div>
-	{/if}
+{#snippet input(
+	option: string,
+	label: string,
+	placeholder: string,
+	validate: Validator,
+	description?: string,
+)}
+	<TextField
+		{label}
+		{description}
+		{placeholder}
+		{validate}
+		uci="{at}.{option}"
+		testid="transmission-{option}"
+	/>
+{/snippet}
 
-	{#if loading && !status}
-		<div class="flex items-center gap-3 py-8 text-sm">
-			<span class="loading loading-spinner loading-md"></span>
-			<span>{t('app.transmission.loading')}</span>
-		</div>
-	{:else if status && !status.installed}
-		<div role="alert" class="alert alert-warning text-sm">
-			{t('app.transmission.notInstalled')}
-		</div>
-	{:else if status}
-		<Section title={t('app.transmission.serviceSection')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="badge {status.running ? 'badge-success' : 'badge-ghost'}">
-						{status.running
-							? t('app.transmission.statusRunning')
-							: t('app.transmission.stopped')}
-					</span>
-					<span class="badge {status.enabled ? 'badge-info' : 'badge-ghost'}">
-						{status.enabled
-							? t('app.transmission.bootEnabled')
-							: t('app.transmission.bootDisabled')}
-					</span>
-					<span class="badge badge-outline font-mono">RPC :{status.rpc_port}</span>
-					{#if status.running && status.web_installed}
-						<a
-							href={`http://${window.location.hostname}:${status.rpc_port}`}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="btn btn-xs btn-outline"
-						>
-							<ExternalLink class="h-3.5 w-3.5" />
-							{t('app.transmission.openWeb')}
-						</a>
-					{/if}
-					{#if status.job?.running}
-						<span class="badge badge-warning">{t('app.transmission.jobRunning')}</span>
-					{/if}
-				</div>
-				{#if canControl}
-					<div class="flex flex-wrap gap-2">
-						{#if status.running}
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('reload')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="transmission-reload"
-							>
-								<RefreshCw class="h-4 w-4" />
-								{t('app.transmission.reload')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('restart')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="transmission-restart"
-							>
-								<RotateCw class="h-4 w-4" />
-								{t('app.transmission.restart')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-error btn-outline"
-								onclick={() => void handleService('stop')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="transmission-stop"
-							>
-								<Square class="h-4 w-4" />
-								{t('app.transmission.stop')}
-							</button>
-						{:else}
-							<button
-								type="button"
-								class="btn btn-sm btn-primary"
-								onclick={() => void handleService('start')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="transmission-start"
-							>
-								<Play class="h-4 w-4" />
-								{t('app.transmission.start')}
-							</button>
-						{/if}
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost"
-							onclick={() =>
-								void handleService(status?.enabled ? 'disable' : 'enable')}
-							disabled={busyAction !== null || status.job?.running}
-							data-testid="transmission-boot-toggle"
-						>
-							<Power class="h-4 w-4" />
-							{status.enabled
-								? t('app.transmission.disableBoot')
-								: t('app.transmission.enableBoot')}
-						</button>
-					</div>
-				{:else}
-					<span class="text-base-content/70 text-sm"
-						>{t('app.transmission.readOnlyNotice')}</span
-					>
-				{/if}
-			</div>
-		</Section>
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if !host.uci.canWrite('transmission')}<Alert>{t('ui.readonly')}</Alert>{/if}
 
-		<Tabs {tabs} bind:active={activeTab}>
-			{#snippet children(tab)}
-				{#if tab === 'general'}
-					<div class="space-y-6">
-						<Section title={t('app.transmission.generalTitle')}>
-							<div class="mb-4">
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setNumFlag('enabled', e.currentTarget.checked)}
-										data-testid="transmission-enabled"
-									/>
-									<span>{t('app.transmission.enabled')}</span>
-								</label>
-							</div>
-							<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-								<div>
-									<label for="tr-cfgdir" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.configDir')}
-									</label>
-									<input
-										id="tr-cfgdir"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.config_dir ?? '/tmp/transmission')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('config_dir', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-webhome" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.webHome')}
-									</label>
-									<input
-										id="tr-webhome"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.web_home ?? '')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('web_home', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-user" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.user')}
-									</label>
-									<input
-										id="tr-user"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.user ?? 'transmission')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('user', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-group" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.group')}
-									</label>
-									<input
-										id="tr-group"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.group ?? 'transmission')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('group', e.currentTarget.value)}
-									/>
-								</div>
-							</div>
-						</Section>
-
-						<Section title={t('app.transmission.filesTitle')}>
-							<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-								<div>
-									<label for="tr-dldir" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.downloadDir')}
-									</label>
-									<input
-										id="tr-dldir"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(
-											sec?.download_dir ?? '/tmp/transmission/done',
-										)}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('download_dir', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-incdir" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.incompleteDir')}
-									</label>
-									<input
-										id="tr-incdir"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(
-											sec?.incomplete_dir ?? '/tmp/transmission/incomplete',
-										)}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('incomplete_dir', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-prealloc" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.preallocation')}
-									</label>
-									<select
-										id="tr-prealloc"
-										class="select select-sm select-bordered w-full"
-										value={String(sec?.preallocation ?? '1')}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setOpt('preallocation', e.currentTarget.value)}
-									>
-										<option value="0">Off (0)</option>
-										<option value="1">Fast (1)</option>
-										<option value="2">Full (2)</option>
-									</select>
-								</div>
-								<div>
-									<label for="tr-umask" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.umask')}
-									</label>
-									<input
-										id="tr-umask"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.umask ?? '18')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('umask', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-watchdir" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.watchDir')}
-									</label>
-									<input
-										id="tr-watchdir"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.watch_dir ?? '')}
-										disabled={!canWriteUci}
-										oninput={(e) => setOpt('watch_dir', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-blockurl" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.blocklistUrl')}
-									</label>
-									<input
-										id="tr-blockurl"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.blocklist_url ?? '')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('blocklist_url', e.currentTarget.value)}
-									/>
-								</div>
-							</div>
-							<div class="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.incomplete_dir_enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'incomplete_dir_enabled',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.incompleteDirEnabled')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.watch_dir_enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool('watch_dir_enabled', e.currentTarget.checked)}
-									/>
-									<span>{t('app.transmission.watchDirEnabled')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.rename_partial_files)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'rename_partial_files',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.renamePartial')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.start_added_torrents)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'start_added_torrents',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.startAdded')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.trash_original_torrent_files)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'trash_original_torrent_files',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.trashOriginal')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={isTrueFlag(sec?.blocklist_enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool('blocklist_enabled', e.currentTarget.checked)}
-									/>
-									<span>{t('app.transmission.blocklistEnabled')}</span>
-								</label>
-							</div>
-						</Section>
-					</div>
-				{:else if tab === 'bandwidth'}
-					<div class="space-y-6">
-						<Section title={t('app.transmission.bandwidthTitle')}>
-							<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.speed_limit_down_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'speed_limit_down_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.speedDownEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.speedDown')}
-										value={String(sec?.speed_limit_down ?? '100')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('speed_limit_down', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.speed_limit_up_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'speed_limit_up_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.speedUpEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.speedUp')}
-										value={String(sec?.speed_limit_up ?? '20')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('speed_limit_up', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.alt_speed_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'alt_speed_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.altSpeedEnabled')}</span>
-									</label>
-									<div class="grid grid-cols-2 gap-2">
-										<input
-											type="text"
-											class="input input-sm input-bordered w-full font-mono"
-											aria-label={t('app.transmission.altSpeedDown')}
-											value={String(sec?.alt_speed_down ?? '50')}
-											disabled={!canWriteUci}
-											oninput={(e) =>
-												setOpt('alt_speed_down', e.currentTarget.value)}
-										/>
-										<input
-											type="text"
-											class="input input-sm input-bordered w-full font-mono"
-											aria-label={t('app.transmission.altSpeedUp')}
-											value={String(sec?.alt_speed_up ?? '50')}
-											disabled={!canWriteUci}
-											oninput={(e) =>
-												setOpt('alt_speed_up', e.currentTarget.value)}
-										/>
-									</div>
-								</div>
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.ratio_limit_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'ratio_limit_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.ratioLimitEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.ratioLimit')}
-										value={String(sec?.ratio_limit ?? '2.0000')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('ratio_limit', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label for="tr-slots" class="mb-1 block text-sm font-medium">
-										{t('app.transmission.uploadSlots')}
-									</label>
-									<input
-										id="tr-slots"
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										value={String(sec?.upload_slots_per_torrent ?? '14')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt(
-												'upload_slots_per_torrent',
-												e.currentTarget.value,
-											)}
-									/>
-								</div>
-							</div>
-						</Section>
-
-						<Section title={t('app.transmission.queueTitle')}>
-							<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.download_queue_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'download_queue_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.dlQueueEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.dlQueueSize')}
-										value={String(sec?.download_queue_size ?? '4')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('download_queue_size', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.seed_queue_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'seed_queue_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.seedQueueEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.seedQueueSize')}
-										value={String(sec?.seed_queue_size ?? '10')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('seed_queue_size', e.currentTarget.value)}
-									/>
-								</div>
-								<div>
-									<label
-										class="mb-2 inline-flex cursor-pointer items-center gap-2 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-sm"
-											checked={isTrueFlag(sec?.queue_stalled_enabled)}
-											disabled={!canWriteUci}
-											onchange={(e) =>
-												setBool(
-													'queue_stalled_enabled',
-													e.currentTarget.checked,
-												)}
-										/>
-										<span>{t('app.transmission.stalledEnabled')}</span>
-									</label>
-									<input
-										type="text"
-										class="input input-sm input-bordered w-full font-mono"
-										aria-label={t('app.transmission.stalledMinutes')}
-										value={String(sec?.queue_stalled_minutes ?? '30')}
-										disabled={!canWriteUci}
-										oninput={(e) =>
-											setOpt('queue_stalled_minutes', e.currentTarget.value)}
-									/>
-								</div>
-							</div>
-						</Section>
-					</div>
-				{:else if tab === 'peers'}
-					<Section title={t('app.transmission.peersTitle')}>
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-							<div>
-								<label for="tr-pport" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.peerPort')}
-								</label>
-								<input
-									id="tr-pport"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.peer_port ?? '51413')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('peer_port', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label for="tr-enc" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.encryption')}
-								</label>
-								<select
-									id="tr-enc"
-									class="select select-sm select-bordered w-full"
-									value={String(sec?.encryption ?? '1')}
-									disabled={!canWriteUci}
-									onchange={(e) => setOpt('encryption', e.currentTarget.value)}
-								>
-									<option value="0">{t('app.transmission.encPreferUnenc')}</option
-									>
-									<option value="1">{t('app.transmission.encPreferEnc')}</option>
-									<option value="2">{t('app.transmission.encRequire')}</option>
-								</select>
-							</div>
-							<div>
-								<label for="tr-pglob" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.peerGlobal')}
-								</label>
-								<input
-									id="tr-pglob"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.peer_limit_global ?? '240')}
-									disabled={!canWriteUci}
-									oninput={(e) =>
-										setOpt('peer_limit_global', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label for="tr-ptor" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.peerPerTorrent')}
-								</label>
-								<input
-									id="tr-ptor"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.peer_limit_per_torrent ?? '60')}
-									disabled={!canWriteUci}
-									oninput={(e) =>
-										setOpt('peer_limit_per_torrent', e.currentTarget.value)}
-								/>
-							</div>
-						</div>
-						<div class="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.peer_port_random_on_start)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool(
-											'peer_port_random_on_start',
-											e.currentTarget.checked,
-										)}
-								/>
-								<span>{t('app.transmission.peerRandom')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.port_forwarding_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('port_forwarding_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.portForward')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.dht_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('dht_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.dht')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.pex_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('pex_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.pex')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.lpd_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('lpd_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.lpd')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.utp_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('utp_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.utp')}</span>
-							</label>
-						</div>
-					</Section>
-				{:else}
-					<Section title={t('app.transmission.rpcTitle')}>
-						<div class="mb-4 flex flex-wrap gap-6">
-							<label
-								class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium"
-							>
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.rpc_enabled)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool('rpc_enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.transmission.rpcEnabled')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									checked={isTrueFlag(sec?.rpc_authentication_required)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setBool(
-											'rpc_authentication_required',
-											e.currentTarget.checked,
-										)}
-								/>
-								<span>{t('app.transmission.rpcAuth')}</span>
-							</label>
-						</div>
-						<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-							<div>
-								<label for="tr-rpcbind" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.rpcBind')}
-								</label>
-								<input
-									id="tr-rpcbind"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.rpc_bind_address ?? '0.0.0.0')}
-									disabled={!canWriteUci}
-									oninput={(e) =>
-										setOpt('rpc_bind_address', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label for="tr-rpcport" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.rpcPort')}
-								</label>
-								<input
-									id="tr-rpcport"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.rpc_port ?? '9091')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('rpc_port', e.currentTarget.value)}
-									data-testid="transmission-rpc-port"
-								/>
-							</div>
-							<div>
-								<label for="tr-rpcurl" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.rpcUrl')}
-								</label>
-								<input
-									id="tr-rpcurl"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.rpc_url ?? '/transmission/')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('rpc_url', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label for="tr-rpcuser" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.rpcUser')}
-								</label>
-								<input
-									id="tr-rpcuser"
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.rpc_username ?? '')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('rpc_username', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label for="tr-rpcpass" class="mb-1 block text-sm font-medium">
-									{t('app.transmission.rpcPassword')}
-								</label>
-								<input
-									id="tr-rpcpass"
-									type="password"
-									class="input input-sm input-bordered w-full font-mono"
-									value={String(sec?.rpc_password ?? '')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('rpc_password', e.currentTarget.value)}
-								/>
-							</div>
-							<div>
-								<label
-									class="mb-1 inline-flex cursor-pointer items-center gap-2 text-xs"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-xs"
-										checked={isTrueFlag(sec?.rpc_whitelist_enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'rpc_whitelist_enabled',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.rpcWhitelistEnabled')}</span>
-								</label>
-								<input
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									aria-label={t('app.transmission.rpcWhitelist')}
-									value={String(sec?.rpc_whitelist ?? '')}
-									disabled={!canWriteUci}
-									oninput={(e) => setOpt('rpc_whitelist', e.currentTarget.value)}
-								/>
-							</div>
-							<div class="md:col-span-2">
-								<label
-									class="mb-1 inline-flex cursor-pointer items-center gap-2 text-xs"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-xs"
-										checked={isTrueFlag(sec?.rpc_host_whitelist_enabled)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setBool(
-												'rpc_host_whitelist_enabled',
-												e.currentTarget.checked,
-											)}
-									/>
-									<span>{t('app.transmission.rpcHostWhitelistEnabled')}</span>
-								</label>
-								<input
-									type="text"
-									class="input input-sm input-bordered w-full font-mono"
-									aria-label={t('app.transmission.rpcHostWhitelist')}
-									value={String(sec?.rpc_host_whitelist ?? '')}
-									disabled={!canWriteUci}
-									oninput={(e) =>
-										setOpt('rpc_host_whitelist', e.currentTarget.value)}
-								/>
-							</div>
-						</div>
-					</Section>
-				{/if}
+<Section title={t('ui.service.title')} description={t('app.transmission.subtitle')}>
+	{#if status}
+		<ServiceControls
+			testid="transmission"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			blocked={!status.active}
+			{canControl}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if status?.pid}<Badge mono>PID {status.pid}</Badge>{/if}
 			{/snippet}
-		</Tabs>
+			{#if status.running && status.web_installed && isOn('rpc_enabled', true)}
+				<Button
+					icon={ExternalLink}
+					href="http://{window.location.hostname}:{status.rpc_port}"
+					external
+					testid="transmission-open">{t('app.transmission.open_web')}</Button
+				>
+			{/if}
+		</ServiceControls>
+		{#if status.running && status.restart_needed}
+			<Alert kind="warning" testid="transmission-restart-needed">
+				{t('app.transmission.restart_needed')}
+			</Alert>
+		{:else if status.installed && !status.active}
+			<Alert testid="transmission-off">{t('app.transmission.off')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
-</div>
+</Section>
+
+{#if id}
+	<Tabs
+		tabs={[
+			{ id: 'general', label: t('app.transmission.tab_general') },
+			{ id: 'speed', label: t('app.transmission.tab_speed') },
+			{ id: 'peers', label: t('app.transmission.tab_peers') },
+			{ id: 'web', label: t('app.transmission.tab_web') },
+		]}
+	>
+		{#snippet children(tab)}
+			{#if tab === 'general'}
+				{@render general()}
+			{:else if tab === 'speed'}
+				{@render speed()}
+			{:else if tab === 'peers'}
+				{@render peers()}
+			{:else}
+				{@render web()}
+			{/if}
+		{/snippet}
+	</Tabs>
+{/if}
+
+{#snippet general()}
+	<Section title={t('app.transmission.daemon')}>
+		<Fields>
+			<Toggle
+				label={t('app.transmission.enabled')}
+				uci="{at}.enabled"
+				testid="transmission-enabled"
+			/>
+			{@render input(
+				'config_dir',
+				t('app.transmission.config_dir'),
+				'/var/etc/transmission',
+				directory,
+				t('app.transmission.config_dir_help'),
+			)}
+			{@render input('user', t('app.transmission.user'), 'root', text)}
+			{@render input('group', t('app.transmission.group'), 'root', text)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.folders')}>
+		<Fields>
+			{@render input(
+				'download_dir',
+				t('app.transmission.download_dir'),
+				'/var/etc/transmission',
+				directory,
+				t('app.transmission.download_dir_help'),
+			)}
+			<Select
+				label={t('app.transmission.preallocation')}
+				uci="{at}.preallocation"
+				options={[
+					{ value: '0', label: t('app.transmission.prealloc_off') },
+					{ value: '1', label: t('app.transmission.prealloc_fast') },
+					{ value: '2', label: t('app.transmission.prealloc_full') },
+				]}
+				placeholder={t('app.transmission.prealloc_fast')}
+				description={t('app.transmission.preallocation_help')}
+			/>
+			{@render flag('incomplete_dir_enabled', t('app.transmission.incomplete_enabled'))}
+			{@render input(
+				'incomplete_dir',
+				t('app.transmission.incomplete_dir'),
+				'/var/etc/transmission',
+				directory,
+			)}
+			{@render flag('watch_dir_enabled', t('app.transmission.watch_enabled'))}
+			{@render input(
+				'watch_dir',
+				t('app.transmission.watch_dir'),
+				'/var/etc/transmission',
+				directory,
+			)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.files')}>
+		<Fields>
+			{@render flag('start_added_torrents', t('app.transmission.start_added'), true)}
+			{@render flag('trash_original_torrent_files', t('app.transmission.trash_original'))}
+			{@render flag('rename_partial_files', t('app.transmission.rename_partial'), true)}
+			{@render input(
+				'umask',
+				t('app.transmission.umask'),
+				'18',
+				validators.integer(0, 511),
+				t('app.transmission.umask_help'),
+			)}
+		</Fields>
+	</Section>
+{/snippet}
+
+{#snippet speed()}
+	<Section title={t('app.transmission.limits')} description={t('app.transmission.limits_help')}>
+		<Fields>
+			{@render flag('speed_limit_down_enabled', t('app.transmission.down_enabled'))}
+			{@render input('speed_limit_down', t('app.transmission.down'), '100', count)}
+			{@render flag('speed_limit_up_enabled', t('app.transmission.up_enabled'))}
+			{@render input('speed_limit_up', t('app.transmission.up'), '100', count)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.alt')} description={t('app.transmission.alt_help')}>
+		<Fields>
+			{@render input('alt_speed_down', t('app.transmission.down'), '50', count)}
+			{@render input('alt_speed_up', t('app.transmission.up'), '50', count)}
+			{@render flag('alt_speed_enabled', t('app.transmission.alt_enabled'))}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.queue')}>
+		<Fields>
+			{@render flag('download_queue_enabled', t('app.transmission.down_queue_enabled'), true)}
+			{@render input('download_queue_size', t('app.transmission.down_queue'), '5', count)}
+			{@render flag('seed_queue_enabled', t('app.transmission.seed_queue_enabled'))}
+			{@render input('seed_queue_size', t('app.transmission.seed_queue'), '10', count)}
+			{@render flag('queue_stalled_enabled', t('app.transmission.stalled_enabled'), true)}
+			{@render input('queue_stalled_minutes', t('app.transmission.stalled'), '30', count)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.seeding')}>
+		<Fields>
+			{@render flag('ratio_limit_enabled', t('app.transmission.ratio_enabled'))}
+			{@render input('ratio_limit', t('app.transmission.ratio'), '2', ratio)}
+			{@render flag('idle_seeding_limit_enabled', t('app.transmission.idle_enabled'))}
+			{@render input('idle_seeding_limit', t('app.transmission.idle'), '30', count)}
+			{@render input('upload_slots_per_torrent', t('app.transmission.slots'), '8', count)}
+		</Fields>
+	</Section>
+{/snippet}
+
+{#snippet peers()}
+	<Section title={t('app.transmission.connections')}>
+		<Fields>
+			{@render input('peer_port', t('app.transmission.peer_port'), '51413', validators.port)}
+			<Select
+				label={t('app.transmission.encryption')}
+				uci="{at}.encryption"
+				options={[
+					{ value: '0', label: t('app.transmission.encryption_plain') },
+					{ value: '1', label: t('app.transmission.encryption_prefer') },
+					{ value: '2', label: t('app.transmission.encryption_require') },
+				]}
+				placeholder={t('app.transmission.encryption_prefer')}
+			/>
+			{@render flag('peer_port_random_on_start', t('app.transmission.peer_random'))}
+			{@render flag('port_forwarding_enabled', t('app.transmission.forwarding'), true)}
+			{@render input('peer_limit_global', t('app.transmission.peers_global'), '200', count)}
+			{@render input(
+				'peer_limit_per_torrent',
+				t('app.transmission.peers_torrent'),
+				'50',
+				count,
+			)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.finding')}>
+		<Fields>
+			{@render flag('dht_enabled', t('app.transmission.dht'), true)}
+			{@render flag('pex_enabled', t('app.transmission.pex'), true)}
+			{@render flag('lpd_enabled', t('app.transmission.lpd'), true)}
+			{@render flag('utp_enabled', t('app.transmission.utp'), true)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.blocklist')}>
+		<Fields>
+			{@render flag('blocklist_enabled', t('app.transmission.blocklist_enabled'))}
+			{@render input(
+				'blocklist_url',
+				t('app.transmission.blocklist_url'),
+				'https://example.com/blocklist',
+				url,
+			)}
+		</Fields>
+	</Section>
+{/snippet}
+
+{#snippet web()}
+	{#if openToAll}
+		<Alert kind="warning" testid="transmission-open-to-all"
+			>{t('app.transmission.open_to_all')}</Alert
+		>
+	{/if}
+	<Section title={t('app.transmission.rpc')} description={t('app.transmission.rpc_help')}>
+		<Fields>
+			{@render flag('rpc_enabled', t('app.transmission.rpc_enabled'), true)}
+			{@render input('rpc_port', t('app.transmission.rpc_port'), '9091', validators.port)}
+			{@render input(
+				'rpc_bind_address',
+				t('app.transmission.rpc_bind'),
+				'0.0.0.0',
+				validators.ipaddr,
+				t('app.transmission.rpc_bind_help'),
+			)}
+			{@render input(
+				'rpc_url',
+				t('app.transmission.rpc_url'),
+				'/transmission/',
+				webPath,
+				t('app.transmission.rpc_url_help'),
+			)}
+			{@render input(
+				'web_home',
+				t('app.transmission.web_home'),
+				'/usr/share/transmission/public_html',
+				directory,
+				t('app.transmission.web_home_help'),
+			)}
+		</Fields>
+	</Section>
+	<Section title={t('app.transmission.access')}>
+		{@render flag('rpc_authentication_required', t('app.transmission.auth'))}
+		<Fields>
+			{@render input('rpc_username', t('app.transmission.username'), '', text)}
+			<TextField
+				label={t('app.transmission.password')}
+				uci="{at}.rpc_password"
+				type="password"
+				autocomplete="new-password"
+				validate={text}
+				testid="transmission-rpc_password"
+			/>
+		</Fields>
+		<Fields>
+			{@render flag('rpc_whitelist_enabled', t('app.transmission.ip_enabled'), true)}
+			{@render input(
+				'rpc_whitelist',
+				t('app.transmission.ip'),
+				'127.0.0.1,192.168.1.*',
+				whitelist,
+				t('app.transmission.list_help'),
+			)}
+			{@render flag('rpc_host_whitelist_enabled', t('app.transmission.host_enabled'), true)}
+			{@render input(
+				'rpc_host_whitelist',
+				t('app.transmission.host'),
+				'router.lan',
+				whitelist,
+				t('app.transmission.list_help'),
+			)}
+		</Fields>
+	</Section>
+{/snippet}

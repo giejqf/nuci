@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 export interface Client {
 	mac: string;
 	ip: string;
@@ -25,7 +25,7 @@ export interface Status {
 }
 export const coovachilliApi = (h: HostContext) => ({
 	status: (id = '') => h.call<Status>('nuci.coovachilli', 'status', { id }),
-	service: (action: Action) => h.call('nuci.coovachilli', 'service', { action }),
+	service: (action: ServiceAction) => h.call('nuci.coovachilli', 'service', { action }),
 	client: (id: string, mac: string, action: 'authorize' | 'logout') =>
 		h.call('nuci.coovachilli', 'client', { id, mac, action }),
 });

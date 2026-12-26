@@ -20,7 +20,7 @@ cleanup_example() {
 }
 trap cleanup_example EXIT
 grep -Fx /etc/config/nuci_example /lib/apk/packages/nuci-app-example.conffiles
-uci set nuci_example.first.first_option=package-preservation-canary
+uci set nuci_example.settings.name=package-preservation-canary
 uci commit nuci_example
 sha256sum /etc/config/nuci_example > "$nuci_demo_dir/before"
 apk del nuci-app-example >/dev/null
@@ -29,7 +29,7 @@ apk del nuci-app-example >/dev/null
 sha256sum -c "$nuci_demo_dir/before"
 apk add --allow-untrusted /tmp/nuci-app-example-0.6.0-r1.apk >/dev/null
 sha256sum -c "$nuci_demo_dir/before"
-[ "$(uci get nuci_example.first.first_option)" = package-preservation-canary ]
-ubus call nuci.example sample >/dev/null
+[ "$(uci get nuci_example.settings.name)" = package-preservation-canary ]
+ubus call nuci.example devices >/dev/null
 echo 'PASS: declared conffile and custom configuration survive APK removal/reinstallation; manifest/plugin removed and restored'
 NUCI_EXAMPLE_PACKAGE

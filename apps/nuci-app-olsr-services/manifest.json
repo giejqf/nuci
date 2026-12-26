@@ -1,6 +1,6 @@
 {
 	"id": "olsr-services",
-	"title": "OLSR Services",
+	"title": "OLSR services",
 	"icon": "Globe",
 	"entry": "apps/olsr-services/index.js",
 	"version": "0.6.0",

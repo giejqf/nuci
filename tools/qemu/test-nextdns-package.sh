@@ -67,11 +67,14 @@ for state in STOPPED RUNNING; do
 	for cycle in 1 2; do
 		apk del nuci-app-nextdns >/dev/null
 		[ ! -e /usr/share/nuci/apps/nextdns.json ]
+		[ ! -e /etc/init.d/nuci-nextdns ]
+		if ubus call service list '{"name":"nuci-nextdns"}' | grep -q nuci-nextdns; then echo 'App reload marker was not removed' >&2; exit 1; fi
 		[ "$(get_pid)" = "$pid" ]
 		sha256sum -c "$home/before.sha" >/dev/null
 
 		apk add --allow-untrusted /tmp/nuci-app-nextdns-0.6.0-r1.apk >/dev/null
 		[ -f /usr/share/nuci/apps/nextdns.json ]
+		/etc/init.d/nuci-nextdns enabled
 		[ "$(get_pid)" = "$pid" ]
 		sha256sum -c "$home/before.sha" >/dev/null
 	done

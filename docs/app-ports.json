@@ -12,7 +12,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e27c80fccb71958778e83a47936ffcc4a1ca07aa",
 			"route": "system/users",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nuci-base core Users & rpcd ACL management",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; nuci-base core Users & rpcd ACL management",
 			"coverage": "Core System → Users page (apps/web/src/pages/system/Users.svelte + rpcd/nuci-users.uc, ADR-0006): manages non-root rpcd logins, system accounts without shell, passwords, and NuCI ACL group assignments (read-only vs administrator roles) while protecting root from modification.",
 			"verification": [
 				"Four Chromium tests in e2e/tests/users.spec.ts pass on ports-lab: creates a read-only user via System → Users, verifies permitted read-only views hide write controls, confirms rpcd rejects direct write RPCs from the read-only session, changes role/password, and deletes the user.",
@@ -31,7 +31,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "214010f4f23a6364f10356e7ff42ac352d48d329",
 			"route": "system/acme",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; acme-acmesh 3.1.3-r3 + acme-acmesh-dnsapi 3.1.3-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; acme-acmesh 3.1.3-r3 + acme-acmesh-dnsapi 3.1.3-r3",
 			"coverage": "ACME TLS certificate management (apps/nuci-app-acme): account email/debug settings, certificate CRUD with webroot/standalone/DNS/ALPN validation, write-only DNS API credentials (never returned by the router), live issued certificate metadata inspection, detached renew/abort jobs, nightly cron toggle, and uhttpd integration guidance.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (45.4 KiB gzip).",
@@ -42,7 +42,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-acme-0.6.0-r1.apk",
-				"sha256": "3cd00c94703d5b9a742c03a1213c1e71003f667bf21dd1623383b33d7cf87375"
+				"sha256": "43abd0817add20cfd167737fdaed5f71f84439c58e0be0549b7e8ad5e3a06ed4"
 			}
 		},
 		{
@@ -54,7 +54,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ad6fd1fecab73b4e3a4dc1b1d256f1306569e2b4",
 			"route": "services/adblock",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adblock 4.5.9-r5",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; adblock 4.5.11-r2",
 			"coverage": "Adblock DNS filtering management (apps/nuci-app-adblock): runtime status from /var/run/adblock/adblock.runtime.json, blocklist feed selection, custom allowlist/blocklist editors with reload, domain search, global DNS backend/trigger settings, and detached reload/restart/suspend/resume jobs.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (36.4 KiB gzip).",
@@ -64,8 +64,8 @@
 				"Remote internet blocklist feed downloads are not exercised in the isolated QEMU lab (verified with local custom blocklist/allowlist and live dnsmasq DNS queries)."
 			],
 			"artifact": {
-				"apk": "nuci-app-adblock-0.5.0-r1.apk",
-				"sha256": "880b03ee146a199a9dae3c07b8fedcdc4e4526dfe73504916f5171de209f161a"
+				"apk": "nuci-app-adblock-0.6.0-r1.apk",
+				"sha256": "f4780ee8bf63b797455cf70bec0a6a7063ce7488daaa30f9788f3cbeec0422cd"
 			}
 		},
 		{
@@ -77,7 +77,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "de6a894d68ebcd38554ea8dfff6080977bdeb958",
 			"route": "services/adblock-fast",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adblock-fast 1.2.4-r4",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; adblock-fast 1.2.4-r4",
 			"coverage": "Staged resolver settings, forced DNS, local allow/block domains, editable download feeds, cache/download controls, canary domains; procd status and bounded diagnostics; detached service, forced list refresh, pause and domain check actions.",
 			"verification": [
 				"Target backend installed and exercised without LuCI",
@@ -102,7 +102,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ee92bc32507e80398fef422ece69b98c53226f9b",
 			"route": "services/adguardhome",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; adguardhome 0.107.80-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; adguardhome 1.0.3-r1",
 			"coverage": "OpenWrt service settings: config/working paths, user/group, jail mounts, logging, GC/CPU/memory controls; runtime and autostart state; detached service controls. Settings dialog validates before staging and cancels without changes.",
 			"verification": [
 				"Host tests: procd state, service action allowlist, dedicated YAML paths and path traversal validation",
@@ -126,7 +126,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6b7ead0418d25f7fb89e4e7493284604760e1dfb",
 			"route": "system/advanced-reboot",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; uboot-envtools 2025.10-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; uboot-envtools 2025.10-r2",
 			"coverage": "Independent guarded bank selection for all 44 enabled stable upstream device profiles, firmware label and read-only image inspection, confirmed reboot and power off. Supports U-Boot/system environments, fixed selector bytes and mirrored bootconfig records. Unsupported or inconsistent layouts refuse bank writes.",
 			"verification": [
 				"Eight host tests include both switch directions and readback for all 44 profile protocols, stale selection, explicit confirmation, one-way acknowledgement, failure recovery, command allowlists and inspection isolation.",
@@ -152,7 +152,7 @@
 			"replacement": "nuci-app-openlist",
 			"coverage": "Compatibility APK depends on the canonical OpenList NuCI app; matches the official retired backend replacement and migration.",
 			"route": "services/openlist",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; OpenList 4.2.7-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; OpenList 4.2.7-r2",
 			"references": [
 				"https://github.com/openwrt/packages/commit/b13bdcbac6c06fc4ca3b221fe5d0c991cf8f006a",
 				"https://github.com/openwrt/packages/blob/openwrt-25.12/net/openlist/Makefile"
@@ -216,7 +216,7 @@
 				"design": "Independent staged interface, target and down/delay/loss alarm dialogs; bounded per-interface status, service controls and optional RRD history through narrow methods. Verify exact daemon behavior on the target before implementing.",
 				"verified": "Standalone backend installed without LuCI. Native ICMP replies, latency, custom down alarm and recovery verified against real targets. Pipe-delimited reports and native RRD timestamp/header/column formats recorded. RRD uses five-minute buckets and requires rrdtool1; no CGI package is needed."
 			},
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; apinger 2015.04.09~78eb3287-r8; rrdtool1 1.0.50-r7",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; apinger 2015.04.09~78eb3287-r8; rrdtool1 1.0.50-r7",
 			"route": "network/apinger",
 			"coverage": "Local draft editors for interface instances, targets, down/delay/loss alarms; staged reference and threshold validation, service/autostart controls, live ICMP statistics/alarms and bounded RRD latency/loss charts through own RPC methods.",
 			"verification": [
@@ -250,7 +250,7 @@
 				"verified": "Real local download completed with byte comparison, authenticated native RPC and running DHT=false settings verified; two concurrent instances and private generated-file modes confirmed. Native init omits false DHT flags, and sharing config directories resets earlier files to 0644; explicit extra flags and non-overlapping directories address these behaviors."
 			},
 			"route": "services/aria2",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; aria2 1.37.0-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; aria2 1.37.0-r3",
 			"coverage": "72 standalone init-supported options in seven local draft editor groups, multi-instance status and controls, local token generation/reveal, redacted bounded generated config/session and service/download logs; native RPC URL for external download clients.",
 			"verification": [
 				"Twelve backend host tests and three frontend validation/normalization tests pass, including bounded redaction expansion.",
@@ -266,7 +266,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-aria2-0.6.0-r1.apk",
-				"sha256": "3e448670d33ce8b3955714b852e41fc3ac71739a1b232bb7e0f0c2c7221abdf9"
+				"sha256": "1143fed0787372b7969cf4b65ef8b711253909a9be661061b1d9cd7676a386c8"
 			}
 		},
 		{
@@ -278,7 +278,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "51b644831964e5c372a68e0429d14b0491267216",
 			"route": "system/upgrade",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; owut 2026.10.25~65d67aad-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; owut 2026.11.26~66b7fee4-r1",
 			"coverage": "Attended sysupgrade management (apps/nuci-app-asu, ADR-0007): detached owut check/download/install jobs via /usr/libexec/nuci/asu, upgrade summary and package diff review, build server UCI URL, NuCI package exclusion from upstream ASU build requests with automatic preservation across flash/reboot via /lib/upgrade/keep.d/nuci-asu.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (34.9 KiB gzip).",
@@ -288,8 +288,8 @@
 				"Packages depending on virtual providers not indexed by name in a custom ASU stub (e.g. mosquitto, snmpd, weechat) are rejected by owut package validation unless the build server index provides those virtual names."
 			],
 			"artifact": {
-				"apk": "nuci-app-asu-0.5.0-r1.apk",
-				"sha256": "403dc13c371ec8bac3d5036204339707114d9cfac85b8bd8c8e4ae347aed73a8"
+				"apk": "nuci-app-asu-0.6.0-r1.apk",
+				"sha256": "5f1dfa313023c8912ec9bb0c20b390b786838ac8368b29b1fad94e3e0664f527"
 			}
 		},
 		{
@@ -310,7 +310,7 @@
 				"verified": "Native API has get_info/get_neighbours/get_routes/get_xroutes, but no get_interfaces. False ignore is emitted as an invalid daemon option; enabling removes it. Linux table IDs above 255 are silently truncated (16113 installed into 241), so both validators enforce 1–255. Actual learned-route installation and ordered input-filter withdrawal/recovery pass on the isolated lab."
 			},
 			"route": "network/babeld",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; babeld 1.13.1-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; babeld 1.13.1-r3",
 			"coverage": "55 global, interface/default and ordered filter fields; native neighbors, learned routes, redistributed prefixes, bounded service log and detached service/boot controls. External authentication keys are referenced by ID and remain in backend files.",
 			"verification": [
 				"Seven backend host tests and two frontend validation tests pass, including native ignore semantics and 8-bit routing table bounds.",
@@ -327,7 +327,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-babeld-0.6.0-r1.apk",
-				"sha256": "5a9463deceb7fa985742810156f965f57b6e91c0c1365055645ccaf0bdf9b484",
+				"sha256": "3433a61bcf1fb205dbe011ffec48be581ce76e2d11ea16ab74bd7520a45fe3e1",
 				"requires": "nuci-base >= 0.5.0-r2",
 				"coreApk": "nuci-base-0.5.0-r2.apk",
 				"coreSha256": "613691761fb50f1fd5122cd2d44a7151985d7124b9ee7cfcdda0d856ada58435"
@@ -342,7 +342,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ef746bfabfdb0122fe1cffcf5a2ceee16caa5d9c",
 			"route": "services/banip",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; banip 1.9.2-r5",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; banip 1.9.2-r6",
 			"coverage": "banIP IP/feed blocking management (apps/nuci-app-banip): live status and nftables set statistics, feed catalog selection (41 feeds on 1.9.2-r5), custom allowlist/blocklist editors with server-side validation, IP lookup, global/firewall/log UCI settings, and detached start/stop/reload jobs.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (52.8 KiB gzip).",
@@ -353,7 +353,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-banip-0.6.0-r1.apk",
-				"sha256": "6bcf69c7f7a01f167d797162d904f817c12605900d5f0e078422fb048e82976a"
+				"sha256": "f74ff3bb92543ae55e7808d72028b12f2dc055b61fb476c1644df71cdbf43e92"
 			}
 		},
 		{
@@ -370,7 +370,7 @@
 				"verified": "Native fw4 script include works unchanged. Real packet blocking, manual exemptions and detected subnets verified. Native helper exits after its first configuration section. nftables rejects partial interval overlap; the editor canonicalizes/reduces manual lists and explains the automatic-overlap constraint."
 			},
 			"route": "network/bcp38",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; bcp38 5-r12, nftables-json 1.1.6",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; bcp38 5-r12, nftables-json 1.1.6-r2",
 			"coverage": "All six native settings in a local draft editor; IPv4 prefix canonicalization and overlap removal, runtime sets/hook priority/device/counters, fixed rebuild/stop/boot jobs. First native section is edited; others are preserved.",
 			"verification": [
 				"Five backend host tests and two frontend validation tests pass, including actual nft JSON, IPv4 normalization, overlap handling, signed priority, bounded output and fixed commands.",
@@ -387,7 +387,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-bcp38-0.6.0-r1.apk",
-				"sha256": "64ab9e9cceba536ae40763123efc9d3a6289aa5551778eebd91cbb01610644a1",
+				"sha256": "fa6b06d89a8f892241ae0e78fb72584d4932b5b054827ecd3ef45c74ee5df9b3",
 				"requires": ["nuci-base >= 0.5.0-r3", "rpcd-mod-nuci >= 0.5.0-r2"],
 				"coreSha256": "d1f762cfdddebd5c90d51a766f77fe15425846e7279a111cdef6f7986ff38567",
 				"rpcdSha256": "22d7c0c25880d1b0c656cb8b2f3fc55e9bab8786a04aaa200e33b222c9880db9"
@@ -407,7 +407,7 @@
 				"verified": "Native IPv6 authenticated peering and HNA route exchange/withdrawal verified on isolated veth/netns. JSON originators are separate public-ID files. Native rate parser accepts only integer bit/s in 72..257698037760 despite suffixes in formatted status. Default runtime, private temporary keys and native reload trigger verified."
 			},
 			"route": "network/bmx7",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; bmx7, bmx7-uci-config and bmx7-json 2024.06.11-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; bmx7, bmx7-uci-config and bmx7-json 2024.06.11-r2",
 			"coverage": "Thirty staged native settings for general configuration, devices, IPv6 announcements and routing policy; JSON monitoring control, public node/link/originator/node-route reports, bounded logs and detached service/startup controls.",
 			"verification": [
 				"Six ucode host tests and two frontend validation tests pass: native bounds including numeric-only bit/s rates, IPv6 grammar, duplicate devices, actual JSON snapshots, public-field whitelisting, output bounds, stopped/symlink handling and fixed command arguments.",
@@ -423,7 +423,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-bmx7-0.6.0-r1.apk",
-				"sha256": "1f899630a51bf93df4acb91818616a5dc7de9e4f138112df49e05529a5d417ef",
+				"sha256": "bd0486dee83f73d2f16785198382ec72a8cd89933c629b8109fc43ffb27b5c07",
 				"requires": ["nuci-base >= 0.5.0-r3", "rpcd-mod-nuci >= 0.5.0-r2"]
 			}
 		},
@@ -445,7 +445,7 @@
 				"verified": "Actual Chrony 4.8 reports and local NTP exchange captured. Native generator ignores maxsources outside literal pool section and emits invalid clockleapsecmode; both verified on the target. Native service lacks a UCI trigger; a separate minimal NuCI trigger restarts an already-running native service after apply."
 			},
 			"route": "system/chrony",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; chrony 4.8-r3 without NTS",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; chrony 4.8-r3 without NTS",
 			"coverage": "Fifty-three staged native settings across ten section types: servers, pools, peers, DHCP sources, client access, clock stepping, NTS certificates, smoothing, precision and logging. Public tracking/source/statistics reports, generated configuration, logs and detached service/startup controls.",
 			"verification": [
 				"Six backend host tests and two frontend validation tests pass, including actual CSV reports, numeric bounds, IPv4/IPv6/DNS grammar, paired clock arguments, NTS capability and peer restrictions, competing-daemon checks, bounded reports and fixed argv.",
@@ -463,7 +463,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-chrony-0.6.0-r1.apk",
-				"sha256": "c4f8a916c677fd9484c66cf01f8c870fb166836a8b62fa7e0ccc6e199ce983ab"
+				"sha256": "143bca7db8225347a686c8ec3e41fa5c4f4cf87fa3c518b3f42a8ecc20b7f188"
 			}
 		},
 		{
@@ -484,7 +484,7 @@
 				"verified": "Native scanner fork/procd mismatch and actual PONG/detection verified; foreground adapters retain native init generators. Native custom-only update is --update-db=custom, with --no-dns to avoid official checks. Actual signature updates, reload, all boot-state removal combinations and running-daemon migration pass."
 			},
 			"route": "services/clamav",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; clamav and freshclam 1.4.3-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; clamav and freshclam 1.4.3-r2",
 			"coverage": "Eighty-four staged scanner/updater/mail-filter fields, private custom-only update scope, native service/startup controls, bounded configuration/log/database metadata, detached connection tests, read-only data-file scans and signature updates.",
 			"verification": [
 				"Seven backend host tests and two frontend tests pass, including all stock defaults, literal fields and native bounds, symlink/traversal/special-path refusal, bounded metadata/reports, fixed argv and custom-only configuration generation.",
@@ -506,7 +506,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-clamav-0.6.0-r1.apk",
-				"sha256": "e2508d98031bed118aaf8eed8fda22a24f8023bb7ffc17c99744b00eedb3e0dc",
+				"sha256": "0bc49bd461085d5eba691a0b90653f2a68c1cfa8cbbdf368fa608a5b252313eb",
 				"requires": ["rpcd-mod-nuci >= 0.5.0-r4"],
 				"runtimeApk": "rpcd-mod-nuci-0.5.0-r4.apk",
 				"runtimeSha256": "28cc8078b97c979160cd41c978217e639eee9f5eabb2a44eabd9173a125d2b1a"
@@ -528,7 +528,7 @@
 				]
 			},
 			"route": "services/cloudflared",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; cloudflared 2026.10.6-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; cloudflared 2026.12.2-r1",
 			"coverage": [
 				"15 staged native UCI settings, including token and local-file modes; interfaces preserved as a list.",
 				"Native process and boot status, server validation, fixed detached service controls; secrets, process arguments and logs omitted.",
@@ -550,7 +550,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-cloudflared-0.6.0-r1.apk",
-				"sha256": "2cf06dc1ea3c8c2d2aa673374836cf253966a7b2058fc94e392821118ab658ad"
+				"sha256": "363bde10b9f0c2ea46ff0b0aafe696c9a676a61d1d2b640a5c91e09516b1de7b"
 			}
 		},
 		{
@@ -563,7 +563,7 @@
 			"targetTreeSha": "525ffe3a8a78db5a757df0c7f2f7e800a03b98ad",
 			"route": "system/commands",
 			"decision": "docs/adr/0011-configured-commands.md",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; coreutils-timeout 9.9-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; coreutils-timeout 9.9-r2",
 			"coverage": [
 				"Independent nuci_commands configuration, local modal cancellation, ordered argv lists, opt-in extra arguments, timeout and host staging/apply.",
 				"Authenticated command-ID execution, root-owned executable and permission validation, fixed detached helper, combined bounded output and text download.",
@@ -584,7 +584,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-commands-0.6.0-r1.apk",
-				"sha256": "20b6687a42833abb3766fb4a00d242efe1756d9523cbbcd611d0d1172c6b6485"
+				"sha256": "9978b33b58145ca528da52fe2511b0aa094cdaf9006f5c4d1fadd6a7d28054f7"
 			}
 		},
 		{
@@ -603,7 +603,7 @@
 					"https://github.com/coova/coova-chilli/tree/1.7"
 				]
 			},
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; coova-chilli 1.7-r1, rpcd-mod-nuci 0.5.0-r5",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; coova-chilli 1.7-r1, rpcd-mod-nuci 0.6.0-r1",
 			"coverage": [
 				"104 native staged settings in five groups; correct native option names, comma-separated collections and cancellable stock-hook selection.",
 				"Bounded selected-instance client status, fixed detached service and client authorize/logout jobs, isolated nft guest-device guards with explicit TUN zone policy.",
@@ -628,7 +628,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-coovachilli-0.6.0-r1.apk",
-				"sha256": "38b3aa03a121212fe5f991da2592d5a20f8e487cf4a80fa9f39a6d3276953e67",
+				"sha256": "f78482bdb6ebfc8976cdaf1caa8830f47bf36fad096220810a47fe53c14f81e0",
 				"runtimeApk": "rpcd-mod-nuci-0.5.0-r5.apk",
 				"runtimeSha256": "d1419d586c386dc539f71bb66b019342151beae56bdb323edb09700ac64d5831"
 			}
@@ -649,7 +649,7 @@
 					"https://github.com/crowdsecurity/cs-firewall-bouncer/tree/v0.0.34"
 				]
 			},
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; crowdsec-firewall-bouncer 0.0.34-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; crowdsec-firewall-bouncer 0.0.34-r2",
 			"coverage": [
 				"21 staged native settings, a narrow generated YAML/controller integration, private 0600 API credentials, TLS verification enabled by default and functional per-hook switches.",
 				"Bounded terse nftables counter/set metadata, procd/boot status and fixed detached service controls; preserves native firewall engine and jail with public CA roots.",
@@ -675,7 +675,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-crowdsec-firewall-bouncer-0.6.0-r1.apk",
-				"sha256": "640060bd3c6f5d9764917ba31c3bfbef63715f66cd741563fca13d85291d5fe4"
+				"sha256": "8624657b7164ed738ccd944bc2e9c4f7b2586f4ad3aae2db9312588f3d8ffb72"
 			}
 		},
 		{
@@ -687,7 +687,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "85457269d4f8de94cb50f938ec90222ee910f592",
 			"route": "network/csshnpd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; csshnpd 1.1.1-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; csshnpd 1.2.3-r1",
 			"coverage": "All nine native UCI settings across staged instances, validated additional native arguments, private key-file presence, enrollment approval instructions and detached bounded enrollment/service controls.",
 			"verification": [
 				"Six ucode and two frontend tests pass, including native UCI metadata, argv validation, private filesystem creation and refusal to overwrite existing keys.",
@@ -713,7 +713,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-csshnpd-0.6.0-r1.apk",
-				"sha256": "aca1b74103c7a04d4d0325fccb8cc587574eaf75efb741ec86cf37bb561487b6"
+				"sha256": "24fe43655ba8762e4627ed2904e3416d71ab50836af2fe4f6f66a7e6212cb099"
 			}
 		},
 		{
@@ -725,7 +725,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ff1a2df044f2bce4341d4e1b923620e30d8ba197",
 			"route": "network/dawn",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dawn 2026.11.09~fbe90b8b-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; dawn 2026.12.20~b8eea638-r1",
 			"coverage": "74 staged controls for native peer transport/encryption, hostapd/SSID integration, timers, global steering and 2.4/5 GHz scoring; bounded live AP/client/hearing reports; detached native service and boot controls.",
 			"verification": [
 				"Six ucode and two frontend tests pass; full repository: 194 unit/component and 292 ucode tests pass.",
@@ -749,7 +749,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-dawn-0.6.0-r1.apk",
-				"sha256": "2a300e8e9f8e6a4d254df4ecdf6667f249217dfab7ada87815dcd64501bfd570"
+				"sha256": "8171a21bb75ba6301e78d97763cc916ddc631d6f1abd25bc9125d8474ffdf307"
 			}
 		},
 		{
@@ -760,7 +760,7 @@
 			"target": "nuci-app-dcwapd",
 			"status": "implemented-target-tested",
 			"route": "network/dcwapd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dcwapd 1.1.0-r6, macremapper 1.1.0-r2, mrmctl 1.1.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; dcwapd 1.1.0-r6, macremapper 1.1.0-r2, mrmctl 1.1.0-r1",
 			"coverage": "All 16 native settings, typed channel/data/filter/filter-set sections, native kernel status, explicit bridge preparation through host staging and an independent procd controller that never commits or deletes network/wireless configuration.",
 			"verification": [
 				"Six ucode and four frontend tests pass: graph/native bounds, UCI metadata, runtime bridge checks, tracked profile cleanup, symlink/writable-file refusal and permission-safe host staging.",
@@ -787,7 +787,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-dcwapd-0.6.0-r1.apk",
-				"sha256": "eaf88c1f760f3dfd3d9b18cfebcebade560769afea3883e42e45c060eff11501"
+				"sha256": "334a7340e82f5d991a73a1c479af6506b7c080ca7f07f501532c13e2533cae08"
 			}
 		},
 		{
@@ -799,7 +799,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e2a4a7c844179458a603b3d197b1c45f219cd8b8",
 			"route": "services/ddns",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ddns-scripts 2.8.4-r9",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ddns-scripts 2.8.7-r3",
 			"coverage": "Dynamic DNS management (apps/nuci-app-ddns): provider catalog from /usr/share/ddns/{default,custom}, per-service status and bounded log viewer, service CRUD (domain, lookup host, provider/custom update URL, credentials, IP source, check interval), private IP toggle, and detached ddns update job.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (32.0 KiB gzip).",
@@ -809,8 +809,8 @@
 				"External public DDNS providers are not contacted in the isolated QEMU lab (verified against a local HTTP update URL on the router)."
 			],
 			"artifact": {
-				"apk": "nuci-app-ddns-0.5.0-r1.apk",
-				"sha256": "d76b8ccf39d77cb43129e2e43cf18ef1ecbaad9c86314f0f891067c1e2b04218"
+				"apk": "nuci-app-ddns-0.6.0-r1.apk",
+				"sha256": "af1ec82e48488ca417ca55d2c6914bf434361df23158b20dea273a3d4ee0e1ff"
 			}
 		},
 		{
@@ -822,7 +822,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "dbd75da0a55786c4e2f6d7b71d9939c29f352fc4",
 			"route": "services/dockerman",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dockerd 29.6.1-r1, containerd 2.2.5-r1, runc 1.3.6; Engine API 1.55",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; dockerd 29.6.1-r2, containerd 2.2.5-r2, runc 1.3.6; Engine API 1.55",
 			"coverage": "Independent local Engine management: containers, images, networks, volumes, events, private registry profiles, bounded detached operations, chunked archives, an interactive text TTY, staged daemon settings and optional bridge/firewall preparation; own controller retains the native generator without boot-time UCI commits.",
 			"verification": [
 				"Eight ucode and four frontend tests pass: endpoint/argument allowlists, inventory redaction, private transfer files, exact offsets and bounds, literal argv, console tokens/output, ANSI text/key handling and permission-safe host staging.",
@@ -850,7 +850,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-dockerman-0.6.0-r1.apk",
-				"sha256": "97ef01814bb6b99a90d5efcc5de454d425f5cdc700a2e58c2d76487e5f39452e"
+				"sha256": "8c807c6c492f0c1ec3f97d08b90419fc542446d3e08c01dcb632ebdb4d678865"
 			}
 		},
 		{
@@ -862,7 +862,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "044e5c6fa4e61c8053b02d75ace5e8e1791db84b",
 			"route": "services/dump1090",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; dump1090 10.2-r1 (FlightAware 10.2)",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; dump1090 10.2-r1 (FlightAware 10.2)",
 			"coverage": "41 active native settings and 12 preserved legacy options, multiple receivers, bounded aircraft/location/statistics reports, fixed diagnostics and service jobs, host-staged apply and an independent native-generator adapter omitting the stock unsupported embedded-HTTP argument.",
 			"verification": [
 				"Six ucode and two frontend tests pass: native bounds/schema consistency, metadata and zero receivers, output alias/ownership/overlap checks, bounded/redacted reports and service argv.",
@@ -888,7 +888,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-dump1090-0.6.0-r1.apk",
-				"sha256": "125552b27df73c98b063949a08683f14f12eb89934cf08ff16cf5642dee529af"
+				"sha256": "b5cfb232998d3ee25044fdb7ddb43e3e6d9ea3e425b81f2ab1152c2fa7640229"
 			}
 		},
 		{
@@ -900,7 +900,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "02842c73bc6d4a6110db84a391264eb63af4c5f7",
 			"route": "services/email",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; emailrelay 2.6-r1 (OpenSSL)",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; emailrelay 2.6-r1 (OpenSSL)",
 			"coverage": "33 native UCI fields, named server/proxy/one-shot-client instances, literal validated argv, private versioned auth/TLS uploads with host-staged paths, bounded queue/file metadata and service/boot jobs. Independent controller avoids the native disabled-first-section defect.",
 			"verification": [
 				"Eight ucode and two frontend tests pass, including schema consistency, extra-argument validation, owner-only credentials, versioned uploads, CA group access, explicit pruning, metadata redaction and spool-directory permissions under umask 077.",
@@ -926,7 +926,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-email-0.6.0-r1.apk",
-				"sha256": "50f53d7f108a18d330fa1c1af45c8b5fd34faa5abb46ce8bf77a0a45b1168fe5"
+				"sha256": "8a977b857a4ba89d691e4089dde11aa34fd2b229efc7094b7cb0d12580cc3c88"
 			}
 		},
 		{
@@ -938,7 +938,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b68ddb69ff4c5555d3c47428c36568764f753727",
 			"route": "network/eoip",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; eoip 0.5-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; eoip 0.5-r2",
 			"coverage": "All six native fields, multiple tunnels, validated VLAN creation, bounded device counters and logs, host-staged apply and service/boot controls. Independent controller supervises the unchanged forking daemon and preserves native configuration.",
 			"verification": [
 				"Seven ucode and two frontend tests pass: canonical IPv4/numeric/wire/name bounds, duplicate rejection without UCI changes, private/empty INI generation, exact daemon PID/start-time ownership, collisions, fixed VLAN argv, sanitized counters and service/report methods.",
@@ -966,7 +966,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-eoip-0.6.0-r1.apk",
-				"sha256": "f4802c96ebd9d6397069d31c43e2062e77ef84dcbc6c231fb74cad2dde37845e"
+				"sha256": "9d558905423effd08b90360c1d10e91de460c2c5c2357e97c28a56749f2e362b"
 			}
 		},
 		{
@@ -978,7 +978,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "5947e1217e56a60f9ba97c5cc90f0e7994908b7c",
 			"route": "services/example",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; independent NuCI SDK example without a daemon",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; independent NuCI SDK example without a daemon",
 			"coverage": "Five views demonstrate host-staged text/toggle/preset-custom/password/list/counter forms, committed read-only data, typed RPC/error handling and mixed-data table/section rendering. Own protected nuci_example config, typed wrappers and narrow ACLs; no LuCI framework/runtime.",
 			"verification": [
 				"Three ucode and two frontend tests pass: selected/fresh counter projection, zero/missing/invalid values, password redaction, mixed scalar/list types, literal echo and UTF-8/control/size validation.",
@@ -1003,7 +1003,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-example-0.6.0-r1.apk",
-				"sha256": "dce0e1360ed68ec6b6f3cdaaf074ba09aa4f898efdd943a95e3d3b82084ace4d"
+				"sha256": "5add41a0c62ac733b5985bb77aa470ccd5b5d40d66b02232f2734e27af118463"
 			}
 		},
 		{
@@ -1015,7 +1015,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "57b9289e4b0a9ce1901e65ebe98c19c1e323377d",
 			"route": "system/filebrowser",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; independent filesystem RPC without a separate service",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; independent filesystem RPC without a separate service",
 			"coverage": "Privileged router filesystem browsing, hidden files, opaque-cookie pagination, binary upload/download, atomic replacement/cancellation, rename, mkdir and confirmed nonrecursive removal. Separate filesystem read/write ACLs; protected UCI/virtual/internal paths; bounded timed ucode content I/O (ADR-0013).",
 			"verification": [
 				"Ten ucode and two frontend tests pass: UTF-8/path validation, protected canonical/inode aliases and relocated UCI roots, bounded metadata, session-owned atomic/partial/empty/binary transfers, cancellation, stale revisions, hardlinks, timed helper argv, file management and quota/expiry.",
@@ -1042,7 +1042,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-filebrowser-0.6.0-r1.apk",
-				"sha256": "a619a9580b07d74bbb20a326abfd95e90e2a5bc63ad7cabd84749933eef4ecce"
+				"sha256": "59b0b56ea73679c9cc937907b6f3543e8846afa7f65222b73dda08b74d4a057e"
 			}
 		},
 		{
@@ -1054,7 +1054,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b226bc6dc189089aab84723c55c1a16c500ddea9",
 			"route": "system/filemanager",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; native filesystem and BusyBox cp",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; native filesystem and BusyBox cp",
 			"coverage": "Browser, editor, settings and help views: protected binary transfers, text/hex editing and bounded search, numeric ownership and ordinary permissions, recursive duplication, selection/batch removal, sorting, drag/drop uploads and persistent resizable layout. Shares the independent File Browser transfer engine with separate ACLs (ADR-0014).",
 			"verification": [
 				"Eight ucode and three frontend tests pass: revision-guarded atomic saves, timed descriptor-checked metadata changes, bounded account projections, symlink-preserving recursive copying, special-bit removal, cancellation/session ownership, traversal limits, conflicts, cleanup, complete binary/UTF-8/BOM round trips and layout validation.",
@@ -1081,7 +1081,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-filemanager-0.6.0-r1.apk",
-				"sha256": "0cc68d5bfe5d506969ae5065305bd5f44a3ae3ff567cc13b0b9f1ec771cf64cb"
+				"sha256": "a7c9ce8660a16609ba52b62ab92bd9916c56d4f708ea9ea77b1c03236e9bb0c6"
 			}
 		},
 		{
@@ -1093,7 +1093,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "7e25aa05fcf5893f79d51726fd5145546ae0ae5d",
 			"route": "firewall/general",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; firewall4 (nftables) + nuci-base core Firewall pages",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; firewall4 (nftables) + nuci-base core Firewall pages",
 			"coverage": "Core Firewall section (apps/web/src/pages/firewall/{General,Zones,Forwards,Rules,Nat}.svelte): covers fw4 global defaults and live nftables ruleset preview, zones and inter-zone forwardings, port forwards (DNAT), traffic rules, and NAT/SNAT rules with host UCI rollback apply.",
 			"verification": [
 				"Three Chromium tests in e2e/tests/firewall.spec.ts pass on ports-lab: forward policy apply with live nftables preview, port forward + traffic rule + NAT rule landing in live nftables ruleset, and custom zone + forwarding chain creation.",
@@ -1112,7 +1112,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a8c3e0e3cb65e46bd216c76f86eebc7adec7ed09",
 			"route": "services/frpc",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; frpc 0.66.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; frpc 0.66.0-r2",
 			"coverage": "frp client management (apps/nuci-app-frpc): procd service/boot controls, frpc admin API live proxy status, bounded log viewer, server connection UCI editor (with masked auth token), and typed proxy rule CRUD.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (35.3 KiB gzip).",
@@ -1122,8 +1122,8 @@
 				"Advanced frp visitor/stcp/xtcp/sudp plugin templates beyond core server/proxy fields are not all exposed individually."
 			],
 			"artifact": {
-				"apk": "nuci-app-frpc-0.5.0-r1.apk",
-				"sha256": "55394e2499e1922d469bbcd04193095be19f2c6835b331b6a374747d632e182f"
+				"apk": "nuci-app-frpc-0.6.0-r1.apk",
+				"sha256": "760d2c2269e9c12177c7b44482b94d68520916bdcb10236f50e008db8180752f"
 			}
 		},
 		{
@@ -1133,7 +1133,7 @@
 			"target": "nuci-app-frps",
 			"status": "implemented-target-tested",
 			"route": "services/frps",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; frps 0.66.0",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; frps 0.66.0-r2",
 			"coverage": "INI-backed listener, token authentication, TLS requirement, KCP/QUIC ports, proxy address and port limits, HTTP virtual hosts, dashboard credentials, transport and logging settings; runtime and boot state; detached service actions.",
 			"verification": [
 				"host validation and RPC allowlist tests",
@@ -1159,7 +1159,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8999edf75f52b2dd9bb406547c752ec0d94385dd",
 			"route": "services/fwknopd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; fwknopd 2.6.11-r1 and qrencode 4.1.1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; fwknopd 2.6.11-r1 and qrencode 4.1.1-r2",
 			"coverage": "Staged native global/network/config/access settings, plain/base64 encryption/HMAC keys, key generation, QR export, bounded raw access-file/include projection, status and service/boot controls. Native foreground procd remains in use; a locked reload marker makes applied key rotation effective while preserving stopped services and native boot choice.",
 			"verification": [
 				"Seven ucode and two frontend tests pass for native IPv4/port semantics, key encoding and native comment delimiters, section order and field bounds, secret-free status, fixed actions/key generation, private timed QR files, reusable includes/canonical escapes and traversal bounds. Boot status excludes the marker service.",
@@ -1187,7 +1187,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-fwknopd-0.6.0-r1.apk",
-				"sha256": "1eae6396e40909b419eb148b8b41badca61dec17a13a26fa838a313edbeeff93"
+				"sha256": "095148d59537fb3270212a8993e0193beb58dcccc09edb997c77b8f9d2ba5e60"
 			}
 		},
 		{
@@ -1199,7 +1199,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "49641770fcd8490aeec1acb95e1ee0f2d9b6290c",
 			"route": "services/hd-idle",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; hd-idle 1.05-r2; isolated QEMU SCSI disk",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; hd-idle 1.05-r2; isolated QEMU SCSI disk",
 			"coverage": "Staged disk enable/name/interval/unit settings, inline enable controls and ordering, native foreground service/boot controls, sysfs device metadata and sector counters. Native last-enabled-entry precedence is retained; unsupported block names and missing disks are identified without power queries.",
 			"verification": [
 				"Five ucode and two frontend tests pass for whole-SCSI names, canonical integer/time-unit conversion, signed overflow and zero, bounded read-only sysfs/diskstats projection, last-entry precedence, fixed service jobs and native boot status.",
@@ -1226,7 +1226,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-hd-idle-0.6.0-r1.apk",
-				"sha256": "14ee22b967cabbec41f454c924238f3cc734e2f6aa4dce10ffe17f80d921210f"
+				"sha256": "de15bf7a5b26dbcd02a437bdb75c954ffb75114148503d1437068634a29077bb"
 			}
 		},
 		{
@@ -1238,7 +1238,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "416fa2756f344ca3171139a52132dc4454d57f1d",
 			"route": "services/https-dns-proxy",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; https-dns-proxy 2026.05.06-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; https-dns-proxy 2026.05.06-r1",
 			"coverage": "DNS over HTTPS proxy management (apps/nuci-app-https-dns-proxy): procd instance status, active dnsmasq upstream display, provider presets and resolver instance CRUD, force-DNS and canary settings, and detached service/boot controls.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (36.4 KiB gzip).",
@@ -1248,8 +1248,8 @@
 				"Upstream public DoH endpoints are not contacted in the isolated QEMU lab (verified against a local HTTPS DoH stub)."
 			],
 			"artifact": {
-				"apk": "nuci-app-https-dns-proxy-0.5.0-r1.apk",
-				"sha256": "f5e85267fe562e56ae5cbfac3f6f4f25f87de312afc88ee88aca62657b7000ad"
+				"apk": "nuci-app-https-dns-proxy-0.6.0-r1.apk",
+				"sha256": "a623a02b2c980c3296e4c517d708945cd1a80c98547663fcc987ae6a690dc776"
 			}
 		},
 		{
@@ -1261,7 +1261,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "d59a86b99de81ad933f8e45b51f9a3fb138249bd",
 			"route": "services/irqbalance",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; irqbalance 1.9.5-r1; isolated two-CPU QEMU",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; irqbalance 1.9.5-r1; isolated two-CPU QEMU",
 			"coverage": "All six native UCI settings through host staging; native service and boot controls; bounded interrupt counters and requested/effective CPU affinities. Preserve native foreground procd and reload behavior; no manual affinity-write RPC.",
 			"verification": [
 				"Six ucode and two frontend validation tests pass; strict Svelte/TypeScript, build and size checks pass.",
@@ -1288,7 +1288,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-irqbalance-0.6.0-r1.apk",
-				"sha256": "fee0a5aea088f6942b7740a111b129ea5b18270f085140bf7b45c9baa2930257"
+				"sha256": "1aa2bc884663d8f422131a5287386413c1a8da6794a97fb3b23a82d92ffc8829"
 			}
 		},
 		{
@@ -1300,7 +1300,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8a2656c08111a7ecd52c18eeff2bfd9c041a353b",
 			"route": "services/keepalived",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; keepalived 2.3.3-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; keepalived 2.3.3-r2",
 			"coverage": "Fourteen staged section editors with 113 field definitions for VRRP, address/route references, peers/synchronization, scripts and tracking, URLs, sync groups and LVS virtual/real servers; native service/boot controls, private scoped file editor/imports and bounded notification/JSON reports.",
 			"verification": [
 				"Seven ucode and two frontend tests pass; strict Svelte/TypeScript, ESLint, format/license/i18n, syntax, build and size pass. Repository totals: 225 frontend and 379 ucode tests.",
@@ -1330,7 +1330,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-keepalived-0.6.0-r1.apk",
-				"sha256": "d26155995887ecf2c820d9e804ff32ecc44878758d717ce6602b9dbdbe4e6da5"
+				"sha256": "ee904abaa20a171b2cb48ee1440b7778fd97ac6f94aa49fe94247cba6115f225"
 			}
 		},
 		{
@@ -1342,7 +1342,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "09c126987a6cfd5b835f9692a5ca27fb966ec2ea",
 			"route": "services/ksmbd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ksmbd-server 3.5.6-r1; kernel module 6.12.71",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ksmbd-server 3.5.6-r1; kernel module 6.12.122",
 			"coverage": "Five staged global settings and eleven share fields, dialog cancellation and validation, logical network selection, native foreground/kernel service and boot controls, version/mount/account-name reports, and a bounded direct native template editor.",
 			"verification": [
 				"Six ucode and two frontend tests pass; strict Svelte/TypeScript, build/size, ESLint, corrected documentation formatting, license/i18n and syntax checks pass. Repository totals: 227 frontend and 385 ucode.",
@@ -1370,7 +1370,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ksmbd-0.6.0-r1.apk",
-				"sha256": "762d20ffe224b036ee02c73ad844b2ab2ca9e06f808a224e9f583625ed76c119"
+				"sha256": "a497d5000334b323d30d5170c4ec7dbb2302a2e22b9bccade225a27fc5fe81dc"
 			}
 		},
 		{
@@ -1382,7 +1382,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "b06cccc31ea1fedcc386bfd038edec005c34fde0",
 			"route": "system/rssi-leds",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rssileds release 4; mac80211_hwsim and kernel uleds fixtures",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; rssileds release 4; mac80211_hwsim and kernel uleds fixtures",
 			"coverage": "Standalone System RSSI LED page: explicit wireless monitor definitions and all five native trigger options, existing LED conversion with other options retained, staged dialogs, brightness preview, live quality/LED values and supervised native engine controls. ADR-0015 controller reconciles device changes and transfers an active engine back to stock on removal.",
 			"verification": [
 				"Seven ucode and two frontend tests pass; strict Svelte/TypeScript, repository ESLint/format/license/i18n/syntax, build and size pass. Repository totals: 229 frontend and 391 ucode.",
@@ -1414,7 +1414,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ledtrig-rssi-0.6.0-r1.apk",
-				"sha256": "d4965ea7704525d3227d5a0c6936f98593f041ca8ec23fbe074a19020864486c"
+				"sha256": "ed5443eefc57b74016d73f0ef722027c799414516a55a96de093efec9625a8bb"
 			}
 		},
 		{
@@ -1426,7 +1426,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1c28a7bb972dff87721a7512a8a2b6f9c995b9f5",
 			"route": "system/switch-leds",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; kernel LED interface; no legacy swconfig hardware",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; kernel LED interface; no legacy swconfig hardware",
 			"coverage": "Standalone System Switch LEDs page for native switch0/switch1 triggers: staged profiles and existing LED conversion, u32 port and u8 speed masks with previews, capability discovery, scoped kernel reconciliation and manual refresh. Preserve unrelated options, skip unsupported hardware and release only still-owned triggers on profile removal.",
 			"verification": [
 				"Seven ucode and two frontend fixture tests cover full native masks, effective low-four speed bits, supported/idempotent writes, unsupported hardware, partial-write recovery, invalid/duplicate profiles, owned-trigger removal and preservation of foreign owners. Strict Svelte/TypeScript and backend syntax pass.",
@@ -1453,7 +1453,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ledtrig-switch-0.6.0-r1.apk",
-				"sha256": "5bd7ca4ea746038f48434c5dbe446f00273ca6b62a1b211fc091b49456e40248"
+				"sha256": "04c18a31f23989cadbc7f127714c2fb88f0e4de028f6d2b5d46bf0eba1e1fd46"
 			}
 		},
 		{
@@ -1465,7 +1465,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "c8d82ccacd78bf8b291929e53cda89569540ef68",
 			"route": "system/usb-leds",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Linux 6.12.71 native usbport trigger, isolated QEMU xHCI controller and userspace LED",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; Linux 6.12.122 native usbport trigger, isolated QEMU xHCI controller and userspace LED",
 			"coverage": "Standalone System USB-port LEDs page: staged profiles and existing LED conversion, individual USB port selection and raw port IDs, legacy root-port normalization, nested hub topology and product/presence status, retained missing ports, scoped native trigger reconciliation and manual refresh. Preserve unrelated system options and foreign trigger owners.",
 			"verification": [
 				"Eight ucode and two frontend tests pass: canonical/legacy/nested port IDs, topology bounds and path validation, hub discovery, native boolean/NUL-byte attributes, idempotent writes and deselection, retained missing ports, unsupported hardware, partial-write recovery, duplicate profiles, ownership release and fixed detached helper argv.",
@@ -1494,7 +1494,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ledtrig-usbport-0.6.0-r1.apk",
-				"sha256": "585f02ccab1dc5ce9976f8222d59be5f239dab9de1f03cc21e99535935c8867b"
+				"sha256": "ef2157f2629cbe9cfc168701e6357f0f8091e90d1aef509fc677cc7b84ab8cdc"
 			}
 		},
 		{
@@ -1506,7 +1506,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6674caa11fadbbdfd596e6bf3da6d780003cb259",
 			"route": "network/librespeed",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; librespeed-common 1.0.0-r2, librespeed-cli 1.0.14-r1; local librespeed-go 1.1.5-r5 test server",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; librespeed-common 1.0.0-r9, librespeed-cli 1.0.15-r2; local librespeed-go 1.1.5-r6 test server",
 			"coverage": "Router-originated speed measurements using all six native non-LuCI backend methods; start/stop, live phase/rate and completed results, all thirteen staged settings, actual cron/next runs, raw/daily history, server/interface filters, speed/latency charts, summary extrema/means and comparable-period changes, sortable paged tables. Native runner, scheduler and aggregator are retained; no replacement daemon or rpcd plugin.",
 			"verification": [
 				"Eight frontend model tests pass: all thirteen settings/defaults, native interval/day/hour grammar, private server URLs and safe result links, path checks, raw/daily statistics, matching-resolution comparisons and conjunctive history filters. Strict Svelte/TypeScript, targeted ESLint/Prettier, repository license/i18n, build and size pass.",
@@ -1536,7 +1536,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-librespeed-0.6.0-r1.apk",
-				"sha256": "429f897d325415c57831f8e769f859b16f1576413faf9b439228b18716af49c4"
+				"sha256": "bfb4cefdc92044313d193992f0bae72607a4ac546f922dae1680351091a5e72a"
 			}
 		},
 		{
@@ -1548,7 +1548,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "be2ec1586a517970598fee1f5740d2ba76284693",
 			"route": "network/libreswan",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Libreswan 4.12-r4, native NSS/pluto; isolated local IKEv2 peer",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; Libreswan 4.12-r4, native NSS/pluto; isolated local IKEv2 peer",
 			"coverage": "All 34 native UCI fields across global settings, cryptographic proposals and tunnels; staged reference-safe editors, proposal validation, key-free IKE/Child-SA state and byte counters, service/boot and per-tunnel controls. Independent private configuration renderer/controller retains native pluto, NSS, VTI/user hooks and user includes; connectivity-safe apply and native adoption/removal are covered by ADR-0016.",
 			"verification": [
 				"Five frontend model and thirteen ucode tests pass: schema/defaults, endpoint/identity/credential validation, selector grammar, safe references, native proposal compatibility, interface resolution and VTI/XFRM rendering, key-free bounded status, fixed helper argv, private file permissions and failed-candidate preservation, validated NFLOG selectors and logging-only rules. Strict Svelte/TypeScript, targeted ESLint/Prettier, license/i18n, native syntax, build and size checks pass.",
@@ -1578,7 +1578,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-libreswan-0.6.0-r1.apk",
-				"sha256": "0575c512065fe2a6019d628b286de4b158a1e086b74e369dcf97d1cac64ad165"
+				"sha256": "9b26d1da4aae007d145d771b526f1641958baf2295e0a2cc4644c4354478ebc5"
 			}
 		},
 		{
@@ -1590,7 +1590,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0383459fde89f076187e88e4f183da7b017592b7",
 			"route": "network/lldp",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; lldpd 1.0.22-r1 with LLDP-MED/Dot1/Dot3/custom TLVs and CDP/FDP/EDP/SONMP, without SNMP",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; lldpd 1.0.22-r1 with LLDP-MED/Dot1/Dot3/custom TLVs and CDP/FDP/EDP/SONMP, without SNMP",
 			"coverage": "All 42 native settings across general, protocol, LLDP-MED, inventory and advanced groups; staged custom TLVs with port patterns, OUI/subtype/payload validation; stable json0 neighbor, local chassis, interface and statistics views, searchable discovery and bounded vendor metadata details; native service and boot controls. Stock lldpd/procd/reload/configuration remains in control.",
 			"verification": [
 				"Five frontend model and seven ucode tests pass: all defaults, list/boolean normalization and zero-as-native-default forms, interval/hold and UTF-8 inventory bounds, safe interface/address patterns, all three MED location forms, policy ranges and quoted values, TLV syntax/subtype/payload constraints, bounded json0 metadata and fixed service argv. Strict Svelte/TypeScript, targeted ESLint/Prettier, license/i18n, native syntax, build and size checks pass.",
@@ -1620,7 +1620,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-lldpd-0.6.0-r1.apk",
-				"sha256": "9234c82196d462fc1773f1fe9b49d7576eb7a28c002957c046e2a350aff180af"
+				"sha256": "261e6aaacf6bcbb5d03f7783d94a3955eff0b90863690697655a7b0179fd54cb"
 			}
 		},
 		{
@@ -1632,7 +1632,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "d30d69d20aa6fcb04179b700df02710586070f6a",
 			"route": "services/lorawan-basicstation",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; Basic Station 2.0.6-r2, native USB/SX1302 backend and init functions",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; Basic Station 2.0.6-r2, native USB/SX1302 backend and init functions",
 			"coverage": "All 34 editable native settings plus derived station identity; authentication/category, CA/client certificate uploads, staged private-key files/tokens, USB radio, RF profiles, RSSI temperature coefficients, transmit gain tables and logging. Native generator and station binary run through a private-umask rc.common adapter with verified adoption/removal. Status contains no keys/tokens; bounded logs redact credentials.",
 			"verification": [
 				"Five frontend model and nine ucode tests pass: 34 fields/defaults, required endpoints, numeric/device/path/PEM bounds, stable profile references and native substring/LUT constraints, private UCI/runtime/certificate storage, optimistic revisions, public X509 container validation, parent-link refusal, misplaced private-key refusal, dynamic PEM/token log redaction and fixed job argv. Strict Svelte/TypeScript, targeted ESLint/Prettier, license/i18n, syntax, build and size pass.",
@@ -1664,7 +1664,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-lorawan-basicstation-0.6.0-r1.apk",
-				"sha256": "8d189f0ed9cca2893633c40c43c0c38e7fca6e548e464e837766db8d47bd9cd3"
+				"sha256": "e98889371a714e6a01d7121e1e7def14e20f21790a4312586360f9669a7022ec"
 			}
 		},
 		{
@@ -1676,7 +1676,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "703d1708991680148ff5e57855ec572d5cc505a0",
 			"route": "services/lxc",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; LXC 7.0.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; LXC 7.0.0-r1",
 			"coverage": "Native container state, image catalog and download, first-use storage initialization, lifecycle controls, and atomic editing of stopped native configurations. Repository and disk thresholds use NuCI staging. Privileged operations run through bounded native calls and detached jobs.",
 			"verification": [
 				"The final SDK APK installs with native dependencies and the rebuilt rpcd readiness helper. All six immutable app payload files and the shared helper match the workspace.",
@@ -1705,7 +1705,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-lxc-0.6.0-r1.apk",
-				"sha256": "643e0f253216ddddf905195f60ea2bb0b64e85b0c0aa6d50de4e9d9649cb0b20"
+				"sha256": "9db281d2c972a7a5d939e98827b73e659b349325fce73cc73e30ea8d4edbf323"
 			}
 		},
 		{
@@ -1717,7 +1717,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a55e377bf6050a7d94bcacee3e0e7006f9a59774",
 			"route": "services/minidlna",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; minidlna 1.3.3-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; minidlna 1.3.3-r1",
 			"coverage": "MiniDLNA media server management (apps/nuci-app-minidlna): live library media counts and connected players from minidlna status page, detached rescan job, media directory list (audio/video/picture prefixes), network interfaces, friendly name, port, and database/log settings.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (32.4 KiB gzip).",
@@ -1727,8 +1727,8 @@
 				"DLNA client playback streaming is not exercised in the headless lab (indexing, status counts, and database rescan are verified on target)."
 			],
 			"artifact": {
-				"apk": "nuci-app-minidlna-0.5.0-r1.apk",
-				"sha256": "78fcc87cd9db13a486a3e39339a34821f7a69b8683ceb7f1d14a591fae043d4d"
+				"apk": "nuci-app-minidlna-0.6.0-r1.apk",
+				"sha256": "fada6bdb11644e56125084904ffb8e13fc24c9bf4de54c876e308754168b2927"
 			}
 		},
 		{
@@ -1740,7 +1740,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "41f6b17ab909caee75d3b83fb3e08664fed35bd7",
 			"route": "services/mosquitto",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; mosquitto-ssl 2.0.23-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; mosquitto-ssl 2.0.23-r2",
 			"coverage": "Host-staged UCI configuration across owrt, mosquitto, persistence, listener and bridge sections; thin umask-077 rc.common adapter over the unchanged native /etc/init.d/mosquitto generator keeping /etc/config/mosquitto and /tmp/mosquitto.generated.conf mode 0600; narrow key-free nuci.mosquitto status and detached service controls; English, German and Simplified Chinese catalogs.",
 			"verification": [
 				"Five host ucode tests cover procd status, secret non-leakage, general/persistence/listener/bridge validation, paired PSK/identity checks, 0600 hardening, symlink refusal and service action allowlists; two frontend tests cover validator edge cases.",
@@ -1764,7 +1764,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0f1cefbe9e8e18b93841e52f0520c18086cee093",
 			"route": "network/mwan3",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; mwan3 2.12.0-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; mwan3 2.12.0-r3",
 			"coverage": "Multi-WAN failover and load-balancing management (apps/nuci-app-mwan3): live interface tracking status, boot toggle, interfaces/members/policies/rules/notify UCI CRUD with member reference cleanup and rule reordering, and rollback apply.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (51.1 KiB gzip).",
@@ -1775,7 +1775,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-mwan3-0.6.0-r1.apk",
-				"sha256": "eda54a53118af2ce209e9f0c7068923144628b121e1f0b044da7e0288a106b10"
+				"sha256": "f5cfe1c40f5c5076b0674df2d877425b445e28ff3cf0679c7eaef869658528a8"
 			}
 		},
 		{
@@ -1787,7 +1787,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "20ff33c8d2bc52ec40cf0bea691afaa626aa94e5",
 			"route": "services/natmap",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; natmap 20260214-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; natmap 20260214-r1",
 			"coverage": "Host-staged UCI rules covering enable, protocol (UDP/TCP), address family, interface, keep-alive interval, STUN cycle, STUN/HTTP servers, fwmark, bind port/range and random allocation, forward mode (target, port, timeout, TCP congestion), notify script and stdout/stderr logging; narrow nuci.natmap status (procd instances, per-PID /var/run/natmap JSON mappings and network interface list) and detached service controls; English, German and Simplified Chinese catalogs.",
 			"verification": [
 				"Three host ucode tests cover procd/mapping JSON parsing, symlink/malformed/oversized file rejection, interface listing and strict service action allowlists; two frontend tests cover server, port/range, fwmark, path and rule validation.",
@@ -1811,7 +1811,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ecd3af665ce4afc7c8ce4af43c968a3bf793f59a",
 			"route": "services/nextdns",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nextdns 1.50.2-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; nextdns 1.50.2-r2",
 			"coverage": "Host-staged UCI settings for enabled, configuration ID, setup_router, report_client_info, log_queries, cache_size, bogus_priv, use_hosts, detect_captive_portals and conditional forwarders; narrow nuci.nextdns status, bounded NextDNS-filtered log viewer (without widening global log.read ACL) and detached service controls; English, German and Simplified Chinese catalogs.",
 			"verification": [
 				"Three host ucode tests cover procd status/PID/boot, bounded logread filtering and line capping, and strict service action allowlists; two frontend tests cover configuration ID, cache size and forwarder validation.",
@@ -1835,7 +1835,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ee11ee0fcc3a1703777818fe9fc2f26c1018db23",
 			"route": "status/nlbwmon",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nlbwmon 2025.06.02~29236be6-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; nlbwmon 2025.06.02~29236be6-r1",
 			"coverage": "Per-client and per-protocol traffic accounting (apps/nuci-app-nlbwmon): accounting period selector from nlbw -c list, per-MAC/IP traffic table enriched with DHCP hostnames, layer-7 protocol breakdown, database commit/interval settings, and netlink buffer UCI configuration.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (35.7 KiB gzip).",
@@ -1845,8 +1845,8 @@
 				"Backup/export of raw nlbwmon database archives is not exposed separately in the UI."
 			],
 			"artifact": {
-				"apk": "nuci-app-nlbwmon-0.5.0-r1.apk",
-				"sha256": "cd34c88d34614172b85da9dc19092197c7c7742de17b5531227ede3011e7bac4"
+				"apk": "nuci-app-nlbwmon-0.6.0-r1.apk",
+				"sha256": "69332474c0c1de71aa33119640d3823b35913dea27a773ab4956008da167d4e9"
 			}
 		},
 		{
@@ -1858,7 +1858,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "ae462481d2af38fc1e2c78ea2dce6d8b5854aa70",
 			"route": "services/nut",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; nut 2.8.4-r1 (nut-server, nut-upsmon, nut-upsc, nut-web-cgi, nut-driver-dummy-ups)",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; nut 2.8.4-r1 (nut-server, nut-upsmon, nut-upsc, nut-web-cgi, nut-driver-dummy-ups)",
 			"coverage": "Full NUT server (driver, user, listen_address, upsd), monitor (upsmon, upsmon_master, upsmon_slave, upsmon_notifymsg, upsmon_notifyflag), and CGI host configuration via host-staged UCI across nut_server, nut_monitor, and nut_cgi, plus live upsc UPS telemetry and detached per-service controls for nut-server and nut-monitor.",
 			"verification": [
 				"Three ucode and two frontend tests pass: service status/procd projection, upsc key/value parsing, allowlisted service actions, driver/listen/user/monitor/CGI validators, and read-only ACL redaction.",
@@ -1872,7 +1872,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-nut-0.6.0-r1.apk",
-				"sha256": "a9402e93ecd82691db4ea44b2f102b17174cbcf9d4e6e1e455ff4885f1b7c069"
+				"sha256": "583b1e0218d8d13b5e277d5075b462b86d2aae978448a56647664dd5379befef"
 			}
 		},
 		{
@@ -1884,7 +1884,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "424746414567726362cbad00120c4526e974b21d",
 			"route": "services/ocserv",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ocserv 1.4.1-r2, certtool 3.8.10-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ocserv 1.4.1-r2, certtool 3.8.10-r1",
 			"coverage": "Full OpenConnect VPN server settings (auth, firewall zone, TCP/UDP ports, client limits, DPD, IPv4/IPv6 pools, proxy ARP, split DNS, server cert/key paths, DNS servers, routing table) via host-staged UCI, ocpasswd-hashed user accounts (fixing upstream plaintext storage), live occtl status/sessions/disconnect, public CA certificate viewer/download, bounded mode-0600 template editor, and detached service controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: procd/occtl/firewall-zone/CA projection, bounded symlink-safe template read/write, strict action/session-ID/username/password validation, and IPv4/IPv6/route/domain/path validators.",
@@ -1898,7 +1898,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ocserv-0.6.0-r1.apk",
-				"sha256": "f4d45268c7e7c6a0bc12fd966cc2542ab0bcd5eb69fde6f536184c70bda2cbe5"
+				"sha256": "f145472205e9ec82d40dbf42a696692ead5954fcd0ff47f921649e6fc6fa6434"
 			}
 		},
 		{
@@ -1910,7 +1910,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "5b574569f06610f3f9ea209593446f75006e22f9",
 			"route": "network/olsr",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-jsoninfo, olsrd-mod-sgwdynspeed",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; olsrd 2024.06.09~d72be9ad-r4, olsrd-mod-jsoninfo, olsrd-mod-sgwdynspeed",
 			"coverage": "Full IPv4/IPv6 OLSR daemon status and live jsoninfo tables (interfaces, links, routes, HNA, MID, topology with ETX badges and optional nameservice hostname lookup), general/link-quality/SmartGateway UCI settings with kmod-ipip check, interface/HNA4/HNA6/LoadPlugin management across olsrd and olsrd6, and detached per-daemon service controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: olsrd/olsrd6 procd/boot/plugin/network projection, jsoninfo querying with allowlisted table names and safe nameservice hosts parsing, strict target/action allowlists, and address/port/ETX/speed validators.",
@@ -1924,7 +1924,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-olsr-0.6.0-r1.apk",
-				"sha256": "28572249e1df72f2d9a78daa32334521f6a9d103565a1d2e86f8c0d641596e68"
+				"sha256": "d6cffa2ad290be16fc7a27c107b2500bc48d55298503a4434674a37eadcbb1c2"
 			}
 		},
 		{
@@ -1936,7 +1936,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e1528b0b3ca5ba65fc3aed0472cbf803a762edc0",
 			"route": "services/olsr-services",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-nameservice",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; olsrd 2024.06.09~d72be9ad-r4, olsrd-mod-nameservice",
 			"coverage": "Read-only viewer for OLSR nameservice announced services across IPv4 (olsrd) and IPv6 (olsrd6) with search filtering, protocol toggles, bounded regular-file reading (refusing symlinks and traversal), and strict http/https URL scheme sanitization (blocking javascript:/data: links).",
 			"verification": [
 				"Two ucode and two frontend tests pass: IPv4/IPv6 services file parsing, comment/blank skipping, symlink/traversal refusal, safe http/https URL filtering, and valid IPv4/IPv6 source link formatting.",
@@ -1950,7 +1950,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-olsr-services-0.6.0-r1.apk",
-				"sha256": "08011a2b447db2c7283170f40d6fa646342b970b4616ec0410e8317ce2ec3f8d"
+				"sha256": "b9fcfa9a2e369e5432740a1667c4eea1aa7a395dbacaaa30fc837c4d6eaf3e0f"
 			}
 		},
 		{
@@ -1962,7 +1962,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2bbab06891a0eff3aac429f52e791e39f3b140b3",
 			"route": "network/olsr-viz",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; olsrd 2024.06.09~d72be9ad-r3, olsrd-mod-txtinfo",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; olsrd 2024.06.09~d72be9ad-r4, olsrd-mod-txtinfo",
 			"coverage": "Interactive SVG OLSR mesh topology visualizer parsing olsrd_txtinfo /all tables into structured JSON (replacing upstream script-tag injection) with radial hop layout, ETX color coding, zoom/max-hop/hostname/HNA controls, and accessible node summary table.",
 			"verification": [
 				"Two ucode and two frontend tests pass: txtinfo Links/Topology/HNA/Routes/Interfaces parsing with nameservice hostname lookup, configured port selection, stopped-daemon handling, ETX color thresholds, and radial layout/max-metric filtering.",
@@ -1976,7 +1976,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-olsr-viz-0.6.0-r1.apk",
-				"sha256": "ed3e8b75053912124c2f67096ef29a4c4813e2df54fb9fa7dcfa36f03a97c381"
+				"sha256": "08fa0a3fc20e7d7acbb7f1d16dd5c25dc37442783736cb8e89dc6ec97e57e53d"
 			}
 		},
 		{
@@ -1988,7 +1988,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e368966ffd361988180e6a2d3cfdb45c312d4d92",
 			"route": "services/omcproxy",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; omcproxy 2026.03.07~3abb601a-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; omcproxy 2026.03.07~3abb601a-r1",
 			"coverage": "Embedded IGMPv3/MLDv2 multicast proxy instance management (IPv6 scope, uplink interface, single or multiple downlink interfaces) via host-staged UCI, live procd active proxy rule display, and detached service/boot controls.",
 			"verification": [
 				"Two ucode and two frontend tests pass: procd state/active proxy command projection, logical network listing, strict service action allowlist, scope/interface validation, and uplink-downlink loop prevention.",
@@ -2002,7 +2002,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-omcproxy-0.6.0-r1.apk",
-				"sha256": "67cdb5c845936387973a6d4fcd4ab3d41d98d555ef75bea2b8a442e9c4506e4d"
+				"sha256": "7dc1ece1b9788330944c4e11c505d6fb933c0198e3d1954864d23bf9bc638e4b"
 			}
 		},
 		{
@@ -2028,7 +2028,7 @@
 				"Legacy AList data migration belongs to the upstream backend and was not exercised here.",
 				"Signed-feed installation has not been exercised for these new packages."
 			],
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; OpenList 4.2.7-r1"
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; OpenList 4.2.7-r2"
 		},
 		{
 			"upstream": "luci-app-openvpn",
@@ -2038,7 +2038,7 @@
 			"target": "nuci-app-openvpn",
 			"status": "implemented-target-tested",
 			"route": "network/openvpn",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; openvpn-openssl 2.7.8-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; openvpn-openssl 2.7.10-r1",
 			"coverage": "OpenVPN client, server, and config-file instance management (apps/nuci-app-openvpn): per-instance procd/syslog/status-file state and connected clients, detached service/boot controls, static/tls-crypt key generation, /etc/openvpn/*.ovpn|*.conf editor that redacts inline private keys/secrets, write-only certificate/key upload, and staged UCI instance CRUD.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (56.3 KiB gzip).",
@@ -2049,7 +2049,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-openvpn-0.6.0-r1.apk",
-				"sha256": "169460e682f13f9c2af40eda3260d73b1a4b2f3842cf2b8a20bc07b02fd93770"
+				"sha256": "d3a4b1d90509face31a32406852b440bc4c87901365e4b1b42b4947197eece8d"
 			}
 		},
 		{
@@ -2061,7 +2061,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "3b176d4ac063e9166f8925afc274c0194fd05510",
 			"route": "services/openwisp",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; openwisp-config 1.3.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; openwisp-config 1.3.0-r1",
 			"coverage": "Full OpenWISP configuration agent settings (controller URL, masked shared secret, read-only UUID/masked device key, intervals, SSL verification, CA cert/path with corrected labels, MAC/management interfaces, device tags, test/hardware-ID/reload hooks, unmanaged UCI list) via host-staged UCI and detached service/boot controls without leaking procd command-line secrets.",
 			"verification": [
 				"Two ucode and two frontend tests pass: procd state/exit-code/device/network projection with secret non-leakage check, strict service action allowlist, and URL/integer/path/tag validators.",
@@ -2075,7 +2075,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-openwisp-0.6.0-r1.apk",
-				"sha256": "b0f61cac7b2ec51fc0e1721d46f408e44052ac143c85e04236696163859ba405"
+				"sha256": "fbc09e52a424119d62881c06771728b956357e0b2b4ce833a9b6eeceef80e32f"
 			}
 		},
 		{
@@ -2087,7 +2087,7 @@
 			"status": "core-equivalent-target-tested",
 			"notes": "NuCI targets apk on OpenWrt 25.12; no opkg runtime dependency.",
 			"route": "system/software",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; apk + nuci-base core System → Software",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; apk + nuci-base core System → Software",
 			"coverage": "Core System → Software page (apps/web/src/pages/system/Software.svelte + rpcd/nuci-pkg.uc): OpenWrt 25.12 replaced opkg with apk (upstream luci-app-opkg in openwrt-25.12 contains no code); NuCI manages apk package lists, search, info, repository updates, install, and removal without any opkg dependency.",
 			"verification": [
 				"Chromium test in e2e/tests/system.spec.ts (software: install and remove a package through the UI) passes on ports-lab against live apk.",
@@ -2106,7 +2106,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "3e7a0f41dd0b55c2ab66a87fa818e61df50fa1e5",
 			"route": "services/p910nd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; p910nd 0.97-r14",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; p910nd 0.97-r14",
 			"coverage": "Multi-printer p910nd configuration (device path with /dev/lp* and /dev/usb/lp* character-device discovery, TCP port 9100–9109, optional listen IP with router address suggestions, bidirectional mode, runas_root, and Bonjour/mDNS advertisement with IEEE1284 product/CMD normalization) via host-staged UCI and detached service/boot controls.",
 			"verification": [
 				"Two ucode and two frontend tests pass: procd instance projection, character-device discovery, interface address listing, strict action allowlist, device/port/IP validators, and mDNS product/CMD normalization.",
@@ -2120,7 +2120,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-p910nd-0.6.0-r1.apk",
-				"sha256": "cdef43d0385060ccd1275b6fcebb19e13e5af4015a4715a91366c493aac326c6"
+				"sha256": "9a8958f4222e466b3b5d4c780f8fb50878d50694eb6319048e4421c918fac74f"
 			}
 		},
 		{
@@ -2132,7 +2132,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e52fce761b19ac14d555870a1fbdc69a04d62081",
 			"route": "system/software",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; apk + nuci-base core System → Software",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; apk + nuci-base core System → Software",
 			"coverage": "Core System → Software page (apps/web/src/pages/system/Software.svelte + rpcd/nuci-pkg.uc): covers installed and available apk package listings, search, package metadata, repository list updates (apk update), and detached package install/remove jobs (apk add/del).",
 			"verification": [
 				"Chromium test in e2e/tests/system.spec.ts (software: install and remove a package through the UI) passes on ports-lab against live apk.",
@@ -2151,7 +2151,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "265a73fc1c184a6846e94846c81d615b752404a1",
 			"route": "services/pagekitec",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; pagekitec 0.91.201110-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; pagekitec 0.91.201110-r2",
 			"coverage": "PageKite reverse tunnel client configuration (kitename, masked kitesecret, static frontend mode, basic HTTP/SSH/WebSockets kites) via host-staged UCI, sanitized runtime summary from /tmp/pagekite.status.json (without leaking command-line secrets), and detached service/boot controls.",
 			"verification": [
 				"Two ucode and two frontend tests pass: procd/runtime status projection with secret non-leakage check, strict service action allowlist, and kitename/WebSockets port validators.",
@@ -2165,7 +2165,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-pagekitec-0.6.0-r1.apk",
-				"sha256": "50b852d5bca3a8732dc510fb680c070ed87f715824e4a0436d80b5653051d61d"
+				"sha256": "0173db7bd942c496f159e796fc5f1e64059fc56e9afe0120d638fb7a555b443f"
 			}
 		},
 		{
@@ -2177,7 +2177,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6e4a9d2ced50283270d8ecbc6109b85b6db0fcce",
 			"route": "network/pbr",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; pbr 1.2.2-r20 + ip-full 6.18.0-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; pbr 1.2.4-r4 + ip-full 6.18.0-r2",
 			"coverage": "Policy-Based Routing management (apps/nuci-app-pbr): live pbr gateway/status inspection, policy CRUD (source/destination/protocol/ports/chain/interface), global pbr UCI configuration, rollback apply, and detached service/boot controls.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (45.9 KiB gzip).",
@@ -2188,7 +2188,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-pbr-0.6.0-r1.apk",
-				"sha256": "76fccfee5708694ea0a127d61a0f6f57cb2176ebd8b3d3b645b7756105355070"
+				"sha256": "6d4334c47f96a61826af098f5465f694258a5e1df12c03e2295c71788607806c"
 			}
 		},
 		{
@@ -2210,7 +2210,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "4c109c65b6a86285761bae03d388643b7e39e432",
 			"route": "services/privoxy",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; privoxy 4.0.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; privoxy 4.0.0-r1",
 			"coverage": "Full Privoxy filtering web proxy settings (listen addresses, permit/deny access rules, buffer limit, toggle/remote-toggle/action-editor/enforce-blocks flags, confdir/logdir/logfile/templdir/actionsfile/filterfile/trustfile, CGI/admin docs, HTTP/SOCKS4/SOCKS4a/SOCKS5/SOCKS5t forwarding, misc connection/compression options, all 16 debug bitmask flags) via host-staged UCI, pidfile+/proc verification, bounded symlink-safe log tail viewer, and detached service/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: pidfile verification against /proc/<pid>/cmdline, bounded log reading with symlink/traversal refusal, strict service action allowlist, and directory/filename/listen/ACL/range/email/forwarding validators.",
@@ -2224,7 +2224,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-privoxy-0.6.0-r1.apk",
-				"sha256": "a61c42904ddb10343a8bdf96ddf1d2267e99c2bbac02402c3121c40d2216b851"
+				"sha256": "4c140858ead074a524ba5d0180b564a816a550aae64f2496301a007f9358d95f"
 			}
 		},
 		{
@@ -2235,7 +2235,7 @@
 			"target": "nuci-app-qos",
 			"status": "implemented-target-tested",
 			"route": "network/qos",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; qos-scripts 1.3.1-r33",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; qos-scripts 1.3.1-r33",
 			"coverage": "Quality of Service (qos-scripts) interface bandwidth shaping (enabled, classgroup, overhead, halfduplex, download/upload kbit/s) and packet classification rules (target class, source/destination host with DHCP lease hints, protocol, comma-separated ports, connbytes, comment) via host-staged UCI, active tc qdisc summary, and detached service/boot controls (routing stop to /usr/bin/qos-stop).",
 			"verification": [
 				"Two ucode and two frontend tests pass: installed/boot/network/DHCP-host/tc-qdisc projection, strict action allowlist routing stop to /usr/bin/qos-stop, and interface/speed/IP/protocol/ports/bytes validators.",
@@ -2249,7 +2249,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-qos-0.6.0-r1.apk",
-				"sha256": "a099b892efef5e65c0a9234803b4d5cd77ea4069fd87f5d47839309fbd3e47e5"
+				"sha256": "783dd97472597af39e93631cfc4348e8ed0a4718bf309609e4ea317b02645fec"
 			}
 		},
 		{
@@ -2260,14 +2260,14 @@
 			"status": "implemented-target-tested",
 			"branches": ["master"],
 			"route": "network/qos",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; qos-scripts 1.3.1-r33",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; qos-scripts 1.3.1-r33",
 			"coverage": "Compatibility package depending on nuci-app-qos for the upstream master luci-app-qos-legacy rename (which shares the identical qos-scripts backend and UCI schema).",
 			"verification": [
 				"Built via official OpenWrt SDK and co-installed/removed with nuci-app-qos on ports-lab across 2 preservation cycles (tools/qemu/test-qos-package.sh)."
 			],
 			"artifact": {
 				"apk": "nuci-app-qos-legacy-0.6.0-r1.apk",
-				"sha256": "8db10d484f7747c13fed76b699c9d90533bd716e427eb15136faf651771a1eaa"
+				"sha256": "1060f3215f0c0a37440a1f8c07492b584ca850b2148a5c9da90d9929a0793dd3"
 			}
 		},
 		{
@@ -2278,7 +2278,7 @@
 			"status": "implemented-target-tested",
 			"branches": ["master"],
 			"route": "network/qosify",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; qosify 2024.09.20~1501e093-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; qosify 2024.09.20~1501e093-r1",
 			"coverage": "eBPF/CAKE DSCP traffic classification (defaults paths/dscp_prio/dscp_bulk/dscp_icmp/prio_max_avg_pkt_len/bulk_trigger_pps/bulk_trigger_timeout, named DSCP classes with ingress/egress/bulk/prio settings, per-interface/device bandwidth/overhead/autorate_ingress/ingress/egress/mode/nat/host_isolate/autorate/options) via host-staged UCI, live qosify ubus status/stats/dump viewer, symlink-safe /etc/qosify/00-defaults.conf rules editor, and detached service/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: procd/qosify ubus status/stats/dump projection (skipping daemon RPCs while service jobs run), bounded symlink-safe 00-defaults.conf read/write, strict action allowlist, and DSCP/bandwidth/class/device validators.",
@@ -2292,7 +2292,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-qosify-0.6.0-r1.apk",
-				"sha256": "264a9174f63722935f5ca5a27f8dcda5641677d284cfc045c0e4e383ada16964"
+				"sha256": "0af41bdcf6deba8d96cedadde3192c6edc43db20817dd9edecacdb007eb7c8b8"
 			}
 		},
 		{
@@ -2304,7 +2304,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8c406d6d45573463ab97263ca19938c29c204b77",
 			"route": "services/radicale3",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; radicale3 3.9.0-r1, rpcd-mod-rad3-enc 20260109",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; radicale3 3.9.3-r1, rpcd-mod-rad3-enc 20260109",
 			"coverage": "Radicale v3 CalDAV/CardDAV server configuration (listen host:port list, SSL/TLS paths/ciphers/protocol gated by installed python3-openssl, corrected max_connections option matching native init, max_content_length, timeout, authentication type/encryption/realm/delay, user table with server-side rad3-enc password hashing via private pipe without plaintext storage, storage backend/folder/sync age/hook, rights policy, web UI, CORS headers, request/stock encoding, log level/password masking) via host-staged UCI and detached service/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: /lib/apk/db/installed capability detection (avoiding rpcd re-entrancy), strict rad3-enc pipe wrapper and validation, strict service action allowlist, and host:port/uint/path/username/web-URL validators.",
@@ -2318,7 +2318,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-radicale3-0.6.0-r1.apk",
-				"sha256": "36a1faff9e868cb83095eb3d442c84ec916dadf1bc4a1a120c0eb56297f7d5cd"
+				"sha256": "5ae2f875b9d783eb9c19b1fbac816ffe8173bd7ddadcbd00813e0d4e266634ab"
 			}
 		},
 		{
@@ -2330,22 +2330,22 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "8f845c694268c62358955e9e1a9ebafaca9c7944",
 			"route": "services/rp-pppoe-server",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rp-pppoe-server 4.0-r2",
-			"coverage": "Roaring Penguin PPPoE Server and Relay configuration in unified tabbed UI: PPPoE Server instances (enabled, logical interface, local/first-remote IPv4, AC name, advertised service names, maxsessions, maxsessionsperpeer, optionsfile, offset, timeout, MSS, randomsessions, unit, sync, non-UCI mode) and PPPoE Relay instances (server/client/both interfaces, maxsessions, timeout, non-UCI mode) via host-staged UCI, live procd instance state, and detached service/boot controls.",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; rp-pppoe-server 4.0-r2",
+			"coverage": "PPPoE server instances of Roaring Penguin (enabled, logical interface, local/first-remote IPv4, AC name, advertised service names, maxsessions, maxsessionsperpeer, optionsfile, offset, timeout, MSS, randomsessions, unit, sync, non-UCI mode) via host-staged UCI, live procd instance state, and detached service/boot controls.",
 			"verification": [
-				"Two ucode and two frontend tests pass: server/relay procd state and logical network enumeration, strict target/action allowlist with missing-relay NOT_FOUND guard, and IPv4/range/uint/path validators.",
-				"Four installed-APK Chromium tests pass against real rp-pppoe-server 4.0-r2 on ports-lab: staged server and relay instance edits, live pppoe-server daemon start verified via process arguments (-C NuCI-AC -S fiber-lan -L 10.10.0.1), boot/service controls, German/Chinese catalogs, dark/light WCAG 2.1 AA, and read-only ACL denials.",
+				"Two ucode and two frontend tests pass: server procd state and logical network enumeration, strict target/action allowlist, and IPv4/range/uint/path validators.",
+				"Four installed-APK Chromium tests pass against real rp-pppoe-server 4.0-r2 on ports-lab: staged server instance edits, live pppoe-server daemon start verified via process arguments (-C NuCI-AC -S fiber-lan -L 10.10.0.1), boot/service controls, German/Chinese catalogs, dark/light WCAG 2.1 AA, and read-only ACL denials.",
 				"APK removal and reinstallation preserve custom pppoe UCI and running pppoe-server PID (23131) across stopped and running cycles (2x each); all five payload files match source. Repeat with tools/qemu/test-rp-pppoe-server-package.sh.",
 				"Strict Svelte/TypeScript, ESLint, Prettier, SPDX license, i18n, ucode syntax, and 60 KiB size checks pass (39.4 KiB gzip)."
 			],
 			"limitations": [
-				"OpenWrt 25.12 feeds ship rp-pppoe-server without a separate rp-pppoe-relay package; relay UCI editing is fully supported and relay service controls appear automatically if /etc/init.d/pppoe-relay is installed.",
+				"The feeds of OpenWrt 25.12 have no PPPoE relay, so there are no relay settings.",
 				"End-to-end PPPoE client PADI/PADO handshakes are not exercised on the isolated lab router.",
 				"Signed-feed installation has not been exercised for this new package."
 			],
 			"artifact": {
 				"apk": "nuci-app-rp-pppoe-server-0.6.0-r1.apk",
-				"sha256": "18ba2397f67c1950ff629d85ad6f3bc9840f82593beef3b84d2b8ac1e7a4febf"
+				"sha256": "849d5bddde384966c03a76f21dd43b1be708d8d5ad15a9eeb04fe96978a619e7"
 			}
 		},
 		{
@@ -2357,7 +2357,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f61b8cfe5b13dab1f5ee871e19d6a50b32fe26ae",
 			"route": "services/rustdesk-server",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; self-contained procd init + wrappers for user-supplied hbbs/hbbr",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; self-contained procd init + wrappers for user-supplied hbbs/hbbr",
 			"coverage": "Self-hosted RustDesk Server (hbbs ID/Rendezvous and hbbr Relay) configuration, independent procd init script and working-directory wrappers, /etc/config/rustdesk-server conffile, live hbbs/hbbr status/version table, public key viewer (private key never exposed) with confirmed keypair regeneration, bounded logread viewer, and detached service/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: hbbs/hbbr procd status and public-key-only reading, symlink-refusing keypair regeneration, strict service allowlist, bounded logread, and port/uint/base64-key/URL/CIDR4/host:port validators.",
@@ -2371,7 +2371,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-rustdesk-server-0.6.0-r1.apk",
-				"sha256": "504d148ce05e0d0b01cb553adcf2a473b68eee9e4e0741bad09e9c488c4a04eb"
+				"sha256": "e037e7c81d43a77fdf78b55ef0d8cb4ff2d73edb18e269e44f3b5c860b620867"
 			}
 		},
 		{
@@ -2383,7 +2383,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "12b473873fad5b406a32ad8d4e8405e32d0bd4e0",
 			"route": "services/samba4",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; samba4-server 4.22.7-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; samba4-server 4.22.7-r3",
 			"coverage": "Samba 4 SMB/CIFS fileserver configuration (listen interfaces, workgroup, description, charset, extra tuning, synchronous I/O, macOS AAPL shares, legacy SMBv1 toggle, optional NetBIOS/AD-DC/Winbind disable flags gated by installed binaries, full sambashare table with masks/guest/owner/root/VFS/Time Machine options) via host-staged UCI, symlink-safe /etc/samba/smb.conf.template editor, custom smb.conf override detection, smbd version and procd status, and detached service/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: procd/smbd version/daemon/network projection, symlink-safe smb.conf.template read/write, strict service action allowlist, and share name/path/octal mask/uint validators.",
@@ -2397,7 +2397,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-samba4-0.6.0-r1.apk",
-				"sha256": "73e18cb3957e5d995eaa146ef2c776196c96a550ca6440b9c8366b8b6771fe3f"
+				"sha256": "81c0e2cbf930be6076fc0320c6401d54ec492cdbac1bc3ff148c793cfa89adf5"
 			}
 		},
 		{
@@ -2409,7 +2409,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "fafeaf1c5006f2c4f33adc81b722880d6afe696e",
 			"route": "services/ser2net",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ser2net 4.6.2-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ser2net 4.6.2-r2",
 			"coverage": "ser2net serial-to-network proxy configuration in unified 3-tab UI: Global switch, admin Control Port (enabled/host/port), Default serial settings (baudrate/databits/parity/stopbits/rtscts/local/remctl), Proxies (enabled/port/protocol/timeout/device/serial settings/flow control/LED refs/extra options list), and named LED redirects (driver/device/corrected duration/state) via host-staged UCI, serial/LED device discovery, and detached service/boot controls.",
 			"verification": [
 				"Two ucode and two frontend tests pass: procd state + /dev/tty* and /sys/class/leds discovery, strict service action allowlist, and port/uint/device/LED-name validators.",
@@ -2423,7 +2423,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ser2net-0.6.0-r1.apk",
-				"sha256": "4607d18530581eca8564e40ae14fcd4dce8a4e229b12e948c5ae2177d580dfc9"
+				"sha256": "5dc3edfb336dbd98ceb226faa8877a8bcb49c9bef738d6038b36860c56eca881"
 			}
 		},
 		{
@@ -2434,7 +2434,7 @@
 			"status": "implemented-target-tested",
 			"branches": ["master"],
 			"route": "status/sfp-info",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ethtool-full 6.15-r1, ucode-mod-math 2026.07.09",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ethtool-full 6.15-r1, ucode-mod-math 2026.07.09~b885dd0f-r5",
 			"coverage": "Read-only SFP/QSFP/CMIS optical transceiver diagnostics page: scans physical NICs under /sys/class/net/*/device via ethtool --json -m without shell interpolation, parses single- and multi-channel DOM telemetry (temperature, voltage, bias current, TX/RX power in mW and dBm), vendor/OUI/part/serial/date metadata, alarm/warning flags and threshold tooltips, with 10s polling and graceful empty state on non-SFP hardware.",
 			"verification": [
 				"Two ucode and two frontend tests pass: single-channel SFP and multi-channel QSFP28 JSON parsing with dBm conversion and alarm/warning projection, physical-NIC filtering, and date/metric/flag formatters.",
@@ -2448,7 +2448,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-sfp-info-0.6.0-r1.apk",
-				"sha256": "ec80bfc82f09eec004fcd33401fd67cd819a94442c23ae2d47670ca00e0dbb2f"
+				"sha256": "e79bd4a55788846a9bafac64018fd3ab36a7b6161b75eb8738fef60467c482ac"
 			}
 		},
 		{
@@ -2470,7 +2470,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "1bfaf12c9c7172051e9095f40177a679ac68719d",
 			"route": "services/smartdns",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; smartdns 48.5-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; smartdns 48.5-r1",
 			"coverage": "SmartDNS local DNS server configuration across five tabs: General & Advanced (port, dnsmasq auto-forwarding, speed check mode, response mode, cache/TTL, IPv6/TCP/dual-stack, IPset/NFTset, DNS64, proxy URL, logging), Second DNS Server, Upstream Servers (UDP/TCP/DoT/DoH with TLS/SNI/SPKI/proxy options), Domain Rules & Download Files, and direct editor for the five allowlisted SmartDNS config/list files (custom.conf, address.conf, blacklist-ip.conf, domain-forwarding.list, domain-block.list) plus detached service/updatefiles/boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: procd state and dnsmasq forwarding verification, allowlisted file read/write with symlink and unknown-name refusal, strict service/updatefiles allowlist, and port/speed-check/ipset/nftset/proxy/download URL validators.",
@@ -2484,7 +2484,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-smartdns-0.6.0-r1.apk",
-				"sha256": "f9b331d445baad373ad165a7f8f03df1da67429f979ce2ac95f514429da8be0a"
+				"sha256": "427cd21dc32a3284f7e93dc8e53575f44519ef9950d9afd7ca3414158b0b55ca"
 			}
 		},
 		{
@@ -2496,7 +2496,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2c47078994bb3c78d835c71c6c1da77a6886fd0b",
 			"route": "services/snmpd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; snmpd-nossl 5.9.4-r6",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; snmpd-nossl 5.9.4-r6",
 			"coverage": "Net-SNMP snmpd daemon management across five tabs: General & Agent (agent addresses, AgentX socket, system identity/contact/location/services/objectID, custom snmpd.conf options), Access Control (SNMPv1/v2c communities, SNMPv3 USM users with SHA/AES auth/priv when OpenSSL variant is present, security groups, access policies, and MIB views), Traps & Pass-Through (trap/trap2/inform sinks, trap community, pass/pass_persist/exec/extend scripts, engineID), Monitoring (disks, processes, load thresholds, file size checks), and read-only MIB viewer over /usr/share/snmp/mibs plus detached service and boot controls.",
 			"verification": [
 				"Three ucode and two frontend tests pass: procd state and SSL/v3 capability detection via /lib/apk/db/installed, symlink-safe MIB directory listing and read validation, strict service action allowlist, and agent address/community/SNMPv3/OID/threshold validators.",
@@ -2510,7 +2510,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-snmpd-0.6.0-r1.apk",
-				"sha256": "b9315ba387ad44386c7b685fbe6ad1c785deacbecfa86f538dc0275e05947906"
+				"sha256": "06bd1f1676da1402f1bc8a09a1a93e35781123848e98f5a29af280f070bdbcb0"
 			}
 		},
 		{
@@ -2522,7 +2522,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "762fa8c612eaa8779eaa7aae65c94731bc0711be",
 			"route": "status/softether",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; softethervpn5-client 5.2.5188-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; softethervpn5-client 5.2.5188-r1",
 			"coverage": "SoftEther VPN Client status and virtual adapter management: live vpncmd CSV inspection of configured VPN accounts and connected session details (accountlist + accountstatusget), virtual network adapter listing with MAC formatting and validated creation/deletion (niclist, niccreate, nicdelete), and detached procd service/boot controls for softethervpnclient.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: RFC-4180 CSV parsing with banner/error filtering, offline vs connected accountstatusget handling, strict virtual adapter name validation, MAC formatting, and service action allowlist.",
@@ -2536,7 +2536,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-softether-0.6.0-r1.apk",
-				"sha256": "b45e1de0da3f8c786fde5f99bccaba8d4bf6e9e6c9ceae7e3851258eaec89d3d"
+				"sha256": "5bd8d9271b2a3f40413a937863f65d3b44d2fe6a83ff83afbce21f22cb6750c3"
 			}
 		},
 		{
@@ -2558,7 +2558,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "96171cc65d85cdab7ae6a50e960ac027b07d3dea",
 			"route": "network/sqm",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; sqm-scripts 1.7.2-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; sqm-scripts 1.7.2-r1",
 			"coverage": "Smart Queue Management (apps/nuci-app-sqm): per-interface queue CRUD (enabled, download/upload rates, qdisc, script, link-layer adaptation/overhead) and live egress/ingress tc qdisc status inspection.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (29.8 KiB gzip).",
@@ -2568,8 +2568,8 @@
 				"Expert raw qdisc string pass-through options beyond core cake/fq_codel and link-layer settings remain UCI-only."
 			],
 			"artifact": {
-				"apk": "nuci-app-sqm-0.5.0-r1.apk",
-				"sha256": "800adeac9a10baaedf3236859330020185c28649e58be2336b37189b09022811"
+				"apk": "nuci-app-sqm-0.6.0-r1.apk",
+				"sha256": "7a5056ef3aeebe0358e80424f01123e793c44381b029dc53806386c2f0cecc34"
 			}
 		},
 		{
@@ -2581,7 +2581,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "50159139e40c22ee5defbd4806291cc8751cdd10",
 			"route": "services/squid",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; squid 7.1-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; squid 7.1-r1",
 			"coverage": "Squid HTTP/HTTPS caching proxy management across two tabs: General Settings (config_file, mime_table, http_port, http_port_options, visible_hostname, coredump_dir, ssldb, ssldb_options, and compile-time-gated pinger_enable via squid -v --enable-icmp detection) and direct symlink-safe editors for the committed /etc/squid/* config_file and mime_table plus detached service and boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: squid -v version and compile-time flag parsing, strict /etc/squid/<filename> validation, symlink read/write refusal, atomic CRLF-normalized file writes, and port/directory validators.",
@@ -2595,7 +2595,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-squid-0.6.0-r1.apk",
-				"sha256": "ffc19b0456cbaac267ed27ce7e4bdbb2d87c3700afa5a7e9b30a1c47a8dfd554"
+				"sha256": "7126432f2891150a3d05374e5cc541e580c23040217e98dcb3388b7815b58f41"
 			}
 		},
 		{
@@ -2607,7 +2607,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f3e8766eb158327775a5d2505455a6701f1fdee9",
 			"route": "services/sshtunnel",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; sshtunnel 5-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; sshtunnel 5-r2",
 			"coverage": "Persistent SSH Tunnels management across four tabs: Tunnels (Local -L, Remote -R, Dynamic SOCKS -D, and TUN/TAP VPN -w), Servers (named server sections with hostname, port, user, identity key picker, strict host key checking, log level, compression, keep-alive, retry delay, ProxyCommand), SSH Keys (public-key-only discovery over /root/.ssh with safe non-overwriting ED25519 key generation via ssh-keygen/dropbearkey), and Known Hosts viewer plus detached service and boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: public-key-only discovery (private keys never exposed), strict key name normalization and overwrite refusal, known_hosts parsing, UCI server/key/port validators, and strict service action allowlist.",
@@ -2621,7 +2621,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-sshtunnel-0.6.0-r1.apk",
-				"sha256": "352743694e7d87209eeca7f4ce1ec9d1328c4846916d013e6008753e3c5a258d"
+				"sha256": "94bc6564fafcd752b7866a77bf4e57bb77585a03c68af52727797b7543e388b7"
 			}
 		},
 		{
@@ -2633,7 +2633,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "50c946d87b2c92fd090d6c8f2ef60c9571a08177",
 			"route": "status/statistics",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; collectd 5.12.0-r56 + rrdtool1 + core collectd-mod-*",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; collectd 5.12.3-r1 + rrdtool1 + core collectd-mod-*",
 			"coverage": "collectd/RRDtool statistics and graphing (apps/nuci-app-statistics): live collectd procd status, RRD storage usage and log viewer, time-range interactive SVG charts (CPU, Memory, Load, Traffic, Latency/Ping, Disk space, Thermal) with keyboard scrub and data tables, collectd/rrdtool/plugin UCI configuration, and service/boot controls.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (48.0 KiB gzip).",
@@ -2644,7 +2644,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-statistics-0.6.0-r1.apk",
-				"sha256": "da469887e899b3c796da9388048855f880fe7154cf95effc21849f5770c92c67"
+				"sha256": "fd8ce9300d338f86c054459ab1045d452a85d7d8f0f71cb8d9561807d41e1a2b"
 			}
 		},
 		{
@@ -2656,7 +2656,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "600931c1ef09dd9cb4d022a0696bb53ab2e228c2",
 			"route": "network/strongswan-swanctl",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; strongswan-swanctl 6.0.7-r1, swanmon 0.1-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; strongswan-swanctl 6.0.7-r1, swanmon 0.1-r2",
 			"coverage": "strongSwan IPsec (swanctl) configuration and live VICI monitoring across five tabs: Status & SAs (live swanmon version, uptime, IKE_SA counters, expandable CHILD_SA tables, and detached swanctl service/boot controls), General (firewall zones, listening interfaces, debug level), Remotes (IKE gateways, PSK/pubkey auth, proposals, tunnels, DPD/MOBIKE/keyexchange), Tunnels (ESP subnets, start/close actions, lifetimes), and Encryption Proposals (AEAD/classic ciphers with insecure algorithm warnings, hash, DH group, PRF).",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: swanmon version/stats/list-sas JSON normalization with nested CHILD_SA metrics, AEAD and insecure algorithm classification, duration and 15-character unique UCI section name validators, and service action allowlist.",
@@ -2670,7 +2670,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-strongswan-swanctl-0.6.0-r1.apk",
-				"sha256": "16023943a485abf4f33dc5db3ce4cccda868770be1183427ddb5a2d29d52c44d"
+				"sha256": "d1da0ffaf9ac7a88006c41ef337040352984f0f772077a0020fa8db6b3112a40"
 			}
 		},
 		{
@@ -2682,7 +2682,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "85e795231ceac343377a42cc17e3248de7e2f339",
 			"route": "network/tailscale",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tailscale 1.104.6-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; tailscale 1.106.4-r2",
 			"coverage": "Tailscale mesh VPN management across three tabs: Status & Peers (live tailscale status --json backend state, version, tailnet, IPv4/IPv6, TUN mode, HTTPS auth link, health warnings, up/down/logout actions, peers table, and detached tailscaled service/boot controls), Tailnet Preferences (accept-routes, advertise-exit-node, advertise-routes CIDR list, exit-node, allow LAN access, shields-up, SSH, webclient, SNAT, MagicDNS via validated tailscale set argv), and Daemon Settings (host-staged /etc/config/tailscale UDP port, nftables/iptables fw_mode, state_file, syslog stdout/stderr).",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: tailscale status --json and debug prefs parsing, CIDR route and exit-node argument validation, UDP port and byte formatting helpers, and strict op/service allowlists.",
@@ -2696,7 +2696,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-tailscale-community-0.6.0-r1.apk",
-				"sha256": "a6d70adb4d6bf8106c93fa318fc68f883ab3313dca48ea1feda1d9ab7d14032c"
+				"sha256": "4a1cf9fb037a94d38f720ced524edc826bae8aafc742b3b151d20afd6a9a37a0"
 			}
 		},
 		{
@@ -2708,7 +2708,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a40f7d00c8f59898c35f2713dd5af6685ef58529",
 			"route": "services/tinyproxy",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tinyproxy 1.11.1-r3",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; tinyproxy 1.11.1-r3",
 			"coverage": "Tinyproxy non-caching HTTP/HTTPS proxy management across three tabs plus live structured statistics: General & Limits (enable, listen port/address, bind address, user/group, syslog/log file/log level, StatHost/StatFile/DefaultErrorFile, timeout, MaxClients, spare servers, MaxRequestsPerChild), Privacy & Filtering (ViaProxyName, XTinyproxy, Allow client ACLs, ConnectPort, Anonymous header allowlist, Filter file and URL/ERE/case/default-deny flags), and Upstream Proxies (proxy/reject rules) plus structured loopback statistics parsing (no raw HTML injection) and detached service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: safe HTML-to-key-value statistics parsing (table and fallback text formats), UCI port lookup, listen port and upstream via validators, and strict service action allowlist.",
@@ -2722,7 +2722,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-tinyproxy-0.6.0-r1.apk",
-				"sha256": "5631da86728fa85d65837bfe28634dee82f3ec1ab2b77ad08d78b5c1bc119c0a"
+				"sha256": "71b9eea6fa609215ab88a6f4225c8e04635f88a5c43b2726436bdb98be2e91f9"
 			}
 		},
 		{
@@ -2734,7 +2734,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "de8be75795812e9da5193fe8ca5c006194977166",
 			"route": "services/tor",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; tor 0.4.9.18-r1, tor-hs 0.1.0-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; tor 0.4.9.18-r1, tor-hs 0.1.0-r1",
 			"coverage": "Tor onion router and Tor Hidden Services management across two tabs: Onion Services (tor-hs hidden-service UCI sections with enabled, description, destination IPv4, public;local port mappings, hook script, and live .onion hostname discovery from HSDir) and Tor Configuration (tor conf include paths, one-click /etc/tor/torrc_custom inclusion, symlink-safe /etc/tor/torrc_custom editor, and detached tor / tor-hs service and boot controls).",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd state and onion hostname discovery, symlink-safe /etc/tor/torrc_custom read/write and symlink refusal, hidden-service name and port mapping validators, and strict service action/target allowlists.",
@@ -2748,7 +2748,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-tor-0.6.0-r1.apk",
-				"sha256": "664fb6d4a05ff273df15f7151d99d30e60b8705b0b75c56af9e7e7332ef22618"
+				"sha256": "df87c2533c1c22e2e0ea7bf455ac64f3f2df4e35487e9bd4e768f07e4645faab"
 			}
 		},
 		{
@@ -2760,7 +2760,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "2120920e4ae57b49365863e14c8cabe3c938b6c4",
 			"route": "services/transmission",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; transmission-daemon 4.1.3-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; transmission-daemon 4.1.3-r1",
 			"coverage": "Transmission BitTorrent daemon management across four tabs: General & Files (enabled, config_dir, user/group, web_home, download/incomplete/watch directories, preallocation, umask, partial/auto-start/trash flags, blocklist), Bandwidth & Queue (speed limits, alternative speed limits, ratio limit, upload slots, download/seed queues, stalled detection), Peers & Network (peer port, randomization, port forwarding, global/per-torrent limits, encryption mode, DHT/PEX/LPD/uTP), and RPC & Web UI (rpc_enabled, bind address, port, URL, auth, IP/host whitelists) plus Web UI detection and detached service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd state, web UI detection, UCI rpc_port reading, true/false and 1/0 UCI boolean handling, port/uinteger validators, and strict service action allowlist.",
@@ -2774,7 +2774,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-transmission-0.6.0-r1.apk",
-				"sha256": "9fe8a2f36a0e0ac8d9bccd124baf67c39692b4318448432266d661b718f137e4"
+				"sha256": "e98e248c22011a5d69ff6410561c91b77b7dc964f669b79cf9b052c7cb3393da"
 			}
 		},
 		{
@@ -2786,7 +2786,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "10f306cdc86e3a17c87cb2daa42eb518f05bee82",
 			"route": "services/travelmate",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; travelmate 2.4.9-r7",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; travelmate 2.4.9-r8",
 			"coverage": "Travelmate Wi-Fi uplink connection manager across four tabs: General Settings (trm_enabled, captive portal, proactive switch, netcheck, autoadd, MAC randomization, debug, uplink interface, radio, min quality, retries, timeouts, captive check URL), Saved Uplinks (travelmate uplink UCI sections with enabled, device, SSID, BSSID, captive login script), Interface Wizard (validated detached /etc/init.d/travelmate setup iface zone metric), and bounded syslog viewer plus live /tmp/trm_runtime.json status and detached service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd state and /tmp/trm_runtime.json parsing, bounded logread -e travelmate retrieval, strict setup interface/zone/metric validation, and service action allowlist.",
@@ -2800,7 +2800,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-travelmate-0.6.0-r1.apk",
-				"sha256": "82356aa00df394257503c5e2353ea122922638d51402d48554a76b8dae2c6f60"
+				"sha256": "1c25a3127875f3fa3593275367e45f85b18d54ce3f113affadb7ba11a48ba0e4"
 			}
 		},
 		{
@@ -2812,7 +2812,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a5edab056c37d9f84a9df8fc618cd5469ac146e7",
 			"route": "services/ttyd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ttyd 1.7.7-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ttyd 1.7.7-r1",
 			"coverage": "ttyd web terminal management across two tabs: Configuration (multi-instance ttyd UCI editor covering enable, port, interface/UNIX socket, command, masked basic-auth credential, terminal_type, max_clients, debug level, client_option list, readonly/url_arg/check_origin/once/ipv6 flags, TLS/SSL cert/key/CA, and url_override) and Terminal (safe http/https embedded iframe and external link with port=0 and non-HTTP URL guards) plus detached service and boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd multi-instance status, safe terminal URL builder rejecting javascript: overrides and port=0, client_option list parsing, and strict service action allowlist.",
@@ -2826,7 +2826,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ttyd-0.6.0-r1.apk",
-				"sha256": "4da301f32c9297ab3566c5e73057fdc2eab4db7e83174c86905f90652717c747"
+				"sha256": "c265c0614f36ec6bbb38dcda1f8717636a9e8524647e0c3efe33a2e88f371b91"
 			}
 		},
 		{
@@ -2838,7 +2838,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "f92b9be88b543d246b19927cfbb117c4e2e92d24",
 			"route": "services/udpxy",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; udpxy 2024.03.03~27252936-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; udpxy 2024.03.03~23b43437-r1",
 			"coverage": "udpxy IPTV multicast UDP-to-HTTP relay management: procd multi-instance status and detached start/stop/restart/boot controls, plus multi-instance udpxy UCI editor with inverted disabled flag, respawn, verbose logging, client status endpoint link, bind/port, source network/interface, max_clients, log_file, buffer sizing, nice_increment, and mcsub_renew.",
 			"verification": [
 				"One ucode test suite and three frontend tests pass: procd multi-instance status, inverted disabled flag handling, port validation, IPv4/IPv6 status URL formatting, and strict service action allowlist.",
@@ -2852,7 +2852,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-udpxy-0.6.0-r1.apk",
-				"sha256": "f1616dce4ee1ca7620b4c5813dbf19eff639ed2bc9a4b80cf9bd023aeed38afa"
+				"sha256": "e6b0e22d4cede419a5e49bb8447623fce7adcd3aed1f3af8050244a3708165dc"
 			}
 		},
 		{
@@ -2864,7 +2864,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6178e4afa4cda4e74dbb5324ae8b8fe12614dfd6",
 			"route": "system/uhttpd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; uhttpd 2026.11.05~93b05e0b-r1 + px5g-mbedtls",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; uhttpd 2026.11.05~93b05e0b-r3 + px5g-mbedtls",
 			"coverage": "uHTTPd web server management (apps/nuci-app-uhttpd): live procd listener inspection across uhttpd instances, X.509 certificate metadata reader and detached certificate regeneration job, HTTP/HTTPS listener lists, TLS redirect, RFC1918 filter, keep-alive, and timeout settings with UCI rollback protection.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (34.8 KiB gzip).",
@@ -2874,8 +2874,8 @@
 				"Custom CGI/Lua interpreter path overrides beyond standard main/secondary uhttpd options remain UCI-only."
 			],
 			"artifact": {
-				"apk": "nuci-app-uhttpd-0.5.0-r1.apk",
-				"sha256": "d29c541ad765526a7f99a85e1bd20f5878cfcd0fcbda70641c9e29c6cd6c80fd"
+				"apk": "nuci-app-uhttpd-0.6.0-r1.apk",
+				"sha256": "2a1eec8ea6ad6adcfb045389a7107c33e3e3699fb27df8241909c5215cd9c259"
 			}
 		},
 		{
@@ -2887,7 +2887,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "6d4c73fc4badfa8cfcb1924009bbcc1f498f2e39",
 			"route": "services/unbound",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; unbound-daemon + unbound-control 1.26.2-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; unbound-daemon + unbound-control 1.26.3-r1",
 			"coverage": "Unbound recursive DNS resolver management across four tabs: Settings (ub_main Basic, Advanced/security, DHCP & local domain, Resources & unbound-control UCI), Zones (named forward_zone/stub_zone/auth_zone CRUD including DNS-over-TLS and AXFR options), Files (symlink-safe mode-0600 editor for unbound_srv.conf, unbound_ext.conf, manual unbound.conf, and read-only view of generated /var/lib/unbound/unbound.conf), and Status & Logs (bounded unbound-control stats_noreset/list_local_zones/list_local_data and syslog tail) plus detached service controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, unbound-control stats/zones/data/log capture, symlink refusal on read_file/write_file, generated-file write rejection, and UCI/section validation.",
@@ -2901,7 +2901,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-unbound-0.6.0-r1.apk",
-				"sha256": "9cefd1f8adbe92c225568013fcd96a90febd8fa84097c8bc319ff57b76fdb571"
+				"sha256": "ec98ffc0fdf198ecc96a0cf6761de166350bde0b36110845b94d2d1d0da223a7"
 			}
 		},
 		{
@@ -2913,7 +2913,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "964c5cdb28952a0b1c397b0decb0a6872bcfeabc",
 			"route": "services/upnp",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; miniupnpd-nftables 2.3.9-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; miniupnpd-nftables 2.3.9-r2",
 			"coverage": "UPnP / NAT-PMP management (apps/nuci-app-upnp): live procd state, active port-mapping table from miniupnpd lease file, service enable/secure-mode/external-IP/bandwidth/ACL rules UCI editor.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (32.2 KiB gzip).",
@@ -2923,8 +2923,8 @@
 				"Individual one-click deletion of active leases directly from the UI table is handled via miniupnpd lease expiry or client SOAP DeletePortMapping."
 			],
 			"artifact": {
-				"apk": "nuci-app-upnp-0.5.0-r1.apk",
-				"sha256": "08a1137de484014a149a30589d7c9c3011dc7ff8cce7d8a6baf2367697ae77e2"
+				"apk": "nuci-app-upnp-0.6.0-r1.apk",
+				"sha256": "0eaf8e92ee9f8538ad9574a38e0143f0ab0f84ce480ed870444fc2fe91210dbb"
 			}
 		},
 		{
@@ -2936,7 +2936,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e99456546dd31dcd5b4be8f18f0ddaf16aa3468b",
 			"route": "network/usteer",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; usteer 2025.10.04",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; usteer 2026.12.16~e6549816-r1",
 			"coverage": "Usteer Wi-Fi band steering & multi-AP roaming management across three tabs: Status (live usteer ubus remote_hosts, local_info, and remote_info AP tables), Hearing map (per-client signal/association table from get_clients), and Settings (full usteer UCI editor for network, syslog, local_mode, ipv6, debug_level, roaming/SNR thresholds, band steering, load kick, SSID list, and event_log_types) plus detached service controls.",
 			"verification": [
 				"One ucode test suite and three frontend tests pass: procd + usteer ubus snapshot (local_info, remote_hosts, remote_info, get_clients, get_config), WLAN key splitting, AP/hearing table builders, and strict service action allowlist.",
@@ -2950,7 +2950,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-usteer-0.6.0-r1.apk",
-				"sha256": "a13ed907856faaa9211c367c286e86ff281f72160191a5f352c4c45eb34ad32c"
+				"sha256": "6bdeb7f272585db86d58541ac87526cd9481a2918f5fd22a4028d99a73727559"
 			}
 		},
 		{
@@ -2962,7 +2962,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "965265200089c036449114ce9e9ebe7d718079c4",
 			"route": "services/ustreamer",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; ustreamer 6.52-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; ustreamer 6.52-r1",
 			"coverage": "uStreamer MJPEG-HTTP video streamer management across five tabs: General, Capture, HTTP Server, Sinks (JPEG/RAW/H264 shared memory), and Image Control, plus ustreamer version reporting, /dev/video* discovery, credential-free external stream link, and detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, ustreamer --version parsing, /dev/video* globbing, safe credential-free stream URL builder, port validation, and strict service action allowlist.",
@@ -2976,7 +2976,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-ustreamer-0.6.0-r1.apk",
-				"sha256": "389cecb8448f872c2f3f23f4c61392ab195e04533f8912975326d59b72f9c7d4"
+				"sha256": "b394a92a88538e3b1d988d1bf1099ebe9aa592e098c0b35f02fd21c17324d554"
 			}
 		},
 		{
@@ -2988,7 +2988,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e690c6dce8197ca33d5320dfd91f4fc14799a194",
 			"route": "services/v2raya",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; v2raya 2.2.7.5-r2",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; v2raya 2.2.7.5-r3",
 			"coverage": "v2rayA transparent proxy manager across two tabs: Settings (v2raya.config UCI editor covering enabled, address, ipv6_support, nftables_support, log_level, log_max_days, log_disable_color, log_disable_timestamp, v2ray_bin, v2ray_confdir, transparent_hook, core_hook, plugin_manager) and Log (symlink-safe bounded tail of /var/log/v2raya/v2raya.log), plus external Web UI link and detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, symlink-safe log tail rejecting symlinks, IPv4/IPv6 port extraction and Web UI URL formatting, and strict service action allowlist.",
@@ -3002,7 +3002,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-v2raya-0.6.0-r1.apk",
-				"sha256": "467b35be0e0bffd0ad343e5fe0072f9c3deea6356dc8bbd04d3a098a72743a90"
+				"sha256": "ea577b0185b94e5393918469a7152a13853a42596fb8163a7d4690c93f07d158"
 			}
 		},
 		{
@@ -3014,7 +3014,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "298bf63c81a7479afd57e72f060f2635069c868c",
 			"route": "status/vnstat2",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; vnstat2 2.13-r1 + vnstati2 2.13-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; vnstat2 2.13-r1 + vnstati2 2.13-r1",
 			"coverage": "vnStat 2 network traffic monitor across three tabs: Traffic (structured vnstat --json tables for 5-minute, hourly, daily, monthly, yearly, top days, and totals), Graphs (on-demand vnstati PNG graphs encoded via RPC for all seven modes), and Configuration (vnstat UCI interface list editor plus database interface counter reset/delete) with detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and three frontend tests pass: vnstat --dbiflist/--json parsing, vnstati PNG magic check & base64 encoding, strict interface/mode validation, byte/period formatting, and service action allowlist.",
@@ -3028,7 +3028,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-vnstat2-0.6.0-r1.apk",
-				"sha256": "d32ef6fb7fd6d60b1607e571a80bb529b510e9fdd80325faf82e1b667fe12c9f"
+				"sha256": "85a9ff84aa47401f41b6e91c43bf09fd03819333941960e452f6be67b974b460"
 			}
 		},
 		{
@@ -3040,7 +3040,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0a2c3436f0dfef9ad70b4cda470446258f1d6280",
 			"route": "services/watchcat",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; watchcat 1-r25",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; watchcat 1-r25",
 			"coverage": "Watchcat network connectivity watchdog management: procd multi-instance status and detached start/stop/restart/boot controls, plus multi-rule watchcat UCI editor covering ping_reboot, periodic_reboot, restart_iface, and run_script modes with conditional fields for period, forcedelay, pinghosts, addressfamily, pingperiod, pingsize, interface, ModemManager interface/unlockbands, and script path.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd multi-instance status, watchcat duration token validation, pinghosts list parsing, and strict service action allowlist.",
@@ -3054,7 +3054,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-watchcat-0.6.0-r1.apk",
-				"sha256": "adff5804535b63269bdafca25b80f3b373ecada398820d35b174c8dd16378e54"
+				"sha256": "ba0914a3f21b32e2583bb4e28e92be6f1b9351d24a1124fc8c1e6f5e87631591"
 			}
 		},
 		{
@@ -3066,7 +3066,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "a19dcef42b40d23d6ce3710947740a2c4016e480",
 			"route": "services/weechat",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; weechat-minimal 4.10.5-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; weechat-minimal 4.10.6-r2",
 			"coverage": "WeeChat headless IRC relay management across two tabs: Relay & Logging (weechat UCI editor for enabled, relay_enabled, relay_address, relay_port, masked relay_password, relay_tls, relay_cert_key, key-free TLS certificate inspection and atomic EC P-256 self-signed generator via px5g/openssl, and chat logging settings) and IRC Servers (named server CRUD covering address, port, TLS, IPv6, autoconnect, nicknames, identity, NickServ/SASL authentication, and auto-join channels) plus detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, weechat-headless -v parsing, managed /etc/weechat/tls/*.pem validation, symlink refusal, EC P-256 cert generation without key disclosure, and strict service action allowlist.",
@@ -3080,7 +3080,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-weechat-0.6.0-r1.apk",
-				"sha256": "198380788849702e45ff3d0498ea09cfbc863a89be2f05486c0508aa8c5f9340"
+				"sha256": "64b0373adaf7befd6fdcee834bf8a4ab6f7ce193086925303005fd19cd661c27"
 			}
 		},
 		{
@@ -3092,7 +3092,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "e593498c2047de67b1a702d3e9689716813a74f0",
 			"route": "status/wifihistory",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; rpcd-mod-iwinfo + app-owned nuci-wifihistory collector",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; rpcd-mod-iwinfo + app-owned nuci-wifihistory collector",
 			"coverage": "Wi-Fi station connection history viewer and collector control: app-owned procd polling daemon (/etc/init.d/nuci-wifihistory, /usr/libexec/nuci/wifihistory-poll) sampling iwinfo assoclist enriched with /tmp/dhcp.leases into /var/lib/nuci-wifihistory/history.json, searchable/filterable station history table (MAC, hostname, IPv4, SSID, interface, signal/noise, connected status, first/last seen), manual poll trigger, confirmed history clear, and detached procd collector controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd collector status, symlink-safe history JSON parsing, MAC filtering/sorting, poll/clear actions, and strict service action allowlist.",
@@ -3106,7 +3106,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-wifihistory-0.6.0-r1.apk",
-				"sha256": "7f3b8b2ad1a8db2db133a5f9d15b7e89bb58ece8f27d36a19d1ef105d1891449"
+				"sha256": "645983522ec9663a49b6ba326a88c024aa0f134ce61033f94d4785b9a0168bfe"
 			}
 		},
 		{
@@ -3118,7 +3118,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "26ee8ddb950c6629c03922a1ef3750484116758c",
 			"route": "network/wifischedule",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; wifischedule 1.1.0-r0",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; wifischedule 1.1.0-r0",
 			"coverage": "Wi-Fi schedule management across three tabs: Global Settings (wifi_schedule UCI editor for enabled, logging, unload_modules, and modules list), Schedule Entries (named rule CRUD for enabled, daysofweek, starttime, stoptime, and forcewifidown), and Cron & Log (live /etc/crontabs/root wifi_schedule entries, bounded /var/log/wifi_schedule.log tail, and detached start/stop/recheck/forcestop/cron actions via /usr/bin/wifi_schedule.sh).",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: crontab wifi_schedule extraction, symlink-safe log tail reading, strict action allowlist, and UCI schedule rendering.",
@@ -3132,7 +3132,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-wifischedule-0.6.0-r1.apk",
-				"sha256": "b6c3c96d26252e73949125e72bb9eaad5594601f26c14772270a025b952fd39c"
+				"sha256": "c7f8238985a8067cd416b3e87cd6a27d679e0fad460b24424da51e0259249ea6"
 			}
 		},
 		{
@@ -3144,7 +3144,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "adaa3762042c319f25ff1981755ae985978d753d",
 			"route": "services/wol",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; etherwake 1.09-r5",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; etherwake 1.09-r5",
 			"coverage": "Wake on LAN management (apps/nuci-app-wol): Ethernet interface enumeration from /sys/class/net, saved target host CRUD (name, MAC, interface, broadcast flag, SecureOn password) in UCI, ad-hoc wake form with MAC validation, and direct etherwake dispatch.",
 			"verification": [
 				"Unit, ucode, contract, ESLint, SPDX license, i18n, and 60 KiB size checks pass (32.9 KiB gzip).",
@@ -3154,8 +3154,8 @@
 				"Waking a physical remote host NIC is not possible in QEMU (verified at live kernel netdev egress with nftables EtherType 0x0842 counters)."
 			],
 			"artifact": {
-				"apk": "nuci-app-wol-0.5.0-r1.apk",
-				"sha256": "2d031f46a77714c3327c66432502598917268991f8d7f4ae39e1022241fd1acb"
+				"apk": "nuci-app-wol-0.6.0-r1.apk",
+				"sha256": "b7249c7b7179c914135c32262dcb51cae8ef7d9e614a16058740c3321c886aa5"
 			}
 		},
 		{
@@ -3167,7 +3167,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "740abf8924a840c20aa635a7c3cdc68c1e189e11",
 			"route": "services/xfrpc",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; xfrpc 5.06.909-r1",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; xfrpc 5.06.909-r1",
 			"coverage": "xfrpc reverse-proxy client management across two tabs matching OpenWrt 25.12.0 xfrpc 5.06.909-r1 init semantics: Common Settings (xfrpc common UCI for enabled, loglevel, server_addr, server_port, masked token, plus redacted /var/etc/xfrpc.ini preview) and Proxy Rules (CRUD across typed tcp, http, https, socks5, and iod sections covering local_ip, local_port, remote_port, custom_domains, subdomain, and HTTP/SOCKS credentials) plus detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, xfrpc -v parsing, symlink-safe /var/etc/xfrpc.ini secret redaction (token/password), and strict service action allowlist.",
@@ -3181,7 +3181,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-xfrpc-0.6.0-r1.apk",
-				"sha256": "c9e337d9198c05544d3e6cb4a22c5486b1059677b1a5b7ba059f051c2b47fab3"
+				"sha256": "3f365c8829241d703bf194462294476ffb3f3dfd149053f3641e61eaf017c048"
 			}
 		},
 		{
@@ -3193,7 +3193,7 @@
 			"branches": ["master", "openwrt-25.12"],
 			"targetTreeSha": "0c31dca902bb516cdb6bdb809a3ddd21c5f09dfe",
 			"route": "services/xinetd",
-			"targetVersion": "OpenWrt 25.12.0 armsr/armv8; xinetd 2.3.15-r18",
+			"targetVersion": "OpenWrt 25.12.7 armsr/armv8; xinetd 2.3.15-r18",
 			"coverage": "xinetd super-server management across two tabs: Defaults & Drop-ins (xinetd defaults UCI for log_type, log_on_success, log_on_failure, instances, per_source, cps, plus read-only inspection of /etc/xinetd.d/* drop-ins) and Services (named service CRUD covering disable, socket_type, protocol, wait, user, server, server_args, port, bind, only_from, no_access, and flags) plus detached procd service/boot controls.",
 			"verification": [
 				"One ucode test suite and two frontend tests pass: procd status, symlink-safe /etc/xinetd.d/* enumeration, strict service action allowlist, and UCI service editor.",
@@ -3207,7 +3207,7 @@
 			],
 			"artifact": {
 				"apk": "nuci-app-xinetd-0.6.0-r1.apk",
-				"sha256": "40cb9f5ddbb919b276a22ab9442c6891cace12ef915ed79b1dc127e9810689e2"
+				"sha256": "9354f2e8160df7703a33d7c3de2b8a637946bca1e26dc3a2c9afc7ecec42a823"
 			}
 		}
 	],

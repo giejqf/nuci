@@ -22,7 +22,7 @@ function fixture(p) {
 	if (p) {
 		for (let i = 0; i < length(p.variables); i++) if (p.slots[0].values[i] != null) env[p.variables[i]] = p.slots[0].values[i];
 		for (let slot in p.slots) for (let name in [slot.kernel, slot.root]) if (name) {
-			if (match(name, /^mtd/)) mtd[name] = (name == slot.kernel ? 'kernel' : 'rootfs') + slot.id;
+			if (match(name, /^mtd/s)) mtd[name] = (name == slot.kernel ? 'kernel' : 'rootfs') + slot.id;
 			let header = join('', map([0,1,2,3], i => sprintf('%c', [0x27,0x05,0x19,0x56][i]))) + join('', map([0,1,2,3,4,5,6], i=>'....')) + 'OpenWrt kernel image';
 			writefile(root + '/dev/' + name, header);
 		}
@@ -31,7 +31,7 @@ function fixture(p) {
 			writefile(root + '/dev/mtd99', (p.selector == 'persist-byte' ? 'ABCD' : '') + sprintf('%c', p.slots[0].flag) + 'tail');
 			symlink('mtd99', root + '/dev/mtdblock99');
 		}
-		if (p.slots[0].root && match(p.slots[0].root, /^mtd/)) writefile(root + '/sys/class/ubi/ubi0/mtd_num', substr(p.slots[0].root, 3));
+		if (p.slots[0].root && match(p.slots[0].root, /^mtd/s)) writefile(root + '/sys/class/ubi/ubi0/mtd_num', substr(p.slots[0].root, 3));
 	}
 	if (p?.selector == 'bootconfig') {
 		let bytes = sprintf('%c%c%c%c',160,161,162,163) + '....' + sprintf('%c%c%c%c',2,0,0,0);
@@ -108,6 +108,17 @@ test('failed writes, selector read failures and failed sync never reboot',()=>{
 	c=fixture(p);c.state.fail_sync=true;
 	eq(execute_select(c,2,1,true),9);ok(!length(filter(c.commands,a=>a[0]=='/sbin/reboot')));
 	c=fixture(p);c.env.boot_part='unrecognized';eq(probe(c).supported,false);eq(execute_select(c,2,1,true),8);
+});
+test('a damaged environment, for which the tool shows its own defaults, is neither trusted nor written',()=>{
+	// uboot-envtools 2025.10-r2: this warning, then a default or "not defined"; fw_setenv would store the defaults.
+	let warning='Warning: Bad CRC, using default environment\n';
+	for(let p in filter(profiles,p=>length(p.variables))){
+		let c=fixture(p);let intact=c.exec;
+		c.exec=argv=>{let r=intact(argv);return index(argv[0],'/usr/sbin/fw_print')==0?{...r,out:warning+r.out}:r;};
+		eq(probe(c).supported,false,p.name);
+		ok(execute_select(c,2,1,true)!=0,p.name);
+		ok(!length(filter(c.commands,a=>index(a[0],'/usr/sbin/fw_set')==0||a[0]=='/sbin/reboot')),p.name);
+	}
 });
 test('power off requires explicit confirmation; executor only syncs and powers off',()=>{
 	let c=fixture(null);

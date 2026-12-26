@@ -3,31 +3,52 @@
 <script lang="ts">
 	import { Eye, Pencil, Plus, Radar, Settings2, Trash2 } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { isRpcError, type ScanResult, type WifiStation, type WirelessRadio } from '@nuci/rpc';
+	import { type ScanResult, type WifiStation, type WirelessRadio } from '@nuci/rpc';
 	import {
+		Alert,
+		asString,
+		Badge,
+		Button,
 		DataTable,
+		errorText,
+		Fields,
 		Form,
 		formatDuration,
+		Loading,
 		Modal,
 		Page,
+		poll,
 		Section,
 		Select,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
-		poll,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { setZone, zoneOf, zones } from '../../lib/firewall';
 	import { rpc, uci } from '../../lib/services';
+	import { fixed } from '../../lib/number';
 	import { session } from '../../lib/session.svelte';
+	import { remember } from '../../lib/undo';
+	import {
+		CHANNELS,
+		countryError,
+		encryptionLabel,
+		HTMODES,
+		keyError,
+		needsKey,
+		ssidError,
+	} from '../../lib/wifi';
+	import { wifiEncryptions } from '../system/setup';
 
 	let status = $state<Record<string, WirelessRadio>>({});
 	let stations = $state<WifiStation[]>([]);
 	let error = $state('');
 	let radioEdit = $state<string | null>(null);
 	let ifaceEdit = $state<{ name: string; isNew: boolean } | null>(null);
+	/** Puts back an entry's options when its dialog is cancelled. */
+	let undo = () => {};
 	let scanRadio = $state<string | null>(null);
 	let scanning = $state(false);
 	let results = $state<ScanResult[]>([]);
@@ -37,9 +58,9 @@
 	let joinKey = $state('');
 	let joinNet = $state('wwan');
 	let joinZone = $state('wan');
-	let valid = $state(true);
 	let radioForm = $state<{ reveal(): boolean }>();
 	let ifaceForm = $state<{ reveal(): boolean }>();
+	let joinForm = $state<{ reveal(): boolean }>();
 
 	const writable = $derived(session.canWriteUci('wireless'));
 	const radios = $derived(uci.sections('wireless', 'wifi-device'));
@@ -51,35 +72,19 @@
 			.map((i) => i['.name'])
 			.filter((n) => n !== 'loopback'),
 	);
-	const CHANNELS: Record<string, number[]> = {
-		'2g': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-		'5g': [
-			36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140,
-			144, 149, 153, 157, 161, 165,
-		],
-		'6g': Array.from({ length: 59 }, (_, i) => 1 + i * 4),
+	/** The offered values, and the stored one if it is something else. */
+	const encryptionOptions = (stored: unknown) => {
+		const offered = ['none', 'psk2', 'psk-mixed', 'sae', 'sae-mixed', 'owe'];
+		if (stored && !offered.includes(String(stored))) offered.push(String(stored));
+		return offered.map((e) => ({ value: e, label: encryptionLabel(e) }));
 	};
-	const HTMODES = [
-		'HT20',
-		'HT40',
-		'VHT20',
-		'VHT40',
-		'VHT80',
-		'VHT160',
-		'HE20',
-		'HE40',
-		'HE80',
-		'HE160',
-		'EHT20',
-		'EHT40',
-		'EHT80',
-		'EHT160',
-		'EHT320',
-	];
-	const ENCRYPTION = ['none', 'psk2', 'psk-mixed', 'sae', 'sae-mixed', 'owe'];
-	const needsKey = (enc: unknown) => /^(psk|sae)/.test(String(enc ?? 'none'));
-	const keyValid = (enc: unknown) => (v: string) =>
-		!needsKey(enc) ? null : v.length < 8 || v.length > 63 ? 'wireless.key_invalid' : null;
+	const modeOptions = (stored: unknown) => {
+		const offered = ['ap', 'sta'];
+		if (stored && !offered.includes(String(stored))) offered.push(String(stored));
+		return offered.map((m) => ({ value: m, label: t(`wireless.modes.${m}`) }));
+	};
+	/** Meshes have an ID instead of an SSID. */
+	const nameOf = (i: Record<string, unknown>) => String(i.ssid ?? i.mesh_id ?? '—');
 
 	async function refresh() {
 		try {
@@ -90,14 +95,12 @@
 			status = st;
 			stations = sta;
 		} catch (e) {
-			error = isRpcError(e) ? t(e.messageKey) : String(e);
+			error = errorText(e);
 		}
 	}
 
 	onMount(() => {
-		uci.load('wireless', 'network', 'firewall').catch(
-			(e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)),
-		);
+		uci.load('wireless', 'network', 'firewall').catch((e) => (error = errorText(e)));
 		return poll(refresh, 5000);
 	});
 
@@ -106,7 +109,13 @@
 			'wireless',
 			'wifi-iface',
 			undefined,
-			{ device: radio, mode: 'ap', ssid: 'OpenWrt', network: 'lan', encryption: 'psk2' },
+			{
+				device: radio,
+				mode: 'ap',
+				ssid: 'OpenWrt',
+				network: 'lan',
+				encryption: wifiEncryptions(uci.get('wireless', radio, 'band'))[0]!,
+			},
 			{ draft: true },
 		);
 		ifaceEdit = { name, isNew: true };
@@ -117,8 +126,33 @@
 		if (ifaceEdit?.isNew) {
 			if (cancel) uci.remove('wireless', ifaceEdit.name);
 			else uci.confirmDraft('wireless', ifaceEdit.name);
-		}
+		} else if (cancel) undo();
 		ifaceEdit = null;
+	}
+
+	function editIface(name: string) {
+		undo = remember(uci, 'wireless', name);
+		ifaceEdit = { name, isNew: false };
+	}
+
+	function editRadio(name: string) {
+		undo = remember(uci, 'wireless', name);
+		radioEdit = name;
+	}
+
+	function closeRadio(cancel: boolean) {
+		if (!cancel && radioForm && !radioForm.reveal()) return;
+		if (cancel) undo();
+		radioEdit = null;
+	}
+
+	/** Channel and width of the old band mean nothing (or something else) in the new one. */
+	function changeBand(radio: string, band: string) {
+		const channel = String(uci.get('wireless', radio, 'channel') ?? 'auto');
+		if (!CHANNELS[band]?.includes(Number(channel)))
+			uci.set('wireless', radio, 'channel', 'auto');
+		if (!HTMODES[band]?.includes(String(uci.get('wireless', radio, 'htmode') ?? '')))
+			uci.set('wireless', radio, 'htmode', HTMODES[band]?.[0] ?? null);
 	}
 
 	// Leaving the page with the add dialog open discards the draft.
@@ -135,7 +169,7 @@
 				(a, b) => (b.signal ?? -999) - (a.signal ?? -999),
 			);
 		} catch (e) {
-			toasts.error(isRpcError(e) ? t(e.messageKey) : String(e));
+			toasts.error(errorText(e));
 		} finally {
 			scanning = false;
 		}
@@ -145,7 +179,7 @@
 		const e = r.encryption;
 		if (!e?.enabled) return 'none';
 		const auth = e.authentication ?? [];
-		if (auth.includes('sae')) return 'sae';
+		if (auth.includes('sae')) return auth.includes('psk') ? 'sae-mixed' : 'sae';
 		if (auth.includes('owe')) return 'owe';
 		if (auth.includes('psk')) return (e.wpa ?? []).includes(2) ? 'psk2' : 'psk';
 		return 'unsupported';
@@ -158,7 +192,7 @@
 	}
 
 	function doJoin() {
-		if (!join) return;
+		if (!join || !joinForm?.reveal()) return;
 		if (!uci.getSection('network', joinNet))
 			uci.add('network', 'interface', joinNet, { proto: 'dhcp' });
 		if (joinZone && zoneOf(uci, joinNet) !== joinZone) setZone(uci, joinNet, joinZone);
@@ -181,10 +215,12 @@
 </script>
 
 <Page title={t('wireless.title')} description={t('wireless.description')} readonly={!writable}>
-	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
-	{#if uci.isLoaded('wireless') && !radios.length}
+	{#if error}<Alert kind="error">{error}</Alert>{/if}
+	{#if !uci.isLoaded('wireless')}
+		{#if !error}<Loading />{/if}
+	{:else if !radios.length}
 		<Section
-			><p class="text-base-content/70" data-testid="no-radios">
+			><p class="text-base-content/70 text-sm" data-testid="no-radios">
 				{t('overview.no_wireless')}
 			</p></Section
 		>
@@ -192,227 +228,198 @@
 	{#each radios as r (r['.name'])}
 		{@const radio = r['.name']}
 		{@const st = radioStatus(radio)}
-		<Section title={radio} testid="radio-{radio}">
+		<Section
+			title={radio}
+			description={t('wireless.summary', {
+				band: r.band ? t(`wireless.bands.${String(r.band)}`) : '—',
+				channel: String(r.channel ?? 'auto'),
+				htmode: String(r.htmode ?? '—'),
+				country: String(r.country ?? '—'),
+			})}
+			testid="radio-{radio}"
+		>
 			{#snippet actions()}
-				<span class="badge {st?.up ? 'badge-success' : 'badge-ghost'}"
-					>{st?.up ? t('overview.up') : t('overview.down')}</span
+				<Badge kind={st?.up ? 'success' : 'neutral'}
+					>{st?.up ? t('overview.up') : t('overview.down')}</Badge
 				>
 			{/snippet}
-			<p class="text-sm">
-				{t('wireless.summary', {
-					band: String(r.band ?? '?'),
-					channel: String(r.channel ?? 'auto'),
-					htmode: String(r.htmode ?? '—'),
-					country: String(r.country ?? '—'),
-				})}
-			</p>
-			<div class="flex flex-wrap items-center gap-2">
-				<Toggle
-					label={t('wireless.radio_enabled')}
-					uci="wireless.{radio}.disabled"
-					on="0"
-					off="1"
-					default={true}
-					testid="radio-{radio}-enabled"
-				/>
-				<button type="button" class="btn btn-sm" onclick={() => (radioEdit = radio)}
-					><Settings2 size={14} aria-hidden="true" />{t('wireless.configure')}</button
-				>
-				<button
-					type="button"
-					class="btn btn-sm"
+			<Toggle
+				label={t('wireless.radio_enabled')}
+				uci="wireless.{radio}.disabled"
+				on="0"
+				off="1"
+				default={true}
+				testid="radio-{radio}-enabled"
+			/>
+			<DataTable
+				testid="radio-{radio}-ifaces"
+				rows={ifacesOf(radio)}
+				rowKey={(i) => i['.name']}
+				empty={t('wireless.no_networks')}
+				columns={[
+					{ key: 'ssid', label: t('wireless.ssid') },
+					{ key: 'mode', label: t('wireless.mode') },
+					{ key: 'network', label: t('network.network') },
+					{ key: 'encryption', label: t('wireless.encryption') },
+					{ key: 'status', label: t('overview.col.status') },
+					{ key: 'actions', label: '', align: 'right' },
+				]}
+			>
+				{#snippet cell(i, c)}
+					{@const name = nameOf(i)}
+					{#if c.key === 'ssid'}<span class="font-medium">{name}</span>
+					{:else if c.key === 'mode'}{t(`wireless.modes.${String(i.mode ?? 'ap')}`)}
+					{:else if c.key === 'network'}{asString(i.network as string | string[]) || '—'}
+					{:else if c.key === 'encryption'}{encryptionLabel(i.encryption)}
+					{:else if c.key === 'status'}
+						{@const up = ifaceUp(radio, i['.name'])}
+						{#if i.disabled === '1'}<Badge>{t('wireless.disabled')}</Badge>
+						{:else if up?.ifname}<Badge kind="success" mono>{up.ifname}</Badge>
+						{:else}<Badge>{t('network.not_applied')}</Badge>{/if}
+					{:else}
+						<div class="flex justify-end gap-1">
+							<Button
+								kind="ghost"
+								size="xs"
+								icon={writable ? Pencil : Eye}
+								label={t(writable ? 'ui.edit_entry' : 'ui.view_entry', { name })}
+								onclick={() => editIface(i['.name'])}
+							/>
+							{#if writable}
+								<Button
+									kind="ghost-danger"
+									size="xs"
+									icon={Trash2}
+									label={t('ui.delete_entry', { name })}
+									onclick={() => uci.remove('wireless', i['.name'])}
+								/>
+							{/if}
+						</div>
+					{/if}
+				{/snippet}
+			</DataTable>
+			<div class="flex flex-wrap gap-2">
+				{#if writable}
+					<Button icon={Plus} onclick={() => addIface(radio)} testid="radio-{radio}-add"
+						>{t('wireless.add_network')}</Button
+					>
+				{/if}
+				<Button
+					kind="ghost"
+					icon={Radar}
 					onclick={() => scan(radio)}
 					disabled={!session.acl.canCall('nuci.wifi', 'scan')}
-					data-testid="radio-{radio}-scan"
-					><Radar size={14} aria-hidden="true" />{t('wireless.scan')}</button
+					testid="radio-{radio}-scan">{t('wireless.scan')}</Button
 				>
-				{#if writable}<button
-						type="button"
-						class="btn btn-sm"
-						onclick={() => addIface(radio)}
-						data-testid="radio-{radio}-add"
-						><Plus size={14} aria-hidden="true" />{t('wireless.add_network')}</button
-					>{/if}
-			</div>
-			<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				class="overflow-x-auto"
-				role="region"
-				tabindex="0"
-				aria-label={t('ui.table.region')}
-			>
-				<table class="table-sm nuci-stack table" data-testid="radio-{radio}-ifaces">
-					<thead
-						><tr
-							><th>{t('wireless.ssid')}</th><th>{t('wireless.mode')}</th><th
-								>{t('network.network')}</th
-							><th>{t('wireless.encryption')}</th><th>{t('overview.col.status')}</th
-							><th><span class="sr-only">{t('ui.actions')}</span></th></tr
-						></thead
-					>
-					<tbody>
-						{#each ifacesOf(radio) as i (i['.name'])}
-							{@const up = ifaceUp(radio, i['.name'])}
-							<tr>
-								<td class="font-medium" data-label={t('wireless.ssid')}>{i.ssid}</td
-								>
-								<td data-label={t('wireless.mode')}
-									>{t(`wireless.modes.${i.mode ?? 'ap'}`)}</td
-								>
-								<td data-label={t('network.network')}
-									>{Array.isArray(i.network)
-										? i.network.join(' ')
-										: (i.network ?? '—')}</td
-								>
-								<td data-label={t('wireless.encryption')}
-									>{t(`wireless.enc.${i.encryption ?? 'none'}`)}</td
-								>
-								<td data-label={t('overview.col.status')}>
-									{#if i.disabled === '1'}<span class="badge badge-ghost badge-sm"
-											>{t('wireless.disabled')}</span
-										>
-									{:else if up?.ifname}<span
-											class="badge badge-success badge-sm font-mono"
-											>{up.ifname}</span
-										>
-									{:else}<span class="badge badge-ghost badge-sm"
-											>{t('network.not_applied')}</span
-										>{/if}
-								</td>
-								<td class="text-right whitespace-nowrap">
-									<button
-										type="button"
-										class="btn btn-ghost btn-xs"
-										aria-label={t(
-											writable ? 'ui.edit_entry' : 'ui.view_entry',
-											{
-												name: String(i.ssid),
-											},
-										)}
-										onclick={() =>
-											(ifaceEdit = { name: i['.name'], isNew: false })}
-										>{#if writable}<Pencil
-												size={14}
-												aria-hidden="true"
-											/>{:else}<Eye
-												size={14}
-												aria-hidden="true"
-											/>{/if}</button
-									>
-									{#if writable}<button
-											type="button"
-											class="btn btn-ghost btn-xs"
-											aria-label={t('ui.delete_entry', {
-												name: String(i.ssid),
-											})}
-											onclick={() => uci.remove('wireless', i['.name'])}
-											><Trash2 size={14} aria-hidden="true" /></button
-										>{/if}
-								</td>
-							</tr>
-						{:else}
-							<tr
-								><td colspan="6" class="text-base-content/70 text-center"
-									>{t('wireless.no_networks')}</td
-								></tr
-							>
-						{/each}
-					</tbody>
-				</table>
+				<Button
+					kind="ghost"
+					icon={writable ? Settings2 : Eye}
+					onclick={() => editRadio(radio)}
+					testid="radio-{radio}-configure">{t('wireless.configure')}</Button
+				>
 			</div>
 		</Section>
 	{/each}
 
-	<Section title={t('wireless.stations')}>
-		<DataTable
-			testid="stations"
-			rows={stations}
-			rowKey={(s) => `${s.device}-${s.mac}`}
-			empty={t('wireless.no_stations')}
-			columns={[
-				{ key: 'hostname', label: t('overview.col.hostname'), sortable: true },
-				{ key: 'mac', label: t('network.macaddr') },
-				{ key: 'ssid', label: t('wireless.ssid') },
-				{
-					key: 'signal',
-					label: t('realtime.signal_level'),
-					align: 'right',
-					sortable: true,
-				},
-				{ key: 'rate', label: t('realtime.bitrate'), align: 'right' },
-				{ key: 'connected_time', label: t('wireless.connected'), align: 'right' },
-			]}
-		>
-			{#snippet cell(s, c)}
-				{#if c.key === 'hostname'}{s.hostname ?? (s.ipv4[0] || '—')}
-				{:else if c.key === 'mac'}<span class="font-mono text-xs">{s.mac}</span>
-				{:else if c.key === 'signal'}{signal(s.signal)}
-				{:else if c.key === 'rate'}{s.rx_rate
-						? `${(s.rx_rate / 1000).toFixed(1)} / ${((s.tx_rate ?? 0) / 1000).toFixed(1)} Mbit/s`
-						: '—'}
-				{:else if c.key === 'connected_time'}{formatDuration(s.connected_time)}
-				{:else}{s.ssid ?? s.device}{/if}
-			{/snippet}
-		</DataTable>
-	</Section>
+	{#if radios.length}
+		<Section title={t('wireless.stations')}>
+			<DataTable
+				testid="stations"
+				rows={stations}
+				rowKey={(s) => `${s.device}-${s.mac}`}
+				empty={t('wireless.no_stations')}
+				columns={[
+					{ key: 'hostname', label: t('overview.col.hostname'), sortable: true },
+					{ key: 'mac', label: t('network.macaddr') },
+					{ key: 'ssid', label: t('wireless.ssid') },
+					{
+						key: 'signal',
+						label: t('realtime.signal_level'),
+						align: 'right',
+						sortable: true,
+					},
+					{ key: 'rate', label: t('realtime.bitrate'), align: 'right' },
+					{ key: 'connected_time', label: t('wireless.connected'), align: 'right' },
+				]}
+			>
+				{#snippet cell(s, c)}
+					{#if c.key === 'hostname'}{s.hostname ?? (s.ipv4[0] || '—')}
+					{:else if c.key === 'mac'}<span class="font-mono text-xs">{s.mac}</span>
+					{:else if c.key === 'signal'}{signal(s.signal)}
+					{:else if c.key === 'rate'}{s.rx_rate
+							? `${fixed(s.rx_rate / 1000, 1)} / ${fixed((s.tx_rate ?? 0) / 1000, 1)} Mbit/s`
+							: '—'}
+					{:else if c.key === 'connected_time'}{formatDuration(s.connected_time)}
+					{:else}{s.ssid ?? s.device}{/if}
+				{/snippet}
+			</DataTable>
+		</Section>
+	{/if}
 </Page>
 
 <Modal
 	open={radioEdit !== null}
 	title={t('wireless.configure_radio', { radio: radioEdit ?? '' })}
-	onclose={() => (radioEdit = null)}
+	onclose={() => closeRadio(true)}
+	testid="radio-editor"
 >
 	{#if radioEdit}
-		{@const band = String(uci.get('wireless', radioEdit, 'band') ?? '2g')}
-		<Form bind:valid bind:this={radioForm}>
-			<Select
-				label={t('wireless.band')}
-				uci="wireless.{radioEdit}.band"
-				options={['2g', '5g', '6g'].map((b) => ({
-					value: b,
-					label: t(`wireless.bands.${b}`),
-				}))}
-			/>
-			<Select
-				label={t('wireless.channel')}
-				uci="wireless.{radioEdit}.channel"
-				options={[
-					{ value: 'auto', label: t('wireless.auto') },
-					...(CHANNELS[band] ?? []).map((c) => ({ value: String(c), label: String(c) })),
-				]}
-				testid="radio-channel"
-			/>
-			<Select
-				label={t('wireless.htmode')}
-				uci="wireless.{radioEdit}.htmode"
-				options={HTMODES.map((h) => ({ value: h, label: h }))}
-				placeholder={t('proto.default')}
-			/>
-			<TextField
-				label={t('wireless.country')}
-				uci="wireless.{radioEdit}.country"
-				validate={(v) =>
-					v === '' || /^[A-Z]{2}$/.test(v) ? null : 'wireless.country_invalid'}
-				description={t('wireless.country_help')}
-				placeholder="US"
-			/>
-			<TextField
-				label={t('wireless.txpower')}
-				uci="wireless.{radioEdit}.txpower"
-				validate={validators.integer(0, 40)}
-				placeholder={t('wireless.auto')}
-			/>
+		{@const radio = radioEdit}
+		{@const band = String(uci.get('wireless', radio, 'band') ?? '2g')}
+		<Form bind:this={radioForm}>
+			<Fields>
+				<Select
+					label={t('wireless.band')}
+					uci="wireless.{radio}.band"
+					options={['2g', '5g', '6g'].map((b) => ({
+						value: b,
+						label: t(`wireless.bands.${b}`),
+					}))}
+					onchange={(b) => changeBand(radio, b)}
+				/>
+				<Select
+					label={t('wireless.channel')}
+					uci="wireless.{radio}.channel"
+					options={[
+						{ value: 'auto', label: t('wireless.auto') },
+						...(CHANNELS[band] ?? []).map((c) => ({
+							value: String(c),
+							label: String(c),
+						})),
+					]}
+					testid="radio-channel"
+				/>
+				<Select
+					label={t('wireless.htmode')}
+					uci="wireless.{radio}.htmode"
+					options={(HTMODES[band] ?? []).map((h) => ({ value: h, label: h }))}
+					placeholder={t('proto.default')}
+				/>
+				<TextField
+					label={t('wireless.country')}
+					uci="wireless.{radio}.country"
+					validate={(v) => (v === '' ? null : countryError(v))}
+					description={t('wireless.country_help')}
+					placeholder="US"
+				/>
+				<TextField
+					label={t('wireless.txpower')}
+					uci="wireless.{radio}.txpower"
+					validate={validators.integer(0, 40)}
+					placeholder={t('wireless.auto')}
+				/>
+			</Fields>
 		</Form>
 	{/if}
 	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-primary"
-			onclick={() => {
-				if (!radioForm || radioForm.reveal()) radioEdit = null;
-			}}>{t('ui.done')}</button
+		<Button kind="ghost" onclick={() => closeRadio(true)}
+			>{t(writable ? 'ui.cancel' : 'ui.close')}</Button
 		>
+		{#if writable}
+			<Button kind="primary" onclick={() => closeRadio(false)} testid="radio-editor-done"
+				>{t('ui.done')}</Button
+			>
+		{/if}
 	{/snippet}
 </Modal>
 
@@ -425,66 +432,81 @@
 	{#if ifaceEdit}
 		{@const s = ifaceEdit.name}
 		{@const enc = uci.get('wireless', s, 'encryption')}
-		<Form bind:valid bind:this={ifaceForm}>
-			<Select
-				label={t('wireless.mode')}
-				uci="wireless.{s}.mode"
-				options={['ap', 'sta'].map((m) => ({ value: m, label: t(`wireless.modes.${m}`) }))}
-				testid="wifi-mode"
-			/>
-			<TextField
-				label={t('wireless.ssid')}
-				uci="wireless.{s}.ssid"
-				validate={(v) => (v.length < 1 || v.length > 32 ? 'wireless.ssid_invalid' : null)}
-				testid="wifi-ssid"
-			/>
-			<Select
-				label={t('network.network')}
-				uci="wireless.{s}.network"
-				options={[
-					{ value: '', label: t('wireless.no_network') },
-					...networks.map((n) => ({ value: n, label: n })),
-				]}
-				testid="wifi-network"
-			/>
-			<Select
-				label={t('wireless.encryption')}
-				uci="wireless.{s}.encryption"
-				options={ENCRYPTION.map((e) => ({ value: e, label: t(`wireless.enc.${e}`) }))}
-				testid="wifi-encryption"
-			/>
-			{#if needsKey(enc)}
-				<TextField
-					label={t('wireless.key')}
-					uci="wireless.{s}.key"
-					type="password"
-					validate={keyValid(enc)}
-					testid="wifi-key"
+		{@const mode = uci.get('wireless', s, 'mode')}
+		<Form bind:this={ifaceForm}>
+			<Fields>
+				<Select
+					label={t('wireless.mode')}
+					uci="wireless.{s}.mode"
+					options={modeOptions(mode)}
+					testid="wifi-mode"
 				/>
-			{/if}
-			<Toggle label={t('wireless.hidden')} uci="wireless.{s}.hidden" default={false} />
-			<Toggle
-				label={t('wireless.iface_enabled')}
-				uci="wireless.{s}.disabled"
-				on="0"
-				off="1"
-				default={true}
-				testid="wifi-enabled"
-			/>
+				{#if mode === 'mesh'}
+					<TextField
+						label={t('wireless.mesh_id')}
+						uci="wireless.{s}.mesh_id"
+						validate={ssidError}
+					/>
+				{:else}
+					<TextField
+						label={t('wireless.ssid')}
+						uci="wireless.{s}.ssid"
+						validate={ssidError}
+						testid="wifi-ssid"
+					/>
+				{/if}
+				<Select
+					label={t('network.network')}
+					uci="wireless.{s}.network"
+					options={[
+						{ value: '', label: t('wireless.no_network') },
+						...networks.map((n) => ({ value: n, label: n })),
+					]}
+					testid="wifi-network"
+				/>
+				<Select
+					label={t('wireless.encryption')}
+					uci="wireless.{s}.encryption"
+					options={encryptionOptions(enc)}
+					testid="wifi-encryption"
+				/>
+				{#if needsKey(enc)}
+					<TextField
+						label={t('wireless.key')}
+						uci="wireless.{s}.key"
+						type="password"
+						autocomplete="new-password"
+						validate={keyError}
+						testid="wifi-key"
+					/>
+				{/if}
+				{#if (mode ?? 'ap') === 'ap'}
+					<Toggle
+						label={t('wireless.hidden')}
+						uci="wireless.{s}.hidden"
+						default={false}
+					/>
+				{/if}
+				<Toggle
+					label={t('wireless.iface_enabled')}
+					uci="wireless.{s}.disabled"
+					on="0"
+					off="1"
+					default={true}
+					testid="wifi-enabled"
+				/>
+			</Fields>
 		</Form>
 	{/if}
 	{#snippet actions()}
-		{#if ifaceEdit?.isNew}<button
-				type="button"
-				class="btn btn-ghost"
-				onclick={() => closeIface(true)}>{t('ui.cancel')}</button
-			>{/if}
-		<button
-			type="button"
-			class="btn btn-primary"
-			onclick={() => closeIface(false)}
-			data-testid="iface-editor-done">{t('ui.done')}</button
+		<Button kind="ghost" onclick={() => closeIface(true)}
+			>{t(writable ? 'ui.cancel' : 'ui.close')}</Button
 		>
+		{#if writable}
+			<Button kind="primary" onclick={() => closeIface(false)} testid="iface-editor-done"
+				>{t('ui.done')}</Button
+			>
+		{/if}
 	{/snippet}
 </Modal>
 
@@ -495,61 +517,44 @@
 	testid="scan-modal"
 >
 	{#if scanning}
-		<div class="flex justify-center p-6" role="status">
-			<span class="loading loading-spinner" role="img" aria-label={t('wireless.scanning')}
-			></span>
-		</div>
-	{:else if !results.length}
-		<p class="text-base-content/70">{t('wireless.scan_empty')}</p>
+		<Loading label={t('wireless.scanning')} />
 	{:else}
-		<div class="overflow-x-auto">
-			<table class="table-sm nuci-stack table" data-testid="scan-results">
-				<thead
-					><tr
-						><th>{t('wireless.ssid')}</th><th>{t('wireless.channel')}</th><th
-							>{t('realtime.signal_level')}</th
-						><th>{t('wireless.encryption')}</th><th></th></tr
-					></thead
-				>
-				<tbody>
-					{#each results as r (r.bssid)}
-						<tr>
-							<td class="font-medium" data-label={t('wireless.ssid')}>
-								<div>
-									{r.ssid || t('wireless.hidden_ssid')}
-									<div class="text-base-content/70 font-mono text-xs">
-										{r.bssid}
-									</div>
-								</div>
-							</td>
-							<td data-label={t('wireless.channel')}>{r.channel ?? '—'}</td>
-							<td data-label={t('realtime.signal_level')}>{signal(r.signal)}</td>
-							<td data-label={t('wireless.encryption')}
-								>{t(`wireless.enc.${encOf(r)}`)}</td
-							>
-							<td
-								>{#if writable && r.ssid && encOf(r) !== 'unsupported'}<button
-										type="button"
-										class="btn btn-xs btn-primary"
-										onclick={() => startJoin(r)}
-										aria-label={t('wireless.join_ssid', { ssid: r.ssid })}
-										>{t('wireless.join')}</button
-									>{/if}</td
-							>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<DataTable
+			testid="scan-results"
+			rows={results}
+			rowKey={(r) => r.bssid}
+			empty={t('wireless.scan_empty')}
+			columns={[
+				{ key: 'ssid', label: t('wireless.ssid') },
+				{ key: 'channel', label: t('wireless.channel') },
+				{ key: 'signal', label: t('realtime.signal_level') },
+				{ key: 'encryption', label: t('wireless.encryption') },
+				...(writable ? [{ key: 'join', label: '', align: 'right' as const }] : []),
+			]}
+		>
+			{#snippet cell(r, c)}
+				{#if c.key === 'ssid'}
+					<div>
+						<div class="font-medium">{r.ssid || t('wireless.hidden_ssid')}</div>
+						<div class="text-base-content/70 font-mono text-xs">{r.bssid}</div>
+					</div>
+				{:else if c.key === 'channel'}{r.channel ?? '—'}
+				{:else if c.key === 'signal'}{signal(r.signal)}
+				{:else if c.key === 'encryption'}{encryptionLabel(encOf(r))}
+				{:else if r.ssid && encOf(r) !== 'unsupported'}
+					<Button
+						size="xs"
+						label={t('wireless.join_ssid', { ssid: r.ssid })}
+						onclick={() => startJoin(r)}>{t('wireless.join')}</Button
+					>
+				{/if}
+			{/snippet}
+		</DataTable>
 	{/if}
 	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-ghost"
-			disabled={scanning}
-			onclick={() => scanRadio && scan(scanRadio)}>{t('wireless.rescan')}</button
-		>
-		<button type="button" class="btn" onclick={() => (scanRadio = null)}>{t('ui.close')}</button
+		<Button kind="ghost" onclick={() => (scanRadio = null)}>{t('ui.close')}</Button>
+		<Button disabled={scanning} onclick={() => scanRadio && scan(scanRadio)}
+			>{t('wireless.rescan')}</Button
 		>
 	{/snippet}
 </Modal>
@@ -561,43 +566,38 @@
 	testid="join-modal"
 >
 	{#if join}
-		<Form bind:valid>
-			{#if needsKey(join.encryption)}
+		<Form bind:this={joinForm} onsubmit={doJoin}>
+			<Fields>
+				{#if needsKey(join.encryption)}
+					<TextField
+						label={t('wireless.key')}
+						type="password"
+						autocomplete="off"
+						bind:value={joinKey}
+						validate={keyError}
+						testid="join-key"
+					/>
+				{/if}
 				<TextField
-					label={t('wireless.key')}
-					type="password"
-					bind:value={joinKey}
-					validate={keyValid(join.encryption)}
-					testid="join-key"
+					label={t('wireless.join_network')}
+					bind:value={joinNet}
+					validate={(v) =>
+						/^[A-Za-z0-9_]{1,15}$/.test(v) ? null : 'network.iface_name_invalid'}
+					description={t('wireless.join_network_help')}
 				/>
-			{/if}
-			<TextField
-				label={t('wireless.join_network')}
-				bind:value={joinNet}
-				validate={(v) =>
-					/^[A-Za-z0-9_]{1,15}$/.test(v) ? null : 'network.iface_name_invalid'}
-				description={t('wireless.join_network_help')}
-			/>
-			<Select
-				label={t('network.firewall_zone')}
-				bind:value={joinZone}
-				options={[
-					{ value: '', label: t('network.no_zone') },
-					...zones(uci).map((z) => ({ value: z.name, label: z.name })),
-				]}
-			/>
+				<Select
+					label={t('network.firewall_zone')}
+					bind:value={joinZone}
+					options={[
+						{ value: '', label: t('network.no_zone') },
+						...zones(uci).map((z) => ({ value: z.name, label: z.name })),
+					]}
+				/>
+			</Fields>
 		</Form>
 	{/if}
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (join = null)}
-			>{t('ui.cancel')}</button
-		>
-		<button
-			type="button"
-			class="btn btn-primary"
-			disabled={!valid || (join !== null && needsKey(join.encryption) && !joinKey)}
-			onclick={doJoin}
-			data-testid="join-submit">{t('wireless.join')}</button
-		>
+		<Button kind="ghost" onclick={() => (join = null)}>{t('ui.cancel')}</Button>
+		<Button kind="primary" onclick={doJoin} testid="join-submit">{t('wireless.join')}</Button>
 	{/snippet}
 </Modal>

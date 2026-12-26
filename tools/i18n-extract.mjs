@@ -8,7 +8,9 @@
 //       existing translations, new ones empty ("" falls back to English)
 //
 // Keys built at runtime (t(`wireless.enc.${x}`)) are recognised by their
-// literal prefix, so they are not reported as unused.
+// literal prefix, those built from another key (`${label}_help`) by their
+// ending, so they are not reported as unused. The catalogs of the apps are
+// checked the same way.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -29,19 +31,33 @@ function* files(dir) {
 	}
 }
 
-const used = new Set();
-const prefixes = new Set();
-for (const dir of DIRS) {
-	for (const f of files(join(ROOT, dir))) {
-		const src = readFileSync(f, 'utf8');
-		for (const m of src.matchAll(/['"`]([a-z][a-z0-9_]*(?:\.[a-z0-9_-]+)+)['"`]/gi))
-			used.add(m[1]);
-		for (const m of src.matchAll(/`([a-z][a-z0-9_]*(?:\.[a-z0-9_-]+)*[._-])\$\{/gi))
-			prefixes.add(m[1]);
+/** The keys that the sources in these directories name, whole or by their literal prefix. */
+function usage(dirs) {
+	const used = new Set();
+	const prefixes = new Set();
+	const suffixes = new Set();
+	for (const dir of dirs) {
+		for (const f of files(join(ROOT, dir))) {
+			const src = readFileSync(f, 'utf8');
+			for (const m of src.matchAll(/['"`]([a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)+)['"`]/gi))
+				used.add(m[1]);
+			for (const m of src.matchAll(/`([a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*[._-])\$\{/gi))
+				prefixes.add(m[1]);
+			for (const m of src.matchAll(/\}([._-][a-z0-9_.-]+)`/gi)) suffixes.add(m[1]);
+		}
 	}
+	const known = (k) => used.has(k) || [...prefixes].some((p) => k.startsWith(p));
+	return (k) =>
+		known(k) || [...suffixes].some((s) => k.endsWith(s) && known(k.slice(0, -s.length)));
 }
 
-const isUsed = (k) => used.has(k) || [...prefixes].some((p) => k.startsWith(p));
+const APPS = readdirSync(join(ROOT, 'apps'))
+	.filter((d) => d.startsWith('nuci-app-') && existsSync(join(ROOT, 'apps', d, 'src/en.json')))
+	.map((d) => join('apps', d, 'src'));
+const inCore = usage(DIRS);
+const inApps = usage(APPS);
+// Apps use the host's catalog for the shared texts only.
+const isUsed = (k) => inCore(k) || (k.startsWith('ui.') && inApps(k));
 const arg = process.argv.indexOf('--template');
 
 if (arg > 0) {
@@ -67,5 +83,13 @@ if (arg > 0) {
 		.sort();
 	console.log(`${Object.keys(catalog).length} keys, ${unused.length} unused`);
 	for (const k of unused) console.log(`  unused: ${k}`);
+	for (const dir of APPS) {
+		const own = usage([dir]);
+		const manifest = readFileSync(join(ROOT, dir, '../manifest.json'), 'utf8');
+		for (const k of Object.keys(JSON.parse(readFileSync(join(ROOT, dir, 'en.json'), 'utf8'))))
+			if (!own(k) && !manifest.includes(`"${k}"`)) unused.push(`${dir}: ${k}`);
+	}
+	const apps = unused.filter((k) => k.startsWith('apps/'));
+	for (const k of apps) console.log(`  unused: ${k}`);
 	process.exit(unused.length ? 1 : 0);
 }

@@ -4,12 +4,16 @@ import {glob,lsdir} from 'fs';
 import {context} from 'nuci.util';
 import {STATUS} from 'nuci.rpc';
 import {start,status as job_status} from 'nuci.job';
-function device_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z0-9_][A-Za-z0-9_.@-]{0,14}$/)!=null;}
+const MAX_RULES=262144;
+// Without the init script nothing reloads the firewall when the settings change; it registers that trigger when it runs.
+const FOLLOW='/etc/init.d/bcp38 enable && exec /etc/init.d/bcp38 start';
+const DEVICE=/^[A-Za-z0-9_][A-Za-z0-9_.@-]*$/s;
+function device_ok(v){return type(v)=='string'&&length(v)<=15&&match(v,DEVICE)!=null;}
 function enabled(v){return index(['1','true','yes','on','enabled'],v)>=0;}
 function network(v){
  if(type(v)!='string')return null;let p=split(v,'/');if(length(p)>2)return null;let parts=split(p[0],'.');if(length(parts)!=4)return null;
- let value=0;for(let n in parts){if(!match(n,/^(0|[1-9][0-9]{0,2})$/)||+n>255)return null;value=value*256+(+n);}
- let prefix=length(p)==2?p[1]:'32';if(!match(prefix,/^[0-9]{1,2}$/)||+prefix>32)return null;
+ let value=0;for(let n in parts){if(!match(n,/^(0|[1-9][0-9]{0,2})$/s)||+n>255)return null;value=value*256+(+n);}
+ let prefix=length(p)==2?p[1]:'32';if(!match(prefix,/^[0-9]{1,2}$/s)||+prefix>32)return null;
  let span=1<<(32-(+prefix));let first=int(value/span)*span;let octets=[];for(let shift in [24,16,8,0])push(octets,int(first/(1<<shift))%256);
  return {first,last:first+span-1,canonical:join('.',octets)+'/'+(+prefix)};
 }
@@ -20,7 +24,7 @@ function config_valid(ctx){
  if(s.enabled!=null&&index(['0','1','false','true','no','yes','off','on','disabled','enabled'],s.enabled)<0)return false;
  if(s.interface&&!device_ok(s.interface)||enabled(s.enabled)&&!device_ok(s.interface))return false;
  if(s.detect_upstream!=null&&index(['0','1'],s.detect_upstream)<0)return false;
- if(s.priority&&(!match(s.priority,/^-?[0-9]+$/)||+s.priority< -2147483648||+s.priority>2147483647))return false;
+ if(s.priority&&(!match(s.priority,/^-?[0-9]+$/s)||+s.priority< -2147483648||+s.priority>2147483647))return false;
  for(let k in ['match','nomatch']){let rows=list(s[k]);if(length(rows)>256)return false;let ranges=[];for(let row in rows){let r=network(row);if(!r)return false;for(let prior in ranges)if(r.first<=prior.last&&prior.first<=r.last)return false;push(ranges,r);}}
  return true;
 }
@@ -39,15 +43,15 @@ function parse_rules(raw){
  return out;
 }
 function status(ctx){
- let c=context(ctx);let text=c.run(['/usr/sbin/nft','-j','list','table','ip','bcp38']);let raw=null;try{if(text&&length(text)<=262144)raw=json(text);}catch(e){}
- let runtime=parse_rules(raw);if(length(text??'')>262144)runtime.truncated=true;
+ let c=context(ctx);let text=c.run(['/usr/sbin/nft','-j','list','table','ip','bcp38'],MAX_RULES+1);let raw=null;let long=length(text??'')>MAX_RULES;try{if(text&&!long)raw=json(text);}catch(e){}
+ let runtime=parse_rules(raw);if(long){runtime.active=true;runtime.truncated=true;}
  let conf=first_config(c);
- return {...runtime,boot:length(glob(c.root+'/etc/rc.d/S*bcp38')??[])>0,devices_available:sort(filter(lsdir(c.root+'/sys/class/net')??[],device_ok)),configured:enabled(conf.first?.enabled),sections:conf.count,config_valid:config_valid(c),job:job_status(c,'bcp38')};
+ return {...runtime,boot:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]bcp38')??[])>0,devices_available:sort(filter(lsdir(c.root+'/sys/class/net')??[],device_ok)),configured:enabled(conf.first?.enabled),sections:conf.count,config_valid:config_valid(c),job:job_status(c,'bcp38')};
 }
 function service(ctx,action){
  if(type(action)!='string'||index(['reload','stop','enable','disable'],action)<0)return STATUS.INVALID_ARGUMENT;
  if(action=='reload'&&!config_valid(ctx))return STATUS.INVALID_ARGUMENT;
- let argv=action=='reload'?['/usr/lib/bcp38/run.sh']:action=='stop'?['/usr/lib/bcp38/run.sh','stop']:['/etc/init.d/bcp38',action];
+ let argv=action=='reload'?['/usr/lib/bcp38/run.sh']:action=='stop'?['/usr/lib/bcp38/run.sh','stop']:action=='enable'?['/bin/sh','-c',FOLLOW]:['/etc/init.d/bcp38','disable'];
  return start(ctx,'bcp38',argv);
 }
 export {device_ok,enabled,network,config_valid,parse_rules,status,service};

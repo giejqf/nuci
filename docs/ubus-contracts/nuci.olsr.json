@@ -1,41 +1,78 @@
 {
 	"object": "nuci.olsr",
-	"package": "nuci-app-olsr",
-	"methods": {
-		"status": {
-			"access": "read",
-			"args": {},
-			"returns": {
-				"v4": "object",
-				"v6": "object",
-				"has_ipip": "boolean",
-				"plugins": "string[]",
-				"networks": "string[]",
-				"job": "object"
-			}
-		},
-		"info": {
-			"access": "read",
-			"args": {
-				"table": "string"
-			},
-			"returns": {
-				"table": "string",
-				"v4": "object|null",
-				"v6": "object|null",
-				"hosts": "object"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"info": {},
 		"service": {
-			"access": "write",
-			"args": {
-				"target": "olsrd|olsrd6",
-				"action": "start|stop|restart|reload|enable|disable"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"target": "String",
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"v4": {
+					"installed": true,
+					"enabled": true,
+					"running": false,
+					"pid": null,
+					"port": 9090,
+					"jsoninfo": false
+				},
+				"v6": {
+					"installed": true,
+					"enabled": true,
+					"running": false,
+					"pid": null,
+					"port": 9090,
+					"jsoninfo": false
+				},
+				"has_ipip": true,
+				"plugins": [
+					"olsrd_arprefresh.so.0.1",
+					"olsrd_dyn_gw.so.0.5",
+					"olsrd_jsoninfo.so.1.1",
+					"olsrd_nameservice.so.0.4",
+					"olsrd_sgwdynspeed.so.1.0.0",
+					"olsrd_txtinfo.so.1.1",
+					"olsrd_watchdog.so.0.1"
+				],
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "olsr",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "info",
+			"args": {},
+			"status": 0,
+			"result": {
+				"v4": null,
+				"v6": null,
+				"hosts": {}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"target": "olsrd",
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

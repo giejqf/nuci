@@ -1,6 +1,10 @@
 #!/bin/sh /etc/rc.common
 # SPDX-License-Identifier: Apache-2.0
 # Reuse the standalone backend's procd integration, normalizing its LAN query.
+[ -f /etc/init.d/antiblock ] || {
+	echo 'antiblock is not installed' >&2
+	exit 1
+}
 . /etc/init.d/antiblock
 config_load() {
 	if [ "$1" = antiblock ] && ! /usr/libexec/nuci/antiblock-check; then

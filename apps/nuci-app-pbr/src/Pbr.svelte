@@ -1,32 +1,50 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
-	Network → Policy routing: pbr's service state (running, gateways, errors
-	and warnings of the last run), its global settings, the routing policies
-	and the DNS policies (uci "policy" and "dns_policy" sections, staged in
-	the host; an apply reloads the running service) and start/stop/enable
-	(nuci.pbr service, a job).
+	Network → Policy routing: pbr's service state (gateways, errors and
+	warnings of the last run), the routing and DNS policies, the global
+	settings (uci "pbr", staged in the host; an apply reloads the running
+	service) and pbr's own status report.
 -->
 <script lang="ts">
-	import { Play, RotateCw, Square } from '@lucide/svelte';
+	import { RefreshCw } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		asList,
+		Alert,
+		Badge,
+		Button,
 		DataTable,
 		DynamicList,
+		Fields,
 		getNuciContext,
+		Loading,
+		Output,
 		poll,
 		Section,
 		SectionList,
 		Select,
+		ServiceControls,
+		Tabs,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
 		type SelectOption,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { pbrApi, type Action, type Message, type Report, type Status } from './api';
+	import { pbrApi, type Message, type Report, type Status } from './api';
+	import {
+		destinations,
+		deviceName,
+		dnsTarget,
+		interfaceName,
+		mark,
+		MESSAGES,
+		ports,
+		protocolHint,
+		sources,
+	} from './pbr';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
@@ -34,611 +52,559 @@
 
 	let st = $state<Status | null>(null);
 	let busy = $state(false);
+	let error = $state('');
+	let tab = $state('policies');
 	let report = $state<Report | null>(null);
-	let reportOpen = $state(false);
-	const canRun = $derived(host.hasAccess('nuci-app-pbr', 'write'));
-	const working = $derived(busy || !!st?.job.running);
-	const loaded = $derived(uci.isLoaded('pbr'));
-	const hasConfig = $derived(loaded && !!uci.getSection('pbr', 'config'));
 
-	// Messages the service reports by code; others show the code and its detail.
-	const KNOWN = new Set([
-		'errorConfigValidation',
-		'errorNoNft',
-		'errorResolverNotSupported',
-		'errorServiceDisabled',
-		'errorNoUplinkGateway',
-		'errorNoUplinkInterface',
-		'errorNftsetNameTooLong',
-		'errorUnexpectedExit',
-		'errorPolicyNoSrcDest',
-		'errorPolicyNoInterface',
-		'errorPolicyNoDns',
-		'errorPolicyProcessNoInterfaceDns',
-		'errorPolicyUnknownInterface',
-		'errorPolicyProcessCMD',
-		'errorFailedSetup',
-		'errorFailedReload',
-		'errorNoGateways',
-		'errorPolicyProcessNoIpv6',
-		'errorPolicyProcessUnknownFwmark',
-		'errorPolicyProcessMismatchFamily',
-		'errorPolicyProcessUnknownProtocol',
-		'errorPolicyProcessInsertionFailed',
-		'errorPolicyProcessInsertionFailedIpv4',
-		'errorPolicyProcessUnknownEntry',
-		'errorInterfaceMarkOverflow',
-		'errorFailedToResolve',
-		'errorNftMainFileInstall',
-		'errorTryFailed',
-		'errorRequiredBinaryMissing',
-		'errorUplinkDown',
-		'errorDefaultFw4TableMissing',
-		'errorDefaultFw4ChainMissing',
-		'warningResolverNotSupported',
-		'warningPolicyProcessCMD',
-		'warningInterfaceRoutingUnknownGateway',
-		'warningDnsmasqInstanceNoConfdir',
-		'warningDhcpLanForce',
-		'warningUplinkDown',
-		'warningIncompatibleDHCPOption6',
-		'warningNetifdMissingInterfaceLocal',
-		'warningBadNftCallsInUserFile',
-		'warningOutdatedPrincipalPackage',
-	]);
-	const message = (m: Message) =>
-		KNOWN.has(m.code)
-			? t(`pbr.msg.${m.code}`, { info: m.info })
-			: t('pbr.msg.unknown', { code: m.code, info: m.info });
+	const loaded = $derived(uci.isLoaded('pbr'));
+	const uplink = $derived(option('config', 'uplink_interface') || 'wan');
+	/** Started by hand, no error reported, and still not routing anything. */
+	const waiting = $derived(
+		!!st &&
+			!st.running &&
+			!st.job.running &&
+			!st.errors.length &&
+			/pbr (re)?start$/.test(st.job.command ?? ''),
+	);
+
+	const text = (e: unknown) => String((e as Error)?.message ?? e);
+	// The rest shows its code; errorNoUplinkInterfaceHint is only a web address.
+	// pbr repeats a message for every rule it concerns.
+	const messages = (list: Message[]) => [
+		...new Set(
+			list
+				.filter((m) => m.code !== 'errorNoUplinkInterfaceHint')
+				.map((m) =>
+					MESSAGES.has(m.code)
+						? t(`pbr.msg.${m.code}`, { info: m.info })
+						: m.info
+							? t('pbr.msg.unknown', { code: m.code, info: m.info })
+							: m.code,
+				),
+		),
+	];
 
 	async function refresh() {
 		try {
+			const jobRan = st?.job.running;
 			st = await api.status();
-		} catch {
-			// best effort: the configuration stays usable
+			error = '';
+			// Starting and enabling also change pbr's own `enabled` option.
+			if (jobRan && !st.job.running) await host.uci.load('pbr');
+			if (report?.running) report = await api.report(false);
+		} catch (e) {
+			error = text(e);
 		}
 	}
 
 	async function loadReport() {
 		try {
-			report = await api.report();
+			report = await api.report(true);
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(text(e));
 		}
 	}
+	$effect(() => {
+		if (tab === 'report') void loadReport();
+	});
 
 	onMount(() => {
-		void host.uci.load('pbr');
+		host.uci.load('pbr').catch((e) => (error = text(e)));
 		return poll(refresh, 3000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
-			toasts.success(t(`pbr.started.${action}`));
 			await refresh();
-			// enable/disable also change pbr's own `enabled` option.
-			if (action === 'enable' || action === 'disable') void host.uci.load('pbr');
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(text(e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	// The job runs asynchronously: show its end result once it is done.
-	let sawRunning = false;
-	$effect(() => {
-		const running = !!st?.job.running;
-		if (running) sawRunning = true;
-		else if (sawRunning) {
-			sawRunning = false;
-			if (reportOpen) void loadReport();
-		}
-	});
-
-	// Select options: the choices, plus the current value when it is not one of them.
-	function withCurrent(options: SelectOption[], current: string): SelectOption[] {
-		return current === '' || options.some((o) => o.value === current)
+	function option(section: string, name: string): string {
+		const v = uci.get('pbr', section, name);
+		return Array.isArray(v) ? v.join(' ') : String(v ?? '');
+	}
+	// The choices, plus the stored value when it is not one of them.
+	const withCurrent = (options: SelectOption[], current: string): SelectOption[] =>
+		current === '' || options.some((o) => o.value === current)
 			? options
 			: [...options, { value: current, label: current }];
-	}
-	const cfg = (option: string) => {
-		const v = uci.get('pbr', 'config', option);
-		return Array.isArray(v) ? v.join(' ') : String(v ?? '');
-	};
+
 	const targets = $derived((st?.interfaces ?? []).map((n) => ({ value: n, label: n })));
-	const resolverOptions = $derived(
-		withCurrent(
-			[
-				{ value: 'none', label: t('pbr.resolver.none') },
-				...(st?.platform.dnsmasq_nftset || !st
-					? [{ value: 'dnsmasq.nftset', label: t('pbr.resolver.nftset') }]
-					: []),
-			],
-			cfg('resolver_set'),
-		),
+	const gatewayNames = $derived(
+		(st?.interfaces ?? []).filter((n) => !/^(ignore|tor|xray_.*)$/.test(n)),
 	);
 	const resolverMissing = $derived(
-		!!st && cfg('resolver_set') === 'dnsmasq.nftset' && !st.platform.dnsmasq_nftset,
+		!!st &&
+			!st.platform.dnsmasq_nftset &&
+			option('config', 'resolver_set') === 'dnsmasq.nftset',
 	);
-	const protocols = $derived.by(() => {
-		const list = asList(uci.get('pbr', 'config', 'webui_supported_protocol'));
-		return (list.length ? list : ['all', 'tcp', 'udp', 'tcp udp', 'icmp']).map((p) =>
-			p === 'all' ? { value: '', label: t('pbr.proto.all') } : { value: p, label: p },
+	const PROTOCOLS = [
+		{ value: 'tcp', label: 'TCP' },
+		{ value: 'udp', label: 'UDP' },
+		{ value: 'tcp udp', label: 'TCP + UDP' },
+		{ value: 'sctp', label: 'SCTP' },
+		{ value: 'dccp', label: 'DCCP' },
+		{ value: 'udplite', label: 'UDP-Lite' },
+	];
+	const isAll = (proto: string) => ['', 'all', 'auto'].includes(proto);
+	const protocolName = (proto: string) =>
+		isAll(proto)
+			? t('pbr.proto.all')
+			: (PROTOCOLS.find((p) => p.value === proto)?.label ?? proto);
+	const protocols = (current: string) =>
+		withCurrent(
+			[{ value: isAll(current) ? current : '', label: t('pbr.proto.all') }, ...PROTOCOLS],
+			current,
 		);
-	});
-	const dscpTargets = $derived((st?.interfaces ?? []).filter((n) => n !== 'ignore'));
 
-	// Address lists are space separated; the router validates the details.
-	const tokens = (v: string) => v.split(/[\s,]+/).filter(Boolean);
-	const addrList = (v: string) =>
-		tokens(v).every((x) => /^!?[A-Za-z0-9_@*][A-Za-z0-9_.:/*@-]{0,252}$/.test(x))
-			? null
-			: 'pbr.addr_invalid';
-	const portList = (v: string) =>
-		tokens(v).every((x) => validators.portRange(x.replace(/^!/, '')) === null)
-			? null
-			: 'pbr.ports_invalid';
-	const dnsList = (v: string) =>
-		tokens(v).every((x) => validators.ipOrCidr(x) === null || validators.hostname(x) === null)
-			? null
-			: 'pbr.dns_invalid';
-	const ifaceName = (v: string) =>
-		v === '' || /^[A-Za-z0-9_.-]{1,64}$/.test(v) ? null : 'pbr.iface_invalid';
-	const policyName = (v: string) => (v.length <= 64 ? null : 'pbr.name_invalid');
-	const dscp = validators.integer(1, 63);
-	const hex = (v: string) =>
-		v === '' || /^(0x)?[0-9a-fA-F]{1,8}$/.test(v) ? null : 'pbr.hex_invalid';
-
-	const yes = (v: unknown) => (v === undefined || String(v) !== '0' ? t('pbr.yes') : t('pbr.no'));
-	const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ') || '—';
-	const optStr = (s: string, o: string) => {
-		const v = uci.get('pbr', s, o);
-		return Array.isArray(v) ? v.join(' ') : String(v ?? '');
+	/** What a policy may match besides the source address; it needs one of the four. */
+	const OTHERS = ['src_port', 'dest_addr', 'dest_port'];
+	const name = validators.all(validators.required, (v) =>
+		v.length <= 64 ? null : 'pbr.name_invalid',
+	);
+	/** Addresses and ports; the protocol says something about the ports only. */
+	const traffic = (s: string, side: 'src' | 'dest') => {
+		const port = option(s, `${side}_port`);
+		const proto = option(s, 'proto');
+		return join(
+			option(s, `${side}_addr`),
+			port && (isAll(proto) ? port : `${protocolName(proto)} ${port}`),
+		);
 	};
+	const join = (...parts: string[]) => parts.filter(Boolean).join(' · ') || '—';
+	const yes = (v: unknown) => t(v === undefined || String(v) !== '0' ? 'pbr.yes' : 'pbr.no');
 </script>
 
-<Section title={t('pbr.status')} description={t('pbr.help')}>
+{#if loaded && !host.uci.canWrite('pbr')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('pbr.help')}>
 	{#if st}
-		<div class="flex flex-wrap items-center gap-2">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="pbr-running">{st.running ? t('pbr.running') : t('pbr.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="pbr-boot"
-				>{st.boot && st.enabled ? t('pbr.boot_on') : t('pbr.boot_off')}</span
-			>
-			{#if st.mode === 'strict'}
-				<span class="badge badge-warning" data-testid="pbr-strict">{t('pbr.strict')}</span>
-			{/if}
-			{#if st.version}<span class="text-base-content/70 text-sm"
-					>{t('pbr.version', { version: st.version })}</span
-				>{/if}
-		</div>
-		{#if canRun}
-			<div class="flex flex-wrap gap-2">
-				{#if st.running}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('stop')}
-						data-testid="pbr-stop"
-						><Square size={16} aria-hidden="true" />{t('pbr.stop')}</button
-					>
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('restart')}
-						data-testid="pbr-restart"
-						><RotateCw size={16} aria-hidden="true" />{t('pbr.restart')}</button
-					>
-				{:else if st.enabled}
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						disabled={working}
-						onclick={() => run('start')}
-						data-testid="pbr-start"
-						><Play size={16} aria-hidden="true" />{t('pbr.start')}</button
-					>
-				{:else}
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						disabled={working}
-						onclick={() => run('enable')}
-						data-testid="pbr-enable"
-						><Play size={16} aria-hidden="true" />{t('pbr.enable')}</button
-					>
-				{/if}
-				{#if st.enabled}
-					<button
-						type="button"
-						class="btn btn-sm btn-ghost"
-						disabled={working}
-						onclick={() => run('disable')}
-						data-testid="pbr-disable">{t('pbr.disable')}</button
-					>
-				{/if}
-			</div>
-		{/if}
-		{#if !st.installed}
-			<p class="text-sm">{t('pbr.not_installed')}</p>
-		{/if}
-		{#if !st.enabled && st.installed}
-			<p class="text-sm" data-testid="pbr-disabled-hint">{t('pbr.disabled_hint')}</p>
-		{/if}
-		{#if st.errors.length || st.warnings.length}
-			<ul class="flex flex-col gap-1 text-sm" data-testid="pbr-messages">
-				{#each st.errors as m, i (i)}
-					<li class="text-error">{t('pbr.error')}: {message(m)}</li>
-				{/each}
-				{#each st.warnings as m, i (i)}
-					<li class="text-warning">{t('pbr.warning')}: {message(m)}</li>
-				{/each}
-			</ul>
-		{/if}
-		{#if st.running}
-			<DataTable
-				testid="pbr-gateways"
-				caption={t('pbr.gateways')}
-				rows={st.gateways}
-				rowKey={(g) => g.name}
-				empty={t('pbr.no_gateways')}
-				columns={[
-					{ key: 'name', label: t('pbr.interface') },
-					{ key: 'device', label: t('pbr.device') },
-					{ key: 'gateway', label: t('pbr.gateway') },
-					{ key: 'mark', label: t('pbr.mark') },
-				]}
-			>
-				{#snippet cell(g, col)}
-					{#if col.key === 'name'}
-						{g.name}{#if g.default}
-							<span class="badge badge-sm badge-ghost ml-1">{t('pbr.default')}</span
-							>{/if}
-					{:else if col.key === 'device'}
-						<span class="font-mono text-xs">{g.device_ipv4 || '—'}</span>
-					{:else if col.key === 'gateway'}
-						<span class="font-mono text-xs"
-							>{[
-								g.gateway_ipv4,
-								g.gateway_ipv6 && g.gateway_ipv6 !== '::0' ? g.gateway_ipv6 : '',
-							]
-								.filter(Boolean)
-								.join(' / ') || '—'}</span
-						>
-					{:else}
-						<span class="font-mono text-xs">{g.mark}</span>
-					{/if}
-				{/snippet}
-			</DataTable>
-		{/if}
-		<details
-			ontoggle={(e) => {
-				reportOpen = (e.currentTarget as HTMLDetailsElement).open;
-				if (reportOpen) void loadReport();
-			}}
+		<ServiceControls
+			testid="pbr"
+			running={st.running}
+			enabled={st.boot && st.enabled}
+			installed={st.installed}
+			canControl={host.hasAccess('nuci-app-pbr', 'write')}
+			busy={busy || uci.busy || st.job.running}
+			rc={st.job.rc}
+			onaction={run}
 		>
-			<summary class="cursor-pointer text-sm">{t('pbr.report')}</summary>
-			{#if report}
-				<div class="mt-2 flex flex-col gap-2">
-					<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<pre
-						class="bg-base-200 max-h-96 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-						role="region"
-						tabindex="0"
-						aria-label={t('pbr.report')}
-						data-testid="pbr-report">{report.output}</pre>
-					<div>
-						<button type="button" class="btn btn-xs" onclick={loadReport}
-							>{t('pbr.refresh')}</button
-						>
-					</div>
-				</div>
+			{#snippet badges()}
+				{#if st?.version}<Badge mono>{t('pbr.version', { version: st.version })}</Badge
+					>{/if}
+			{/snippet}
+		</ServiceControls>
+		{#each [{ kind: 'error' as const, title: t('pbr.errors'), list: messages(st.errors) }, { kind: 'warning' as const, title: t('pbr.warnings'), list: messages(st.warnings) }] as group (group.kind)}
+			{#if group.list.length}
+				<Alert kind={group.kind} testid="pbr-{group.kind}s">
+					{#if group.list.length === 1}
+						{group.list[0]}
+					{:else}
+						{group.title}
+						<ul class="mt-1 list-disc pl-5">
+							{#each group.list as line, i (i)}<li>{line}</li>{/each}
+						</ul>
+					{/if}
+				</Alert>
 			{/if}
-		</details>
-	{:else}
-		<span class="loading loading-spinner" role="status" aria-label={t('pbr.loading')}></span>
+		{/each}
+		{#if waiting}<Alert kind="warning" testid="pbr-waiting">{t('pbr.not_active')}</Alert>{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-{#if hasConfig}
-	<Section title={t('pbr.settings')} description={t('pbr.settings_help')}>
-		<Select
-			label={t('pbr.verbosity')}
-			uci="pbr.config.verbosity"
-			options={[
-				{ value: '0', label: t('pbr.verbosity.0') },
-				{ value: '1', label: t('pbr.verbosity.1') },
-				{ value: '2', label: t('pbr.verbosity.2') },
+{#if st?.running}
+	<Section title={t('pbr.gateways')} description={t('pbr.gateways_help')}>
+		<DataTable
+			testid="pbr-gateways"
+			caption={t('pbr.gateways')}
+			rows={st.gateways}
+			rowKey={(g) => g.name}
+			empty={t('pbr.no_gateways')}
+			columns={[
+				{ key: 'name', label: t('pbr.interface') },
+				{ key: 'device_ipv4', label: t('pbr.device'), mono: true },
+				{ key: 'gateway', label: t('pbr.gateway'), mono: true },
+				{ key: 'mark', label: t('pbr.mark'), mono: true },
 			]}
-			placeholder="2"
-			description={t('pbr.verbosity_help')}
-			testid="pbr-verbosity"
-		/>
-		<Toggle
-			label={t('pbr.strict_enforcement')}
-			uci="pbr.config.strict_enforcement"
-			default={true}
-			description={t('pbr.strict_help')}
-			testid="pbr-strict-enforcement"
-		/>
-		<Select
-			label={t('pbr.resolver_set')}
-			uci="pbr.config.resolver_set"
-			options={resolverOptions}
-			placeholder="none"
-			description={resolverMissing ? t('pbr.resolver_missing') : t('pbr.resolver_help')}
-			testid="pbr-resolver"
-		/>
-		<Toggle
-			label={t('pbr.ipv6')}
-			uci="pbr.config.ipv6_enabled"
-			description={t('pbr.ipv6_help')}
-			testid="pbr-ipv6"
-		/>
-		<DynamicList
-			label={t('pbr.supported_interface')}
-			uci="pbr.config.supported_interface"
-			description={t('pbr.supported_help')}
-			validate={ifaceName}
-			testid="pbr-supported"
-		/>
-		<DynamicList
-			label={t('pbr.ignored_interface')}
-			uci="pbr.config.ignored_interface"
-			description={t('pbr.ignored_help')}
-			validate={ifaceName}
-			testid="pbr-ignored"
-		/>
-		<Select
-			label={t('pbr.icmp_interface')}
-			uci="pbr.config.icmp_interface"
-			options={withCurrent(
-				[
-					{ value: '', label: t('pbr.no_change') },
-					...targets.filter((o) => o.value !== 'ignore'),
-				],
-				cfg('icmp_interface'),
-			)}
-			description={t('pbr.icmp_help')}
-		/>
-		<Toggle
-			label={t('pbr.show_ignore')}
-			uci="pbr.config.webui_show_ignore_target"
-			description={t('pbr.show_ignore_help')}
-			testid="pbr-show-ignore"
-		/>
-		<TextField
-			label={t('pbr.uplink_interface')}
-			uci="pbr.config.uplink_interface"
-			validate={ifaceName}
-			placeholder="wan"
-			description={t('pbr.uplink_help')}
-		/>
-		<TextField
-			label={t('pbr.uplink_interface6')}
-			uci="pbr.config.uplink_interface6"
-			validate={ifaceName}
-			placeholder="wan6"
-		/>
-		<TextField
-			label={t('pbr.uplink_mark')}
-			uci="pbr.config.uplink_mark"
-			validate={hex}
-			placeholder="00010000"
-			description={t('pbr.mark_help')}
-		/>
-		<TextField
-			label={t('pbr.fw_mask')}
-			uci="pbr.config.fw_mask"
-			validate={hex}
-			placeholder="00ff0000"
-		/>
-		<TextField
-			label={t('pbr.priority')}
-			uci="pbr.config.uplink_ip_rules_priority"
-			validate={validators.integer(1, 32765)}
-			placeholder="30000"
-			description={t('pbr.priority_help')}
-		/>
+		>
+			{#snippet cell(g, col)}
+				{#if col.key === 'name'}
+					<span class="inline-flex flex-wrap items-center gap-2"
+						>{g.name}{#if g.default}<Badge>{t('pbr.default')}</Badge>{/if}</span
+					>
+				{:else if col.key === 'gateway'}
+					{join(
+						g.device_ipv4 && g.gateway_ipv4,
+						g.device_ipv6 && g.gateway_ipv6 !== '::0' ? g.gateway_ipv6 : '',
+					)}
+				{:else if col.key === 'mark'}
+					{g.mark || '—'}
+				{:else}
+					{join(g.device_ipv4, g.device_ipv6 === g.device_ipv4 ? '' : g.device_ipv6)}
+				{/if}
+			{/snippet}
+		</DataTable>
 	</Section>
-
-	{#if dscpTargets.length}
-		<Section title={t('pbr.dscp')} description={t('pbr.dscp_help')}>
-			{#each dscpTargets as name (name)}
-				<TextField
-					label={t('pbr.dscp_tag', { name })}
-					uci="pbr.config.{name}_dscp"
-					validate={dscp}
-					testid="pbr-dscp-{name}"
-				/>
-			{/each}
-		</Section>
-	{/if}
 {/if}
 
 {#if loaded}
-	<Section title={t('pbr.policies')} description={t('pbr.policies_help')}>
-		<SectionList
-			config="pbr"
-			type="policy"
-			testid="pbr-policies"
-			addLabel={t('pbr.add_policy')}
-			editTitle={t('pbr.policy')}
-			defaults={{ enabled: '1' }}
-			columns={[
-				{ option: 'name', label: t('pbr.name'), format: (v) => String(v ?? '') || '—' },
-				{
-					option: 'src_addr',
-					key: 'src',
-					label: t('pbr.source'),
-					format: (_v, s) => join(optStr(s, 'src_addr'), optStr(s, 'src_port')),
-				},
-				{
-					option: 'dest_addr',
-					key: 'dest',
-					label: t('pbr.destination'),
-					format: (_v, s) => join(optStr(s, 'dest_addr'), optStr(s, 'dest_port')),
-				},
-				{
-					option: 'proto',
-					label: t('pbr.protocol'),
-					format: (v) => String(v ?? '') || t('pbr.proto.all'),
-				},
-				{
-					option: 'interface',
-					label: t('pbr.interface'),
-					format: (v) => String(v ?? '') || '—',
-				},
-				{ option: 'enabled', label: t('pbr.enabled'), format: (v) => yes(v) },
-			]}
-		>
-			{#snippet editor(s)}
-				<Toggle
-					label={t('pbr.enabled')}
-					uci="pbr.{s}.enabled"
-					default={true}
-					testid="pbr-policy-enabled"
-				/>
-				<TextField
-					label={t('pbr.name')}
-					uci="pbr.{s}.name"
-					validate={validators.all(validators.required, policyName)}
-					testid="pbr-policy-name"
-				/>
-				<TextField
-					label={t('pbr.src_addr')}
-					uci="pbr.{s}.src_addr"
-					validate={addrList}
-					description={t('pbr.src_addr_help')}
-					testid="pbr-policy-src-addr"
-				/>
-				<TextField
-					label={t('pbr.src_port')}
-					uci="pbr.{s}.src_port"
-					validate={portList}
-					placeholder="0-65535"
-					description={t('pbr.ports_help')}
-					testid="pbr-policy-src-port"
-				/>
-				<TextField
-					label={t('pbr.dest_addr')}
-					uci="pbr.{s}.dest_addr"
-					validate={addrList}
-					description={t('pbr.dest_addr_help')}
-					testid="pbr-policy-dest-addr"
-				/>
-				<TextField
-					label={t('pbr.dest_port')}
-					uci="pbr.{s}.dest_port"
-					validate={portList}
-					placeholder="0-65535"
-					testid="pbr-policy-dest-port"
-				/>
-				<Select
-					label={t('pbr.protocol')}
-					uci="pbr.{s}.proto"
-					options={withCurrent(protocols, optStr(s, 'proto'))}
-					testid="pbr-policy-proto"
-				/>
-				<Select
-					label={t('pbr.chain')}
-					uci="pbr.{s}.chain"
-					options={[
-						{ value: '', label: 'prerouting' },
-						{ value: 'forward', label: 'forward' },
-						{ value: 'output', label: 'output' },
+	<Tabs
+		bind:active={tab}
+		tabs={[
+			{ id: 'policies', label: t('pbr.policies') },
+			{ id: 'settings', label: t('pbr.settings') },
+			{ id: 'report', label: t('pbr.report') },
+		]}
+	>
+		{#if tab === 'policies'}
+			<Section title={t('pbr.policies')} description={t('pbr.policies_help')}>
+				<!-- pbr adds its rules in this order, and the first match wins. -->
+				<SectionList
+					config="pbr"
+					type="policy"
+					testid="pbr-policies"
+					addLabel={t('pbr.add_policy')}
+					editTitle={t('pbr.policy')}
+					empty={t('pbr.no_policies')}
+					defaults={{
+						enabled: '1',
+						interface: gatewayNames.find((n) => n !== uplink) ?? uplink,
+					}}
+					columns={[
+						{ option: 'name', label: t('pbr.name') },
+						{
+							option: 'src_addr',
+							label: t('pbr.source'),
+							format: (_v, s) => traffic(s, 'src'),
+						},
+						{
+							option: 'dest_addr',
+							label: t('pbr.destination'),
+							format: (_v, s) => traffic(s, 'dest'),
+						},
+						{ option: 'interface', label: t('pbr.interface') },
+						{ option: 'enabled', label: t('pbr.enabled'), format: yes },
 					]}
-					description={t('pbr.chain_help')}
+					movable
+					editor={policy}
 				/>
-				<Select
-					label={t('pbr.interface')}
-					uci="pbr.{s}.interface"
-					options={withCurrent(
-						[{ value: '', label: t('pbr.choose') }, ...targets],
-						optStr(s, 'interface'),
-					)}
-					description={optStr(s, 'interface') === ''
-						? t('pbr.interface_required')
-						: undefined}
-					testid="pbr-policy-interface"
+			</Section>
+			<Section title={t('pbr.dns_policies')} description={t('pbr.dns_policies_help')}>
+				<SectionList
+					config="pbr"
+					type="dns_policy"
+					testid="pbr-dns-policies"
+					addLabel={t('pbr.add_dns_policy')}
+					editTitle={t('pbr.dns_policy')}
+					empty={t('pbr.no_dns_policies')}
+					defaults={{ enabled: '1' }}
+					columns={[
+						{ option: 'name', label: t('pbr.name') },
+						{ option: 'src_addr', label: t('pbr.source'), mono: true },
+						{
+							option: 'dest_dns',
+							label: t('pbr.dest_dns'),
+							format: (_v, s) =>
+								join(option(s, 'dest_dns'), option(s, 'dest_dns_port')),
+						},
+						{ option: 'enabled', label: t('pbr.enabled'), format: yes },
+					]}
+					editor={dnsPolicy}
 				/>
-				{#if !optStr(s, 'src_addr') && !optStr(s, 'src_port') && !optStr(s, 'dest_addr') && !optStr(s, 'dest_port')}
-					<p class="text-warning text-sm" data-testid="pbr-policy-hint">
-						{t('pbr.policy_incomplete')}
-					</p>
+			</Section>
+		{:else if tab === 'settings'}
+			{@render settings()}
+		{:else}
+			<Section title={t('pbr.report')} description={t('pbr.report_help')}>
+				{#snippet actions()}
+					<Button
+						icon={RefreshCw}
+						kind="ghost"
+						busy={!report || report.running}
+						onclick={loadReport}
+						testid="pbr-report-refresh">{t('ui.refresh')}</Button
+					>
+				{/snippet}
+				{#if report && !report.running}
+					<Output
+						text={report.output}
+						label={t('pbr.report')}
+						empty={t('pbr.report_empty')}
+						testid="pbr-report"
+					/>
+				{:else}
+					<Loading />
 				{/if}
-			{/snippet}
-		</SectionList>
+			</Section>
+		{/if}
+	</Tabs>
+{/if}
+
+{#snippet policy(s: string)}
+	{@const at = `pbr.${s}`}
+	{@const hint = protocolHint(
+		option(s, 'proto'),
+		!!option(s, 'src_port') || !!option(s, 'dest_port'),
+	)}
+	<Fields>
+		<TextField label={t('pbr.name')} uci="{at}.name" validate={name} testid="pbr-policy-name" />
+		<Toggle
+			label={t('pbr.enabled')}
+			uci="{at}.enabled"
+			default={true}
+			testid="pbr-policy-enabled"
+		/>
+		<Select
+			label={t('pbr.interface')}
+			uci="{at}.interface"
+			options={withCurrent(targets, option(s, 'interface'))}
+			placeholder={t('pbr.choose')}
+			description={t('pbr.interface_help')}
+			testid="pbr-policy-interface"
+		/>
+		<Select
+			label={t('pbr.protocol')}
+			uci="{at}.proto"
+			options={protocols(option(s, 'proto'))}
+			testid="pbr-policy-proto"
+		/>
+		{#if hint}<Alert kind="warning" testid="pbr-policy-hint">{t(hint)}</Alert>{/if}
+		<TextField
+			label={t('pbr.src_addr')}
+			uci="{at}.src_addr"
+			validate={(v) =>
+				sources(v) ??
+				(v.trim() || OTHERS.some((o) => option(s, o)) ? null : 'pbr.policy_incomplete')}
+			placeholder="192.168.1.20"
+			description={t('pbr.src_addr_help')}
+			testid="pbr-policy-src-addr"
+			wide
+		/>
+		<TextField
+			label={t('pbr.dest_addr')}
+			uci="{at}.dest_addr"
+			validate={destinations}
+			placeholder="203.0.113.0/24"
+			description={t('pbr.dest_addr_help')}
+			testid="pbr-policy-dest-addr"
+			wide
+		/>
+		<TextField
+			label={t('pbr.src_port')}
+			uci="{at}.src_port"
+			validate={ports}
+			description={t('pbr.ports_help')}
+			testid="pbr-policy-src-port"
+		/>
+		<TextField
+			label={t('pbr.dest_port')}
+			uci="{at}.dest_port"
+			validate={ports}
+			description={t('pbr.ports_help')}
+			testid="pbr-policy-dest-port"
+		/>
+		<Select
+			label={t('pbr.chain')}
+			uci="{at}.chain"
+			options={withCurrent(
+				['prerouting', 'forward', 'output'].map((c) => ({ value: c, label: c })),
+				option(s, 'chain'),
+			)}
+			placeholder="prerouting"
+			description={t('pbr.chain_help')}
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet dnsPolicy(s: string)}
+	{@const at = `pbr.${s}`}
+	<Fields>
+		<TextField label={t('pbr.name')} uci="{at}.name" validate={name} testid="pbr-dns-name" />
+		<Toggle
+			label={t('pbr.enabled')}
+			uci="{at}.enabled"
+			default={true}
+			testid="pbr-dns-enabled"
+		/>
+		<TextField
+			label={t('pbr.src_addr')}
+			uci="{at}.src_addr"
+			validate={validators.all(validators.required, sources)}
+			placeholder="192.168.1.20"
+			description={t('pbr.src_addr_help')}
+			testid="pbr-dns-src-addr"
+		/>
+		<TextField
+			label={t('pbr.dest_dns')}
+			uci="{at}.dest_dns"
+			validate={validators.all(validators.required, dnsTarget(st?.interfaces ?? []))}
+			placeholder="9.9.9.9"
+			description={t('pbr.dest_dns_help')}
+			testid="pbr-dns-dest"
+		/>
+		<TextField
+			label={t('pbr.dest_dns_port')}
+			uci="{at}.dest_dns_port"
+			validate={validators.port}
+			placeholder="53"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet settings()}
+	<Section title={t('pbr.settings')} description={t('pbr.settings_help')}>
+		<Fields>
+			<Toggle
+				label={t('pbr.strict_enforcement')}
+				uci="pbr.config.strict_enforcement"
+				default={true}
+				description={t('pbr.strict_help')}
+				testid="pbr-strict-enforcement"
+			/>
+			<Toggle
+				label={t('pbr.ipv6')}
+				uci="pbr.config.ipv6_enabled"
+				description={t('pbr.ipv6_help')}
+				testid="pbr-ipv6"
+			/>
+			<Select
+				label={t('pbr.resolver_set')}
+				uci="pbr.config.resolver_set"
+				options={withCurrent(
+					[
+						{ value: 'none', label: t('pbr.resolver.none') },
+						...(st?.platform.dnsmasq_nftset
+							? [{ value: 'dnsmasq.nftset', label: t('pbr.resolver.nftset') }]
+							: []),
+					],
+					option('config', 'resolver_set'),
+				).map((o) =>
+					o.value === 'dnsmasq.nftset' ? { ...o, label: t('pbr.resolver.nftset') } : o,
+				)}
+				placeholder={t('pbr.resolver.none')}
+				description={t(resolverMissing ? 'pbr.resolver_missing' : 'pbr.resolver_help')}
+				testid="pbr-resolver"
+			/>
+			<Select
+				label={t('pbr.icmp_interface')}
+				uci="pbr.config.icmp_interface"
+				options={withCurrent(
+					[
+						{ value: '', label: t('pbr.no_change') },
+						...gatewayNames.map((n) => ({ value: n, label: n })),
+					],
+					option('config', 'icmp_interface'),
+				)}
+				description={t('pbr.icmp_help')}
+			/>
+			<DynamicList
+				label={t('pbr.supported_interface')}
+				uci="pbr.config.supported_interface"
+				description={t('pbr.supported_help')}
+				validate={interfaceName}
+				testid="pbr-supported"
+			/>
+			<DynamicList
+				label={t('pbr.ignored_interface')}
+				uci="pbr.config.ignored_interface"
+				description={t('pbr.ignored_help')}
+				validate={interfaceName}
+				testid="pbr-ignored"
+			/>
+			<Select
+				label={t('pbr.verbosity')}
+				uci="pbr.config.verbosity"
+				options={['0', '1', '2'].map((v) => ({
+					value: v,
+					label: t(`pbr.verbosity.${v}`),
+				}))}
+				placeholder={t('pbr.verbosity.2')}
+				description={t('pbr.verbosity_help')}
+				testid="pbr-verbosity"
+			/>
+			<Toggle
+				label={t('pbr.counters')}
+				uci="pbr.config.nft_rule_counter"
+				description={t('pbr.counters_help')}
+				testid="pbr-counters"
+			/>
+		</Fields>
 	</Section>
 
-	<Section title={t('pbr.dns_policies')} description={t('pbr.dns_policies_help')}>
-		<SectionList
-			config="pbr"
-			type="dns_policy"
-			testid="pbr-dns-policies"
-			addLabel={t('pbr.add_dns_policy')}
-			editTitle={t('pbr.dns_policy')}
-			defaults={{ enabled: '1' }}
-			columns={[
-				{ option: 'name', label: t('pbr.name'), format: (v) => String(v ?? '') || '—' },
-				{
-					option: 'src_addr',
-					label: t('pbr.source'),
-					format: (v) => String(v ?? '') || '—',
-				},
-				{
-					option: 'dest_dns',
-					label: t('pbr.dest_dns'),
-					format: (_v, s) =>
-						optStr(s, 'dest_dns')
-							? `${optStr(s, 'dest_dns')}${optStr(s, 'dest_dns_port') ? ':' + optStr(s, 'dest_dns_port') : ''}`
-							: '—',
-				},
-				{ option: 'enabled', label: t('pbr.enabled'), format: (v) => yes(v) },
-			]}
-		>
-			{#snippet editor(s)}
-				<Toggle
-					label={t('pbr.enabled')}
-					uci="pbr.{s}.enabled"
-					default={true}
-					testid="pbr-dns-enabled"
-				/>
-				<TextField
-					label={t('pbr.name')}
-					uci="pbr.{s}.name"
-					validate={validators.all(validators.required, policyName)}
-					testid="pbr-dns-name"
-				/>
-				<TextField
-					label={t('pbr.src_addr')}
-					uci="pbr.{s}.src_addr"
-					validate={validators.all(validators.required, addrList)}
-					description={t('pbr.src_addr_help')}
-					testid="pbr-dns-src-addr"
-				/>
-				<TextField
-					label={t('pbr.dest_dns')}
-					uci="pbr.{s}.dest_dns"
-					validate={validators.all(validators.required, dnsList)}
-					description={t('pbr.dest_dns_help')}
-					testid="pbr-dns-dest"
-				/>
-				<TextField
-					label={t('pbr.dest_dns_port')}
-					uci="pbr.{s}.dest_dns_port"
-					validate={validators.port}
-					placeholder="53"
-				/>
-			{/snippet}
-		</SectionList>
+	<Section title={t('pbr.uplink')} description={t('pbr.uplink_card_help')}>
+		<Fields>
+			<TextField
+				label={t('pbr.uplink_interface')}
+				uci="pbr.config.uplink_interface"
+				validate={interfaceName}
+				placeholder="wan"
+				description={t('pbr.uplink_help')}
+			/>
+			<TextField
+				label={t('pbr.uplink_interface6')}
+				uci="pbr.config.uplink_interface6"
+				validate={interfaceName}
+				placeholder="wan6"
+			/>
+			<DynamicList
+				label={t('pbr.lan_device')}
+				uci="pbr.config.lan_device"
+				validate={deviceName}
+				placeholder="br-lan"
+				description={t('pbr.lan_device_help')}
+			/>
+			<TextField
+				label={t('pbr.boot_delay')}
+				uci="pbr.config.procd_boot_trigger_delay"
+				validate={validators.integer(1000, 10000)}
+				placeholder="5000"
+				description={t('pbr.boot_delay_help')}
+			/>
+			<TextField
+				label={t('pbr.uplink_mark')}
+				uci="pbr.config.uplink_mark"
+				validate={mark}
+				placeholder="00010000"
+				description={t('pbr.mark_help')}
+			/>
+			<TextField
+				label={t('pbr.fw_mask')}
+				uci="pbr.config.fw_mask"
+				validate={mark}
+				placeholder="00ff0000"
+				testid="pbr-mask"
+			/>
+			<TextField
+				label={t('pbr.priority')}
+				uci="pbr.config.uplink_ip_rules_priority"
+				validate={validators.integer(99, 32765)}
+				placeholder="30000"
+				description={t('pbr.priority_help')}
+			/>
+		</Fields>
 	</Section>
-{/if}
+
+	{#if gatewayNames.length}
+		<Section title={t('pbr.dscp')} description={t('pbr.dscp_help')}>
+			<Fields columns={3}>
+				{#each gatewayNames as n (n)}
+					<TextField
+						label={t('pbr.dscp_tag', { name: n })}
+						uci="pbr.config.{n}_dscp"
+						validate={validators.integer(1, 63)}
+						testid="pbr-dscp-{n}"
+					/>
+				{/each}
+			</Fields>
+		</Section>
+	{/if}
+{/snippet}

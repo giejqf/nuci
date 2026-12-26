@@ -7,6 +7,10 @@ import { STATUS } from 'nuci.rpc';
 const MAX_TEXT=32768;
 const ACTIONS=['start','stop','restart','enable','disable'];
 const INIT='/etc/init.d/nuci-antiblock';
+// The stock service that the adapter above sources.
+const BACKEND='/etc/init.d/antiblock';
+// Compiled once: a list has thousands of names.
+const LABEL=/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/s;
 function enabled(v,fallback){
  if(index(['1','true','on','yes','enabled'],v)>=0)return true;
  if(index(['0','false','off','no','disabled'],v)>=0)return false;
@@ -17,26 +21,26 @@ function lan_address(ctx){
  if(type(values)!='array')values=[values];
  for(let v in values){
   if(type(v)!='string')continue;
-  let address=split(v,'/')[0];let m=match(address,/^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/);
+  let address=split(v,'/')[0];let m=match(address,/^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/s);
   if(!m)continue;
   let octets=[];for(let i=1;i<5;i++){if(+m[i]>255)break;push(octets,+m[i]);}
   if(length(octets)==4&&join('.',octets)!='0.0.0.0')return join('.',octets);
  }
  return null;
 }
-function name_ok(v){return type(v)=='string' && length(v)<=64 && match(v,/^[A-Za-z0-9][A-Za-z0-9_.-]*\.txt$/)!=null;}
-function device_ok(v){return type(v)=='string' && v!='lo' && match(v,/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,14}$/)!=null;}
+function name_ok(v){return type(v)=='string' && length(v)<=64 && match(v,/^[A-Za-z0-9][A-Za-z0-9_.-]*\.txt$/s)!=null;}
+function device_ok(v){return type(v)=='string' && v!='lo' && length(v)<=15 && match(v,/^[A-Za-z0-9_][A-Za-z0-9_.:-]*$/s)!=null;}
 function subnet_ok(v){
  if(type(v)!='string')return false;
- let m=match(v,/^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\/([0-9]{1,2})$/);
+ let m=match(v,/^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\/([0-9]{1,2})$/s);
  if(!m||+m[5]<1||+m[5]>32)return false;
  for(let i=1;i<5;i++)if(+m[i]>255)return false;
  return true;
 }
 function source_ok(v){
- if(type(v)!='string'||!length(v)||length(v)>1024||index(v,'\u0000')>=0||match(v,/\s/))return false;
+ if(type(v)!='string'||!length(v)||length(v)>1024||index(v,'\u0000')>=0||match(v,/\s/s))return false;
  if(substr(v,0,1)=='/')return length(v)>1&&substr(v,-1)!='/'&&index(split(v,'/'),'..')<0&&index(split(v,'/'),'.')<0;
- return match(v,/^https?:\/\/[^\/@]+(\/.*)?$/)!=null;
+ return match(v,/^https?:\/\/[^\/@]+(\/.*)?$/s)!=null;
 }
 function domains_text(text){
  if(type(text)!='string'||length(text)>MAX_TEXT||index(text,'\u0000')>=0)return null;
@@ -44,7 +48,7 @@ function domains_text(text){
  for(let line in split(text,'\n')){
   let s=lc(trim(line));if(!length(s))continue;
   if(length(s)>253)return null;
-  for(let label in split(s,'.'))if(!match(label,/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/))return null;
+  for(let label in split(s,'.'))if(length(label)>63||!match(label,LABEL))return null;
   push(out,s);
  }
  return length(out)?join('\n',out)+'\n':'';
@@ -69,10 +73,10 @@ function report(ctx,kind){
  return tail_file(c.root+'/tmp/antiblock/'+(kind=='log'?'log.txt':'stat.txt'),65536);
 }
 function parse_statistics(text){
- let processed=match(text??'',/DNS packets processed:\s*([0-9]+)/);
- let errors=match(text??'',/DNS parsing errors\s*:\s*([0-9]+)/);
+ let processed=match(text??'',/DNS packets processed:\s*([0-9]+)/s);
+ let errors=match(text??'',/DNS parsing errors\s*:\s*([0-9]+)/s);
  let counts=[];
- for(let line in split(text??'','\n')){let m=match(line,/^\s*Route ([0-9]+)\s*:\s*([0-9]+)/);if(m&&+m[1]>=1&&+m[1]<=32)counts[+m[1]-1]=+m[2];}
+ for(let line in split(text??'','\n')){let m=match(line,/^\s*Route ([0-9]+)\s*:\s*([0-9]+)/s);if(m&&+m[1]>=1&&+m[1]<=32)counts[+m[1]-1]=+m[2];}
  return {processed:processed?+processed[1]:null,errors:errors?+errors[1]:null,routes:counts};
 }
 function route_rows(ctx,devices){
@@ -80,7 +84,7 @@ function route_rows(ctx,devices){
  if(!f)return {rows,truncated};
  for(let line=f.read('line');line!=null;line=f.read('line')){
   if(++scanned>8192){truncated=true;break;}
-  let p=match(line,/^(\S+)\s+([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})\s+\S+\s+\S+\s+\S+\s+\S+\s+([0-9A-Fa-f]{8})\s/);
+  let p=match(line,/^(\S+)\s+([0-9A-Fa-f]{8})\s+([0-9A-Fa-f]{8})\s+\S+\s+\S+\s+\S+\s+\S+\s+([0-9A-Fa-f]{8})\s/s);
   if(!p||index(devices,p[1])<0||uc(p[4])!='FFFFFFFF')continue;
   let octets=[];for(let i=6;i>=0;i-=2)push(octets,int(substr(p[2],i,2),16));
   let address=join('.',octets);let key=p[1]+'-'+address;if(index(seen,key)>=0)continue;
@@ -94,7 +98,7 @@ function status(ctx){
  for(let n,i in svc?.instances??{})if(i.running)running=true;
  let selected=[];c.uci?.foreach('antiblock','route',s=>{if(enabled(s.enabled,true)&&device_ok(s.gateway)&&index(selected,s.gateway)<0)push(selected,s.gateway);});
  let r=report(c,'statistics');
- return {running,enabled:length(glob(c.root+'/etc/rc.d/S*nuci-antiblock')??[])>0,job:job_status(c,'antiblock'),listen:lan_address(c),
+ return {installed:stat(c.root+BACKEND)!=null,running,enabled:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]nuci-antiblock')??[])>0,job:job_status(c,'antiblock'),listen:lan_address(c),
  devices:sort(filter(lsdir(c.root+'/sys/class/net')??[],device_ok)),
  log_enabled:enabled(c.uci?.get('antiblock','config','log'),false),stat_enabled:enabled(c.uci?.get('antiblock','config','stat'),false),
  statistics:parse_statistics(type(r)=='object'?r.text:''),host_routes:route_rows(c,selected)};
@@ -116,6 +120,7 @@ function config_valid(ctx){
 function service(ctx,action){
  if(type(action)!='string'||index(ACTIONS,action)<0)return STATUS.INVALID_ARGUMENT;
  let c=context(ctx);
+ if(!stat(c.root+BACKEND))return STATUS.NOT_FOUND;
  if(index(['start','restart'],action)>=0&&!config_valid(c))return STATUS.INVALID_ARGUMENT;
  return start(c,'antiblock',[INIT,action]);
 }

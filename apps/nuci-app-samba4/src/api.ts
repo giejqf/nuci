@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type SambaAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface SambaJob {
 	name?: string;
@@ -35,5 +34,5 @@ export const samba4Api = (host: HostContext) => ({
 	template: () => host.call<SambaTemplate>('nuci.samba4', 'template'),
 	writeTemplate: (content: string) =>
 		host.call<{ ok: boolean; size: number }>('nuci.samba4', 'write_template', { content }),
-	service: (action: SambaAction) => host.call<SambaJob>('nuci.samba4', 'service', { action }),
+	service: (action: ServiceAction) => host.call<SambaJob>('nuci.samba4', 'service', { action }),
 });

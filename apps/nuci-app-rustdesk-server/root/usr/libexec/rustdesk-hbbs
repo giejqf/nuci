@@ -1,5 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+# hbbs keeps its private key here.
+umask 077
 mkdir -p /etc/rustdesk
 cd /etc/rustdesk || exit 1
+[ ! -f id_ed25519 ] || chmod 600 id_ed25519
 exec /usr/bin/hbbs "$@"

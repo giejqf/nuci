@@ -69,22 +69,29 @@ uci commit samba4
 `);
 
 		await login(page, 'services/samba4');
-		await expect(page.getByTestId('samba4-workgroup')).toBeVisible();
-
-		// General tab edits
-		await page.getByTestId('samba4-workgroup').fill('NUCIGROUP');
-		await page.getByTestId('samba4-description').fill('NuCI Samba4 Lab');
-
-		// Shares tab: add a share
-		await page.getByRole('tab', { name: 'Shared Directories' }).click();
+		// A share: nothing is staged before Done, [global] is not a share name.
 		await page.getByTestId('samba4-share-add').click();
-		await page.getByTestId('samba4-share-name-0').fill('public');
-		await page.getByTestId('samba4-share-path-0').fill(shareDir);
+		await page.getByTestId('samba4-share-name').fill('global');
+		await page.getByTestId('samba4-share-path').fill('relative/path');
+		await page.getByTestId('samba4-share-done').click();
+		await expect(page.getByText('Another share already has this name')).toBeVisible();
+		await expect(page.getByText('Enter an absolute path without')).toBeVisible();
+		await page.getByTestId('samba4-share-name').fill('public');
+		await page.getByTestId('samba4-share-path').fill(shareDir);
+		await page.getByTestId('samba4-share-done').click();
+		await expect(page.getByTestId('samba4-share').getByText(shareDir)).toBeVisible();
+
+		await page.getByRole('tab', { name: 'General' }).click();
+		await page.getByTestId('samba4-workgroup').fill('NUCIGROUP');
+		// "#" would end the init script's sed expression and empty smb.conf.
+		await page.getByTestId('samba4-description').fill('NuCI #1');
+		await expect(page.getByText('Quotation marks, brackets')).toBeVisible();
+		await page.getByTestId('samba4-description').fill('NuCI Samba4 Lab');
 
 		await apply();
 
 		// Edit template directly
-		await page.getByRole('tab', { name: 'Edit Template' }).click();
+		await page.getByRole('tab', { name: 'Template' }).click();
 		const editor = page.getByTestId('samba4-template-editor');
 		await expect(editor).toHaveValue(/\|WORKGROUP\|/);
 		const origTmpl = await editor.inputValue();
@@ -106,23 +113,14 @@ uci commit samba4
 		const uciDump = await ssh('uci show samba4');
 		expect(uciDump).toContain("nuci_unknown='preserved'");
 
-		const port445 = (
-			await ssh(`python3 - <<'PY'
-import socket, time
-for _ in range(20):
-    for host in ('192.168.1.1', '127.0.0.1'):
-        try:
-            with socket.create_connection((host, 445), timeout=1):
-                print('OPEN:' + host)
-                raise SystemExit(0)
-        except OSError:
-            pass
-    time.sleep(0.3)
-print('CLOSED')
-raise SystemExit(1)
-PY`)
-		).trim();
-		expect(port445).toMatch(/^OPEN:/);
+		// smbd binds the LAN address (`interfaces = br-lan`, bind interfaces only).
+		await ssh(`
+			for i in $(seq 20); do
+				nc 192.168.1.1 445 </dev/null >/dev/null 2>&1 && exit 0
+				sleep 1
+			done
+			exit 1
+		`);
 
 		// Boot toggle & stop
 		const bootBtn = page.getByTestId(initial.enabled ? 'samba4-disable' : 'samba4-enable');
@@ -151,7 +149,7 @@ appChecks({
 	id: 'samba4',
 	route: 'services/samba4',
 	username: 'nucismb4view',
-	ready: 'samba4-start',
+	ready: 'samba4-share',
 	control: { object: 'nuci.samba4', method: 'service', args: { action: 'restart' } },
 	extraDenied: [
 		{ object: 'nuci.samba4', method: 'write_template', args: { content: '[global]\n' } },

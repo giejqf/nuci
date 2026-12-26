@@ -1,37 +1,50 @@
 {
 	"object": "nuci.privoxy",
-	"package": "nuci-app-privoxy",
-	"methods": {
-		"status": {
-			"access": "read",
-			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "number|null",
-				"log_file": "string",
-				"job": "object"
-			}
-		},
-		"log": {
-			"access": "read",
-			"args": {},
-			"returns": {
-				"path": "string",
-				"lines": "string[]",
-				"truncated": "boolean"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"log": {},
 		"service": {
-			"access": "write",
-			"args": {
-				"action": "start|stop|restart|reload|enable|disable"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"log_file": "/var/log/privoxy.log",
+				"job": {
+					"name": "privoxy",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "log",
+			"args": {},
+			"status": 0,
+			"result": {
+				"path": "/var/log/privoxy.log",
+				"lines": [],
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

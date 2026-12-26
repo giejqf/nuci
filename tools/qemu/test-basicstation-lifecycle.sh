@@ -80,6 +80,17 @@ for boot in 0 1;do
 done
 /etc/init.d/basicstation stop >/dev/null
 apk add --allow-untrusted /tmp/nuci-app-lorawan-basicstation-0.6.0-r1.apk >/dev/null
+# Installing or upgrading the basicstation package starts the stock service again: Start takes over.
+/etc/init.d/basicstation enable
+/etc/init.d/basicstation start
+/usr/libexec/nuci/basicstation-controller service start
+if /etc/init.d/basicstation enabled || /etc/init.d/basicstation running; then
+	echo 'The stock service is still there after Start' >&2
+	exit 1
+fi
+/etc/init.d/nuci-basicstation running
+/etc/init.d/nuci-basicstation stop >/dev/null
+echo 'PASS restarted stock service: Start replaces it'
 start-stop-daemon -S -b -m -p "$home/foreign.pid" -x /usr/bin/station -- --home /tmp/basicstation/ --force
 sleep 1
 kill -0 "$(cat "$home/foreign.pid")"

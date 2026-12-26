@@ -7,6 +7,7 @@ import { createRpc } from '../../packages/rpc/src/index';
 import type { TransmissionStatus } from '../../apps/nuci-app-transmission/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
+import { slow } from '../lib/timing';
 import { login } from '../lib/ui';
 
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
@@ -30,56 +31,81 @@ async function ssh(script: string): Promise<string> {
 	return stdout;
 }
 
-test('Transmission: enable & stage RPC port 9092, start daemon, verify live X-Transmission-Session-Id HTTP response', async ({
+/** The status line of the RPC endpoint on this port, from the router itself. */
+const probeRpc = (port: number) =>
+	ssh(`
+		for i in $(seq 20); do
+			answer="$(printf 'GET /transmission/rpc HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' | nc 127.0.0.1 ${port} 2>/dev/null)"
+			case "$answer" in *X-Transmission-Session-Id*) echo TRANSMISSION_RPC_OK; exit 0 ;; esac
+			sleep 1
+		done
+		exit 1
+	`);
+
+test('Transmission: staged settings, live RPC endpoint, restart after an apply', async ({
 	page,
 }) => {
+	test.setTimeout(slow(180000));
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
+	const status = () => rpc.client.call<TransmissionStatus>('nuci.transmission', 'status');
 	const origUci = await ssh('cat /etc/config/transmission');
+	const port = page.getByTestId('transmission-rpc_port');
+	async function apply() {
+		await page.getByTestId('apply-apply').click();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(60000) });
+	}
 	try {
-		await ssh('/etc/init.d/transmission stop >/dev/null 2>&1 || true');
+		await ssh(`
+			/etc/init.d/transmission stop >/dev/null 2>&1 || true
+			uci set transmission.@transmission[0].enabled=0
+			uci commit transmission
+		`);
 
 		await login(page, 'services/transmission');
-		await expect(page.getByTestId('transmission-enabled')).toBeVisible();
+		// The stock init script starts nothing while the setting is off.
+		await expect(page.getByTestId('transmission-off')).toBeVisible();
+		await expect(page.getByTestId('transmission-start')).toBeDisabled();
+		await page.getByTestId('transmission-enabled').check();
 
-		// Enable transmission and stage RPC port 9092.
-		if (!(await page.getByTestId('transmission-enabled').isChecked())) {
-			await page.getByTestId('transmission-enabled').check();
-		}
-		await page.getByRole('tab', { name: 'RPC & Web UI' }).click();
-		await page.getByTestId('transmission-rpc-port').fill('9092');
-		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
+		await page.getByRole('tab', { name: 'Web interface' }).click();
+		await port.fill('99999');
+		await expect(page.getByText('Enter a port between 1 and 65535.')).toBeVisible();
+		await port.fill('9092');
+		// A quote would break the generated settings.json.
+		await page.getByTestId('transmission-rpc_username').fill('a"b');
+		await expect(page.getByText('Quotation marks, backslashes')).toBeVisible();
+		await page.getByTestId('transmission-rpc_username').fill('');
+		await apply();
 
-		// Start transmission via UI and probe live RPC HTTP endpoint.
 		await page.getByTestId('transmission-start').click();
-		await expect(page.getByTestId('transmission-stop')).toBeVisible({ timeout: 20000 });
-
-		const st = await rpc.client.call<TransmissionStatus>('nuci.transmission', 'status');
+		await expect(page.getByTestId('transmission-running')).toHaveText('Running', {
+			timeout: slow(20000),
+		});
+		const st = await status();
 		expect(st.running).toBe(true);
 		expect(st.rpc_port).toBe(9092);
+		expect(st.restart_needed).toBe(false);
+		expect(await probeRpc(9092)).toContain('TRANSMISSION_RPC_OK');
+		await expect(page.getByTestId('transmission-open')).toHaveAttribute(
+			'href',
+			'http://127.0.0.1:9092',
+		);
 
-		const probe = await ssh(`
-			python3 -c '
-import socket, time
-for _ in range(20):
-    try:
-        s = socket.create_connection(("127.0.0.1", 9092), timeout=2)
-        s.sendall(b"GET /transmission/rpc HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n")
-        resp = s.recv(4096).decode("latin1", "replace")
-        s.close()
-        if "X-Transmission-Session-Id" in resp or "409" in resp:
-            print("TRANSMISSION_RPC_OK")
-            raise SystemExit(0)
-    except OSError:
-        time.sleep(0.5)
-raise SystemExit(1)
-'
-		`);
-		expect(probe).toContain('TRANSMISSION_RPC_OK');
+		// Applying does not reach the running daemon: the page says so until a restart.
+		await port.fill('9093');
+		await apply();
+		await expect(page.getByTestId('transmission-restart-needed')).toBeVisible();
+		await page.getByTestId('transmission-restart').click();
+		await expect(page.getByTestId('transmission-restart-needed')).toHaveCount(0, {
+			timeout: slow(30000),
+		});
+		expect(await probeRpc(9093)).toContain('TRANSMISSION_RPC_OK');
 
 		await page.getByTestId('transmission-stop').click();
-		await expect(page.getByTestId('transmission-start')).toBeVisible({ timeout: 20000 });
+		await expect(page.getByTestId('transmission-running')).toHaveText('Stopped', {
+			timeout: slow(20000),
+		});
 	} finally {
 		await ssh(`
 			/etc/init.d/transmission stop >/dev/null 2>&1 || true
@@ -94,10 +120,16 @@ appChecks({
 	id: 'transmission',
 	route: 'services/transmission',
 	username: 'nucitrview',
-	ready: 'transmission-refresh',
+	ready: 'transmission-enabled',
 	control: {
 		object: 'nuci.transmission',
 		method: 'service',
 		args: { action: 'start' },
+	},
+	config: {
+		name: 'transmission',
+		section: '@transmission[0]',
+		option: 'rpc_port',
+		value: '9099',
 	},
 });

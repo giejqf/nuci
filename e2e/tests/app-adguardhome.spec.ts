@@ -55,12 +55,16 @@ test('adguardhome: cancelled settings stay local; applied runtime settings reach
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120_000) });
 		expect(await rpc.uci.get('adguardhome', 'config', 'maxprocs')).toBe('1');
 		await page.getByTestId('agh-restart').click();
-		await expect(page.getByTestId('agh-state')).toHaveText('Running', {
+		await expect(page.getByTestId('agh-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
 		await waitForHttp();
+		await expect(page.getByTestId('agh-web')).toHaveAttribute(
+			'href',
+			`http://127.0.0.1:${(await rpc.client.call<Status>('nuci.adguardhome', 'status')).web_port}/`,
+		);
 		await page.getByTestId('agh-stop').click();
-		await expect(page.getByTestId('agh-state')).toHaveText('Stopped', {
+		await expect(page.getByTestId('agh-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
 		await expect(

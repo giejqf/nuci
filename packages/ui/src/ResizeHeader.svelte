@@ -24,7 +24,8 @@
 	<div class="flex justify-between gap-2 items-center">
 		{@render children()}<button
 			type="button"
-			class="btn btn-xs cursor-col-resize touch-none"
+			class="btn btn-ghost btn-xs btn-square cursor-col-resize touch-none opacity-60"
+			title={label}
 			aria-label={label}
 			onpointerdown={down}
 			onpointermove={move}
@@ -36,7 +37,7 @@
 						Math.min(800, width + (e.key === 'ArrowRight' ? 10 : -10)),
 					);
 				}
-			}}><GripVertical size={12} /></button
+			}}><GripVertical size={14} aria-hidden="true" /></button
 		>
 	</div>
 </th>

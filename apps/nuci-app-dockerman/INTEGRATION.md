@@ -1,7 +1,7 @@
 # Docker management integration
 
-Independent NuCI implementation for OpenWrt 25.12 Docker Engine 29.6.1-r1,
-containerd 2.2.5-r1 and runc 1.3.6. No LuCI code or runtime dependency.
+Independent NuCI implementation for OpenWrt 25.12 Docker Engine 29.6.1-r2,
+containerd 2.2.5-r2 and runc 1.3.6-r2. No LuCI code or runtime dependency.
 
 The [Docker Engine API](https://docs.docker.com/reference/api/engine/) is used
 through a local Unix socket. The installed Engine advertises API 1.55 with a
@@ -18,9 +18,13 @@ operations include pull/push, filesystem import/export, image load/save,
 Dockerfile builds, commit, tags, inspection and history. Network creation,
 inspection, removal and container attach/detach, volume creation/inspection/
 removal, disk usage and explicitly confirmed unused-resource pruning are
-available. Advanced JSON fields accept native Engine configuration structures,
-including mounts, ports, environment, limits, labels, endpoint/IPAM and driver
-options. No invented statistics or shell command-line parser is used.
+available. Every operation has a form of its own with checked fields for what is
+commonly set (image, command, network, restart policy, published ports, volumes,
+environment, limits); a JSON field takes any further Engine API option, and the
+fields are laid on top of it. Duplicating a container fills this form from its
+inspection. A command line is split into literal words at unquoted spaces; quotes
+and backslashes keep words together, nothing is expanded and no shell is involved.
+Operations that end or delete something ask first in their dialog.
 
 All Engine HTTP requests run in detached jobs. Endpoint and method selection
 come from a fixed operation allowlist; resource IDs, image references, paths,
@@ -31,8 +35,16 @@ powerful ACL from public inventory access. These actions change live Docker
 state immediately and are outside UCI rollback. Cancellation stops the client
 job; an operation already accepted by the Engine may have lasting effects.
 
+Events cover the last hour, at most the 100 latest. The snapshot also names the
+file system of the data directory (`info.RootFilesystem`, from `/proc/mounts`):
+Docker's overlay snapshots cannot be stacked on the router's own overlay, so with
+the stock `data_root` `/opt/docker/` in internal memory every container fails to
+start with "err: invalid argument". The page then asks for a data directory on a
+disk or partition of its own.
+
 Inventory excludes environment, commands, labels, registry credentials, proxy
-credentials and event attributes. Each inventory collection is limited to 500
+credentials and event attributes, and the command line the Engine puts into the
+action of an exec event. Each inventory collection is limited to 500
 rows and 64 KiB, with a truncation indication. Individual HTTP responses are
 limited to 512 KiB, displayed logs to 64 KiB. Private job payloads and results
 are not returned through public status. Registry passwords/tokens are read
@@ -71,7 +83,8 @@ generator but overrides boot and reload, avoiding those UCI mutation functions.
 It also avoids the native generic process stop in favor of procd's own instance
 termination. The generated configuration is private. Installation records the
 stock boot choice, disables its controller, adopts a running instance after
-waiting for its former PID, and leaves a stopped instance stopped. Removal
+waiting for its former PID, and leaves a stopped instance stopped. An update of
+the app restarts the daemon only when the controller itself changed. Removal
 stops the adapter and restores the original native boot choice without deleting
 network or firewall configuration. Installing dockerd itself runs its native post-install network/firewall setup.
 Removing it, including automatic dependency removal, invokes its native cleanup.
@@ -86,7 +99,16 @@ permissions are separate from daemon configuration. Review and apply these
 changes through the host rollback protocol. Stopping or removing this app never
 removes those network sections.
 
-Verified on ARM QEMU with the actual SDK APK: eight host ucode tests, four
+Verified 2026-12-25 on OpenWrt 25.12.7 armsr/armv8 with dockerd 29.6.1-r2: twelve
+host ucode tests, eleven frontend tests and the four Chromium checks pass, the
+first of them with Docker's data on the router's f2fs partition. It also covers a
+refused pull whose reason is shown, an exit code other than zero, statistics and
+process lists, a deletion that asks first and a daemon restart after an applied
+setting. The sign-in, push and pull against the private registry fixture pass too.
+The files were copied to the router; the APK and the adoption/removal
+cycles were last verified on 25.12.0, see below.
+
+History: verified on ARM QEMU with the actual SDK APK: eight host ucode tests, four
 frontend tests and five installed-APK Chromium tests pass. The browser suite
 imports a local BusyBox root filesystem, creates real containers/volumes/networks,
 executes commands, exchanges interactive terminal input/output, verifies console

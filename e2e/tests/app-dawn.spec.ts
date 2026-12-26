@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-dawn/src/api';
@@ -66,15 +65,11 @@ function peer() {
 		const body = Buffer.from(JSON.stringify({ method, data: JSON.stringify(data) }) + '\0'),
 			header = Buffer.alloc(4);
 		header.writeUInt32BE(body.length + 4);
-		execFileSync(
-			'bash',
-			['-c', ". tools/qemu/common.sh\nlab_ssh '/usr/bin/ncat --send-only 127.0.0.1 18126'"],
-			{
-				input: Buffer.concat([header, body]),
-				timeout: 10000,
-				cwd: fileURLToPath(new URL('../..', import.meta.url)),
-			},
-		);
+		execFileSync('bash', ['-c', ". tools/qemu/common.sh\nlab_ssh 'nc 127.0.0.1 18126'"], {
+			input: Buffer.concat([header, body]),
+			timeout: 10000,
+			cwd: fileURLToPath(new URL('../..', import.meta.url)),
+		});
 	}
 }
 test('dawn: native TCP peer, AP/client/hearing reports, applied scores and expiry', async ({
@@ -134,12 +129,16 @@ test('dawn: native TCP peer, AP/client/hearing reports, applied scores and expir
 			}
 		}, 3000);
 		await expect.poll(async () => (await status()).probes[0]?.score).toBe(125);
-		writeFileSync('/tmp/nuci-dawn-peer-status.json', JSON.stringify(await status(), null, 2));
+		await test.info().attach('nuci.dawn status', {
+			body: JSON.stringify(await status(), null, 2),
+			contentType: 'application/json',
+		});
 		await login(page, 'network/dawn');
 		await expect(page.getByTestId('dawn-network')).toContainText('lab-peer');
 		await expect(page.getByTestId('dawn-clients')).toContainText(address);
 		await expect(page.getByTestId('dawn-hearing')).toContainText('-57');
 		await expect(page.getByTestId('dawn-hearing')).toContainText('125');
+		await page.getByRole('tab', { name: 'Scores' }).click();
 		await page.getByTestId('dawn-802_11a-initial_score').fill('140');
 		expect(await rpc.uci.get('dawn', '802_11a', 'initial_score')).toBe('100');
 		expect((await status()).probes[0]?.score).toBe(125);
@@ -149,6 +148,7 @@ test('dawn: native TCP peer, AP/client/hearing reports, applied scores and expir
 		await expect
 			.poll(async () => (await status()).probes[0]?.score, { timeout: slow(30000) })
 			.toBe(165);
+		await page.getByRole('tab', { name: 'Reports' }).click();
 		await expect(page.getByTestId('dawn-hearing')).toContainText('165');
 		await page.getByTestId('dawn-reload').click();
 		await expect
@@ -184,7 +184,7 @@ appChecks({
 	id: 'dawn',
 	route: 'network/dawn',
 	username: 'e2edawnview',
-	ready: 'dawn-hostapd-hostapd_dir',
+	ready: 'dawn-running',
 	control: { object: 'nuci.dawn', method: 'service', args: { action: 'stop' } },
 	config: { name: 'dawn', section: '@network[0]', option: 'tcp_port', value: '18126' },
 });

@@ -2,8 +2,8 @@
 //
 // nuci-app-banip: state of the banIP service (its runtime JSON), the feed and
 // country catalogues, the local allow- and blocklists, the per-set report
-// and banIP's own actions (reload, restart, start, stop, report, search,
-// set content) as detached jobs.
+// and banIP's own actions (reload, restart, start, stop, enable, disable,
+// report, search, set content) as detached jobs.
 
 'use strict';
 
@@ -29,6 +29,8 @@ const ACTIONS = {
 	restart: [ 'banip', INIT, 'restart' ],
 	start: [ 'banip', INIT, 'start' ],
 	stop: [ 'banip', INIT, 'stop' ],
+	enable: [ 'banip', INIT, 'enable' ],
+	disable: [ 'banip', INIT, 'disable' ],
 	report: [ 'banip-report', INIT, 'report', 'gen' ],
 };
 // A whole list goes in one /ubus request (64 KiB): bounded well below that.
@@ -38,8 +40,8 @@ const MAX_BYTES = 48 * 1024;
 const MAX_LOG = 60;
 
 const LABEL = '[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?';
-const DOMAIN_RE = regexp(`^(${LABEL}\\.)+[a-z]+$`);
-const SET_RE = regexp('^[A-Za-z0-9_.]{1,64}$');
+const DOMAIN_RE = regexp(`^(${LABEL}\\.)+[a-z]+$`, 's');
+const SET_RE = regexp('^[A-Za-z0-9_.]{1,64}$', 's');
 
 function parse_json(text) {
 	try {
@@ -57,7 +59,7 @@ function valid_ip4(s) {
 		return false;
 
 	for (let o in p)
-		if (!match(o, /^(0|[1-9][0-9]{0,2})$/) || +o > 255)
+		if (!match(o, /^(0|[1-9][0-9]{0,2})$/s) || +o > 255)
 			return false;
 
 	return true;
@@ -65,7 +67,7 @@ function valid_ip4(s) {
 
 // Hex groups only (banIP's lists take no IPv4-mapped notation).
 function valid_ip6(s) {
-	if (type(s) != 'string' || !match(s, /^[0-9A-Fa-f:]+$/))
+	if (type(s) != 'string' || !match(s, /^[0-9A-Fa-f:]+$/s))
 		return false;
 
 	let halves = split(s, '::');
@@ -81,7 +83,7 @@ function valid_ip6(s) {
 	let all = [ ...groups(halves[0]), ...((length(halves) == 2) ? groups(halves[1]) : []) ];
 
 	for (let g in all)
-		if (!match(g, /^[0-9A-Fa-f]{1,4}$/))
+		if (!match(g, /^[0-9A-Fa-f]{1,4}$/s))
 			return false;
 
 	return (length(halves) == 2) ? length(all) < 8 : length(all) == 8;
@@ -103,7 +105,7 @@ function valid_net(s) {
 		return false;
 
 	if (length(p) == 2) {
-		if (!match(p[1], /^[0-9]{1,3}$/))
+		if (!match(p[1], /^[0-9]{1,3}$/s))
 			return false;
 
 		if (+p[1] > (v4 ? 32 : 128))
@@ -114,7 +116,7 @@ function valid_net(s) {
 }
 
 function valid_mac(s) {
-	return type(s) == 'string' && match(s, /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(\/([0-9]|[1-3][0-9]|4[0-8]))?$/) != null;
+	return type(s) == 'string' && match(s, /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(\/([0-9]|[1-3][0-9]|4[0-8]))?$/s) != null;
 }
 
 function valid_domain(d) {
@@ -124,7 +126,7 @@ function valid_domain(d) {
 // One line of a local list: blank, a comment, or an address / network /
 // MAC (with an optional IP) / domain, optionally followed by a comment.
 function valid_line(l) {
-	if (type(l) != 'string' || length(l) > MAX_LINE || match(replace(l, '\t', ' '), /[[:cntrl:]]/))
+	if (type(l) != 'string' || length(l) > MAX_LINE || match(replace(l, '\t', ' '), /[[:cntrl:]]/s))
 		return false;
 
 	l = trim(l);
@@ -160,14 +162,14 @@ function valid_line(l) {
 
 // "1 234 567" (banIP groups digits with spaces) -> 1234567
 function count(s) {
-	s = replace(`${s ?? ''}`, /[^0-9]/g, '');
+	s = replace(`${s ?? ''}`, /[^0-9]/gs, '');
 
 	return length(s) ? +s : null;
 }
 
 // "6 (chains: 7, sets: 8, rules: 35)"
 function elements(s) {
-	let m = match(`${s ?? ''}`, /^([0-9 ]+) \(chains: ([0-9]+), sets: ([0-9]+), rules: ([0-9]+)\)/);
+	let m = match(`${s ?? ''}`, /^([0-9 ]+) \(chains: ([0-9]+), sets: ([0-9]+), rules: ([0-9]+)\)/s);
 
 	return m ? { elements: count(m[1]), chains: +m[2], sets: +m[3], rules: +m[4] } : {};
 }
@@ -177,7 +179,7 @@ function last_run(s) {
 	if (type(s) != 'string')
 		return null;
 
-	let m = match(s, /mode: ([a-z]+), date \/ time: ([0-9-]+ [0-9:]+), duration: ([0-9]+)m ([0-9]+)s/);
+	let m = match(s, /mode: ([a-z]+), date \/ time: ([0-9-]+ [0-9:]+), duration: ([0-9]+)m ([0-9]+)s/s);
 
 	return m ? { mode: m[1], time: m[2], duration: +m[3] * 60 + +m[4] } : null;
 }
@@ -221,9 +223,8 @@ function status(ctx) {
 		last_run: last_run(rt?.last_run),
 		nft_info: rt?.nft_info || null,
 		system_info: rt?.system_info || null,
-		// banIP only starts at boot (and runs at all) when its init script is enabled.
 		busy: busy(ctx),
-		autostart: length(glob(`${ctx.root}/etc/rc.d/S*banip`) ?? []) > 0,
+		autostart: length(glob(`${ctx.root}/etc/rc.d/S[0-9][0-9]banip`) ?? []) > 0,
 		job: job_status(ctx, 'banip'),
 		report_job: job_status(ctx, 'banip-report'),
 		search: job_status(ctx, 'banip-search'),
@@ -231,7 +232,7 @@ function status(ctx) {
 }
 
 function host_of(url) {
-	return match(url ?? '', /^[a-z]+:\/\/([^\/:]+)/)?.[1];
+	return match(url ?? '', /^[a-z]+:\/\/([^\/:]+)/s)?.[1];
 }
 
 // The feed catalogue banIP uses (a non-empty custom file replaces the stock one).
@@ -243,7 +244,7 @@ function feeds(ctx) {
 	let out = [];
 
 	for (let name, f in (type(doc) == 'object') ? doc : {}) {
-		if (type(f) != 'object' || !match(name, /^[A-Za-z0-9_]+$/))
+		if (type(f) != 'object' || !match(name, /^[A-Za-z0-9_]+$/s))
 			continue;
 
 		push(out, {
@@ -271,9 +272,9 @@ function countries(ctx) {
 	let rirs = {};
 
 	for (let l in lines(read(ctx, COUNTRIES))) {
-		let f = split(trim(l), /\t+/, 3);
+		let f = split(trim(l), /\t+/s, 3);
 
-		if (length(f) < 3 || !match(f[0], /^[a-z]{2}$/) || !match(f[1], /^[A-Z]+$/))
+		if (length(f) < 3 || !match(f[0], /^[a-z]{2}$/s) || !match(f[1], /^[A-Z]+$/s))
 			continue;
 
 		push(out, { code: f[0], rir: f[1], name: f[2] });
@@ -296,7 +297,7 @@ function lists(ctx) {
 
 	for (let k, path in LISTS) {
 		let text = read(ctx, path) ?? '';
-		let all = split(replace(text, /\r/g, ''), '\n');
+		let all = split(replace(text, /\r/gs, ''), '\n');
 
 		// a final newline does not make a line of its own
 		if (length(all) && all[length(all) - 1] == '')
@@ -337,7 +338,7 @@ function set_list(ctx, list, items) {
 		if (!valid_line(l))
 			return 2;
 
-		l = trim(replace(l, /[ \t]+$/, ''));
+		l = trim(replace(l, /[ \t]+$/s, ''));
 		bytes += length(l) + 1;
 		push(out, l);
 	}
@@ -378,7 +379,7 @@ function report(ctx) {
 	if (type(r) != 'object' || type(r.sets) != 'object')
 		return { available: false, sets: [] };
 
-	let num = (v) => match(`${v ?? ''}`, /^[0-9]+$/) ? +v : null;
+	let num = (v) => match(`${v ?? ''}`, /^[0-9]+$/s) ? +v : null;
 	let sets = [];
 
 	for (let name, s in r.sets)
@@ -422,7 +423,7 @@ function log(ctx) {
 
 	for (let l in (length(all) > MAX_LOG) ? slice(all, -MAX_LOG) : all) {
 		// "Tue Oct 27 00:44:22 2026 user.info banIP-1.9.1-r2[6253]: message"
-		let m = match(l, /^[A-Za-z]{3} ([A-Za-z]{3} +[0-9]+ [0-9:]{8} [0-9]{4}) [a-z]+\.([a-z]+) [^:]*: (.*)$/);
+		let m = match(l, /^[A-Za-z]{3} ([A-Za-z]{3} +[0-9]+ [0-9:]{8} [0-9]{4}) [a-z]+\.([a-z]+) [^:]*: (.*)$/s);
 
 		if (m)
 			push(out, { time: m[1], level: m[2], text: m[3] });

@@ -1,22 +1,62 @@
 [
 	{
-		"key": "enabled",
-		"kind": "bool",
-		"group": "main"
-	},
-	{
 		"key": "mode",
 		"kind": "mode",
 		"group": "main"
 	},
 	{
+		"key": "enabled",
+		"kind": "bool",
+		"group": "main"
+	},
+	{
+		"key": "smarthost",
+		"kind": "endpoint",
+		"group": "main",
+		"placeholder": "mail.example.net:587"
+	},
+	{
+		"key": "domain",
+		"kind": "host",
+		"group": "main"
+	},
+	{
+		"key": "spool_dir",
+		"kind": "directory",
+		"group": "main",
+		"placeholder": "/var/spool/emailrelay"
+	},
+	{
+		"key": "delivery_dir",
+		"kind": "directory",
+		"group": "main",
+		"placeholder": "/var/spool/emailrelay/in"
+	},
+	{
 		"key": "port",
 		"kind": "port",
-		"group": "server"
+		"group": "server",
+		"placeholder": "25"
+	},
+	{
+		"key": "smtp_server_interface",
+		"kind": "ips",
+		"group": "server",
+		"placeholder": "192.168.1.1"
 	},
 	{
 		"key": "remote_clients",
 		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "anonymous",
+		"kind": "bool",
+		"group": "server"
+	},
+	{
+		"key": "server_auth",
+		"kind": "file",
 		"group": "server"
 	},
 	{
@@ -30,12 +70,12 @@
 		"group": "server"
 	},
 	{
-		"key": "server_tls_key",
+		"key": "server_tls_certificate",
 		"kind": "file",
 		"group": "server"
 	},
 	{
-		"key": "server_tls_certificate",
+		"key": "server_tls_key",
 		"kind": "file",
 		"group": "server"
 	},
@@ -45,23 +85,13 @@
 		"group": "server"
 	},
 	{
-		"key": "server_auth",
-		"kind": "file",
-		"group": "server"
-	},
-	{
-		"key": "extra_cmdline",
-		"kind": "argv",
-		"group": "advanced"
-	},
-	{
-		"key": "smarthost",
-		"kind": "endpoint",
+		"key": "smtp_client_interface",
+		"kind": "ip",
 		"group": "client"
 	},
 	{
-		"key": "smtp_client_interface",
-		"kind": "ip",
+		"key": "client_auth",
+		"kind": "file",
 		"group": "client"
 	},
 	{
@@ -75,9 +105,10 @@
 		"group": "client"
 	},
 	{
-		"key": "client_tls_key",
-		"kind": "file",
-		"group": "client"
+		"key": "client_tls_verify",
+		"kind": "ca",
+		"group": "client",
+		"placeholder": "<default>"
 	},
 	{
 		"key": "client_tls_certificate",
@@ -85,39 +116,9 @@
 		"group": "client"
 	},
 	{
-		"key": "client_tls_verify",
-		"kind": "ca",
-		"group": "client"
-	},
-	{
-		"key": "client_auth",
+		"key": "client_tls_key",
 		"kind": "file",
 		"group": "client"
-	},
-	{
-		"key": "address_verifier",
-		"kind": "program",
-		"group": "advanced"
-	},
-	{
-		"key": "domain",
-		"kind": "host",
-		"group": "server"
-	},
-	{
-		"key": "anonymous",
-		"kind": "bool",
-		"group": "server"
-	},
-	{
-		"key": "spool_dir",
-		"kind": "directory",
-		"group": "server"
-	},
-	{
-		"key": "delivery_dir",
-		"kind": "directory",
-		"group": "server"
 	},
 	{
 		"key": "pop",
@@ -127,6 +128,18 @@
 	{
 		"key": "pop_port",
 		"kind": "port",
+		"group": "pop",
+		"placeholder": "110"
+	},
+	{
+		"key": "pop_server_interface",
+		"kind": "ips",
+		"group": "pop",
+		"placeholder": "192.168.1.1"
+	},
+	{
+		"key": "pop_by_name",
+		"kind": "bool",
 		"group": "pop"
 	},
 	{
@@ -135,24 +148,10 @@
 		"group": "pop"
 	},
 	{
-		"key": "pop_by_name",
-		"kind": "bool",
-		"group": "pop"
-	},
-	{
-		"key": "smtp_server_interface",
-		"kind": "ips",
-		"group": "server"
-	},
-	{
-		"key": "pop_server_interface",
-		"kind": "ips",
-		"group": "pop"
-	},
-	{
-		"key": "dnsbl",
-		"kind": "list",
-		"group": "advanced"
+		"key": "extra_cmdline",
+		"kind": "argv",
+		"group": "advanced",
+		"placeholder": "--idle-timeout=60"
 	},
 	{
 		"key": "filter",
@@ -162,6 +161,16 @@
 	{
 		"key": "client_filter",
 		"kind": "programs",
+		"group": "advanced"
+	},
+	{
+		"key": "address_verifier",
+		"kind": "program",
+		"group": "advanced"
+	},
+	{
+		"key": "dnsbl",
+		"kind": "list",
 		"group": "advanced"
 	}
 ]

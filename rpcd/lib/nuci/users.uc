@@ -9,12 +9,12 @@
 
 'use strict';
 
-import { readfile, writefile, rename, chmod, lsdir, popen } from 'fs';
+import { readfile, writefile, rename, chmod, lsdir, popen, unlink } from 'fs';
 import { STATUS } from 'nuci.rpc';
 import { shell_quote } from 'nuci.util';
 
-const NAME_RE = /^[a-z_][a-z0-9_-]{0,31}$/;
-const GROUP_RE = /^([a-z0-9][a-z0-9_-]{0,63}|\*)$/;
+const NAME_RE = /^[a-z_][a-z0-9_-]{0,31}$/s;
+const GROUP_RE = /^([a-z0-9][a-z0-9_-]{0,63}|\*)$/s;
 const GECOS = 'NuCI user';
 const UID_MIN = 1000, UID_MAX = 59999;
 
@@ -54,12 +54,22 @@ function valid_groups(list, known) {
 	return true;
 }
 
+// A file of another package that is not JSON is no reason to fail (rpcd skips it too).
+function parse_json(text) {
+	try {
+		return json(text ?? 'null');
+	}
+	catch (e) {
+		return null;
+	}
+}
+
 /** ACL groups installed under /usr/share/rpcd/acl.d (name -> description). */
 function groups(ctx) {
 	let c = ctx_of(ctx), found = {};
 	for (let f in sort(lsdir(c.root + '/usr/share/rpcd/acl.d') ?? [])) {
-		if (!match(f, /\.json$/)) continue;
-		let d = json(readfile(`${c.root}/usr/share/rpcd/acl.d/${f}`) ?? 'null');
+		if (!match(f, /\.json$/s)) continue;
+		let d = parse_json(readfile(`${c.root}/usr/share/rpcd/acl.d/${f}`));
 		if (type(d) != 'object') continue;
 		for (let name, g in d)
 			if (match(name, GROUP_RE))
@@ -85,9 +95,12 @@ function account(c, name) {
 function write_lines(c, file, lines, mode) {
 	let path = c.root + file, tmp = path + '.nuci-tmp';
 	let text = join('\n', filter(lines, (l, i) => length(l) || i < length(lines) - 1));
-	if (!match(text, /\n$/)) text += '\n';
-	if (writefile(tmp, text) == null) return false;
-	chmod(tmp, mode);
+	if (!match(text, /\n$/s)) text += '\n';
+	// A full disk must not replace the account files with a part of them.
+	if (writefile(tmp, text) != length(text) || !chmod(tmp, mode)) {
+		unlink(tmp);
+		return false;
+	}
 	return rename(tmp, path);
 }
 

@@ -22,9 +22,11 @@ CACHE="$REPO/tools/imagebuilder/cache"
 WORK="$REPO/tools/imagebuilder/work"
 IMAGES="$REPO/tools/qemu/images"
 # NuCI, its first-party apps (their DEPENDS pull in the backends) and what
-# the lab needs (frps: the server of the frpc spec); LuCI is left out on purpose.
-LAB="kmod-mac80211-hwsim wpad-basic-mbedtls iw 6in4 6rd ds-lite kmod-veth frps -luci -luci-light -luci-ssl -wpad-basic -wpad-mini"
-# The 25.12.6 feeds currently lack the antiblock backend. Keep it optional.
+# the lab needs: radios and tunnels, frps (the server of the frpc spec), and
+# ethtool, ncat and tcpdump (the specs send and capture real packets). LuCI is
+# left out on purpose.
+LAB="kmod-mac80211-hwsim wpad-basic-mbedtls iw 6in4 6rd ds-lite kmod-veth frps ethtool ncat tcpdump-mini -luci -luci-light -luci-ssl -wpad-basic -wpad-mini"
+# apps.txt leaves out nuci-app-antiblock while the feeds have no antiblock package.
 PACKAGES="nuci $(tr '\n' ' ' < "$REPO/tools/imagebuilder/apps.txt") $LAB"
 FILES="$REPO/tools/qemu/files"
 ASU="${NUCI_IB_ASU:-0}"

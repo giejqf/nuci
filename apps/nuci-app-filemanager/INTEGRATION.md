@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-File Manager is an independent filesystem application with browser, editor,
-settings and help views. It depends on nuci-app-filebrowser for the protected
+File Manager is an independent filesystem application with a directory view, an
+editor for one file at a time and layout settings. It depends on nuci-app-filebrowser for the protected
 path policy and chunked transfer engine (ADR-0013/0014); it has no LuCI runtime
 or separate backend daemon. Its own `nuci.filemanager` object and ACLs expose
 privileged reads separately from root-equivalent writes.
 
 The browser supports hidden files, symlink navigation, current-page sorting,
-paged directories, file picker/drop upload, download, creation, rename,
+paged directories, upload, download, creation, rename,
 nonrecursive removal, selection/inversion and confirmed batch removal.
 Properties accept ordinary three-digit octal permissions and numeric UID/GID;
 bounded account projections show names without password fields. Changes are
@@ -19,9 +19,12 @@ modes preserves bytes and BOMs; editing text in a browser normalizes line
 endings to LF. Invalid UTF-8 and NUL-containing data open in hex mode. Saves
 reject a stale opened revision before beginning the existing atomic upload
 protocol. Text, hexadecimal and regular-expression search runs in an inline
-worker, capped at 1000 matches with a 500 ms deadline. Search offsets are byte
-positions. Layout preferences stay in localStorage; panel size sliders and
-pointer resizing, column drag/keyboard handles and line numbers are available.
+worker, capped at 1000 matches with a deadline of two seconds. Matches are
+reported as line numbers of a text and as byte offsets in hex mode. Layout
+preferences stay in localStorage: the height of the file list and the editor
+(number field or the panel's corner), column widths (number field, pointer or
+arrow keys on the handle) and line numbers. Below 1200 px the file list has no
+panel of its own; rows are stacked and the page scrolls.
 
 Duplication runs one detached native `cp -pRP` job at a time, preserving symbolic
 links without following them. Preflight and post-copy checks bound the tree to

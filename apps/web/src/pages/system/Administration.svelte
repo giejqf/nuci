@@ -5,14 +5,20 @@
 	import { t } from '@nuci/i18n';
 	import { isRpcError } from '@nuci/rpc';
 	import {
+		Alert,
+		Button,
+		errorText,
+		Fields,
 		Form,
+		Loading,
 		Modal,
 		Page,
 		Section,
 		Select,
+		TextArea,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
@@ -28,6 +34,7 @@
 	let pwBusy = $state(false);
 	let keys = $state('');
 	let keysLoaded = $state(false);
+	let keysError = $state('');
 	let keysBusy = $state(false);
 	let certConfirm = $state(false);
 	let error = $state('');
@@ -50,14 +57,18 @@
 	);
 
 	onMount(() => {
-		uci.load('dropbear', 'uhttpd', 'network').catch(
-			(e) => (error = isRpcError(e) ? t(e.messageKey) : String(e)),
-		);
+		uci.load('dropbear', 'uhttpd', 'network').catch((e) => (error = errorText(e)));
 		rpc.file
 			.read(KEYS)
-			.then((k) => (keys = k))
-			.catch(() => (keys = ''))
-			.finally(() => (keysLoaded = true));
+			.catch((e) => {
+				if (isRpcError(e) && e.isNotFound) return '';
+				throw e;
+			})
+			.then((k) => {
+				keys = k;
+				keysLoaded = true;
+			})
+			.catch((e) => (keysError = errorText(e)));
 	});
 
 	async function setPassword(e: SubmitEvent) {
@@ -69,7 +80,7 @@
 			pw1 = pw2 = '';
 			toasts.success(t('admin.password_changed'));
 		} catch (err) {
-			toasts.error(isRpcError(err) ? t(err.messageKey) : String(err));
+			toasts.error(errorText(err));
 		} finally {
 			pwBusy = false;
 		}
@@ -78,12 +89,11 @@
 	async function saveKeys() {
 		keysBusy = true;
 		try {
-			await rpc.file.write(KEYS, keyLines.join('\n') + (keyLines.length ? '\n' : ''), {
-				mode: 0o600,
-			});
+			const text = keys.trimEnd();
+			await rpc.file.write(KEYS, text ? `${text}\n` : '', { mode: 0o600 });
 			toasts.success(t('admin.keys_saved', { count: keyLines.length }));
 		} catch (err) {
-			toasts.error(isRpcError(err) ? t(err.messageKey) : String(err));
+			toasts.error(errorText(err));
 		} finally {
 			keysBusy = false;
 		}
@@ -100,18 +110,22 @@
 			await rpc.rc.init('uhttpd', 'restart').catch(() => {});
 			for (let i = 0; i < 30 && !(await probe()); i++)
 				await new Promise((r) => setTimeout(r, 1000));
+			// uhttpd can only make one when a generator (px5g, openssl) is installed.
+			await rpc.file.stat('/etc/uhttpd.crt');
 			toasts.success(t('admin.cert_regenerated'));
 		} catch (err) {
-			toasts.error(isRpcError(err) ? t(err.messageKey) : String(err));
+			toasts.error(
+				isRpcError(err) && err.isNotFound ? t('admin.cert_failed') : errorText(err),
+			);
 		}
 	}
 </script>
 
 <Page title={t('admin.title')} description={t('admin.description')}>
-	{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
-	<div class="grid gap-4 xl:grid-cols-2">
-		<Section title={t('admin.password')} description={t('admin.password_help')}>
-			<form class="flex flex-col gap-1" onsubmit={setPassword} data-testid="password-form">
+	{#if error}<Alert kind="error">{error}</Alert>{/if}
+	<Section title={t('admin.password')} description={t('admin.password_help')}>
+		<form class="flex flex-col gap-3" onsubmit={setPassword} data-testid="password-form">
+			<Fields>
 				<TextField
 					label={t('admin.new_password')}
 					type="password"
@@ -127,21 +141,23 @@
 					readonly={!canPassword}
 					validate={() => pwError}
 				/>
-				<div>
-					<button
-						class="btn btn-primary btn-sm mt-2"
-						type="submit"
-						disabled={!canPassword || !pw1 || !!pwError || pwBusy}
-					>
-						<KeyRound size={16} aria-hidden="true" />{t('admin.set_password')}
-					</button>
-				</div>
-			</form>
-		</Section>
+			</Fields>
+			<div>
+				<Button
+					kind="primary"
+					type="submit"
+					icon={KeyRound}
+					busy={pwBusy}
+					disabled={!canPassword || !pw1 || pw1 !== pw2}>{t('admin.set_password')}</Button
+				>
+			</div>
+		</form>
+	</Section>
 
-		{#if uci.isLoaded('dropbear')}
-			<Section title={t('admin.ssh')} description={t('admin.ssh_help')}>
-				<Form>
+	{#if uci.isLoaded('dropbear')}
+		<Section title={t('admin.ssh')} description={t('admin.ssh_help')}>
+			<Form>
+				<Fields>
 					<Toggle
 						label={t('admin.ssh_enabled')}
 						uci="dropbear.@dropbear[0].enable"
@@ -178,42 +194,39 @@
 						off="off"
 						default={false}
 					/>
-				</Form>
-			</Section>
-		{/if}
-
-		<Section title={t('admin.keys')} description={t('admin.keys_help')}>
-			{#if keysLoaded}
-				<label class="fieldset" for="ssh-keys">
-					<span class="fieldset-legend">{t('admin.keys_label')}</span>
-					<textarea
-						id="ssh-keys"
-						class="textarea h-40 w-full font-mono text-xs"
-						bind:value={keys}
-						readonly={!canKeys}
-						spellcheck="false"
-						data-testid="ssh-keys"></textarea>
-				</label>
-				{#if badKeys.length}
-					<p role="alert" class="text-error text-sm">
-						{t('admin.keys_invalid', { count: badKeys.length })}
-					</p>
-				{/if}
-				<div>
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={!canKeys || keysBusy || badKeys.length > 0}
-						onclick={saveKeys}
-						data-testid="save-keys">{t('admin.keys_save')}</button
-					>
-				</div>
-			{/if}
+				</Fields>
+			</Form>
 		</Section>
+	{/if}
 
-		{#if uci.isLoaded('uhttpd')}
-			<Section title={t('admin.web')} description={t('admin.web_help')}>
-				<Form>
+	<Section title={t('admin.keys')} description={t('admin.keys_help')}>
+		{#if keysError}<Alert kind="error">{keysError}</Alert>
+		{:else if !keysLoaded}<Loading />
+		{:else}
+			<TextArea
+				label={t('admin.keys_label')}
+				bind:value={keys}
+				readonly={!canKeys}
+				testid="ssh-keys"
+			/>
+			{#if badKeys.length}
+				<Alert kind="error">{t('admin.keys_invalid', { count: badKeys.length })}</Alert>
+			{/if}
+			<div>
+				<Button
+					busy={keysBusy}
+					disabled={!canKeys || badKeys.length > 0}
+					onclick={saveKeys}
+					testid="save-keys">{t('admin.keys_save')}</Button
+				>
+			</div>
+		{/if}
+	</Section>
+
+	{#if uci.isLoaded('uhttpd')}
+		<Section title={t('admin.web')} description={t('admin.web_help')}>
+			<Form>
+				<Fields>
 					<Toggle
 						label={t('admin.https_redirect')}
 						uci="uhttpd.main.redirect_https"
@@ -225,30 +238,21 @@
 						default={true}
 						description={t('admin.rfc1918_help')}
 					/>
-				</Form>
-				<div>
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={!canCert}
-						onclick={() => (certConfirm = true)}
-					>
-						<RefreshCw size={16} aria-hidden="true" />{t('admin.cert_regenerate')}
-					</button>
-				</div>
-			</Section>
-		{/if}
-	</div>
+				</Fields>
+			</Form>
+			<div>
+				<Button icon={RefreshCw} disabled={!canCert} onclick={() => (certConfirm = true)}
+					>{t('admin.cert_regenerate')}</Button
+				>
+			</div>
+		</Section>
+	{/if}
 </Page>
 
 <Modal bind:open={certConfirm} title={t('admin.cert_regenerate')}>
 	<p>{t('admin.cert_confirm')}</p>
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (certConfirm = false)}
-			>{t('ui.cancel')}</button
-		>
-		<button type="button" class="btn btn-primary" onclick={regenerateCert}
-			>{t('admin.cert_regenerate')}</button
-		>
+		<Button kind="ghost" onclick={() => (certConfirm = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={regenerateCert}>{t('admin.cert_regenerate')}</Button>
 	{/snippet}
 </Modal>

@@ -10,7 +10,7 @@ import { context } from 'nuci.util';
 import { hosts } from 'nuci.dhcp';
 
 const NLBW = '/usr/sbin/nlbw';
-const PERIOD_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+const PERIOD_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/s;
 // Per-client protocol breakdown: the biggest few, the rest summed up.
 const CLIENT_PROTOCOLS = 8;
 

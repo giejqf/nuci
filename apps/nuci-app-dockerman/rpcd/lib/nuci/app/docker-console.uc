@@ -14,11 +14,11 @@ function console_worker(ctx,dir,request){
   if(!exec_id)return;let detail=json_body(http(c,dir,'GET',connection.prefix+'/exec/'+exec_id+'/json'));
   let pid=detail?.Pid,group=type(pid)=='int'&&pid>1?readfile('/proc/'+pid+'/cgroup'):null;
   if(detail?.Running&&group&&index(group,detail.ContainerID??request.params.id)>=0){
-   let before=match(readfile('/proc/'+pid+'/stat')??'',/^[0-9]+ \(.+\) (.*)$/),stamp=before?split(before[1],' ')[19]:null;
+   let before=match(readfile('/proc/'+pid+'/stat')??'',/^[0-9]+ \(.+\) (.*)$/s),stamp=before?split(before[1],' ')[19]:null;
    let fields=before?split(before[1],' '):[],target=fields[2]==''+pid&&fields[3]==''+pid?'-'+pid:''+pid;
    c.spawn(['/bin/kill','-TERM',target]);
    for(let i=0;i<10&&stat('/proc/'+pid);i++)socket.poll(20);
-   let after=match(readfile('/proc/'+pid+'/stat')??'',/^[0-9]+ \(.+\) (.*)$/);
+   let after=match(readfile('/proc/'+pid+'/stat')??'',/^[0-9]+ \(.+\) (.*)$/s);
    if(stamp&&after&&split(after[1],' ')[19]==stamp)c.spawn(['/bin/kill','-KILL',target]);
   }
  }
@@ -34,14 +34,14 @@ function console_worker(ctx,dir,request){
  save(true,null);
  while(time()-started<300){
   if(stat(dir+'/close'))break;
-  for(let name in sort(lsdir(dir+'/input')??[]))if(match(name,/^[0-9]{10}$/)&&length(pending)<65536){let v=readfile(dir+'/input/'+name);if(v&&length(v)<=4096)pending+=v;unlink(dir+'/input/'+name);}
+  for(let name in sort(lsdir(dir+'/input')??[]))if(length(name)==10&&match(name,/^[0-9]+$/s)&&length(pending)<65536){let v=readfile(dir+'/input/'+name);if(v&&length(v)<=4096)pending+=v;unlink(dir+'/input/'+name);}
   if(ready&&length(pending)){let n=conn.send(pending,socket.MSG_DONTWAIT);if(n>0)pending=substr(pending,n);}
   let events=socket.poll(50,[conn,socket.POLLIN|socket.POLLERR|socket.POLLHUP]),flags=events?.[0]?.[1]??0;
   if(flags&socket.POLLIN){
    let chunk=conn.recv(8192,socket.MSG_DONTWAIT);
    if(chunk==''){finished=true;break;}
    if(chunk!=null){
-    if(!ready){prefix+=chunk;let i=index(prefix,'\r\n\r\n');if(i<0){if(length(prefix)>8192){error='invalid_response';break;}continue;}let status=match(prefix,/^HTTP\/1\.[01] ([0-9]{3})/);if(!status||index(['101','200'],status[1])<0){error='exec_failed';break;}chunk=substr(prefix,i+4);ready=true;prefix='';}
+    if(!ready){prefix+=chunk;let i=index(prefix,'\r\n\r\n');if(i<0){if(length(prefix)>8192){error='invalid_response';break;}continue;}let status=match(prefix,/^HTTP\/1\.[01] ([0-9]{3})/s);if(!status||index(['101','200'],status[1])<0){error='exec_failed';break;}chunk=substr(prefix,i+4);ready=true;prefix='';}
     total+=length(chunk);output+=chunk;if(length(output)>65536)output=substr(output,-65536);
     save(true,null);
    }

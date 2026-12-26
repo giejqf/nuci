@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'libreswan',
 	path: 'network/libreswan',
-	title: 'Libreswan',
+	title: 'Libreswan IPsec',
 	titleKey: 'lswan.nav',
 	component: Libreswan,
 	css,

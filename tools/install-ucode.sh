@@ -1,10 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Build the host `ucode` at the revision OpenWrt 25.12 ships, so host syntax
-# checks and tests match the router (AGENTS.md §5).
+# checks and tests match the router (AGENTS.md §5). The revision is the part
+# after `~` in the version of the `ucode` package. Results differ between
+# revisions: run this again when it changes.
 # Usage: tools/install-ucode.sh [PREFIX]   (default: ~/.local)
 set -eu
-UCODE_REV=85922056 # ucode 2026.01.16~85922056 in the 25.12.6 feed
+UCODE_REV=b885dd0f
 PREFIX="${1:-$HOME/.local}"
 SRC="$(mktemp -d)"
 trap 'rm -rf "$SRC"' EXIT

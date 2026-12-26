@@ -1,8 +1,8 @@
 {
 	"object": "nuci.adguardhome",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -15,17 +15,21 @@
 		{
 			"method": "status",
 			"args": {},
+			"scenario": "first run: the setup assistant is waiting",
 			"status": 0,
 			"result": {
-				"enabled": false,
-				"running": false,
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"configured": false,
+				"web_port": 3000,
 				"job": {
 					"name": "adguardhome",
 					"running": false,
-					"command": "/etc/init.d/adguardhome stop",
-					"started": 1794357115,
+					"command": "/etc/init.d/adguardhome start",
+					"started": 1798173400,
 					"log": "",
-					"finished": 1794357115,
+					"finished": 1798173400,
 					"rc": 0
 				}
 			}
@@ -35,6 +39,14 @@
 			"args": {
 				"action": "invalid"
 			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start\n"
+			},
+			"scenario": "a trailing line is refused",
 			"status": 2
 		}
 	]

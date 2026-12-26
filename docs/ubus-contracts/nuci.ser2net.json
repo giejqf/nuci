@@ -1,27 +1,43 @@
 {
 	"object": "nuci.ser2net",
-	"app": "nuci-app-ser2net",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"serial_devices": "string[]",
-				"leds": "string[]",
-				"job": "object"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"serial_devices": [
+					"/dev/ttyAMA0"
+				],
+				"leds": [],
+				"led_trigger": false,
+				"job": {
+					"name": "ser2net",
+					"running": false
+				}
 			}
 		},
-		"service": {
+		{
+			"method": "service",
 			"args": {
-				"action": "start | stop | restart | reload | enable | disable"
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"status": 2
 		}
-	}
+	]
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it } from 'vitest';
+import { RpcError } from '@nuci/rpc';
 import { applyChanges, clampTimeout, type ApplyPhase } from './apply';
 import { UciModel } from './model';
 import { UciStore } from './store.svelte';
@@ -86,6 +87,36 @@ describe('applyChanges', () => {
 		expect(state.phase).toBe('rolled-back');
 	});
 
+	it('knows a confirm arrived whose reply was lost', async () => {
+		model.set('network', 'lan', 'ipaddr', ['192.168.2.1/24']);
+		const confirm = rpcd.confirm.bind(rpcd);
+		let n = 0;
+		rpcd.confirm = async () => {
+			await confirm();
+			if (n++ === 0) throw new RpcError('network', 0, 'uci', 'confirm');
+			return {};
+		};
+		const state = await applyChanges(model, { ...clock(), probe: async () => true });
+		expect(state.phase).toBe('confirmed');
+		expect(model.pendingCount).toBe(0);
+		expect(model.get('network', 'lan', 'ipaddr')).toEqual(['192.168.2.1/24']);
+	});
+
+	it('reports a rollback when no confirm arrived in time', async () => {
+		const c = clock();
+		model.set('system', '@system[0]', 'hostname', 'x');
+		const start = c.now();
+		const confirm = rpcd.confirm.bind(rpcd);
+		rpcd.confirm = async () => {
+			if (c.now() - start < 28_000) throw new RpcError('network', 0, 'uci', 'confirm');
+			await c.sleep(3000); // the reply comes after the router's timeout
+			rpcd.fireRollback();
+			return confirm();
+		};
+		const state = await applyChanges(model, { ...c, timeout: 30, probe: async () => true });
+		expect(state.phase).toBe('rolled-back');
+	});
+
 	it('withholds confirm while shouldConfirm is false', async () => {
 		model.set('system', '@system[0]', 'hostname', 'x');
 		let allow = false;
@@ -123,7 +154,9 @@ describe('applyChanges', () => {
 		await rpcd.apply(true, 90);
 		model.set('system', '@system[0]', 'hostname', 'y');
 		const state = await applyChanges(model, { ...clock(), probe: async () => true });
-		expect(state.phase).toBe('failed');
+		expect(state).toMatchObject({ phase: 'failed', busy: true });
+		// Nothing is lost: the change can be applied after the other one's confirm.
+		expect(model.pendingCount).toBe(1);
 	});
 
 	it('does not confirm a network change on a success that precedes the reload', async () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
 export interface Job {
 	name: string;
 	running: boolean;
@@ -15,5 +15,5 @@ export interface Status {
 }
 export const frpsApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.frps', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.frps', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.frps', 'service', { action }),
 });

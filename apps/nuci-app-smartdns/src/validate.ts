@@ -1,62 +1,51 @@
 // SPDX-License-Identifier: Apache-2.0
+// smartdns.conf is a list of space separated words, so no value written by
+// the init script may contain white space.
+import { validators, type Validator } from '@nuci/ui';
 
-const IPSET_RE = /^(#[46]:)?[A-Za-z0-9_-]+$/;
-const NFTSET_RE = /^#[46]:[A-Za-z0-9_-]+#[A-Za-z0-9_-]+#[A-Za-z0-9_-]+$/;
+const pattern =
+	(re: RegExp, error: string): Validator =>
+	(v) =>
+		v === '' || re.test(v) ? null : `app.smartdns.err.${error}`;
+const each =
+	(re: RegExp, error: string): Validator =>
+	(v) =>
+		v === '' || v.split(',').every((part) => re.test(part))
+			? null
+			: `app.smartdns.err.${error}`;
 
-export function validatePort(raw: string): string | null {
-	const v = raw.trim();
-	if (!v) return null;
-	if (!/^\d+$/.test(v)) return 'app.smartdns.err.port';
-	const n = Number(v);
-	if (!Number.isInteger(n) || n < 1 || n > 65535) return 'app.smartdns.err.port';
-	return null;
-}
+/** `none`, or a list of `ping`, `tcp:<port>` and `tcp-syn:<port>`. */
+export const speedCheck: Validator = (v) => {
+	if (v === '' || v === 'none') return null;
+	const ok = v.split(',').every((part) => {
+		const m = /^(?:ping|tcp(?:-syn)?:([0-9]+))$/.exec(part);
+		return m && (m[1] === undefined || validators.port(m[1]) === null);
+	});
+	return ok ? null : 'app.smartdns.err.speedCheck';
+};
+export const ipset = each(/^(#[46]:)?[A-Za-z0-9_-]+$/, 'ipset');
+export const nftset = each(/^#[46]:(-|(ip|ip6|inet)#[A-Za-z0-9_-]+#[A-Za-z0-9_-]+)$/, 'nftset');
+export const proxyUrl = pattern(/^(socks5|http):\/\/\S+$/, 'proxy');
+export const downloadUrl = pattern(/^(https?|ftp):\/\/\S+$/, 'url');
+export const word = pattern(/^[A-Za-z0-9._-]{1,64}$/, 'word');
+export const devices = pattern(/^[A-Za-z0-9._-]+([ ,]+[A-Za-z0-9._-]+)*$/, 'devices');
+/** smartdns does not start when a pin is no SHA-256 digest. */
+export const spkiPin = pattern(/^[A-Za-z0-9+/]{43}=$/, 'spki');
+export const size = pattern(/^[0-9]{1,9}[KMG]?$/i, 'size');
+/** The init script creates missing list files with an unquoted `touch`. */
+export const path = pattern(/^(?!.*\/\.\.(\/|$))(\/[A-Za-z0-9._+-]+)+$/, 'path');
+/** A download is stored under this name; it must stay in its directory. */
+export const fileName = pattern(/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/, 'fileName');
 
-export function validateSpeedCheck(raw: string): string | null {
-	const v = raw.trim();
-	if (!v || v === 'none') return null;
-	for (const part of v.split(',')) {
-		const p = part.trim();
-		if (p === 'ping') continue;
-		if (p.startsWith('tcp:')) {
-			const port = p.slice(4);
-			if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
-				return 'app.smartdns.err.speedCheck';
-			continue;
-		}
-		return 'app.smartdns.err.speedCheck';
-	}
-	return null;
-}
-
-export function validateIpset(raw: string): string | null {
-	const v = raw.trim();
-	if (!v) return null;
-	for (const part of v.split(',')) {
-		if (!IPSET_RE.test(part.trim())) return 'app.smartdns.err.ipset';
-	}
-	return null;
-}
-
-export function validateNftset(raw: string): string | null {
-	const v = raw.trim();
-	if (!v) return null;
-	for (const part of v.split(',')) {
-		if (!NFTSET_RE.test(part.trim())) return 'app.smartdns.err.nftset';
-	}
-	return null;
-}
-
-export function validateProxyUrl(raw: string): string | null {
-	const v = raw.trim();
-	if (!v) return null;
-	if (!/^(socks5|http):\/\//.test(v)) return 'app.smartdns.err.proxy';
-	return null;
-}
-
-export function validateDownloadUrl(raw: string): string | null {
-	const v = raw.trim();
-	if (!v) return null;
-	if (!/^(https?|s?ftp):\/\//.test(v)) return 'app.smartdns.err.url';
-	return null;
+/** An upstream's address: DNS over HTTPS wants a URL, the others a host. */
+export function upstream(type: string): Validator {
+	if (type === 'https' || type === 'h3')
+		return pattern(/^((https|h3):\/\/\S+|[^\s:/]+(\/\S*)?)$/, 'upstreamUrl');
+	return (v) =>
+		v === '' ||
+		validators.ipaddr(v) === null ||
+		validators.hostname(v) === null ||
+		/^(udp|tcp|tls|quic):\/\/\S+$/.test(v)
+			? null
+			: 'app.smartdns.err.upstream';
 }

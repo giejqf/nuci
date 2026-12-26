@@ -3,7 +3,7 @@
 	"title": "Media server",
 	"icon": "Tv",
 	"entry": "apps/minidlna/index.js",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "services",
 		"order": 70

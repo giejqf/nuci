@@ -2,6 +2,7 @@
 // Typed wrappers for nuci.statistics (AGENTS.md rule 5; fixture: docs/ubus-contracts/nuci.statistics.json).
 
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -17,6 +18,8 @@ export interface Status {
 	/** Installed collectd-mod-* modules among the ones the page configures (plus rrdtool). */
 	installed: string[];
 	hostname: string | null;
+	/** Path of a hand-written collectd.conf that replaces the uci settings. */
+	custom_config: string | null;
 	/** Directory of the rrdtool plugin; null when it is not set (collectd then writes nowhere useful). */
 	datadir: string | null;
 	/** The host directory read (collectd's Hostname). */
@@ -67,12 +70,11 @@ export interface SeriesQuery {
 	/** About how many points per series. */
 	points?: number;
 }
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
 
 export const statisticsApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.statistics', 'status'),
 	sources: () => host.call<Sources>('nuci.statistics', 'sources'),
 	series: (q: SeriesQuery) =>
 		host.call<SeriesData>('nuci.statistics', 'series', { ...q, instance: q.instance ?? '' }),
-	service: (action: Action) => host.call<Job>('nuci.statistics', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.statistics', 'service', { action }),
 });

@@ -14,6 +14,8 @@ export interface ApplyState {
 	phase: ApplyPhase;
 	/** Seconds until the router rolls back (while confirming). */
 	remaining?: number;
+	/** The router refused because another session's change awaits its confirm. */
+	busy?: boolean;
 	error?: unknown;
 }
 
@@ -49,6 +51,7 @@ export interface ApplyOptions {
 }
 
 const NO_DATA = 5;
+const PERMISSION_DENIED = 6;
 
 /** Configs whose reload can cut connectivity (uhttpd: the listeners the UI is served on). */
 export const NETWORK_CONFIGS = new Set([
@@ -74,6 +77,7 @@ export async function applyChanges(model: UciModel, opts: ApplyOptions): Promise
 	const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 	const rollback = opts.rollback ?? true;
 	const timeout = clampTimeout(opts.timeout);
+	let appliedAt: number;
 	const emit = (s: ApplyState) => {
 		opts.onState?.(s);
 		return s;
@@ -86,7 +90,16 @@ export async function applyChanges(model: UciModel, opts: ApplyOptions): Promise
 		if (model.pendingCount === 0) return emit({ phase: 'confirmed' });
 
 		emit({ phase: 'applying' });
-		await model.api.apply(rollback, rollback ? timeout : undefined);
+		appliedAt = now();
+		try {
+			await model.api.apply(rollback, rollback ? timeout : undefined);
+		} catch (error) {
+			// A session without the right to apply is refused by uhttpd (a JSON-RPC
+			// error). rpcd itself answers this while another session's rollback
+			// window is open; the changes stay pending and can be applied later.
+			if (ubusCode(error) !== PERMISSION_DENIED) throw error;
+			return emit({ phase: 'failed', busy: true, error });
+		}
 	} catch (error) {
 		return emit({ phase: 'failed', error });
 	}
@@ -110,6 +123,7 @@ export async function applyChanges(model: UciModel, opts: ApplyOptions): Promise
 	);
 	const settleMs = opts.settleMs ?? (risky ? 10_000 : 2_000);
 	let okSince: number | null = null;
+	let confirmSent = false;
 	while (now() < deadline) {
 		emit({ phase: 'confirming', remaining: remaining() });
 		if (await safe(opts.probe)) okSince ??= now();
@@ -124,8 +138,15 @@ export async function applyChanges(model: UciModel, opts: ApplyOptions): Promise
 				await refresh(model);
 				return emit({ phase: 'confirmed' });
 			} catch (e) {
-				// NO_DATA: nothing pending any more — the router already rolled back.
-				if (ubusCode(e) === NO_DATA) break;
+				// NO_DATA: nothing pending any more. Either an earlier confirm arrived
+				// and only its reply was lost, or the router already rolled back, which
+				// it cannot do before the timeout has passed.
+				if (ubusCode(e) === NO_DATA) {
+					if (!confirmSent || now() - appliedAt >= timeout * 1000) break;
+					await refresh(model);
+					return emit({ phase: 'confirmed' });
+				}
+				confirmSent = true;
 			}
 		}
 		await sleep(opts.probeIntervalMs ?? 1000);

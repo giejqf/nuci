@@ -40,7 +40,7 @@ function list_hosts(c) {
 	if (type(raw) != 'string')
 		return out;
 	for (let line in split(raw, '\n')) {
-		let cols = filter(split(trim(line), /[ \t]+/), (p) => length(p) > 0);
+		let cols = filter(split(trim(line), /[ \t]+/s), (p) => length(p) > 0);
 		if (length(cols) >= 4 && !seen[cols[2]]) {
 			seen[cols[2]] = true;
 			push(out, {
@@ -53,21 +53,16 @@ function list_hosts(c) {
 	return out;
 }
 
+/*
+ * What qos-start sets up: hfsc on the device and its ifb twin, plus the ingress
+ * hook. The kernel's own fq_codel queues exist on every device all the time.
+ */
 function active_qdiscs(c) {
-	let raw = c.run([ '/usr/sbin/tc', 'qdisc', 'show' ]);
-	if (type(raw) != 'string' || length(trim(raw)) == 0)
+	let raw = c.run([ '/sbin/tc', 'qdisc', 'show' ]);
+	if (type(raw) != 'string')
 		return [];
-	let out = [];
-	for (let line in split(raw, '\n')) {
-		let s = trim(line);
-		if (length(s) == 0)
-			continue;
-		if (index(s, 'hfsc') >= 0 || index(s, 'htb') >= 0 || index(s, 'fq_codel') >= 0 || index(s, 'ifb') >= 0)
-			push(out, s);
-		if (length(out) >= 32)
-			break;
-	}
-	return out;
+	return slice(filter(map(split(raw, '\n'), (line) => trim(line)),
+		(line) => match(line, /^qdisc (hfsc|ingress) /s)), 0, 32);
 }
 
 function status(ctx) {

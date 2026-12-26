@@ -1,10 +1,10 @@
 {
 	"object": "nuci.asu",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
-		"server": "https://sysupgrade.openwrt.org"
+		"server": "http://10.0.2.2:18606 (e2e/lib/asu-stub.ts; the image is random data)"
 	},
 	"signature": {
 		"status": {},
@@ -25,22 +25,22 @@
 				"job": {
 					"name": "asu",
 					"running": false,
-					"command": "/usr/libexec/nuci/asu download 25.12.5",
-					"started": 1791910831,
-					"log": "Status:   done\nProgress: 110s total =   0s in queue + 110s in build\n\nBuild succeeded in 110s total =   0s in queue + 110s to build:\nImage saved : /tmp/nuci-asu/firmware.bin\n",
-					"finished": 1791910945,
+					"command": "/usr/libexec/nuci/asu download 25.12.99",
+					"started": 1798185300,
+					"log": "owut - OpenWrt Upgrade Tool 2026.11.26~66b7fee4-r1 (/usr/bin/owut)\nASU-Server     http://10.0.2.2:18606\nUpstream       http://10.0.2.2:18606\nTarget         armsr/armv8\nProfile        generic (qemu-kvm-virtual-machine)\nPackage-arch   aarch64_generic\nRoot-FS-type   squashfs\nImage-type     combined-efi\nVersion-from   25.12.7 r33553-be3d18fc70 (kernel 6.12.122)\nVersion-to     25.12.99 r99999-0000000000 (kernel 6.12.122)\nBuild-commit   https://git.openwrt.org/?p=openwrt/openwrt.git;a=shortlog;h=0000000000\nBuild-FS-type  squashfs\nBuild-at       2026-12-19T16:48:45Z (~6 days ago)\nImage-prefix   openwrt-25.12.7-armsr-armv8-generic\nImage-URL      http://10.0.2.2:18606/releases/25.12.99/targets/armsr/armv8\nImage-file     openwrt-nuci-test-combined-efi.img.gz\nInstalled      323 packages\nTop-level      172 packages\nDefault         58 packages\nUser-installed 115 packages (top-level only)\n\nPackage version changes:\n  base-files                          1722~be3d18fc70         1723~be3d18fc70\n1 packages are out-of-date\n\nDefault package analysis:\n  Default                             Provided-by\n  nftables                            nftables-json\n\nNo package build failures found for 25.12.99 aarch64_generic.\n\nRequest:\n  Version 25.12.99 r99999-0000000000 (kernel 6.12.122)\nRequest hash:\n  e2e\n--\nStatus:   done\nProgress:   0s total =   0s in queue +   0s in build\n\nBuild succeeded in   0s total =   0s in queue +   0s to build:\n  version_number = 25.12.99\n  version_code   = r99999-0000000000 (requested r99999-0000000000)\n  kernel_version = 6.12.122\n  rootfs_size_mb = default\n  init-script    = no-init-script\n\nImage source: http://10.0.2.2:18606/store/e2e/openwrt-nuci-test-combined-efi.img.gz\nImage saved : /tmp/nuci-asu/firmware.bin\nManifest    : /tmp/nuci-asu/firmware-manifest.json\nVerifying   : /tmp/nuci-asu/firmware.bin (65536 bytes) against /tmp/nuci-asu/firmware.sha256sums\n  Saved sha256 matches\n  Fri Dec 25 07:55:15 GMT 2026 upgrade: Image metadata not present\n  Fri Dec 25 07:55:15 GMT 2026 upgrade: Board is qemu-kvm-virtual-machine\n  Fri Dec 25 07:55:15 GMT 2026 upgrade: Reading partition table from bootdisk...\n  Fri Dec 25 07:55:28 GMT 2026 upgrade: Extract boot sector from the image\n  Fri Dec 25 07:55:29 GMT 2026 upgrade: Reading partition table from image...\n  Fri Dec 25 07:55:29 GMT 2026 upgrade: Invalid partition table on /tmp/image.bs\n  Failed to parse message data\n  sh: out of range\nChecks complete, image is valid.\n",
+					"finished": 1798185330,
 					"rc": 0
 				},
 				"check": {
 					"from": {
-						"version": "25.12.0",
-						"revision": "r32713-f919e7899d",
-						"kernel": "6.12.71"
+						"version": "25.12.7",
+						"revision": "r33553-be3d18fc70",
+						"kernel": "6.12.122"
 					},
 					"to": {
-						"version": "25.12.5",
-						"revision": "r33051-f5dae5ece4",
-						"kernel": "6.12.94"
+						"version": "25.12.99",
+						"revision": "r99999-0000000000",
+						"kernel": "6.12.122"
 					},
 					"device": {
 						"target": "armsr/armv8",
@@ -48,123 +48,29 @@
 						"board": "qemu-kvm-virtual-machine"
 					},
 					"branches": {
-						"22.03": {
-							"latest": "22.03.7",
-							"versions": [
-								"22.03.0-rc1",
-								"22.03.0-rc4",
-								"22.03.0-rc5",
-								"22.03.0-rc6",
-								"22.03.0",
-								"22.03.1",
-								"22.03.2",
-								"22.03.3",
-								"22.03.4",
-								"22.03.5",
-								"22.03.6",
-								"22.03.7",
-								"22.03-SNAPSHOT"
-							]
-						},
-						"23.05": {
-							"latest": "23.05.6",
-							"versions": [
-								"23.05.0-rc1",
-								"23.05.0-rc2",
-								"23.05.0-rc3",
-								"23.05.0-rc4",
-								"23.05.0",
-								"23.05.2",
-								"23.05.3",
-								"23.05.4",
-								"23.05.5",
-								"23.05.6",
-								"23.05-SNAPSHOT"
-							]
-						},
-						"24.10": {
-							"latest": "24.10.8",
-							"versions": [
-								"24.10.0-rc1",
-								"24.10.0-rc2",
-								"24.10.0-rc3",
-								"24.10.0-rc4",
-								"24.10.0-rc5",
-								"24.10.0-rc6",
-								"24.10.0-rc7",
-								"24.10.0",
-								"24.10.1",
-								"24.10.2",
-								"24.10.3",
-								"24.10.4",
-								"24.10.5",
-								"24.10.6",
-								"24.10.7",
-								"24.10.8",
-								"24.10-SNAPSHOT"
-							]
-						},
 						"25.12": {
-							"latest": "25.12.5",
+							"latest": "25.12.99",
 							"versions": [
-								"25.12.0-rc1",
-								"25.12.0-rc2",
-								"25.12.0-rc3",
-								"25.12.0-rc4",
-								"25.12.0-rc5",
-								"25.12.0",
-								"25.12.1",
-								"25.12.2",
-								"25.12.3",
-								"25.12.4",
-								"25.12.5",
-								"25.12-SNAPSHOT"
-							]
-						},
-						"SNAPSHOT": {
-							"latest": "SNAPSHOT",
-							"versions": [
-								"SNAPSHOT"
+								"25.12.7",
+								"25.12.99"
 							]
 						}
 					},
 					"changes": [
 						{
 							"name": "base-files",
-							"from": "1693~f919e7899d",
-							"to": "1711~f5dae5ece4"
-						},
-						{
-							"name": "dropbear",
-							"from": "2025.89-r1",
-							"to": "2025.89-r3"
-						},
-						{
-							"name": "fstools",
-							"from": "2026.02.15~8d377aa6-r1",
-							"to": "2026.05.23~16718b6e-r1"
-						},
-						{
-							"name": "iptables-mod-ipopt",
-							"from": "1.8.10-r2",
-							"to": "1.8.10-r3"
-						},
-						{
-							"name": "iptables-nft",
-							"from": "1.8.10-r2",
-							"to": "1.8.10-r3"
+							"from": "1722~be3d18fc70",
+							"to": "1723~be3d18fc70"
 						}
 					],
 					"missing": [],
 					"errors": [],
-					"warnings": [
-						"There are 1 missing default packages, confirm this is expected before proceeding"
-					],
+					"warnings": [],
 					"ok": true
 				},
 				"image": {
-					"version": "25.12.5",
-					"size": 14800420
+					"version": "25.12.99",
+					"size": 65536
 				}
 			}
 		},
@@ -179,6 +85,20 @@
 			"method": "check",
 			"args": {
 				"version": "25.12.5; reboot"
+			},
+			"status": 2
+		},
+		{
+			"method": "check",
+			"args": {
+				"version": "25.12.7\nreboot"
+			},
+			"status": 2
+		},
+		{
+			"method": "download",
+			"args": {
+				"version": "25.12.7\nreboot"
 			},
 			"status": 2
 		}

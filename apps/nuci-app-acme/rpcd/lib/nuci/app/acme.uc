@@ -20,9 +20,9 @@ const INIT = '/etc/init.d/acme';
 const CERT_DIR = '/etc/ssl/acme';
 const DEFAULT_STATE_DIR = '/etc/acme';
 const DNSAPI_DIR = '/usr/lib/acme/client/dnsapi';
-const DOMAIN_RE = /^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
-const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/;
-const PROVIDER_RE = /^dns_[a-z0-9_]+$/;
+const DOMAIN_RE = /^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/s;
+const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/s;
+const PROVIDER_RE = /^dns_[a-z0-9_]+$/s;
 const LOG_TAGS = { hook: true, 'acme-acmesh': true, 'acme-uacme': true, acme: true };
 const LOG_LINES = 80;
 const INFO_BYTES = 8192;
@@ -118,8 +118,8 @@ function hex(s) {
 function time_of(s, el) {
 	let t = content(s, el);
 	let m = (el.tag == 0x17)
-		? match(t, /^([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/)
-		: match(t, /^([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/);
+		? match(t, /^([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/s)
+		: match(t, /^([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/s);
 
 	if (!m)
 		return null;
@@ -180,10 +180,10 @@ function parse_cert(data) {
 		return null;
 
 	let der = data;
-	let pem = match(data, /-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----/);
+	let pem = match(data, /-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----/s);
 
 	if (pem)
-		der = b64dec(replace(pem[1], /\s+/g, ''));
+		der = b64dec(replace(pem[1], /\s+/gs, ''));
 	else if (index(data, '-----BEGIN') >= 0)
 		return null;
 
@@ -205,7 +205,7 @@ function parse_cert(data) {
 	return {
 		format: pem ? 'pem' : 'der',
 		// without the sign byte DER adds to a positive serial with the top bit set
-		serial: replace(hex(content(der, f[0])), /^00([89a-f])/, '$1'),
+		serial: replace(hex(content(der, f[0])), /^00([89a-f])/s, '$1'),
 		subject,
 		issuer,
 		self_signed: subject == issuer,
@@ -253,14 +253,14 @@ function parse_provider(id, text) {
 		let options = [];
 
 		for (let o in (type(doc) == 'array') ? doc : [])
-			if (type(o) == 'object' && match(o.name, /^[A-Za-z_][A-Za-z0-9_]*$/) && length(options) < 20)
+			if (type(o) == 'object' && match(o.name, /^[A-Za-z_][A-Za-z0-9_]*$/s) && length(options) < 20)
 				push(options, {
 					name: o.name,
 					title: substr(trim(`${o.usage ?? ''}`), 0, 200),
 					optional: `${o.required ?? ''}` != '1',
 				});
 
-		return { id, name: replace(id, /^dns_/, ''), site: null, options, alt: [] };
+		return { id, name: replace(id, /^dns_/s, ''), site: null, options, alt: [] };
 	}
 
 	let ls = split(block, '\n');
@@ -268,7 +268,7 @@ function parse_provider(id, text) {
 	let section = null;
 
 	for (let l in slice(ls, 1)) {
-		let h = match(l, /^([A-Za-z]+):\s*(.*)$/);
+		let h = match(l, /^([A-Za-z]+):\s*(.*)$/s);
 
 		if (h) {
 			section = (h[1] == 'Options') ? 'options' : (h[1] == 'OptionsAlt') ? 'alt' : null;
@@ -279,13 +279,13 @@ function parse_provider(id, text) {
 			continue;
 		}
 
-		let o = section ? match(l, /^ ([A-Za-z_][A-Za-z0-9_]*)\s*(.*)$/) : null;
+		let o = section ? match(l, /^ ([A-Za-z_][A-Za-z0-9_]*)\s*(.*)$/s) : null;
 
 		if (o && length(out[section]) < 20)
 			push(out[section], {
 				name: o[1],
 				title: substr(trim(o[2]), 0, 200),
-				optional: !!match(o[2], /[Oo]ptional/),
+				optional: !!match(o[2], /[Oo]ptional/s),
 			});
 	}
 
@@ -302,7 +302,7 @@ function providers(ctx) {
 	let out = [];
 
 	for (let f in sort(names)) {
-		let m = match(f, /^(dns_[a-z0-9_]+)\.sh$/);
+		let m = match(f, /^(dns_[a-z0-9_]+)\.sh$/s);
 
 		if (!m || !match(m[1], PROVIDER_RE))
 			continue;
@@ -322,7 +322,7 @@ function as_list(v) {
 	if (type(v) == 'array')
 		return filter(map(v, x => trim(`${x}`)), x => length(x));
 
-	return (type(v) == 'string') ? filter(split(trim(v), /\s+/), x => length(x)) : [];
+	return (type(v) == 'string') ? filter(split(trim(v), /\s+/s), x => length(x)) : [];
 }
 
 function global(c, option) {
@@ -346,12 +346,12 @@ function failures(c, main) {
 	let n = 0;
 
 	for (let f in lsdir(c.root + state_dir(c)) ?? []) {
-		let m = match(f, /\.failed-([0-9]+)$/);
+		let m = match(f, /\.failed-([0-9]+)$/s);
 
 		if (!m)
 			continue;
 
-		let base = replace(substr(f, 0, length(f) - length(m[0])), /_ecc$/, '');
+		let base = replace(substr(f, 0, length(f) - length(m[0])), /_ecc$/s, '');
 
 		if (base == main) {
 			n++;
@@ -407,7 +407,7 @@ function entry(c, section, domains, enabled, running, now) {
 		e.key = cert.key;
 		e.serial = cert.serial;
 		// Let's Encrypt's test CA names itself "(STAGING)" / "Fake LE".
-		e.staging = !!match(cert.issuer ?? '', /STAGING|Fake LE/i);
+		e.staging = !!match(cert.issuer ?? '', /STAGING|Fake LE/is);
 		e.expired = cert.not_after != null && cert.not_after < now;
 	}
 
@@ -426,20 +426,22 @@ function instances(c) {
 }
 
 // logread lines: "Tue Oct 27 02:33:01 2026 daemon.err hook[6692]: text"
+const LOG_LINE = /^(.{24}) ([a-z0-9]+)\.([a-z]+) ([A-Za-z0-9_.-]+)(\[[0-9]+\])?: (.*)$/s;
+
 function parse_log(text) {
 	let out = [];
 	let pem = false;
 
 	for (let l in lines(text)) {
-		let m = match(l, /^(.{24}) ([a-z0-9]+)\.([a-z]+) ([A-Za-z0-9_.-]+)(\[[0-9]+\])?: (.*)$/);
+		let m = match(l, LOG_LINE);
 
 		if (!m || !LOG_TAGS[m[4]])
 			continue;
 
 		// The issued certificate is echoed in PEM form: not worth the space.
-		if (match(m[6], /^-----BEGIN /))
+		if (match(m[6], /^-----BEGIN /s))
 			pem = true;
-		else if (match(m[6], /^-----END /))
+		else if (match(m[6], /^-----END /s))
 			pem = false;
 		else if (!pem)
 			push(out, { time: m[1], level: m[3], text: trim(m[6]) });
@@ -466,7 +468,7 @@ function status(ctx) {
 	});
 
 	for (let f in lsdir(c.root + CERT_DIR) ?? []) {
-		let m = match(f, /^(.+)\.fullchain\.crt$/);
+		let m = match(f, /^(.+)\.fullchain\.crt$/s);
 
 		if (m && !claimed[m[1]] && match(m[1], DOMAIN_RE) && index(m[1], '..') < 0)
 			push(certs, entry(c, null, [ m[1] ], false, false, now));
@@ -480,7 +482,7 @@ function status(ctx) {
 		email: !!length(global(c, 'account_email') ?? ''),
 		running: length(filter(values(run), v => v)) > 0,
 		scheduled: index(cron, INIT) >= 0,
-		boot: length(filter(lsdir(c.root + '/etc/rc.d') ?? [], f => match(f, /^S[0-9]+acme$/))) > 0,
+		boot: length(filter(lsdir(c.root + '/etc/rc.d') ?? [], f => match(f, /^S[0-9]+acme$/s))) > 0,
 		certs,
 		log: parse_log(c.run([ '/sbin/logread', '-l', '600' ])),
 		job: job_status(c, NAME),

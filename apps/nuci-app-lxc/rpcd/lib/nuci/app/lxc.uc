@@ -3,7 +3,7 @@
 
 import { lstat, open, mkdir, mkdtemp, rename, unlink, rmdir } from 'fs';
 import { context } from 'nuci.util';
-import { start, status as job_status } from 'nuci.job';
+import { start, status as job_status, JOBS } from 'nuci.job';
 import { STATUS } from 'nuci.rpc';
 
 const TOOL = '/usr/libexec/nuci/lxc-job';
@@ -16,18 +16,21 @@ const ACTION_STATES = {
 	unfreeze: ['FROZEN'],
 	destroy: ['STOPPED'],
 };
+const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/s;
+const BUILD = /^[0-9]{8}_[0-9]{2}:[0-9]{2}$/s;
+const BLANKS = /[[:space:]]+/s;
+const MAX_CATALOG = 262144;
+const MAX_IMAGES = 1024;
 
+// A regex literal is compiled wherever it is evaluated, and one with {0,62}
+// takes 60 ms on a fast router: lengths are compared instead.
 function name_ok(name) {
-	return type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/) != null;
-}
-
-function image_part(value) {
-	return type(value) == 'string' && match(value, /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/) != null;
+	return type(name) == 'string' && length(name) <= 63 && match(name, NAME) != null;
 }
 
 function server_ok(value) {
 	if (type(value) != 'string' || length(value) > 255 ||
-	    !match(value, /^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(\/[A-Za-z0-9_.-]+)*$/))
+	    !match(value, /^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(\/[A-Za-z0-9_.-]+)*$/s))
 		return false;
 	for (let part in split(value, '/'))
 		if (part == '.' || part == '..')
@@ -48,7 +51,7 @@ function settings(ctx) {
 	let min_space = section.min_space ?? '100000';
 	let min_temp = section.min_temp ?? '100000';
 	function threshold(value) {
-		return type(value) == 'string' && match(value, /^[0-9]{5,10}$/) &&
+		return type(value) == 'string' && length(value) >= 5 && length(value) <= 10 && match(value, /^[0-9]+$/s) &&
 			+value >= 50000 && +value <= 2147483647;
 	}
 	return { url, min_space: +min_space, min_temp: +min_temp,
@@ -63,7 +66,7 @@ function storage(ctx, mode) {
 	let output = command(ctx, ['/usr/bin/lxc-config', 'lxc.lxcpath']);
 	if (!output) return null;
 	let path = trim(output);
-	if (!match(path, /^\/[A-Za-z0-9_.\/-]{1,200}$/)) return null;
+	if (length(path) > 201 || !match(path, /^\/[A-Za-z0-9_.\/-]+$/s)) return null;
 	let parent = '';
 	for (let part in split(substr(path, 1), '/')) {
 		if (!part || part == '.' || part == '..') return null;
@@ -83,7 +86,7 @@ function storage(ctx, mode) {
 function containers(output) {
 	let out = [];
 	for (let line in split(substr(output ?? '', 0, 65536), '\n')) {
-		let fields = split(trim(line), /[[:space:]]+/);
+		let fields = split(trim(line), BLANKS);
 		if (length(fields) != 2 || !name_ok(fields[0]) || index(STATES, fields[1]) < 0)
 			continue;
 		push(out, { name: fields[0], state: fields[1] });
@@ -108,8 +111,8 @@ function action(ctx, name, verb) {
 }
 
 function create(ctx, args) {
-	if (!name_ok(args.name) || !image_part(args.distribution) ||
-	    !image_part(args.release) || !image_part(args.variant))
+	if (!name_ok(args.name) || !name_ok(args.distribution) ||
+	    !name_ok(args.release) || !name_ok(args.variant))
 		return STATUS.INVALID_ARGUMENT;
 	if (!settings(ctx).valid) return STATUS.INVALID_ARGUMENT;
 	return start(ctx, 'lxc', [TOOL, 'create', args.name, args.distribution, args.release, args.variant]);
@@ -164,6 +167,39 @@ function config_set(ctx, name, text, revision) {
 	return { text, revision: b64enc(text) };
 }
 
+// The table that lxc-download prints: DIST RELEASE ARCH VARIANT BUILD.
+function images(text) {
+	let out = [], seen = {};
+	for (let line in split(text ?? '', '\n')) {
+		let cols = split(trim(line), BLANKS);
+		if (length(cols) != 5 || !match(cols[4], BUILD))
+			continue;
+		let image = { distribution: cols[0], release: cols[1], variant: cols[3] };
+		let key = join('/', [cols[0], cols[1], cols[3]]);
+		if (seen[key] || !name_ok(cols[0]) || !name_ok(cols[1]) || !name_ok(cols[3]))
+			continue;
+		seen[key] = true;
+		push(out, image);
+		if (length(out) >= MAX_IMAGES) break;
+	}
+	return out;
+}
+
+// The log in a job status is only its end, too short for the whole catalog.
+function catalog(ctx) {
+	let job = job_status(ctx, 'lxc-catalog');
+	delete job.command;
+	if (!job.rc) delete job.log;
+	let fd = job.rc === 0 ? open(`${context(ctx).root}${JOBS}/lxc-catalog/log`, 're') : null;
+	job.images = images(fd?.read(MAX_CATALOG));
+	fd?.close();
+	return job;
+}
+
+function details(ctx) {
+	return { job: job_status(ctx, 'lxc'), catalog: catalog(ctx) };
+}
+
 function status(ctx) {
 	let job = job_status(ctx, 'lxc');
 	delete job.log;
@@ -171,5 +207,5 @@ function status(ctx) {
 	return { containers: list(ctx), storage: storage(ctx, 'prospective'), settings_valid: settings(ctx).valid, job };
 }
 
-export { ACTION_STATES, name_ok, image_part, server_ok, settings, storage, state, containers,
-	action, create, config_get, config_set, status };
+export { ACTION_STATES, name_ok, server_ok, settings, storage, state, containers,
+	images, action, create, config_get, config_set, details, status };

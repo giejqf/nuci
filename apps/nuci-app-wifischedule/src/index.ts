@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'wifischedule',
 	path: 'network/wifischedule',
-	title: 'Wi-Fi Schedule',
+	title: 'Wi-Fi schedule',
 	titleKey: 'app.wifischedule.nav',
 	component: Page,
 	css,

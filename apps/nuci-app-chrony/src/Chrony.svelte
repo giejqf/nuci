@@ -1,331 +1,547 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	System → Chrony time service: live clock state, time sources, who may ask
+	this router for the time, and how the clock is corrected (uci chrony).
+-->
 <script lang="ts">
-	import type { HostContext, UciValue } from '@nuci/app-sdk';
+	import { CircleStop } from '@lucide/svelte';
+	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Stat, Modal, TextField, Select, poll } from '@nuci/ui';
-	import { onMount } from 'svelte';
-	import { chronyApi, type Status, type Action, type Report } from './api';
-	import { fields, kinds, singleton, sourceKinds, validate, nameOk, type Kind } from './validate';
+	import {
+		Alert,
+		asList,
+		Badge,
+		Button,
+		Fields,
+		getNuciContext,
+		ListField,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+	} from '@nuci/ui';
+	import { onMount, type Snippet } from 'svelte';
+	import { chronyApi, type Action, type Status } from './api';
+	import { interval } from './format';
+	import Reports from './Reports.svelte';
+	import StatusTab from './Status.svelte';
+	import { certificates, decimal, longest, maxSamples, minSamples, source } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(chronyApi(host));
-	const canEdit = $derived(host.uci.canWrite('chrony')),
-		canRun = $derived(host.hasAccess('nuci-app-chrony', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false),
-		report = $state<Report | null>(null);
-	let open = $state(false),
-		kind = $state<Kind>('server'),
-		editing = $state<string | null>(null),
-		name = $state(''),
-		dialogError = $state('');
-	let values = $state<Record<string, string>>(
-		Object.fromEntries(fields.server.map((f) => [f.key, ''])),
-	);
+	const uci = getNuciContext().uci;
+	const api = $derived(chronyApi(host));
+
+	let st = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	const canEdit = $derived(host.uci.canWrite('chrony'));
+	const canControl = $derived(host.hasAccess('nuci-app-chrony', 'write'));
 	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const scalar = (v: unknown) =>
-		Array.isArray(v) ? v.join(' ') : typeof v === 'string' ? v : '';
-	const number = (v: number | null | undefined, digits = 6) =>
-		v == null
-			? '—'
-			: new Intl.NumberFormat(host.locale, { maximumFractionDigits: digits }).format(v);
+	const version = $derived(/version (\S+)/.exec(st?.version ?? '')?.[1]);
+
+	const opt = (s: string, o: string) => String(uci.get('chrony', s, o) ?? '');
+	const isOn = (s: string, o: string) =>
+		['1', 'on', 'true', 'yes', 'enabled'].includes(opt(s, o));
+	const first = (type: string) => uci.sections('chrony', type)[0]?.['.name'];
+	const message = (e: unknown) => String((e as Error).message ?? e);
+
+	/** Polling intervals are powers of two, in seconds. */
+	const intervals = $derived(
+		Array.from({ length: 18 }, (_, n) => ({
+			value: String(n),
+			label: interval(n, host.locale),
+		})),
+	);
+
+	// The init script writes "maxsources" only for the section called "pool";
+	// for others chrony's own limit of 4 applies.
+	const lostLimit = $derived(
+		uci.getSection('chrony', 'pool')
+			? undefined
+			: uci.sections('chrony', 'pool').find((s) => s.maxsources && s.maxsources !== '4')?.[
+					'.name'
+				],
+	);
+	function namePool(section: string) {
+		const values = Object.fromEntries(
+			Object.entries(uci.getSection('chrony', section) ?? {}).filter(
+				([key]) => !key.startsWith('.'),
+			),
+		) as Record<string, string | string[]>;
+		uci.remove('chrony', section);
+		uci.add('chrony', 'pool', 'pool', values);
+	}
+	const freePool = () => {
+		let name = 'pool';
+		for (let n = 2; uci.getSection('chrony', name); n++) name = `pool${n}`;
+		return name;
+	};
+
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			error = message(e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('chrony').catch((e: unknown) => (loadError = String(e)));
+		host.uci.load('chrony').catch((e) => (error = message(e)));
 		return poll(refresh, 3000);
 	});
-	async function run(a: Action) {
+
+	async function run(action: Action) {
 		busy = true;
 		try {
-			await api.service(a);
+			await api.service(action);
 			await refresh();
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
-	async function showReport(k: 'config' | 'log') {
-		try {
-			report = await api.report(k);
-		} catch (e) {
-			error = String(e);
-		}
-	}
-	function edit(k: Kind, id: string | null) {
-		kind = k;
-		editing = id;
-		const s = id ? uci.getSection('chrony', id) : undefined;
-		name =
-			id ??
-			(singleton(k) ? k : k === 'pool' && !uci.getSection('chrony', 'pool') ? 'pool' : '');
-		// The native init emits maxsources only for the literal section name "pool".
-		if (k === 'pool' && s?.maxsources && s['.anonymous'] && !uci.getSection('chrony', 'pool'))
-			name = 'pool';
-		values = Object.fromEntries(fields[k].map((f) => [f.key, scalar(s?.[f.key])]));
-		dialogError = '';
-		open = true;
-	}
-	function done() {
-		if (!canEdit) {
-			open = false;
-			return;
-		}
-		if (!nameOk(name) || (name !== editing && uci.getSection('chrony', name))) {
-			dialogError = t('chrony.invalid_name');
-			return;
-		}
-		const invalid = validate(kind, values, name);
-		if (invalid) {
-			dialogError = t('chrony.invalid', { field: t(`chrony.field_${invalid}`) });
-			return;
-		}
-		if (
-			sourceKinds.includes(kind) &&
-			values.nts === '1' &&
-			values.disabled !== '1' &&
-			!st?.nts
-		) {
-			dialogError = t('chrony.nts_missing');
-			return;
-		}
-		const original = editing ? uci.getSection('chrony', editing) : undefined;
-		const options: Record<string, UciValue> = {};
-		if (original)
-			for (const [key, v] of Object.entries(original))
-				if (!key.startsWith('.') && (typeof v === 'string' || Array.isArray(v)))
-					options[key] = v;
-		for (const f of fields[kind]) {
-			if (values[f.key]) options[f.key] = values[f.key]!;
-			else delete options[f.key];
-		}
-		if (!editing || name !== editing) {
-			if (editing) uci.remove('chrony', editing);
-			uci.add('chrony', kind, name, options);
-		} else
-			for (const f of fields[kind])
-				if (scalar(uci.get('chrony', editing, f.key)) !== (values[f.key] ?? ''))
-					uci.set('chrony', editing, f.key, values[f.key] || null);
-		open = false;
-	}
 </script>
 
-<Section title={t('chrony.nav')} description={t('chrony.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{loadError || error}</p>{/if}
-	{#if !canEdit}<p>{t('chrony.read_only')}</p>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if !canEdit}<Alert>{t('ui.readonly')}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('chrony.help')}>
 	{#if st}
-		<dl class="grid gap-3 md:grid-cols-3">
-			<Stat
-				label={t('chrony.service')}
-				value={t(st.running ? 'chrony.running' : 'chrony.stopped')}
-				testid="ch-state"
-			/><Stat
-				label={t('chrony.boot')}
-				value={t(st.boot ? 'chrony.on' : 'chrony.off')}
-				testid="ch-boot"
-			/><Stat label={t('chrony.nts')} value={t(st.nts ? 'chrony.on' : 'chrony.off')} />
-		</dl>
-		{#if st.sysntpd_running}<p role="status" class="text-warning">{t('chrony.conflict')}</p>
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={!canRun || working}
-				onclick={() => run('stop-sysntpd')}
-				data-testid="ch-stop-sysntpd">{t('chrony.stop_sysntpd')}</button
-			>{/if}
-		{#if !st.config_valid}<p role="status" class="text-warning">
-				{t('chrony.invalid_config')}
-			</p>{/if}
-		<p>{t('chrony.apply_help')}</p>
-		<div class="flex flex-wrap gap-2">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!canRun ||
-						working ||
-						(['start', 'restart'].includes(a) && st.sysntpd_running)}
-					onclick={() => run(a as Action)}
-					data-testid="ch-{a}">{t(`chrony.${a}`)}</button
-				>{/each}
-			{#each ['config', 'log'] as r (r)}<button
-					type="button"
-					class="btn btn-sm"
-					onclick={() => showReport(r as 'config' | 'log')}
-					data-testid="ch-report-{r}">{t(`chrony.report_${r}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.running}<p role="status">{t('chrony.working')}</p>{:else if st.job.rc}<p
-				role="alert"
-				class="text-error"
-			>
-				{t('chrony.failed', { code: st.job.rc })}
-			</p>{/if}
-		{#if st.job.log}<pre class="max-h-40 overflow-auto text-xs">{st.job.log}</pre>{/if}
-	{/if}
-	{#if report}<pre class="max-h-64 overflow-auto text-xs" data-testid="ch-report">{report.text ||
-				t('chrony.empty')}</pre>
-		{#if report.truncated}<p>{t('chrony.truncated')}</p>{/if}{/if}
-</Section>
-<Section title={t('chrony.tracking')}>
-	{#if st?.tracking}<dl class="grid gap-3 md:grid-cols-3" data-testid="ch-tracking">
-			{#each ['reference', 'address', 'stratum', 'system_offset', 'last_offset', 'rms_offset', 'frequency', 'residual_frequency', 'skew', 'root_delay', 'root_dispersion', 'interval', 'leap'] as key (key)}{@const value =
-					st.tracking[key as keyof typeof st.tracking]}<Stat
-					label={t(`chrony.tracking_${key}`)}
-					value={key === 'leap'
-						? t(`chrony.leap_${String(value).toLowerCase().replaceAll(' ', '_')}`)
-						: typeof value === 'number'
-							? number(value)
-							: value}
-					testid="ch-track-{key}"
-				/>{/each}
-			<Stat
-				label={t('chrony.tracking_reference_time')}
-				value={new Date(st.tracking.reference_time * 1000).toLocaleString(host.locale)}
-			/>
-		</dl>{:else}<p>{t('chrony.no_tracking')}</p>{/if}
-	{#if st?.activity.length}<dl class="grid gap-3 md:grid-cols-5">
-			{#each ['online', 'offline', 'burst_online', 'burst_offline', 'unresolved'] as key, i (key)}<Stat
-					label={t(`chrony.activity_${key}`)}
-					value={number(st.activity[i], 0)}
-				/>{/each}
-		</dl>{/if}
-</Section>
-<Section title={t('chrony.sources')}>
-	<div class="overflow-x-auto">
-		<table class="table table-sm" data-testid="ch-sources">
-			<thead
-				><tr
-					>{#each ['state', 'address', 'stratum', 'poll', 'reach', 'last_rx', 'offset', 'error'] as key (key)}<th
-							>{t(`chrony.column_${key}`)}</th
-						>{/each}</tr
-				></thead
-			><tbody
-				>{#each st?.sources ?? [] as s (s.address)}<tr
-						><td>{s.mode}{s.state}</td><td>{s.address}</td><td
-							>{number(s.stratum, 0)}</td
-						><td>{number(s.poll, 0)}</td><td>{s.reach}</td><td
-							>{number(s.last_rx, 0)}</td
-						><td>{number(s.offset, 9)}</td><td>{number(s.error, 9)}</td></tr
-					>{:else}<tr><td colspan="8">{t('chrony.empty')}</td></tr>{/each}</tbody
-			>
-		</table>
-	</div>
-	<p>{t('chrony.source_help')}</p>
-</Section>
-<Section title={t('chrony.stats')}>
-	<div class="overflow-x-auto">
-		<table class="table table-sm" data-testid="ch-stats">
-			<thead
-				><tr
-					>{#each ['address', 'samples', 'runs', 'span', 'frequency', 'skew', 'offset', 'stddev'] as key (key)}<th
-							>{t(`chrony.column_${key}`)}</th
-						>{/each}</tr
-				></thead
-			><tbody
-				>{#each st?.stats ?? [] as s (s.address)}<tr
-						><td>{s.address}</td><td>{number(s.samples, 0)}</td><td
-							>{number(s.runs, 0)}</td
-						><td>{number(s.span, 0)}</td><td>{number(s.frequency)}</td><td
-							>{number(s.skew)}</td
-						><td>{number(s.offset, 9)}</td><td>{number(s.stddev, 9)}</td></tr
-					>{:else}<tr><td colspan="8">{t('chrony.empty')}</td></tr>{/each}</tbody
-			>
-		</table>
-	</div>
-	{#if st?.truncated}<p>{t('chrony.truncated')}</p>{/if}
-</Section>
-{#if uci.isLoaded('chrony')}<div data-testid="ch-config">
-		{#each kinds as k (k)}<Section
-				title={t(`chrony.${k}_title`)}
-				description={t(`chrony.${k}_help`)}
-			>
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!canEdit ||
-						working ||
-						(singleton(k) && uci.sections('chrony', k).length > 0)}
-					onclick={() => edit(k, null)}
-					data-testid="ch-add-{k}">{t('chrony.add')}</button
-				>
-				<div class="overflow-x-auto">
-					<table class="table table-sm">
-						<thead
-							><tr
-								><th>{t('chrony.section')}</th><th>{t('chrony.settings')}</th><th
-									>{t('chrony.actions')}</th
-								></tr
-							></thead
-						><tbody
-							>{#each uci.sections('chrony', k) as s (s['.name'])}<tr
-									data-testid="ch-row-{k}"
-									><td>{s['.name']}</td><td
-										>{scalar(
-											s.hostname ??
-												s.interface ??
-												s.threshold ??
-												s.precision ??
-												s.logchange,
-										) || t('chrony.defaults')}</td
-									><td
-										><button
-											type="button"
-											class="btn btn-ghost btn-xs"
-											onclick={() => edit(k, s['.name'])}
-											data-testid="ch-edit-{s['.name']}"
-											>{t(canEdit ? 'chrony.edit' : 'chrony.view')}</button
-										><button
-											type="button"
-											class="btn btn-ghost btn-xs"
-											disabled={!canEdit || working}
-											onclick={() => uci.remove('chrony', s['.name'])}
-											data-testid="ch-remove-{s['.name']}"
-											>{t('chrony.remove')}</button
-										></td
-									></tr
-								>{:else}<tr><td colspan="3">{t('chrony.empty')}</td></tr
-								>{/each}</tbody
+		<ServiceControls
+			testid="ch"
+			running={st.running}
+			enabled={st.boot}
+			installed={version !== undefined}
+			blocked={st.sysntpd_running || !st.config_valid}
+			{canControl}
+			busy={working}
+			rc={st.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if version}<Badge mono>chrony {version}</Badge>{/if}
+				{#if st?.nts}<Badge>NTS</Badge>{/if}
+			{/snippet}
+		</ServiceControls>
+		{#if st.sysntpd_running}
+			<Alert kind="warning" testid="ch-conflict">
+				{t('chrony.conflict')}
+				{#snippet actions()}
+					{#if canControl}
+						<Button
+							icon={CircleStop}
+							disabled={working}
+							onclick={() => run('stop-sysntpd')}
+							testid="ch-stop-sysntpd">{t('chrony.stop_sysntpd')}</Button
 						>
-					</table>
-				</div>
-			</Section>{/each}
-	</div>{/if}
-<Modal bind:open title={t(`chrony.${kind}_title`)} testid="ch-editor">
-	{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-	<TextField label={t('chrony.section')} bind:value={name} readonly={!canEdit} testid="ch-name" />
-	{#each fields[kind] as f (f.key)}
-		{#if f.kind === 'enum'}<Select
-				label={t(`chrony.field_${f.key}`)}
-				bind:value={values[f.key]}
-				options={(f.choices ?? []).map((v) => ({
-					value: v,
-					label: t(v === '' ? 'chrony.defaults' : v === '1' ? 'chrony.on' : 'chrony.off'),
-				}))}
-				readonly={!canEdit}
-				testid="ch-field-{f.key}"
-			/>
-		{:else}<TextField
-				label={t(`chrony.field_${f.key}`)}
-				bind:value={values[f.key]}
-				readonly={!canEdit}
-				testid="ch-field-{f.key}"
-			/>{/if}
-	{/each}
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => (open = false)}
-			data-testid="ch-cancel">{t('chrony.cancel')}</button
-		><button type="button" class="btn btn-primary" onclick={done} data-testid="ch-done"
-			>{t('chrony.done')}</button
-		>{/snippet}
-</Modal>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+		{#if !st.config_valid}
+			<Alert kind="warning" testid="ch-invalid">{t('chrony.invalid_config')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
+</Section>
+
+{#if st && uci.isLoaded('chrony')}
+	<Tabs
+		tabs={[
+			{ id: 'status', label: t('chrony.tab_status') },
+			{ id: 'sources', label: t('chrony.tab_sources') },
+			{ id: 'clock', label: t('chrony.tab_clock') },
+			{ id: 'reports', label: t('chrony.tab_reports') },
+		]}
+	>
+		{#snippet children(tab)}
+			{#if tab === 'status' && st}
+				<StatusTab status={st} locale={host.locale} />
+			{:else if tab === 'sources'}
+				{@render sources()}
+			{:else if tab === 'clock'}
+				{@render clock()}
+			{:else}
+				<Reports {host} />
+			{/if}
+		{/snippet}
+	</Tabs>
+{/if}
+
+{#snippet sourceList(
+	type: 'server' | 'pool' | 'peer',
+	title: string,
+	help: string,
+	add: string,
+	one: string,
+)}
+	<Section {title} description={help}>
+		{#if type === 'pool' && lostLimit && canEdit}
+			<Alert kind="warning">
+				{t('chrony.pool_limit')}
+				{#snippet actions()}
+					<Button onclick={() => namePool(lostLimit)} testid="ch-name-pool"
+						>{t('chrony.pool_rename')}</Button
+					>
+				{/snippet}
+			</Alert>
+		{/if}
+		<SectionList
+			config="chrony"
+			{type}
+			testid="ch-{type}"
+			addLabel={add}
+			editTitle={one}
+			empty={t('chrony.none')}
+			defaults={type === 'peer' ? {} : { iburst: '1' }}
+			named={type === 'pool'
+				? {
+						label: t('chrony.pool_name'),
+						description: t('chrony.pool_name_help'),
+						suggest: freePool,
+					}
+				: undefined}
+			columns={[
+				{ option: 'hostname', label: t('chrony.address'), mono: true },
+				{
+					option: 'maxpoll',
+					label: t('chrony.maxpoll'),
+					format: (v) => interval(Number(v ?? 10), host.locale),
+				},
+				{ option: 'disabled', label: t('chrony.state') },
+			]}
+		>
+			{#snippet cell(column, s)}
+				{#if column.option === 'disabled'}
+					<span class="flex flex-wrap gap-1">
+						<Badge kind={isOn(s, 'disabled') ? 'neutral' : 'success'}
+							>{isOn(s, 'disabled') ? t('chrony.unused') : t('chrony.used')}</Badge
+						>
+						{#if isOn(s, 'prefer')}<Badge kind="info">{t('chrony.preferred')}</Badge
+							>{/if}
+						{#if isOn(s, 'nts')}<Badge>NTS</Badge>{/if}
+					</span>
+				{:else}
+					{column.format?.(uci.get('chrony', s, column.option), s) ??
+						(opt(s, column.option) || '—')}
+				{/if}
+			{/snippet}
+			{#snippet editor(s)}
+				{@const at = `chrony.${s}`}
+				<Fields>
+					<TextField
+						label={t('chrony.address')}
+						uci="{at}.hostname"
+						validate={source}
+						placeholder={type === 'pool' ? 'pool.ntp.org' : 'time.example.com'}
+						testid="ch-field-hostname"
+					/>
+					<Toggle
+						label={t('chrony.use')}
+						uci="{at}.disabled"
+						on="0"
+						off="1"
+						default
+						testid="ch-field-use"
+					/>
+					<Toggle label={t('chrony.prefer')} uci="{at}.prefer" />
+					{#if type !== 'peer'}
+						<Toggle label={t('chrony.iburst')} uci="{at}.iburst" />
+						{#if st?.nts || isOn(s, 'nts')}
+							<Toggle
+								label={t('chrony.nts')}
+								description={st?.nts ? undefined : t('chrony.nts_missing')}
+								uci="{at}.nts"
+							/>
+						{/if}
+					{/if}
+					<Toggle label={t('chrony.xleave')} uci="{at}.xleave" />
+				</Fields>
+				<Fields>
+					<Select
+						label={t('chrony.minpoll')}
+						uci="{at}.minpoll"
+						options={intervals}
+						placeholder={interval(6, host.locale)}
+						testid="ch-field-minpoll"
+					/>
+					<Select
+						label={t('chrony.maxpoll')}
+						uci="{at}.maxpoll"
+						options={intervals}
+						placeholder={interval(10, host.locale)}
+						validate={longest(() => opt(s, 'minpoll'))}
+						testid="ch-field-maxpoll"
+					/>
+					{#if isOn(s, 'nts')}
+						<TextField
+							label={t('chrony.ntsport')}
+							uci="{at}.ntsport"
+							validate={validators.port}
+							placeholder="4460"
+						/>
+					{:else}
+						<TextField
+							label={t('chrony.port')}
+							uci="{at}.port"
+							validate={validators.port}
+							placeholder="123"
+							testid="ch-field-port"
+						/>
+					{/if}
+					{#if type === 'pool'}
+						<TextField
+							label={t('chrony.maxsources')}
+							description={t('chrony.maxsources_help')}
+							uci="{at}.maxsources"
+							validate={validators.integer(1, 16)}
+							placeholder="4"
+							testid="ch-field-maxsources"
+						/>
+					{/if}
+					<TextField
+						label={t('chrony.maxdelay')}
+						uci="{at}.maxdelay"
+						validate={decimal(1_000_000)}
+						placeholder="3"
+					/>
+					<TextField
+						label={t('chrony.mindelay')}
+						uci="{at}.mindelay"
+						validate={decimal(1_000_000)}
+						placeholder="0"
+					/>
+					<TextField
+						label={t('chrony.maxsamples')}
+						uci="{at}.maxsamples"
+						validate={maxSamples}
+						placeholder="0"
+					/>
+					<TextField
+						label={t('chrony.minsamples')}
+						uci="{at}.minsamples"
+						validate={minSamples}
+						placeholder="6"
+					/>
+				</Fields>
+			{/snippet}
+		</SectionList>
+	</Section>
+{/snippet}
+
+{#snippet sources()}
+	{@render sourceList(
+		'server',
+		t('chrony.servers'),
+		t('chrony.servers_help'),
+		t('chrony.server_add'),
+		t('chrony.server'),
+	)}
+	{@render sourceList(
+		'pool',
+		t('chrony.pools'),
+		t('chrony.pools_help'),
+		t('chrony.pool_add'),
+		t('chrony.pool'),
+	)}
+	{@render sourceList(
+		'peer',
+		t('chrony.peers'),
+		t('chrony.peers_help'),
+		t('chrony.peer_add'),
+		t('chrony.peer'),
+	)}
+	{@render single(
+		'dhcp_ntp_server',
+		t('chrony.dhcp'),
+		t('chrony.dhcp_help'),
+		{ iburst: '1' },
+		dhcp,
+	)}
+{/snippet}
+
+<!-- A section that exists at most once. Without it chrony.conf or chrony decides. -->
+{#snippet single(
+	type: string,
+	title: string,
+	help: string,
+	defaults: Record<string, string>,
+	fields: Snippet<[string]>,
+)}
+	{@const id = first(type)}
+	<Section {title} description={help} testid="ch-{type}">
+		{#if id}
+			{@render fields(`chrony.${id}`)}
+		{:else}
+			<p class="text-base-content/70 text-sm">{t('chrony.default')}</p>
+		{/if}
+		{#if canEdit}
+			<div>
+				{#if id}
+					<Button onclick={() => uci.remove('chrony', id)} testid="ch-reset-{type}"
+						>{t('chrony.reset')}</Button
+					>
+				{:else}
+					<Button
+						onclick={() => uci.add('chrony', type, type, defaults)}
+						testid="ch-setup-{type}">{t('chrony.change')}</Button
+					>
+				{/if}
+			</div>
+		{/if}
+	</Section>
+{/snippet}
+
+{#snippet dhcp(at: string)}
+	<Fields>
+		<Toggle
+			label={t('chrony.dhcp_use')}
+			uci="{at}.disabled"
+			on="0"
+			off="1"
+			default
+			testid="ch-dhcp-use"
+		/>
+		<Toggle label={t('chrony.iburst')} uci="{at}.iburst" />
+	</Fields>
+{/snippet}
+
+{#snippet clock()}
+	<Section title={t('chrony.allow')} description={t('chrony.allow_help')}>
+		<SectionList
+			config="chrony"
+			type="allow"
+			testid="ch-allow"
+			addLabel={t('chrony.allow_add')}
+			editTitle={t('chrony.allow')}
+			empty={t('chrony.allow_none')}
+			defaults={{ interface: ['lan'] }}
+			columns={[
+				{
+					option: 'interface',
+					label: t('chrony.interfaces'),
+					format: (v) => asList(v).join(', ') || '—',
+				},
+			]}
+		>
+			{#snippet editor(s)}
+				<ListField
+					label={t('chrony.interfaces')}
+					description={t('chrony.interfaces_help')}
+					uci="chrony.{s}.interface"
+					options={(st?.networks ?? []).map((n) => ({ value: n, label: n }))}
+					validate={(v) => (v.length ? null : 'validate.required')}
+					testid="ch-field-interface"
+				/>
+			{/snippet}
+		</SectionList>
+	</Section>
+	{@render single(
+		'makestep',
+		t('chrony.makestep'),
+		t('chrony.makestep_help'),
+		{ threshold: '1.0', limit: '3' },
+		makestep,
+	)}
+	{@render single(
+		'smoothtime',
+		t('chrony.smoothtime'),
+		t('chrony.smoothtime_help'),
+		{ maxppm: '400', maxwander: '0.01' },
+		smoothtime,
+	)}
+	{@render single(
+		'systemclock',
+		t('chrony.systemclock'),
+		t('chrony.systemclock_help'),
+		{},
+		systemclock,
+	)}
+	{@render single('logging', t('chrony.logging'), t('chrony.logging_help'), {}, logging)}
+	{#if st?.nts}
+		{@render single('nts', t('chrony.ntscerts'), t('chrony.ntscerts_help'), {}, nts)}
+	{/if}
+{/snippet}
+
+{#snippet makestep(at: string)}
+	<Fields>
+		<TextField
+			label={t('chrony.threshold')}
+			uci="{at}.threshold"
+			validate={validators.all(validators.required, decimal(1_000_000))}
+			testid="ch-field-threshold"
+		/>
+		<TextField
+			label={t('chrony.limit')}
+			description={t('chrony.limit_help')}
+			uci="{at}.limit"
+			validate={validators.all(validators.required, validators.integer(-1, 2_147_483_647))}
+			testid="ch-field-limit"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet smoothtime(at: string)}
+	<Fields>
+		<TextField
+			label={t('chrony.maxppm')}
+			uci="{at}.maxppm"
+			validate={validators.all(validators.required, decimal(1_000_000))}
+		/>
+		<TextField
+			label={t('chrony.maxwander')}
+			uci="{at}.maxwander"
+			validate={validators.all(validators.required, decimal(1_000_000))}
+		/>
+		<Toggle label={t('chrony.leaponly')} uci="{at}.leaponly" />
+	</Fields>
+{/snippet}
+
+{#snippet systemclock(at: string)}
+	<Fields>
+		<TextField
+			label={t('chrony.precision')}
+			uci="{at}.precision"
+			validate={decimal(1)}
+			placeholder="8e-6"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet logging(at: string)}
+	<Fields>
+		<TextField
+			label={t('chrony.logchange')}
+			uci="{at}.logchange"
+			validate={decimal(1_000_000)}
+			placeholder="0.5"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet nts(at: string)}
+	<Fields>
+		<Toggle label={t('chrony.systemcerts')} uci="{at}.systemcerts" default />
+		<Toggle
+			label={t('chrony.rtccheck')}
+			description={t('chrony.rtccheck_help')}
+			uci="{at}.rtccheck"
+		/>
+		<TextField
+			label={t('chrony.trustedcerts')}
+			uci="{at}.trustedcerts"
+			validate={certificates}
+			placeholder="/etc/chrony/trusted.pem"
+		/>
+	</Fields>
+{/snippet}

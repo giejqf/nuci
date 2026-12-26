@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export interface UsteerInstanceStatus {
-	name: string;
-	running: boolean;
-	pid: number | null;
-}
+import type { ServiceAction } from '@nuci/ui';
 
 export interface UsteerJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
 }
 
 export interface UsteerApInfo {
@@ -20,9 +13,9 @@ export interface UsteerApInfo {
 	ssid?: string;
 	freq?: number;
 	n_assoc?: number;
+	max_assoc?: number;
 	noise?: number;
 	load?: number;
-	max_assoc?: number;
 	roam_events?: { source?: number; target?: number };
 }
 
@@ -35,25 +28,20 @@ export interface UsteerStatus {
 	installed: boolean;
 	enabled: boolean;
 	running: boolean;
+	/** usteerd answers on ubus. */
 	ubus_available: boolean;
-	instances: UsteerInstanceStatus[];
+	instances: { name: string; running: boolean; pid: number | null }[];
 	remote_hosts: Record<string, { id?: number }>;
 	local_info: Record<string, UsteerApInfo>;
 	remote_info: Record<string, UsteerApInfo>;
 	clients: Record<string, Record<string, UsteerClientNode>>;
+	/** More access points or clients exist than are listed. */
+	truncated: boolean;
 	active_config: Record<string, unknown>;
 	job: UsteerJob;
 }
 
-export type UsteerAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
-export function getStatus(host: HostContext): Promise<UsteerStatus> {
-	return host.call<UsteerStatus>('nuci.usteer', 'status');
-}
-
-export function runService(
-	host: HostContext,
-	action: UsteerAction,
-): Promise<{ name: string; running: boolean }> {
-	return host.call<{ name: string; running: boolean }>('nuci.usteer', 'service', { action });
-}
+export const usteerApi = (host: HostContext) => ({
+	status: () => host.call<UsteerStatus>('nuci.usteer', 'status'),
+	service: (action: ServiceAction) => host.call<UsteerJob>('nuci.usteer', 'service', { action }),
+});

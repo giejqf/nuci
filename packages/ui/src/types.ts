@@ -13,3 +13,5 @@ export interface LogLine {
 	source?: string;
 	msg: string;
 }
+
+export type ServiceAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';

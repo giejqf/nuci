@@ -11,8 +11,8 @@ const uci = uci_stub({ ddns: { global: { '.type': 'ddns' }, home: { '.type': 'se
 
 test('providers come from ddns-scripts definitions, sorted, with families', () => {
 	eq(providers({ root }).providers, [
-		{ name: 'duckdns.org', ipv4: true, ipv6: true },
-		{ name: 'dyndns.org', ipv4: true, ipv6: false },
+		{ name: 'duckdns.org', ipv4: true, ipv6: true, needs: [ 'PASSWORD' ] },
+		{ name: 'dyndns.org', ipv4: true, ipv6: false, needs: [ 'USERNAME', 'PASSWORD' ] },
 	]);
 });
 
@@ -26,9 +26,16 @@ test('status converts uptime stamps and checks the updater pid', () => {
 	eq(s.idle, { running: false, registered_ip: null, last_update: null, next_check: null });
 });
 
+test('log hides credentials of the logged configuration', () => {
+	let text = log({ root }, 'verbose').text;
+	ok(index(text, 'synthetic') < 0, 'no secret in the log');
+	ok(index(text, "ddns.verbose.password=***\nddns.verbose.username='me'") >= 0, text);
+});
+
 test('log reads a valid section only', () => {
 	eq(log({ root }, 'home').text, ' 083839  info : Update successful\n');
 	eq(log({ root }, '../../etc/shadow'), 2);
+	eq(log({ root }, 'home\n../../etc/shadow'), 2);
 });
 
 test('update restarts the ddns services as a detached job', () => {

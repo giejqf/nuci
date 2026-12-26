@@ -108,7 +108,10 @@ function write_rules(ctx, content) {
 	let st = lstat(target);
 	if (st && st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
-	let normalized = length(trim(content)) > 0 ? replace(trim(content), /\r\n/g, '\n') + '\n' : '';
+	// The caller has only seen the start of a larger file: do not cut off the rest.
+	if (st && st.size > MAX_RULES_BYTES)
+		return STATUS.NOT_SUPPORTED;
+	let normalized = length(trim(content)) > 0 ? replace(trim(content), /\r\n/gs, '\n') + '\n' : '';
 	if (length(normalized) > MAX_RULES_BYTES)
 		return STATUS.INVALID_ARGUMENT;
 	let tmp = `${target}.nuci.tmp`;

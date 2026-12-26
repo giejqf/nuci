@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'olsr-services',
 	path: 'services/olsr-services',
-	title: 'OLSR Services',
+	title: 'OLSR services',
 	titleKey: 'olsr_services.nav',
 	component: OlsrServices,
 	css,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -14,7 +13,8 @@ export interface Status {
 	enabled: boolean;
 	running: boolean;
 	pid: number | null;
-	log_file: string;
+	/** null when the log directory is not one NuCI may read from. */
+	log_file: string | null;
 	job: Job;
 }
 
@@ -27,5 +27,5 @@ export interface LogResult {
 export const privoxyApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.privoxy', 'status'),
 	log: () => host.call<LogResult>('nuci.privoxy', 'log'),
-	service: (action: Action) => host.call<Job>('nuci.privoxy', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.privoxy', 'service', { action }),
 });

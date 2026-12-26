@@ -5,7 +5,7 @@
 // that turns out to be expired triggers `onSessionExpired` (the UI's re-login)
 // and the call is retried once with the new session.
 
-import { JsonRpcCode, RpcError } from './errors';
+import { JsonRpcCode, RpcError, UbusStatus } from './errors';
 
 export const NULL_SESSION = '00000000000000000000000000000000';
 
@@ -97,6 +97,18 @@ export class RpcClient {
 		for (const l of this.#listeners) l(this.#sid);
 	}
 
+	/**
+	 * Drop the stored token but keep using the session. A page reloaded while the
+	 * router still answers `session.destroy` must not come back logged in.
+	 */
+	forgetStoredSession(): void {
+		try {
+			this.#storage?.removeItem(SESSION_STORAGE_KEY);
+		} catch {
+			// Nothing was stored then.
+		}
+	}
+
 	/** Observe session changes (login, logout, expiry). Returns an unsubscribe function. */
 	onSessionChange(listener: (sid: string) => void): () => void {
 		this.#listeners.add(listener);
@@ -135,21 +147,28 @@ export class RpcClient {
 				(e.code !== JsonRpcCode.ACCESS_DENIED && e.code !== JsonRpcCode.SESSION_NOT_FOUND)
 			)
 				throw e;
-			if (await this.#sessionAlive(sid)) throw e; // a real ACL denial
-			if (this.#sid === sid) this.setSession(null);
-			if (!(await this.#reauthenticate()))
-				throw new RpcError('session', e.code, object, method, 'session expired');
+			// Unless the user logged in again while this call was under way.
+			if (this.#sid === sid || !this.authenticated) {
+				if (await this.#sessionAlive(sid)) throw e; // a real ACL denial
+				if (this.#sid === sid) this.setSession(null);
+				if (!this.authenticated && !(await this.#reauthenticate()))
+					throw new RpcError('session', e.code, object, method, 'session expired');
+			}
 			return this.#callWithRetry<T>(object, method, args, this.#sid, false);
 		}
 	}
 
-	/** Whether `sid` is still a live session (it can query its own ACLs). */
+	/**
+	 * Whether `sid` is still a live session (it can query its own ACLs).
+	 * Rejects when the router does not say, e.g. because it is unreachable.
+	 */
 	async #sessionAlive(sid: string): Promise<boolean> {
 		try {
 			await this.#enqueue('session', 'access', {}, sid);
 			return true;
-		} catch {
-			return false;
+		} catch (e) {
+			if (e instanceof RpcError && isSessionGone(e)) return false;
+			throw e;
 		}
 	}
 
@@ -196,7 +215,8 @@ export class RpcClient {
 				method: 'call',
 				params: [p.sid, p.object, p.method, p.args],
 			};
-			const size = JSON.stringify(body).length + 1;
+			// uhttpd counts bytes: most characters outside ASCII take two or three.
+			const size = new TextEncoder().encode(JSON.stringify(body)).length + 1;
 			const last = groups.at(-1);
 			if (last && last.size + size <= MAX_REQUEST_BYTES) {
 				last.calls.push(p);
@@ -277,6 +297,14 @@ export class RpcClient {
 			return NULL_SESSION;
 		}
 	}
+}
+
+/** What a call with an unknown session id fails with, from uhttpd or from rpcd. */
+function isSessionGone(e: RpcError): boolean {
+	return e.kind === 'jsonrpc'
+		? e.code === JsonRpcCode.ACCESS_DENIED || e.code === JsonRpcCode.SESSION_NOT_FOUND
+		: e.kind === 'ubus' &&
+				(e.code === UbusStatus.NOT_FOUND || e.code === UbusStatus.PERMISSION_DENIED);
 }
 
 function settle(p: Pending, reply: JsonRpcReply | undefined): void {

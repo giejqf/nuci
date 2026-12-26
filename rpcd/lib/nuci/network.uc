@@ -18,7 +18,7 @@ const TICKS = 100;
 // Epoch seconds at which process `pid` started, from /proc.
 function process_started(ctx, pid) {
 	let st = read(ctx, `/proc/${pid}/stat`);
-	let btime = match(read(ctx, '/proc/stat') ?? '', /\nbtime ([0-9]+)/);
+	let btime = match(read(ctx, '/proc/stat') ?? '', /\nbtime ([0-9]+)/s);
 
 	if (!st || !btime)
 		return null;
@@ -26,7 +26,7 @@ function process_started(ctx, pid) {
 	// Field 22 (starttime), counted after the parenthesized command name.
 	let f = split(trim(substr(st, rindex(st, ')') + 1)), ' ');
 
-	return match(f[19] ?? '', /^[0-9]+$/) ? +btime[1] + int(+f[19] / TICKS) : null;
+	return match(f[19] ?? '', /^[0-9]+$/s) ? +btime[1] + int(+f[19] / TICKS) : null;
 }
 
 function netifd_started(ctx) {
@@ -48,7 +48,7 @@ function protocols(ctx) {
 
 	if (started != null) {
 		for (let f in list(ctx, PROTO_DIR)) {
-			let m = match(f, /^([A-Za-z0-9_-]+)\.sh$/);
+			let m = match(f, /^([A-Za-z0-9_-]+)\.sh$/s);
 			let s = m ? stat(`${ctx.root}${PROTO_DIR}/${f}`) : null;
 
 			if (s && s.ctime > started)

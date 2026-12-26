@@ -2,8 +2,9 @@
 //
 // Bundle budget (AGENTS.md §3.3, ADR-0003): shell + login + Status overview
 // ≤ 120 KB gzip, every lazily loaded chunk ≤ 20 KB gzip. Reads Vite's manifest.
-// First-party nuci-apps (apps/nuci-app-*/dist/index.js, own Svelte runtime
-// included) ≤ 60 KB gzip each (ADR-0004).
+// First-party nuci-apps (apps/nuci-app-*/dist/index.js with what it imports at
+// once, own Svelte runtime included) ≤ 60 KB gzip each, and ≤ 20 KB for every
+// part that an app loads later (ADR-0004).
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -74,10 +75,28 @@ for (const dir of readdirSync(join(ROOT, 'apps')).filter((d) => d.startsWith('nu
 		console.log(`FAIL app ${dir}: not built (pnpm build)`);
 		continue;
 	}
-	const size = gzipSync(readFileSync(entry), { level: 9 }).length;
-	const ok = size <= APP_BUDGET;
-	failed ||= !ok;
-	console.log(`${ok ? 'ok  ' : 'FAIL'} app ${dir}: ${kb(size)} / ${kb(APP_BUDGET)}`);
+	const at = (file) => join(dirname(entry), file);
+	const size = (files) =>
+		[...files].reduce((n, f) => n + gzipSync(readFileSync(at(f)), { level: 9 }).length, 0);
+	/** `file` and everything it imports statically. */
+	const withImports = (file, seen = new Set()) => {
+		if (seen.has(file)) return seen;
+		seen.add(file);
+		for (const m of readFileSync(at(file), 'utf8').matchAll(
+			/(?:^|[;}])\s*import(?:[^'"();]*from)?["']\.\/([\w.-]+\.js)["']/g,
+		))
+			withImports(m[1], seen);
+		return seen;
+	};
+	const first = withImports('index.js');
+	const report = (name, bytes, budget) => {
+		const ok = bytes <= budget;
+		failed ||= !ok;
+		console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${kb(bytes)} / ${kb(budget)}`);
+	};
+	report(`app ${dir}`, size(first), APP_BUDGET);
+	for (const file of readdirSync(dirname(entry)).filter((f) => f.endsWith('.js')))
+		if (!first.has(file)) report(`app ${dir} part ${file}`, size([file]), CHUNK_BUDGET);
 }
 
 process.exit(failed ? 1 : 0);

@@ -89,7 +89,7 @@ test('service: enforces strict action allowlist and spawns detached job', () => 
 				a
 			])
 		);
-		for (let bad in [ null, 1, {}, 'reload', 'start; id', '__proto__' ])
+		for (let bad in [ null, 1, {}, 'reload', 'start; id', 'start\nstop', '__proto__' ])
 			eq(service(ctx, bad), 2);
 		eq(length(spawned), 5);
 	});

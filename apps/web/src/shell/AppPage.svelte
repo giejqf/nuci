@@ -2,6 +2,7 @@
 <!-- Mounts a nuci-app page into its own element (see @nuci/app-sdk). -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
+	import { Alert } from '@nuci/ui';
 	import type { AppRoute } from '../apps/host.svelte';
 	import { appHost, pageTitle } from '../apps/host.svelte';
 
@@ -31,9 +32,7 @@
 	<h1 id="app-title" class="text-2xl font-medium tracking-tight wrap-anywhere sm:text-3xl">
 		{pageTitle(route.page)}
 	</h1>
-	{#if error}<div role="alert" class="alert alert-error">
-			{t('nav.load_failed')}: {error}
-		</div>{/if}
+	{#if error}<Alert kind="error">{t('nav.load_failed')}: {error}</Alert>{/if}
 	{#key route.page.path}
 		<div class="flex min-w-0 flex-col gap-5" data-app={route.app.id} {@attach mountApp}></div>
 	{/key}

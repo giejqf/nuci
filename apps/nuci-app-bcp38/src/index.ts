@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'bcp38',
 	path: 'network/bcp38',
-	title: 'BCP38',
+	title: 'BCP38 filter',
 	titleKey: 'bcp38.nav',
 	component: BCP38,
 	css,

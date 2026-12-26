@@ -18,16 +18,6 @@ export const flag = (s: string) =>
 		: ['no', 'false', 'off', 'disabled'].includes(s)
 			? '0'
 			: s;
-export function valueOf(f: Field, raw: unknown): string {
-	let s = Array.isArray(raw) ? raw.join('\n') : String(raw ?? f.default);
-	if (
-		s === '' ||
-		(s === '0' &&
-			['lldp_tx_interval', 'lldp_tx_hold', 'lldpmed_fast_start_tx_interval'].includes(f.key))
-	)
-		s = f.default;
-	return f.kind === 'flag' ? flag(s) : s;
-}
 const safe = (s: string, max = 4096) =>
 	new TextEncoder().encode(s).length <= max &&
 	Array.from(s).every((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127) &&
@@ -199,8 +189,25 @@ export function tlvOk(s: string): boolean {
 	);
 	return !!m && Number(m[2]) <= 255 && (!m[3] || m[3].split(',').length <= 507);
 }
-export function validate(values: Record<string, string>): string | null {
-	for (const f of fields) if (!fieldOk(f, values[f.key] ?? '')) return f.key;
-	if (['2', '3'].includes(values.lldp_class ?? '') && !values.lldp_policy) return 'lldp_policy';
-	return null;
-}
+/** Fields with a hint (lldp.help_<key>) in the catalog. */
+export const helped = [
+	'interface',
+	'cid_interface',
+	'lldp_mgmt_ip',
+	'lldp_tx_interval',
+	'lldp_tx_hold',
+	'lldp_syscapabilities',
+	'agentxsocket',
+	'filter',
+	'lldp_location',
+	'lldp_policy',
+];
+/** Validator of a text field. An endpoint class needs a network policy. */
+export const rule = (f: Field, deviceClass: () => string) => (s: string) =>
+	!fieldOk(f, s)
+		? `lldp.invalid_${f.kind}`
+		: f.key === 'lldp_policy' && !s && ['2', '3'].includes(deviceClass())
+			? 'lldp.policy_required'
+			: null;
+export const tlvRule = (s: string) =>
+	!s ? 'validate.required' : tlvOk(s) ? null : 'lldp.invalid_tlv';

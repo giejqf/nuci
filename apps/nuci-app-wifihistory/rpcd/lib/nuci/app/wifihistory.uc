@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+//
+// History of the stations seen by the router's access points. The collector
+// (/usr/libexec/nuci/wifihistory-poll) writes it, rpcd reads it.
 'use strict';
 
 import { glob, lstat, mkdir, readfile, rename, stat, unlink, writefile } from 'fs';
@@ -8,112 +11,165 @@ import { start, status as job_status } from 'nuci.job';
 
 const INIT = '/etc/init.d/nuci-wifihistory';
 const POLLER = '/usr/libexec/nuci/wifihistory-poll';
-const HISTORY_DIR = '/var/lib/nuci-wifihistory';
-const HISTORY_FILE = `${HISTORY_DIR}/history.json`;
+// In memory (/var is /tmp): a write every 30 seconds would wear out flash.
+const DIR = '/var/lib/nuci-wifihistory';
+const FILE = `${DIR}/history.json`;
 const ACTIONS = [ 'start', 'stop', 'restart', 'enable', 'disable' ];
+const MAX_BYTES = 524288;
+// The newest entries; well below MAX_BYTES, as a cut file would not parse.
+const MAX_STATIONS = 500;
 
-function read_history(c) {
-	let dir_st = lstat(`${c.root}${HISTORY_DIR}`);
-	if (!dir_st || dir_st.type != 'directory')
-		return [];
-	let full = `${c.root}${HISTORY_FILE}`;
-	let st = lstat(full);
-	if (!st || st.type != 'file')
-		return [];
-	let raw = readfile(full, 524288);
-	if (type(raw) != 'string' || !length(trim(raw)))
-		return [];
-	let parsed;
+function text(v) {
+	return type(v) == 'string' ? v : '';
+}
+
+function number(v) {
+	return type(v) == 'int' ? v : 0;
+}
+
+function read_file(c) {
+	if (lstat(`${c.root}${DIR}`)?.type != 'directory' || lstat(`${c.root}${FILE}`)?.type != 'file')
+		return '';
+	return readfile(`${c.root}${FILE}`, MAX_BYTES) ?? '';
+}
+
+function parse(raw) {
 	try {
-		parsed = json(raw);
+		let parsed = json(raw);
+		return type(parsed) == 'object' ? parsed : {};
 	} catch (e) {
-		return [];
+		return {};
 	}
-	if (type(parsed) != 'object')
-		return [];
+}
 
-	let list = [];
-	for (let mac, entry in parsed) {
-		if (type(entry) != 'object')
-			continue;
-		push(list, {
-			mac: type(entry.mac) == 'string' ? entry.mac : mac,
-			hostname: type(entry.hostname) == 'string' ? entry.hostname : '',
-			ipv4: type(entry.ipv4) == 'string' ? entry.ipv4 : '',
-			network: type(entry.network) == 'string' ? entry.network : '',
-			ifname: type(entry.ifname) == 'string' ? entry.ifname : '',
-			connected: !!entry.connected,
-			signal: type(entry.signal) == 'int' ? entry.signal : 0,
-			noise: type(entry.noise) == 'int' ? entry.noise : 0,
-			first_seen: type(entry.first_seen) == 'int' ? entry.first_seen : 0,
-			last_seen: type(entry.last_seen) == 'int' ? entry.last_seen : 0
-		});
+function save(c, history) {
+	let dir = `${c.root}${DIR}`, file = `${c.root}${FILE}`;
+	if (!lstat(dir))
+		mkdir(dir, 0o755);
+	if (lstat(dir)?.type != 'directory' || (lstat(file)?.type ?? 'file') != 'file')
+		return false;
+	let tmp = `${file}.tmp`;
+	unlink(tmp);
+	if (writefile(tmp, sprintf('%J\n', history)) != null && rename(tmp, file))
+		return true;
+	unlink(tmp);
+	return false;
+}
+
+function newest(history) {
+	let list = filter(values(history), (e) => type(e) == 'object' && text(e.mac) != '');
+	return sort(list, (a, b) => number(b.last_seen) - number(a.last_seen));
+}
+
+// MAC -> { ip, name } from dnsmasq's lease file.
+function lease_hints(c) {
+	let hints = {};
+	for (let line in split(readfile(`${c.root}/tmp/dhcp.leases`, 131072) ?? '', '\n')) {
+		let field = split(line, ' ');
+		if (length(field) >= 4)
+			hints[uc(field[1])] = { ip: field[2], name: field[3] == '*' ? '' : field[3] };
 	}
-	return sort(list, (a, b) => b.last_seen - a.last_seen);
+	return hints;
+}
+
+// Adds what the access points see now. Returns false when the radios' state
+// is unknown; the history then stays as it is.
+function collect(ctx, now) {
+	let c = context(ctx);
+	let radios = c.ubus?.call('network.wireless', 'status', {});
+	if (type(radios) != 'object')
+		return false;
+
+	let before = read_file(c);
+	let history = parse(before);
+	let hints = lease_hints(c);
+	let seen = {}, silent = {};
+	for (let radio, state in radios)
+		for (let ap in type(state?.interfaces) == 'array' ? state.interfaces : []) {
+			let ifname = text(ap?.ifname);
+			// A client interface lists the access point it uses itself.
+			if (ifname == '' || ap.config?.mode == 'sta')
+				continue;
+			let stations = c.ubus.call('iwinfo', 'assoclist', { device: ifname })?.results;
+			if (type(stations) != 'array') {
+				silent[ifname] = true;
+				continue;
+			}
+			let network = text(c.ubus.call('iwinfo', 'info', { device: ifname })?.ssid);
+			for (let station in stations) {
+				let mac = uc(text(station?.mac));
+				if (mac == '')
+					continue;
+				let old = history[mac], hint = hints[mac];
+				seen[mac] = true;
+				history[mac] = {
+					mac,
+					hostname: hint?.name || text(old?.hostname),
+					ipv4: hint?.ip || text(old?.ipv4),
+					network,
+					ifname,
+					connected: true,
+					signal: number(station.signal),
+					noise: number(station.noise),
+					first_seen: number(old?.first_seen) || now,
+					last_seen: now
+				};
+			}
+		}
+
+	let kept = {};
+	for (let entry in slice(newest(history), 0, MAX_STATIONS)) {
+		// Nothing is known about stations of an interface that gave no answer.
+		if (!seen[entry.mac] && !silent[entry.ifname])
+			entry.connected = false;
+		kept[entry.mac] = entry;
+	}
+	// Cleared in the meantime: do not bring the old entries back.
+	if (read_file(c) != before)
+		return true;
+	return save(c, kept);
 }
 
 function status(ctx) {
 	let c = context(ctx);
-	let installed = !!(stat(`${c.root}${INIT}`) && stat(`${c.root}${POLLER}`));
-	let enabled = length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]nuci-wifihistory`) ?? []) > 0;
-	let svc = c.ubus?.call('service', 'list', { name: 'nuci-wifihistory' })?.['nuci-wifihistory'];
-	let instances = [];
-	let running = false;
-	for (let name, inst in svc?.instances ?? {}) {
-		let up = !!inst?.running;
-		if (up)
-			running = true;
-		push(instances, {
-			name,
-			running: up,
-			pid: type(inst?.pid) == 'int' ? inst.pid : null
-		});
-	}
-	let history = read_history(c);
+	let service = c.ubus?.call('service', 'list', { name: 'nuci-wifihistory' })?.['nuci-wifihistory'];
 	let job = job_status(c, 'wifihistory');
+	let check = job_status(c, 'wifihistory-poll');
 	delete job.log;
-
-	return { installed, enabled, running, instances, history, job };
+	delete check.log;
+	return {
+		installed: !!(stat(`${c.root}${INIT}`) && stat(`${c.root}${POLLER}`)),
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]nuci-wifihistory`) ?? []) > 0,
+		running: length(filter(values(service?.instances ?? {}), (i) => i?.running)) > 0,
+		history: map(newest(parse(read_file(c))), (e) => ({
+			mac: e.mac,
+			hostname: text(e.hostname),
+			ipv4: text(e.ipv4),
+			network: text(e.network),
+			ifname: text(e.ifname),
+			connected: !!e.connected,
+			signal: number(e.signal),
+			noise: number(e.noise),
+			first_seen: number(e.first_seen),
+			last_seen: number(e.last_seen)
+		})),
+		job,
+		check
+	};
 }
 
 function poll(ctx) {
-	let c = context(ctx);
-	if (!stat(`${c.root}${POLLER}`))
-		return STATUS.NOT_FOUND;
-	let code = c.spawn([ '/usr/bin/ucode', POLLER ]);
-	return { ok: code == 0, history: read_history(c) };
+	return start(context(ctx), 'wifihistory-poll', [ '/usr/bin/ucode', POLLER ]);
 }
 
 function clear(ctx) {
-	let c = context(ctx);
-	let dir_full = `${c.root}${HISTORY_DIR}`;
-	let dir_st = lstat(dir_full);
-	if (!dir_st) {
-		mkdir(dir_full, 0o755);
-		dir_st = lstat(dir_full);
-	}
-	if (!dir_st || dir_st.type != 'directory')
-		return STATUS.PERMISSION_DENIED;
-
-	let full = `${c.root}${HISTORY_FILE}`;
-	let st = lstat(full);
-	if (st && st.type != 'file')
-		return STATUS.PERMISSION_DENIED;
-
-	let tmp = `${full}.nuci.tmp.${time()}`;
-	if (writefile(tmp, '{}\n') === null)
-		return STATUS.UNKNOWN_ERROR;
-	if (!rename(tmp, full)) {
-		unlink(tmp);
-		return STATUS.UNKNOWN_ERROR;
-	}
-	return { ok: true };
+	return save(context(ctx), {}) ? { ok: true } : STATUS.PERMISSION_DENIED;
 }
 
 function service(ctx, action) {
-	if (type(action) != 'string' || index(ACTIONS, action) < 0)
+	if (!(action in ACTIONS))
 		return STATUS.INVALID_ARGUMENT;
 	return start(context(ctx), 'wifihistory', [ INIT, action ]);
 }
 
-export { status, poll, clear, service };
+export { status, collect, poll, clear, service };

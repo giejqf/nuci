@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-export const fields = ['name', 'sysfs', 'port'] as const;
+import type { Validator } from '@nuci/ui';
+
+/** usb1-port2, or 1-2.3-port4 behind a hub. Old configurations say 1-2 for the first form. */
 export function normalize(value: string): string | null {
-	if (value.trim() !== value) return null;
 	const legacy = /^([1-9]\d{0,2})-([1-9]\d{0,2})$/.exec(value);
 	if (legacy) value = `usb${legacy[1]}-port${legacy[2]}`;
 	const m =
@@ -14,14 +15,8 @@ export function normalize(value: string): string | null {
 		? value
 		: null;
 }
-export function selection(value: string): string[] | null {
-	const input = value.trim() ? value.trim().split(/\s+/) : [];
-	if (input.length > 64) return null;
-	const out = input.map(normalize);
-	return out.some((v) => v === null) ? null : [...new Set(out as string[])];
-}
-export function validate(v: Record<string, string>): string | null {
-	if (!/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,95}$/.test(v.sysfs ?? '')) return 'sysfs';
-	if (selection(v.port ?? '') === null) return 'port';
-	return null;
-}
+
+/** Stored or typed ports in their current form, each once. */
+export const selection = (values: string[]) => [...new Set(values.map((v) => normalize(v) ?? v))];
+
+export const portName: Validator = (v) => (v === '' || normalize(v) ? null : 'usbled.port_invalid');

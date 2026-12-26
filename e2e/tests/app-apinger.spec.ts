@@ -31,53 +31,65 @@ test('apinger: staged alarms and target report a real failure, then ICMP replies
 	try {
 		expect(before[id]).toBeUndefined();
 		await login(page, 'network/apinger');
-		await expect(page.getByTestId('ap-config')).toBeVisible();
-		await page.getByTestId('ap-edit-wan').click();
+		await expect(page.getByTestId('ap-target')).toBeVisible();
+		const edit = (list: string, section: string) =>
+			page
+				.getByTestId(list)
+				.locator(`[data-section="${section}"]`)
+				.getByRole('button', { name: /^Edit/ })
+				.click();
+		const alarmsTab = page.getByRole('tab', { name: 'Alarms' });
+		const targetsTab = page.getByRole('tab', { name: 'Targets' });
+		const cancel = (list: string) =>
+			page.getByTestId(`${list}-editor`).getByRole('button', { name: 'Cancel' }).click();
+		await edit('ap-interface', 'wan');
 		await page.getByTestId('ap-field-debug').check();
-		await page.getByTestId('ap-cancel').click();
+		await cancel('ap-interface');
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('ap-add-target').click();
-		await page.getByTestId('ap-name').fill(id);
+		await page.getByTestId('ap-target-add').click();
+		await page.getByTestId('ap-target-name').fill(id);
 		await page.getByTestId('ap-field-address').fill('198.18.0.9');
-		await page.getByTestId('ap-cancel').click();
+		await cancel('ap-target');
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await expect(page.getByTestId('ap-row-target')).toHaveCount(0);
+		await expect(page.getByTestId('ap-target')).not.toContainText(id);
+		await alarmsTab.click();
 		for (const [kind, name, fields] of [
 			['alarm_down', 'nuci_down', { time: '3' }],
 			['alarm_delay', 'nuci_delay', { delay_low: '100', delay_high: '200' }],
 			['alarm_loss', 'nuci_loss', { percent_low: '50', percent_high: '90' }],
 		] as const) {
-			await page.getByTestId(`ap-add-${kind}`).click();
-			await page.getByTestId('ap-name').fill(name);
+			await page.getByTestId(`ap-${kind}-add`).click();
+			await page.getByTestId(`ap-${kind}-name`).fill(name);
 			if (kind === 'alarm_loss') {
 				await page.getByTestId('ap-field-percent_low').fill('90');
 				await page.getByTestId('ap-field-percent_high').fill('50');
-				await page.getByTestId('ap-done').click();
-				await expect(page.getByTestId('ap-editor')).toBeVisible();
+				await page.getByTestId(`ap-${kind}-done`).click();
+				await expect(page.getByTestId(`ap-${kind}-editor`)).toBeVisible();
 			}
 			for (const [k, v] of Object.entries(fields))
 				await page.getByTestId(`ap-field-${k}`).fill(v);
-			await page.getByTestId('ap-done').click();
-			await expect(page.getByTestId('ap-editor')).not.toBeVisible();
+			await page.getByTestId(`ap-${kind}-done`).click();
+			await expect(page.getByTestId(`ap-${kind}-editor`)).not.toBeVisible();
 		}
-		await page.getByTestId('ap-edit-wan').click();
+		await targetsTab.click();
+		await edit('ap-interface', 'wan');
 		await page.getByTestId('ap-field-enabled').check();
 		await page.getByTestId('ap-field-status_interval').fill('1');
 		await page.getByTestId('ap-field-rrd_interval').fill('1');
-		await page.getByTestId('ap-done').click();
-		await page.getByTestId('ap-add-target').click();
-		await page.getByTestId('ap-name').fill(id);
+		await page.getByTestId('ap-interface-done').click();
+		await page.getByTestId('ap-target-add').click();
+		await page.getByTestId('ap-target-name').fill(id);
 		await page.getByTestId('ap-field-interface').selectOption('wan');
 		await page.getByTestId('ap-field-address').fill('bad.example');
-		await page.getByTestId('ap-done').click();
-		await expect(page.getByTestId('ap-editor')).toBeVisible();
+		await page.getByTestId('ap-target-done').click();
+		await expect(page.getByTestId('ap-target-editor')).toBeVisible();
 		await page.getByTestId('ap-field-address').fill('198.18.0.9');
 		for (const k of ['avg_delay_samples', 'avg_loss_samples', 'avg_loss_delay_samples'])
 			await page.getByTestId(`ap-field-${k}`).fill('2');
 		for (const k of ['down', 'delay', 'loss'])
 			await page.getByTestId(`ap-field-alarm_${k}`).selectOption(`nuci_${k}`);
 		await page.getByTestId('ap-field-rrd').check();
-		await page.getByTestId('ap-done').click();
+		await page.getByTestId('ap-target-done').click();
 		expect(await rpc.uci.getAll('apinger')).toEqual(before);
 		await apply();
 		await run('restart');
@@ -88,13 +100,13 @@ test('apinger: staged alarms and target report a real failure, then ICMP replies
 			.toContain('nuci_down');
 		const row = page.getByTestId('ap-status-row').filter({ hasText: id });
 		await expect(row).toContainText('nuci_down');
-		await page.getByTestId(`ap-edit-${id}`).click();
+		await edit('ap-target', id);
 		await page.getByTestId('ap-field-address').fill('10.0.2.2');
-		await page.getByTestId('ap-cancel').click();
+		await cancel('ap-target');
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId(`ap-edit-${id}`).click();
+		await edit('ap-target', id);
 		await page.getByTestId('ap-field-address').fill('10.0.2.2');
-		await page.getByTestId('ap-done').click();
+		await page.getByTestId('ap-target-done').click();
 		await apply();
 		await run('restart');
 		await expect
@@ -128,6 +140,7 @@ test('apinger: staged alarms and target report a real failure, then ICMP replies
 				{ timeout: slow(30000) },
 			)
 			.toBeGreaterThan(0);
+		await page.getByRole('tab', { name: 'History' }).click();
 		await page.getByTestId('ap-history-target').selectOption(id);
 		await page.getByTestId('ap-history-period').selectOption('300');
 		await expect(page.getByTestId('ap-delay-chart')).toBeVisible();
@@ -153,8 +166,8 @@ appChecks({
 	id: 'apinger',
 	route: 'network/apinger',
 	username: 'e2eapview',
-	ready: 'ap-config',
-	readonlyDialog: { open: 'ap-edit-wan', field: 'ap-field-status_interval' },
+	ready: 'ap-running',
+	readonlyDialog: { open: 'ap-interface-edit-wan', field: 'ap-field-status_interval' },
 	control: { object: 'nuci.apinger', method: 'service', args: { action: 'stop' } },
 	config: { name: 'apinger', section: 'wan', option: 'debug', value: '1' },
 });

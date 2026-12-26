@@ -40,16 +40,33 @@ test('status: reports installed/boot flags, networks, DHCP hosts and active tc q
 				lan: { '.type': 'interface', '.name': 'lan' }
 			}
 		});
+		let asked = null;
 		let st = status({
 			root,
 			uci,
-			run: () => 'qdisc hfsc 1: dev eth1 root refcnt 2 default 30\nqdisc noqueue 0: dev lo root\n'
+			run: (argv) => {
+				asked = argv;
+				return 'qdisc hfsc 1: dev eth1 root refcnt 2 default 30\nqdisc noqueue 0: dev lo root\n' +
+					'qdisc ingress ffff: dev eth1 parent ffff:fff1 ----\nqdisc fq_codel 0: dev eth0 root\n';
+			}
 		});
+		// 25.12 has tc in /sbin only.
+		eq(asked, [ '/sbin/tc', 'qdisc', 'show' ]);
 		eq(st.installed, true);
 		eq(st.enabled, true);
 		eq(st.networks, [ 'wan', 'lan' ]);
 		eq(st.hosts, [ { ip: '192.168.1.50', mac: 'aa:bb:cc:dd:ee:ff', hostname: 'laptop' } ]);
-		eq(st.active_qdiscs, [ 'qdisc hfsc 1: dev eth1 root refcnt 2 default 30' ]);
+		eq(st.active_qdiscs, [
+			'qdisc hfsc 1: dev eth1 root refcnt 2 default 30',
+			'qdisc ingress ffff: dev eth1 parent ffff:fff1 ----'
+		]);
+	});
+});
+
+test('status: the default queues of the kernel do not count as active QoS', () => {
+	with_root('idle', (root) => {
+		let run = () => 'qdisc fq_codel 0: dev eth0 root refcnt 2\nqdisc fq_codel 0: dev ifb-dns root\n';
+		eq(status({ root, uci: uci_stub({}), run }).active_qdiscs, []);
 	});
 });
 

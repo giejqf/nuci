@@ -1,432 +1,415 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → Libreswan IPsec: engine, tunnels and proposals (uci libreswan). -->
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
+	import { Play, Plus, Square } from '@lucide/svelte';
 	import {
-		Section,
-		TextField,
-		Select,
-		Toggle,
-		ListField,
-		Modal,
-		Tabs,
+		Alert,
+		asList,
+		asString,
+		Badge,
+		Button,
+		DataTable,
+		Fields,
+		formatBytes,
+		formatDuration,
 		getNuciContext,
+		Loading,
+		Modal,
 		poll,
+		Rule,
+		Section,
+		SectionList,
+		type ServiceAction,
+		ServiceControls,
+		Tabs,
+		toasts,
 	} from '@nuci/ui';
-	import { libreswanApi, type Status, type Action } from './api';
+	import { onMount } from 'svelte';
+	import { libreswanApi, type Status, type Tunnel } from './api';
+	import Setting from './Setting.svelte';
 	import {
-		schema,
-		listKinds,
-		words,
-		valueOf,
+		conflict,
+		flag,
+		LIMITS,
+		nameOk,
 		rowOf,
-		validate,
+		schema,
+		valueOf,
+		words,
 		type Group,
 		type Row,
 	} from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(libreswanApi(host)),
-		writable = $derived(host.uci.canWrite('libreswan')),
-		canRun = $derived(host.hasAccess('nuci-app-libreswan', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		busy = $state(false),
-		active = $state('status'),
-		open = $state(false),
-		kind = $state<Group>('tunnel'),
-		editing = $state<string | null>(null),
-		id = $state(''),
-		values = $state<Record<string, string>>({}),
-		dialogError = $state('');
-	const working = $derived(busy || uci.busy || !!st?.job.running),
-		tunnels = $derived(uci.sections('libreswan', 'tunnel')),
-		proposals = $derived(uci.sections('libreswan', 'crypto_proposal'));
-	const n = (v: number) =>
-		new Intl.NumberFormat(host.locale, { maximumFractionDigits: 0 }).format(v);
+	const uci = getNuciContext().uci;
+	const api = $derived(libreswanApi(host));
+	const C = 'libreswan';
+	const canEdit = $derived(host.uci.canWrite(C));
+	const canRun = $derived(host.hasAccess('nuci-app-libreswan', 'write'));
+
+	let status = $state<Status | null>(null);
+	let error = $state('');
+	let loadError = $state('');
+	let busy = $state(false);
+	let tab = $state('status');
+	let leaving = $state('');
+	let confirmOpen = $state(false);
+
+	const loaded = $derived(uci.isLoaded(C));
+	const working = $derived(busy || uci.busy || !!status?.job.running);
+	const proposals = $derived(uci.sections(C, 'crypto_proposal').map((s) => s['.name']));
+	const bindings = $derived((status?.bindings ?? []).map((b) => b.name));
+	const saved = $derived(new Set((status?.tunnels ?? []).map((r) => r.id)));
+
+	const message = (e: unknown) => String((e as Error).message ?? e);
+
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
+			error = '';
 		} catch (e) {
-			error = String(e);
+			error = message(e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('libreswan').catch((e) => (error = String(e)));
-		return poll(refresh, 2000);
+		host.uci.load(C).catch((e: unknown) => (loadError = message(e)));
+		// Each status runs two commands inside rpcd, which serves every other page too.
+		return poll(refresh, 5000);
 	});
-	async function action(a: Action) {
+
+	async function act(call: () => Promise<unknown>) {
 		busy = true;
-		error = '';
 		try {
-			await api.service(a);
+			await call();
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
-	async function connection(id: string, a: 'up' | 'down') {
-		busy = true;
-		error = '';
-		try {
-			await api.tunnel(id, a);
-			await refresh();
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
-		}
+	const run = (action: ServiceAction) => act(() => api.service(action));
+
+	function disconnect() {
+		confirmOpen = false;
+		void act(() => api.tunnel(leaving, 'down'));
 	}
-	function edit(group: Group, section: string | null) {
-		kind = group;
-		editing = section;
-		id = group === 'globals' ? 'globals' : (section ?? '');
-		const row = section ? uci.getSection('libreswan', section) : null;
-		values = Object.fromEntries(
-			schema.filter((f) => f.group === group).map((f) => [f.key, valueOf(f, row?.[f.key])]),
+
+	/** A section as the rules see it: with the defaults of what is not set. */
+	const rowFor = (group: Group, id: string): Row =>
+		rowOf(
+			id,
+			group,
+			Object.fromEntries(
+				schema
+					.filter((f) => f.group === group)
+					.map((f) => [f.key, valueOf(f, uci.get(C, id, f.key))]),
+			),
 		);
-		dialogError = '';
-		open = true;
+	const rows = $derived([
+		...proposals.map((id) => rowFor('crypto_proposal', id)),
+		...uci.sections(C, 'tunnel').map((s) => rowFor('tunnel', s['.name'])),
+	]);
+	const value = (group: Group, id: string, key: string) =>
+		asString(rowFor(group, id).values[key]);
+
+	/** Options that have no effect with the others as they are stay out of the way. */
+	function applies(id: string, key: string): boolean {
+		const at = (k: string) => value('tunnel', id, k);
+		if (key === 'psk') return at('authby') === 'secret';
+		if (key === 'left') return !at('left_interface');
+		if (key === 'rekeymargin') return flag(at('rekey')) === '1';
+		if (key === 'dpdaction') return at('dpddelay') !== '0';
+		if (key === 'dpdtimeout') return at('dpddelay') !== '0' && flag(at('ikev2')) !== '1';
+		if (key === 'interface') return !!at('interface') || bindings.length > 0;
+		if (key === 'update_peeraddr') return !!at('interface');
+		return true;
 	}
-	function stagedRows(): Row[] {
-		return uci.sections('libreswan').flatMap((r) => {
-			const group =
-				r['.type'] === 'libreswan' && r['.name'] === 'globals' ? 'globals' : r['.type'];
-			if (!['globals', 'crypto_proposal', 'tunnel'].includes(group)) return [];
-			return [
-				rowOf(
-					r['.name'],
-					group,
-					Object.fromEntries(
-						schema
-							.filter((f) => f.group === group)
-							.map((f) => [f.key, valueOf(f, r[f.key])]),
-					),
-				),
-			];
-		});
-	}
-	function done() {
-		if (!writable) return;
-		const rows = stagedRows(),
-			invalid = validate(id, kind, values, rows, st?.bindings.map((b) => b.name) ?? []);
-		if (invalid) {
-			dialogError = t('lswan.invalid', { field: t(`lswan.field_${invalid}`) });
-			return;
-		}
-		if (!editing && uci.getSection('libreswan', id)) {
-			dialogError = t('lswan.duplicate');
-			return;
-		}
-		if (
-			!editing &&
-			((kind === 'tunnel' && tunnels.length >= 32) ||
-				(kind === 'crypto_proposal' && proposals.length >= 64))
-		) {
-			dialogError = t('lswan.limit');
-			return;
-		}
-		const options = Object.fromEntries(
-			schema
-				.filter((f) => f.group === kind)
-				.map((f) => [
-					f.key,
-					listKinds.includes(f.kind) ? words(values[f.key] ?? '') : values[f.key] || null,
-				]),
-		);
-		if (!editing) {
-			const additions: Record<string, string | string[]> = {};
-			for (const [key, value] of Object.entries(options))
-				if (value !== null && (!Array.isArray(value) || value.length))
-					additions[key] = value;
-			uci.add('libreswan', kind === 'globals' ? 'libreswan' : kind, id, additions);
-		} else
-			for (const [key, value] of Object.entries(options))
-				if (
-					JSON.stringify(uci.get('libreswan', editing, key) ?? null) !==
-					JSON.stringify(value)
-				)
-					uci.set('libreswan', editing, key, value);
-		open = false;
-	}
-	function remove(group: Group, section: string) {
-		if (
-			group === 'crypto_proposal' &&
-			tunnels.some((r) =>
-				[r.ike, r.phase2alg].some((v) =>
-					(Array.isArray(v) ? v : words(String(v ?? ''))).includes(section),
-				),
+	const namesFor = (kind: string) =>
+		kind === 'references'
+			? proposals
+			: kind === 'binding'
+				? bindings
+				: (status?.networks ?? []);
+
+	const nameRule = (group: 'tunnel' | 'crypto_proposal') => (v: string) =>
+		uci.sections(C, group).length >= LIMITS[group]
+			? 'lswan.limit'
+			: nameOk(v)
+				? null
+				: 'lswan.err_name';
+
+	const inUse = (id: string) =>
+		uci
+			.sections(C, 'tunnel')
+			.filter((s) =>
+				['ike', 'phase2alg'].some((k) => asList(uci.get(C, s['.name'], k)).includes(id)),
 			)
-		) {
-			error = t('lswan.in_use');
-			return;
-		}
-		uci.remove('libreswan', section);
-	}
+			.map((s) => s['.name']);
+
+	const stateOf = (r: Tunnel) =>
+		r.connected ? 'connected' : r.phase1 ? 'negotiating' : 'disconnected';
+	const networks = (r: Tunnel) =>
+		[r.leftsubnets, r.rightsubnets]
+			.map((n) => n.join(', ') || t('lswan.host_only'))
+			.join(' → ');
+	const algorithms = (id: string) =>
+		['encryption_algorithm', 'hash_algorithm', 'dh_group']
+			.map((k) => words(value('crypto_proposal', id, k)).join(', ') || '—')
+			.join(' / ');
 </script>
 
-<Section title={t('lswan.nav')} description={t('lswan.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p>{t('lswan.read_only')}</p>{/if}
-	{#if st}<p data-testid="lswan-ready">
-			{t(st.running ? 'lswan.running' : 'lswan.stopped')} · {t(
-				st.boot ? 'lswan.boot_on' : 'lswan.boot_off',
-			)}
-		</p>
-		<div class="flex flex-wrap gap-2 my-3">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!canRun ||
-						working ||
-						(['start', 'restart'].includes(a) && st.issues.length > 0)}
-					onclick={() => action(a as Action)}
-					data-testid={`lswan-${a}`}>{t(`lswan.${a}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.rc}<p role="alert" class="text-error">
-				{t('lswan.failed', { code: st.job.rc })}
-			</p>{/if}
-		{#each st.issues as issue, i (i)}<p role="alert" class="text-error">
-				{issue.id}: {t('lswan.invalid', { field: t(`lswan.field_${issue.field}`) })}
-				{t(`lswan.issue_${issue.code}`)}
-			</p>{/each}
-		{#if st.truncated}<p>{t('lswan.truncated')}</p>{/if}{/if}
+{#snippet stateBadge(state: string)}
+	<Badge
+		kind={state === 'connected' ? 'success' : state === 'negotiating' ? 'warning' : 'neutral'}
+		>{t(`lswan.state_${state}`)}</Badge
+	>
+{/snippet}
+
+{#if !canEdit}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if loadError || error}<Alert kind="error">{loadError || error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('lswan.help')}>
+	{#if status}
+		<ServiceControls
+			testid="lswan"
+			running={status.running}
+			enabled={status.boot}
+			canControl={canRun}
+			busy={working}
+			blocked={status.issues.length > 0}
+			rc={status.job.rc}
+			onaction={run}
+		/>
+		{#if status.native_running && !status.running}
+			<Alert testid="lswan-native">{t('lswan.native_running')}</Alert>
+		{/if}
+		{#if status.issues.length}
+			<Alert kind="warning" testid="lswan-issues">
+				<p>{t('lswan.issues')}</p>
+				<ul class="list-disc pl-5">
+					{#each status.issues as issue, i (i)}
+						<li>
+							{#if issue.id}{issue.id}, {t(`lswan.field_${issue.field}`)}:{/if}
+							{t(`lswan.issue_${issue.code}`)}
+						</li>
+					{/each}
+				</ul>
+			</Alert>
+		{/if}
+		{#if status.truncated}<Alert>{t('lswan.truncated')}</Alert>{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
+
 <Tabs
-	bind:active
+	bind:active={tab}
 	tabs={['status', 'tunnels', 'proposals', 'globals'].map((id) => ({
 		id,
 		label: t(`lswan.tab_${id}`),
 	}))}
 >
-	{#snippet children(tab)}
-		{#if tab === 'status'}<Section
-				title={t('lswan.tab_status')}
-				description={t('lswan.runtime_help')}
-			>
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div
-					class="overflow-x-auto"
-					role="region"
-					aria-label={t('lswan.tab_status')}
-					tabindex="0"
+	{#snippet children(active)}
+		{#if active === 'status'}
+			<Section title={t('lswan.connections')} description={t('lswan.connections_help')}>
+				<DataTable
+					testid="lswan-status-table"
+					rows={status?.tunnels ?? []}
+					rowKey={(r) => r.name}
+					empty={t('lswan.no_tunnels')}
+					columns={[
+						{ key: 'name', label: t('lswan.column_name') },
+						{ key: 'state', label: t('lswan.column_state'), value: stateOf },
+						{
+							key: 'networks',
+							label: t('lswan.column_subnets'),
+							mono: true,
+							value: networks,
+						},
+						{ key: 'tx', label: t('lswan.column_tx'), align: 'right' },
+						{ key: 'rx', label: t('lswan.column_rx'), align: 'right' },
+						{ key: 'uptime', label: t('lswan.column_uptime'), align: 'right' },
+					]}
 				>
-					<table class="table" data-testid="lswan-status-table">
-						<thead
-							><tr
-								>{#each ['name', 'remote', 'subnets', 'tx', 'rx', 'phase1', 'phase2', 'state', 'uptime'] as key (key)}<th
-										scope="col">{t(`lswan.column_${key}`)}</th
-									>{/each}</tr
-							></thead
-						><tbody
-							>{#each st?.tunnels ?? [] as row (row.name)}<tr
-									><th scope="row">{row.name}</th><td>{row.right}</td><td
-										>{row.leftsubnets.join(', ')} → {row.rightsubnets.join(
-											', ',
-										)}</td
-									><td>{n(row.tx)}</td><td>{n(row.rx)}</td><td
-										>{t(row.phase1 ? 'lswan.up' : 'lswan.down')}</td
-									><td>{t(row.phase2 ? 'lswan.up' : 'lswan.down')}</td><td
-										>{t(row.connected ? 'lswan.up' : 'lswan.down')}</td
-									><td>{t('lswan.seconds', { seconds: n(row.uptime) })}</td></tr
-								>{:else}<tr><td colspan="9">{t('lswan.empty')}</td></tr
-								>{/each}</tbody
-						>
-					</table>
-				</div>
+					{#snippet cell(r, c)}
+						{#if c.key === 'state'}{@render stateBadge(stateOf(r))}
+						{:else if c.key === 'networks'}{networks(r)}
+						{:else if c.key === 'tx' || c.key === 'rx'}{formatBytes(r[c.key])}
+						{:else if c.key === 'uptime'}
+							{r.connected ? formatDuration(r.uptime) : '—'}
+						{:else}
+							{r.name}
+							<span class="text-base-content/70 block font-mono text-xs"
+								>{r.right}</span
+							>
+						{/if}
+					{/snippet}
+				</DataTable>
 			</Section>
-		{:else if tab === 'globals'}<Section title={t('lswan.tab_globals')}
-				><button
-					type="button"
-					class="btn btn-sm my-3"
-					disabled={working || !uci.isLoaded('libreswan')}
-					onclick={() =>
-						edit('globals', uci.getSection('libreswan', 'globals') ? 'globals' : null)}
-					data-testid="lswan-edit-globals"
-					>{t(writable ? 'lswan.edit' : 'lswan.view')}</button
-				></Section
-			>
-		{:else}{@const group = tab === 'proposals' ? 'crypto_proposal' : 'tunnel'}{@const rows =
-				group === 'tunnel' ? tunnels : proposals}<Section
-				title={t(`lswan.tab_${tab}`)}
-				description={t(group === 'tunnel' ? 'lswan.tunnels_help' : 'lswan.proposals_help')}
-			>
-				<button
-					type="button"
-					class="btn btn-sm my-3"
-					disabled={!writable || working || !uci.isLoaded('libreswan')}
-					onclick={() => edit(group, null)}
-					data-testid={`lswan-add-${group}`}>{t('lswan.add')}</button
+		{:else if !loaded}
+			{#if !loadError}<Section title={t(`lswan.tab_${active}`)}><Loading /></Section>{/if}
+		{:else if active === 'tunnels'}
+			<Section title={t('lswan.tab_tunnels')} description={t('lswan.tunnels_help')}>
+				<SectionList
+					config={C}
+					type="tunnel"
+					testid="lswan-tunnels"
+					addLabel={t('lswan.add_tunnel')}
+					editTitle={t('lswan.tunnel')}
+					empty={t('lswan.no_tunnels')}
+					named={{
+						label: t('lswan.field_id'),
+						description: t('lswan.id_help'),
+						validate: nameRule('tunnel'),
+					}}
+					columns={[
+						{ option: '.name', label: t('lswan.field_id') },
+						{
+							option: 'right',
+							label: t('lswan.column_remote'),
+							mono: true,
+							format: (_, id) => value('tunnel', id, 'right'),
+						},
+						{
+							option: 'auto',
+							label: t('lswan.field_auto'),
+							format: (_, id) => t(`lswan.option_${value('tunnel', id, 'auto')}`),
+						},
+						{
+							option: 'authby',
+							label: t('lswan.field_authby'),
+							format: (_, id) => t(`lswan.option_${value('tunnel', id, 'authby')}`),
+						},
+					]}
 				>
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div
-					class="overflow-x-auto"
-					role="region"
-					aria-label={t(`lswan.tab_${tab}`)}
-					tabindex="0"
+					{#snippet rowActions(id)}
+						{#if canRun}
+							<Button
+								kind="ghost"
+								size="xs"
+								icon={Play}
+								label={t('lswan.connect', { name: id })}
+								disabled={working ||
+									!status?.running ||
+									!saved.has(id) ||
+									status.issues.length > 0}
+								onclick={() => act(() => api.tunnel(id, 'up'))}
+								testid="lswan-up-{id}"
+							/>
+							<Button
+								kind="ghost"
+								size="xs"
+								icon={Square}
+								label={t('lswan.disconnect', { name: id })}
+								disabled={working || !status?.running || !saved.has(id)}
+								onclick={() => {
+									leaving = id;
+									confirmOpen = true;
+								}}
+								testid="lswan-down-{id}"
+							/>
+						{/if}
+					{/snippet}
+					{#snippet editor(id)}
+						<Fields>
+							{#each schema.filter((f) => f.group === 'tunnel') as f (f.key)}
+								{#if applies(id, f.key)}
+									<Setting field={f} section={id} names={namesFor(f.kind)} />
+								{/if}
+							{/each}
+						</Fields>
+						<Rule
+							error={conflict(rowFor('tunnel', id), rows, bindings)}
+							testid="lswan-conflict"
+						/>
+					{/snippet}
+				</SectionList>
+			</Section>
+		{:else if active === 'proposals'}
+			<Section title={t('lswan.tab_proposals')} description={t('lswan.proposals_help')}>
+				<SectionList
+					config={C}
+					type="crypto_proposal"
+					testid="lswan-proposals"
+					addLabel={t('lswan.add_proposal')}
+					editTitle={t('lswan.proposal')}
+					empty={t('lswan.no_proposals')}
+					named={{
+						label: t('lswan.field_id'),
+						description: t('lswan.id_help'),
+						validate: nameRule('crypto_proposal'),
+					}}
+					defaults={{
+						encryption_algorithm: ['aes128'],
+						hash_algorithm: ['sha256'],
+						dh_group: ['modp2048'],
+					}}
+					canRemove={(id) =>
+						inUse(id).length
+							? t('lswan.in_use', { name: id, tunnels: inUse(id).join(', ') })
+							: null}
+					columns={[
+						{ option: '.name', label: t('lswan.field_id') },
+						{
+							option: 'encryption_algorithm',
+							label: t('lswan.algorithms'),
+							mono: true,
+							format: (_, id) => algorithms(id),
+						},
+					]}
 				>
-					<table class="table">
-						<thead
-							><tr
-								><th scope="col">{t('lswan.field_id')}</th><th scope="col"
-									>{t('lswan.details')}</th
-								><th scope="col">{t('lswan.actions')}</th></tr
-							></thead
-						><tbody
-							>{#each rows as row (row['.name'])}<tr
-									data-testid={`lswan-row-${row['.name']}`}
-									><th scope="row">{row['.name']}</th><td
-										>{#if group === 'tunnel'}{row.left_interface || row.left} → {row.right}
-											({row.auto ?? 'add'}){:else}{[
-												row.encryption_algorithm,
-												row.hash_algorithm,
-												row.dh_group,
-											]
-												.map((v) =>
-													Array.isArray(v) ? v.join(', ') : (v ?? ''),
-												)
-												.join(' / ')}{/if}</td
-									><td class="space-x-2"
-										><button
-											type="button"
-											class="btn btn-ghost btn-sm"
-											disabled={working}
-											onclick={() => edit(group, row['.name'])}
-											data-testid={`lswan-edit-${row['.name']}`}
-											>{t(writable ? 'lswan.edit' : 'lswan.view')}</button
-										><button
-											type="button"
-											class="btn btn-ghost btn-sm"
-											disabled={!writable || working}
-											onclick={() => remove(group, row['.name'])}
-											data-testid={`lswan-remove-${row['.name']}`}
-											>{t('lswan.remove')}</button
-										>{#if group === 'tunnel'}{#each ['up', 'down'] as a (a)}<button
-													type="button"
-													class="btn btn-ghost btn-sm"
-													disabled={!canRun ||
-														working ||
-														!st?.running ||
-														st.issues.length > 0}
-													onclick={() =>
-														connection(
-															row['.name'],
-															a as 'up' | 'down',
-														)}
-													data-testid={`lswan-${a}-${row['.name']}`}
-													>{t(`lswan.${a}`)}</button
-												>{/each}{/if}</td
-									></tr
-								>{:else}<tr><td colspan="3">{t('lswan.empty')}</td></tr
-								>{/each}</tbody
-						>
-					</table>
-				</div>
-			</Section>{/if}
+					{#snippet editor(id)}
+						<Fields>
+							{#each schema.filter((f) => f.group === 'crypto_proposal') as f (f.key)}
+								<Setting field={f} section={id} />
+							{/each}
+						</Fields>
+						<Rule
+							error={conflict(rowFor('crypto_proposal', id), rows, bindings)}
+							testid="lswan-conflict"
+						/>
+					{/snippet}
+				</SectionList>
+			</Section>
+		{:else}
+			<Section title={t('lswan.tab_globals')} description={t('lswan.globals_help')}>
+				{#if uci.getSection(C, 'globals')}
+					<Fields>
+						{#each schema.filter((f) => f.group === 'globals') as f (f.key)}
+							<Setting field={f} section="globals" names={namesFor(f.kind)} />
+						{/each}
+					</Fields>
+				{:else}
+					<Alert>{t('lswan.no_globals')}</Alert>
+					{#if canEdit}
+						<div>
+							<Button
+								icon={Plus}
+								onclick={() => uci.add(C, 'libreswan', 'globals')}
+								testid="lswan-add-globals">{t('lswan.create_globals')}</Button
+							>
+						</div>
+					{/if}
+				{/if}
+			</Section>
+		{/if}
 	{/snippet}
 </Tabs>
-<Modal bind:open title={t(`lswan.editor_${kind}`)} testid="lswan-editor">
-	{#if open}{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-		{#if kind !== 'globals'}<TextField
-				label={t('lswan.field_id')}
-				bind:value={id}
-				readonly={!writable || !!editing}
-				description={t('lswan.id_help')}
-				testid="lswan-id"
-			/>{/if}
-		{#each schema.filter((f) => f.group === kind) as f (f.key)}
-			{#if f.key !== 'psk' || values.authby === 'secret'}
-				{#if f.kind === 'flag'}<Toggle
-						label={t(`lswan.field_${f.key}`)}
-						checked={values[f.key] === '1'}
-						onchange={(checked) => (values[f.key] = checked ? '1' : '0')}
-						readonly={!writable}
-						testid={`lswan-field-${f.key}`}
-					/>
-				{:else if f.kind === 'choices' || f.kind === 'references'}<ListField
-						label={t(`lswan.field_${f.key}`)}
-						values={words(values[f.key] ?? '')}
-						onchange={(v) => (values[f.key] = v.join('\n'))}
-						options={[
-							...new Set([
-								...(f.kind === 'references'
-									? proposals.map((p) => p['.name'])
-									: (f.options ?? [])),
-								...words(values[f.key] ?? ''),
-							]),
-						].map((value) => ({ value, label: value }))}
-						readonly={!writable}
-						description={t(
-							f.kind === 'references'
-								? 'lswan.references_help'
-								: 'lswan.algorithm_help',
-						)}
-						testid={`lswan-field-${f.key}`}
-					/>
-				{:else if f.kind === 'enum' || f.kind === 'interface' || f.kind === 'binding'}<Select
-						label={t(`lswan.field_${f.key}`)}
-						bind:value={values[f.key]}
-						options={[
-							...new Set([
-								...(f.kind === 'enum'
-									? (f.options ?? [])
-									: f.kind === 'binding'
-										? (st?.bindings ?? []).map((b) => b.name)
-										: (st?.networks ?? [])),
-								values[f.key] ?? '',
-								...(f.kind === 'enum' ? [] : ['']),
-							]),
-						].map((value) => ({
-							value,
-							label:
-								value === ''
-									? t('lswan.unset')
-									: f.kind === 'enum' &&
-										  ['auto', 'authby', 'debug', 'dpdaction'].includes(f.key)
-										? t(`lswan.option_${value}`)
-										: value,
-						}))}
-						readonly={!writable}
-						testid={`lswan-field-${f.key}`}
-					/>
-				{:else if listKinds.includes(f.kind)}<fieldset class="fieldset">
-						<label class="fieldset-legend" for={`lswan-input-${f.key}`}
-							>{t(`lswan.field_${f.key}`)}</label
-						><textarea
-							class="textarea w-full"
-							id={`lswan-input-${f.key}`}
-							bind:value={values[f.key]}
-							readonly={!writable}
-							rows="3"
-							data-testid={`lswan-field-${f.key}`}></textarea>
-						<p class="text-sm">{t('lswan.list_help')}</p>
-					</fieldset>
-				{:else}<TextField
-						label={t(`lswan.field_${f.key}`)}
-						bind:value={values[f.key]}
-						type={f.kind === 'secret' ? 'password' : 'text'}
-						readonly={!writable}
-						testid={`lswan-field-${f.key}`}
-					/>{/if}
-			{/if}
-		{/each}
-		<div class="modal-action">
-			<button
-				type="button"
-				class="btn"
-				onclick={() => (open = false)}
-				data-testid="lswan-cancel">{t('lswan.cancel')}</button
-			><button
-				type="button"
-				class="btn btn-primary"
-				disabled={!writable}
-				onclick={done}
-				data-testid="lswan-done">{t('lswan.done')}</button
-			>
-		</div>
-	{/if}
+
+<Modal
+	bind:open={confirmOpen}
+	title={t('lswan.disconnect', { name: leaving })}
+	testid="lswan-confirm"
+>
+	<p>{t('lswan.disconnect_text')}</p>
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (confirmOpen = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={disconnect} testid="lswan-confirm-down"
+			>{t('lswan.disconnect_now')}</Button
+		>
+	{/snippet}
 </Modal>

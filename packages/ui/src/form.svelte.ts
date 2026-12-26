@@ -3,7 +3,7 @@
 // Form-level validity: fields report their error under a stable id; the
 // form (and the ApplyBar) can tell whether everything is valid.
 
-import { getContext, setContext, untrack } from 'svelte';
+import { flushSync, getContext, setContext, untrack } from 'svelte';
 
 const KEY = Symbol('nuci-form');
 
@@ -24,7 +24,12 @@ export class FormState {
 		if (this.valid) return true;
 		this.revealed = true;
 		const first = Object.keys(this.errors)[0];
-		if (first && typeof document !== 'undefined') document.getElementById(first)?.focus();
+		const field = first && typeof document !== 'undefined' && document.getElementById(first);
+		if (field) {
+			// It may be on a tab that is not shown (Tabs.svelte).
+			flushSync(() => field.dispatchEvent(new Event('nuci-reveal', { bubbles: true })));
+			field.focus();
+		}
 		return false;
 	}
 

@@ -116,6 +116,17 @@ done
 # Foreign manually started mosquitto must be refused and kept alive.
 /etc/init.d/mosquitto stop >/dev/null 2>&1 || true
 apk add --allow-untrusted /tmp/nuci-app-mosquitto-0.6.0-r1.apk >/dev/null
+# Installing or upgrading the mosquitto package starts the stock service again: Start takes over.
+/etc/init.d/mosquitto enable
+/etc/init.d/mosquitto start
+/usr/libexec/nuci/mosquitto-controller service start
+if /etc/init.d/mosquitto enabled || /etc/init.d/mosquitto running; then
+	echo 'The stock service is still there after Start' >&2
+	exit 1
+fi
+/etc/init.d/nuci-mosquitto running
+/etc/init.d/nuci-mosquitto stop >/dev/null
+echo 'PASS restarted stock service: Start replaces it'
 printf 'listener 1889 127.0.0.1\nallow_anonymous true\n' > "$home/foreign.conf"
 start-stop-daemon -S -b -m -p "$home/foreign.pid" -x /usr/sbin/mosquitto -- -c "$home/foreign.conf"
 sleep 1

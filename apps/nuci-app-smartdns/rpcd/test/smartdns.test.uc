@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { mkdir, mkdtemp, readfile, symlink, unlink, writefile } from 'fs';
+import { chmod, lstat, mkdir, mkdtemp, readfile, symlink, unlink, writefile } from 'fs';
 import { test, eq, done } from 'harness';
 import { ubus_stub, uci_stub } from 'stubs';
 import { STATUS } from 'nuci.rpc';
@@ -52,6 +52,18 @@ test('status: reports procd state and dnsmasq forwarding match', () => {
 		eq(st.running, true);
 		eq(st.pid, 6053);
 		eq(st.dnsmasq_forwarded, true);
+
+		// The init script forwards dnsmasq unless the option is 0.
+		let unset = uci_stub({
+			smartdns: { cfg0: { '.type': 'smartdns', port: '6053' } },
+			dhcp: { cfg0: { '.type': 'dnsmasq' } }
+		});
+		eq(status({ root, ubus, uci: unset }).dnsmasq_forwarded, false);
+		let off = uci_stub({
+			smartdns: { cfg0: { '.type': 'smartdns', port: '6053', auto_set_dnsmasq: '0' } },
+			dhcp: { cfg0: { '.type': 'dnsmasq' } }
+		});
+		eq(status({ root, ubus, uci: off }).dnsmasq_forwarded, null);
 	});
 });
 
@@ -67,6 +79,22 @@ test('files: reads/writes allowlisted config files and refuses unknown names or 
 		eq(get_file({ root }, 'shadow'), STATUS.INVALID_ARGUMENT);
 		eq(write_file({ root }, 'shadow', 'x'), STATUS.INVALID_ARGUMENT);
 		eq(write_file({ root }, 'custom', 'bad\0byte'), STATUS.INVALID_ARGUMENT);
+
+		// An emptied file is saved as such, and a file keeps its mode.
+		chmod(root + '/etc/smartdns/custom.conf', 0o600);
+		eq(write_file({ root }, 'custom', '').ok, true);
+		eq(readfile(root + '/etc/smartdns/custom.conf'), '');
+		eq(lstat(root + '/etc/smartdns/custom.conf').mode & 0o777, 0o600);
+
+		// Never more than one /ubus request can carry back.
+		let long = '';
+		while (length(long) <= 61440)
+			long += 'domain.example\n';
+		eq(write_file({ root }, 'block', long), STATUS.INVALID_ARGUMENT);
+		writefile(root + '/etc/smartdns/domain-block.list', long);
+		let cut = get_file({ root }, 'block');
+		eq(cut.truncated, true);
+		eq(length(cut.content), 61440);
 
 		unlink(root + '/etc/smartdns/custom.conf');
 		symlink('/etc/passwd', root + '/etc/smartdns/custom.conf');

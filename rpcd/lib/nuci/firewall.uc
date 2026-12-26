@@ -9,27 +9,23 @@ import { context } from 'nuci.util';
 
 const MAX = 512 * 1024;
 
-function bounded(text) {
-	text ??= '';
+// The output of `argv` as { text, truncated }, or a ubus status code. A large
+// blocklist makes the live ruleset tens of megabytes: never read all of it.
+function bounded(ctx, argv) {
+	let text = context(ctx).run(argv, MAX + 1);
+
+	if (text == null)
+		return 9;
 
 	return (length(text) > MAX) ? { text: substr(text, 0, MAX), truncated: true } : { text, truncated: false };
 }
 
-// Returns { text, truncated } or a ubus status code.
 function preview(ctx) {
-	ctx = context(ctx);
-
-	let out = ctx.run([ 'fw4', '-q', 'print' ]);
-
-	return (out == null) ? 9 : bounded(out);
+	return bounded(ctx, [ 'fw4', '-q', 'print' ]);
 }
 
 function ruleset(ctx) {
-	ctx = context(ctx);
-
-	let out = ctx.run([ 'nft', 'list', 'ruleset' ]);
-
-	return (out == null) ? 9 : bounded(out);
+	return bounded(ctx, [ 'nft', 'list', 'ruleset' ]);
 }
 
 export { preview, ruleset };

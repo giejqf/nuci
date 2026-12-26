@@ -80,6 +80,7 @@ export class EventHub {
 	#lastId = '';
 	#pollTimer: ReturnType<typeof setTimeout> | null = null;
 	#polling = false;
+	#pollRun = 0;
 	#reconcileQueued = false;
 	#ES: EventSourceCtor | null;
 	#doc: VisibilityDoc | null;
@@ -289,7 +290,7 @@ export class EventHub {
 		this.#setTransport('poll');
 		if (this.#polling) return;
 		this.#polling = true;
-		void this.#tick();
+		void this.#tick(++this.#pollRun);
 	}
 
 	#stopPolling(): void {
@@ -298,9 +299,9 @@ export class EventHub {
 		this.#pollTimer = null;
 	}
 
-	async #tick(): Promise<void> {
+	/** One poll of run `run`; a tick that outlives its run must not schedule another. */
+	async #tick(run: number): Promise<void> {
 		this.#pollTimer = null;
-		if (!this.#polling) return;
 		const jobs = [...this.#subs.keys()].flatMap((stream) => {
 			const poll = this.#opts.pollers[stream];
 			return poll
@@ -310,7 +311,7 @@ export class EventHub {
 		// Calls issued together share one JSON-RPC batch; the next tick is
 		// scheduled only after this one finished, so requests never overlap.
 		await Promise.allSettled(jobs);
-		if (this.#polling)
-			this.#pollTimer = setTimeout(() => void this.#tick(), this.#opts.intervalMs);
+		if (this.#polling && run === this.#pollRun)
+			this.#pollTimer = setTimeout(() => void this.#tick(run), this.#opts.intervalMs);
 	}
 }

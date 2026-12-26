@@ -45,7 +45,6 @@ export function formatDuration(seconds: number | null | undefined): string {
 			? [
 					[h, 'hour'],
 					[m, 'minute'],
-					[sec, 'second'],
 				]
 			: m
 				? [
@@ -59,7 +58,8 @@ export function formatDuration(seconds: number | null | undefined): string {
 			new Intl.NumberFormat(getLocale(), {
 				style: 'unit',
 				unit,
-				unitDisplay: 'narrow',
+				// German narrow units mix "1h" with "39 Min.".
+				unitDisplay: getLocale().startsWith('de') ? 'short' : 'narrow',
 			}).format(n),
 		)
 		.join(' ');
@@ -101,4 +101,18 @@ export function formatAddress(addr: string): string {
 	}
 	if (best < 0) return short.join(':');
 	return `${short.slice(0, best).join(':')}::${short.slice(best + bestLen).join(':')}`;
+}
+
+/** A count with the separators of the active language. */
+export function formatNumber(n: number | null | undefined, digits = 0): string {
+	return n == null || !Number.isFinite(n)
+		? '—'
+		: n.toLocaleString(getLocale(), { maximumFractionDigits: digits });
+}
+
+/** Whether a table cell may break inside a word: only where one is long. */
+export function hasLongWord(value: unknown): boolean {
+	return String(value ?? '')
+		.split(/[\s,]+/)
+		.some((word) => word.length > 20);
 }

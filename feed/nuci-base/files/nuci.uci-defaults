@@ -14,6 +14,13 @@ max="$(uci -q get uhttpd.main.max_requests)"
 if [ -z "$max" ] || [ "$max" -lt 6 ]; then
 	uci set uhttpd.main.max_requests=6
 fi
+# Newer uhttpd gives one address at most half of them. Open NuCI windows then
+# use up all of one computer's slots, and the probe that confirms an apply
+# waits behind them until the change is rolled back. events.uc limits the
+# streams itself, so no cap per address is needed.
+if [ -z "$(uci -q get uhttpd.main.max_requests_per_source)" ]; then
+	uci set uhttpd.main.max_requests_per_source=0
+fi
 uci commit uhttpd
 
 /usr/libexec/nuci/root-redirect

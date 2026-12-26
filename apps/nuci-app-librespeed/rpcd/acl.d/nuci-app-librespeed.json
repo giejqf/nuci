@@ -10,10 +10,8 @@
 					"status",
 					"result",
 					"history",
-					"config"
-				],
-				"network.interface": [
-					"dump"
+					"config",
+					"links"
 				]
 			}
 		},

@@ -67,7 +67,8 @@ ip -n nuci-lsw-right route add 198.18.241.1/32 via 198.18.240.1 dev nuci-lsw-rig
 ip netns exec nuci-lsw-right start-stop-daemon -S -b -m -p "$home/peer.pid" -x /usr/libexec/ipsec/pluto -- --nofork --config "$home/peer.conf" --secretsfile "$home/peer.secrets" --rundir "$home/right" --nssdir "$home/nss" >/dev/null 2>&1
 n=0
 while [ ! -S "$home/right/pluto.ctl" ];do n=$((n+1));[ "$n" -le 20 ] || exit 1;sleep 1;done
-ip netns exec nuci-lsw-right /usr/libexec/ipsec/whack --rundir "$home/right" --status > "$home/peer.status"
-grep -q nuci_peer "$home/peer.status"
+# The socket exists before pluto has loaded the connection.
+n=0
+until ip netns exec nuci-lsw-right /usr/libexec/ipsec/whack --rundir "$home/right" --status > "$home/peer.status" && grep -q nuci_peer "$home/peer.status";do n=$((n+1));[ "$n" -le 20 ] || exit 1;sleep 1;done
 echo 'Libreswan lab ready: isolated native IKEv2 peer and host selectors'
 START

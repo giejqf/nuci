@@ -61,3 +61,14 @@ it was compiled against, so every host upgrade could break installed apps.
   the ACL remains the security boundary.
 - Host pages render the `<h1>`; app pages compose `<Section>`s instead of
   `<Page>`.
+
+## Amendment (0.6): parts loaded on demand
+
+An app may be more than one file. `nuci-app-dockerman` outgrew the 60 KB
+budget once its forms had proper fields, and most of it is not visible when
+the page opens. `@nuci/app-kit/vite` therefore turns every `import()` in an
+app into a file next to `index.js`; `feed/nuci-app.mk` and `tools/sync.sh`
+install all of them. The entry with everything it imports at once stays
+≤ 60 KB, each later part ≤ 20 KB, like the pages of the core. `@nuci/ui` is
+marked free of side effects, so that a component used only in a later part is
+not loaded with the entry. Apps without `import()` still are one file.

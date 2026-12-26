@@ -32,18 +32,55 @@ export const value = (o: Native, k: string): string => {
 	return String(a.value ?? a[k] ?? '');
 };
 export const chassis = (o: Native) => first(o, 'chassis');
+const list = (o: Native, k: string) => (Array.isArray(o[k]) ? o[k].map(object) : []);
+export const managementAddresses = (o: Native) =>
+	list(o, 'mgmt-ip')
+		.map((v) => String(v.value ?? ''))
+		.filter(Boolean);
+/** Enabled capabilities of a chassis. */
+export const capabilities = (o: Native) =>
+	list(o, 'capability')
+		.filter((v) => v.enabled)
+		.map((v) => String(v.type ?? ''));
+/** lldpd prints ages as "1 day, 02:03:04"; null for anything else. */
+export function ageSeconds(s: string): number | null {
+	const m = /^(\d+) days?, (\d+):(\d\d):(\d\d)$/.exec(s);
+	return m ? +m[1]! * 86_400 + +m[2]! * 3600 + +m[3]! * 60 + +m[4]! : null;
+}
+const name = (key: string) => key.replace(/-/g, ' ');
+
+/** One line of text for a list of plain records, or null when they are nested. */
+function summary(items: Json[]): string | null {
+	const texts: string[] = [];
+	for (const item of items) {
+		if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+		const { type, value: text, enabled, available, ...rest } = item;
+		if (Object.keys(rest).length) return null;
+		if (typeof text === 'string')
+			texts.push(typeof type === 'string' ? `${text} (${type})` : text);
+		else if (typeof type === 'string') {
+			if (enabled !== false && available !== false) texts.push(type);
+		} else return null;
+	}
+	return texts.join(', ');
+}
+
+/** What a peer announced, as [attribute path, text]; the names are lldpd's own. */
 export function detailRows(o: Native): [string, string][] {
 	const result: [string, string][] = [];
-	function walk(v: Json, key: string, depth: number) {
+	function walk(v: Json, path: string, depth: number) {
 		if (result.length >= 200 || depth > 10) return;
 		if (Array.isArray(v)) {
-			v.forEach((item, i) =>
-				walk(item, key + (v.length > 1 ? ` [${i + 1}]` : ''), depth + 1),
-			);
+			const text = summary(v);
+			if (text === null)
+				v.forEach((item, i) =>
+					walk(item, path + (v.length > 1 ? ` ${i + 1}` : ''), depth + 1),
+				);
+			else if (text) result.push([path, text]);
 		} else if (v && typeof v === 'object') {
 			for (const [k, item] of Object.entries(v))
-				walk(item, key ? key + '.' + k : k, depth + 1);
-		} else if (v !== null) result.push([key, String(v)]);
+				walk(item, path ? `${path} / ${name(k)}` : name(k), depth + 1);
+		} else if (v !== null) result.push([path, String(v)]);
 	}
 	walk(o, '', 0);
 	return result;

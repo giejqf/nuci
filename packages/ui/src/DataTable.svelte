@@ -7,12 +7,15 @@
 	import type { Snippet } from 'svelte';
 	import { ArrowDown, ArrowUp, ArrowUpDown } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
+	import { hasLongWord } from './format';
 
 	interface Column {
 		key: string;
 		label: string;
 		sortable?: boolean;
 		align?: 'left' | 'right';
+		/** Monospaced cells, for addresses, ports, paths and keys. */
+		mono?: boolean;
 		/** Value used for sorting/filtering when it differs from row[key]. */
 		value?: (row: Row) => string | number;
 		class?: string;
@@ -26,6 +29,8 @@
 		filter?: boolean;
 		empty?: string;
 		caption?: string;
+		/** data-testid of a row. */
+		rowTestid?: (row: Row) => string;
 		sortKey?: string;
 		sortDir?: 'asc' | 'desc';
 		testid?: string;
@@ -39,6 +44,7 @@
 		filter = false,
 		empty,
 		caption,
+		rowTestid,
 		sortKey = $bindable(),
 		sortDir = $bindable('asc'),
 		testid,
@@ -86,7 +92,7 @@
 	{#if filter}
 		<input
 			type="search"
-			class="input input-sm w-full max-w-xs"
+			class="input input-sm w-full sm:max-w-xs"
 			placeholder={t('ui.table.filter')}
 			aria-label={t('ui.table.filter')}
 			bind:value={query}
@@ -95,7 +101,7 @@
 	<!-- Scrollable region: focusable so keyboard users can scroll it. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="overflow-x-auto" role="region" tabindex="0" aria-label={t('ui.table.region')}>
-		<table class="table-zebra table-sm nuci-stack table">
+		<table class="table-sm nuci-stack table">
 			{#if caption}<caption class="sr-only">{caption}</caption>{/if}
 			<thead>
 				<tr>
@@ -111,20 +117,23 @@
 							{#if c.sortable}
 								<button
 									type="button"
-									class="inline-flex cursor-pointer items-center gap-1 uppercase"
+									class="inline-flex cursor-pointer items-center gap-1 uppercase {c.align ===
+									'right'
+										? 'text-right'
+										: 'text-left'}"
 									onclick={() => sortBy(c.key)}
 								>
 									{c.label}
 									{#if sortKey !== c.key}
 										<ArrowUpDown
 											size={14}
-											class="opacity-40"
+											class="shrink-0 opacity-40"
 											aria-hidden="true"
 										/>
 									{:else if sortDir === 'asc'}
-										<ArrowUp size={14} aria-hidden="true" />
+										<ArrowUp size={14} class="shrink-0" aria-hidden="true" />
 									{:else}
-										<ArrowDown size={14} aria-hidden="true" />
+										<ArrowDown size={14} class="shrink-0" aria-hidden="true" />
 									{/if}
 								</button>
 							{:else}
@@ -136,15 +145,18 @@
 			</thead>
 			<tbody>
 				{#each visible as row (rowKey(row))}
-					<tr>
+					<tr data-testid={rowTestid?.(row)}>
 						{#each columns as c (c.key)}
 							<td
 								class="{c.align === 'right'
-									? 'text-right tabular-nums'
-									: ''} {c.class ?? ''}"
+									? 'text-right whitespace-nowrap tabular-nums'
+									: ''} {c.mono ? 'font-mono' : ''} {c.class ?? ''}"
+								class:nuci-break={hasLongWord(valueOf(row, c))}
 								data-label={c.label || undefined}
 							>
-								{#if cell}{@render cell(row, c)}{:else}{valueOf(row, c)}{/if}
+								<div>
+									{#if cell}{@render cell(row, c)}{:else}{valueOf(row, c)}{/if}
+								</div>
 							</td>
 						{/each}
 					</tr>

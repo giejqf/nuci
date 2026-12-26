@@ -2,9 +2,11 @@
 // Shared browser checks for first-party app catalogs, accessibility and rpcd ACLs.
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index.ts';
+import { eachTab } from './layout';
 import { rootPassword } from './router';
+import { slow } from './timing';
 import { login, loginAs } from './ui';
 
 interface AppChecks {
@@ -33,6 +35,39 @@ export function appChecks(app: AppChecks): void {
 			) as Record<string, string>,
 		),
 	);
+	/** A scan of every tab takes longer on pages with many of them. */
+	const allowForTabs = async (page: Page) =>
+		test.setTimeout(slow(60_000 + 30_000 * (await page.locator('main [role=tab]').count())));
+
+	/** No untranslated keys and no serious accessibility problem in what is shown now. */
+	async function checkPage(page: Page, where: string) {
+		const text = await page.evaluate(() => {
+			const values: string[] = [];
+			const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			for (let n = walker.nextNode(); n; n = walker.nextNode())
+				if (n.textContent?.trim()) values.push(n.textContent.trim());
+			for (const el of document.querySelectorAll('[aria-label],[placeholder]'))
+				for (const a of ['aria-label', 'placeholder']) {
+					const v = el.getAttribute(a);
+					if (v) values.push(v.trim());
+				}
+			return values;
+		});
+		expect(
+			text.filter((value) => keys.has(value)),
+			where,
+		).toEqual([]);
+		const result = await new AxeBuilder({ page })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+			.analyze();
+		expect(
+			result.violations
+				.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+				.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })),
+			where,
+		).toEqual([]);
+	}
+
 	for (const [locale, scheme] of [
 		['de', 'dark'],
 		['zh-CN', 'light'],
@@ -43,26 +78,12 @@ export function appChecks(app: AppChecks): void {
 			await page.getByLabel('Language').selectOption(locale);
 			await expect(page.locator('html')).toHaveAttribute('lang', locale);
 			await expect(page.getByTestId(app.ready)).toBeVisible();
-			if (app.readonlyDialog) await page.getByTestId(app.readonlyDialog.open).click();
-			const text = await page.evaluate(() => {
-				const values: string[] = [];
-				const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-				for (let n = walker.nextNode(); n; n = walker.nextNode())
-					if (n.textContent?.trim()) values.push(n.textContent.trim());
-				for (const el of document.querySelectorAll('[aria-label],[placeholder]'))
-					for (const a of ['aria-label', 'placeholder']) {
-						const v = el.getAttribute(a);
-						if (v) values.push(v.trim());
-					}
-				return values;
-			});
-			expect(text.filter((value) => keys.has(value))).toEqual([]);
-			const result = await new AxeBuilder({ page })
-				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-				.analyze();
-			expect(
-				result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
-			).toEqual([]);
+			await allowForTabs(page);
+			await eachTab(page, (tab) => checkPage(page, tab));
+			if (app.readonlyDialog) {
+				await page.getByTestId(app.readonlyDialog.open).click();
+				await checkPage(page, 'dialog');
+			}
 		});
 	}
 	test(`${app.id}: read-only settings and denied service writes`, async ({ page }) => {
@@ -78,14 +99,20 @@ export function appChecks(app: AppChecks): void {
 		try {
 			await loginAs(page, app.username, password, app.route);
 			await expect(page.getByTestId(app.ready)).toBeVisible();
-			for (const control of app.readonlyControls ?? [])
-				await expect(page.getByTestId(control)).toBeDisabled();
+			// Not offered at all, or visibly disabled.
+			for (const id of app.readonlyControls ?? []) {
+				const control = page.getByTestId(id);
+				if (await control.count()) await expect(control).toBeDisabled();
+			}
+			await allowForTabs(page);
+			await eachTab(page, async (tab) => {
+				for (const field of await page.locator('main [data-uci]:visible').all())
+					expect(await field.isEditable(), tab).toBe(false);
+			});
 			if (app.readonlyDialog) {
 				await page.getByTestId(app.readonlyDialog.open).click();
 				expect(await page.getByTestId(app.readonlyDialog.field).isEditable()).toBe(false);
 			}
-			for (const field of await page.locator('main [data-uci]:visible').all())
-				expect(await field.isEditable()).toBe(false);
 			const viewer = createRpc({ endpoint, storage: null });
 			await viewer.session.login(app.username, password);
 			const denied = async (promise: Promise<unknown>) => {

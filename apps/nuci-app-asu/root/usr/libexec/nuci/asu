@@ -21,18 +21,32 @@ nuci_packages() {
 	apk info 2>/dev/null | grep -E '^(nuci|nuci-base|rpcd-mod-nuci|nuci-app-[a-z0-9-]+)$' | sort
 }
 
-# Upstream packages NuCI depends on, comma-separated (owut -a).
+# Upstream packages NuCI depends on, comma-separated (owut -a). The build
+# service only knows real packages, without the ABI version of a library:
+# "ip" becomes the installed provider (ip-full), libucode20230711 libucode.
 nuci_dependencies() {
-	# shellcheck disable=SC2046 # package names are plain words (see the grep above)
-	apk query --format json --installed --fields name,depends $(nuci_packages) 2>/dev/null |
+	apk query --format json --installed --fields name,depends,provides,tags '*' 2>/dev/null |
 		ucode -l fs -e '
-			let deps = {};
-			for (let p in json(fs.stdin.read("all") || "[]"))
-				for (let d in p.depends ?? []) {
-					d = split(d, /[<>=~]/)[0];
-					if (!match(d, /^(nuci|nuci-base|rpcd-mod-nuci|nuci-app-.*|libc|so:.*|\/.*)$/))
-						deps[d] = true;
+			const own = /^(nuci|nuci-base|rpcd-mod-nuci|nuci-app-.*)$/s;
+			const installed = json(fs.stdin.read("all") || "[]");
+			let deps = {}, names = {}, providers = {};
+			for (let p in installed) {
+				names[p.name] = p.name;
+				for (let tag in p.tags ?? []) {
+					let abi = match(tag, /^openwrt:abiversion=(.+)$/s)?.[1];
+					if (abi && substr(p.name, -length(abi)) == abi)
+						names[p.name] = substr(p.name, 0, length(p.name) - length(abi));
 				}
+				for (let alias in p.provides ?? [])
+					providers[split(alias, "=")[0]] ??= p.name;
+			}
+			for (let p in installed)
+				if (match(p.name, own))
+					for (let d in p.depends ?? []) {
+						d = split(d, /[<>=~]/s)[0];
+						if (!match(d, own) && !match(d, /^(!.*|libc|so:.*|\/.*)$/s))
+							deps[names[d] ?? names[providers[d]] ?? d] = true;
+					}
 			print(join(",", sort(keys(deps))));'
 }
 

@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'rustdesk-server',
 	path: 'services/rustdesk-server',
-	title: 'RustDesk Server',
+	title: 'RustDesk server',
 	titleKey: 'app.rustdesk.nav',
 	component: Page,
 	css,

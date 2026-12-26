@@ -14,7 +14,8 @@ import { login } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 const IMAGE = firmwareImage('asu');
-const PORT = Number(process.env.NUCI_ASU_STUB_PORT ?? 18600);
+// One port per lab, so labs next to each other do not clash.
+const PORT = Number(process.env.NUCI_HTTP_PORT ?? 8080) + 10000;
 const MARKER = `nuci-upgraded-${Date.now() % 100000}`;
 
 async function api() {

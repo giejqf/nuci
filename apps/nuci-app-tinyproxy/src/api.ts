@@ -11,7 +11,7 @@ export interface TinyproxyStatRow {
 export interface TinyproxyJob {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
 }
 
 export interface TinyproxyStatus {

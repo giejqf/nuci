@@ -1,742 +1,392 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → Terminal (ttyd): the service, its instances (uci ttyd, staged in
+	the host; an apply reloads a running service) and a running terminal in a
+	frame, reached at the applied port, not at a staged one.
+-->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { ExternalLink } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs } from '@nuci/ui';
 	import {
-		ExternalLink,
-		Play,
-		Plus,
-		Power,
-		RefreshCw,
-		RotateCw,
-		Square,
-		Trash2,
-	} from '@lucide/svelte';
-	import { ttydApi, type TtydAction, type TtydStatus } from './api';
-	import { parseClientOptions, resolveTerminalUrl } from './ttyd';
+		Alert,
+		Badge,
+		Button,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { ttydApi, type Status } from './api';
+	import {
+		bindTo,
+		command,
+		clientOption,
+		credential,
+		DEFAULT_PORT,
+		file,
+		port,
+		terminalTarget,
+		urlOverride,
+	} from './ttyd';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(ttydApi(host));
-	const canWriteUci = $derived(host.uci.canWrite('ttyd'));
-	const canControl = $derived(host.hasAccess('nuci-app-ttyd', 'write'));
 
-	let status = $state<TtydStatus | null>(null);
-	let loading = $state(true);
-	let refreshing = $state(false);
-	let busyAction = $state<string | null>(null);
-	let error = $state<string | null>(null);
-	let activeTab = $state('config');
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
-	let disposed = false;
+	let status = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let selected = $state('');
 
-	const instances = $derived(uci.sections('ttyd', 'ttyd'));
-	const primary = $derived(instances[0] ?? null);
-	const terminalTarget = $derived(
-		resolveTerminalUrl(
-			typeof window !== 'undefined' ? window.location.hostname : '127.0.0.1',
-			String(primary?.port ?? '7681'),
-			String(primary?.ssl ?? '0') === '1',
-			String(primary?.url_override ?? ''),
-		),
+	const writable = $derived(host.uci.canWrite('ttyd'));
+	const on = (v: unknown) => ['1', 'on', 'true', 'yes', 'enabled'].includes(String(v));
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+	const instances = $derived(uci.isLoaded('ttyd') ? uci.sections('ttyd', 'ttyd') : []);
+	const portOf = (s: string) => String(uci.get('ttyd', s, 'port') ?? '') || DEFAULT_PORT;
+
+	const freePort = $derived.by(() => {
+		const used = instances.map((s) => Number(portOf(s['.name'])));
+		let p = Number(DEFAULT_PORT);
+		while (used.includes(p)) p++;
+		return String(p);
+	});
+	// Two instances cannot share a port, except on different addresses.
+	const unusedPort = (section: string) => (v: string) => {
+		const where = (s: string) => String(uci.get('ttyd', s, 'interface') ?? '');
+		return v !== '0' &&
+			!where(section).startsWith('/') &&
+			instances.some(
+				(s) =>
+					s['.name'] !== section &&
+					portOf(s['.name']) === (v || DEFAULT_PORT) &&
+					where(s['.name']) === where(section),
+			)
+			? 'app.ttyd.port_used'
+			: null;
+	};
+
+	/** What runs: the applied options of the instances the init script starts. */
+	const applied = (s: string, option: string) => String(uci.getBase('ttyd', s, option) ?? '');
+	const terminals = $derived(
+		instances
+			.map((s) => s['.name'])
+			.filter((s) => applied(s, 'command') && on(applied(s, 'enable') || '1')),
+	);
+	const current = $derived(terminals.includes(selected) ? selected : (terminals[0] ?? ''));
+	const target = $derived(
+		current
+			? terminalTarget(window.location, {
+					port: applied(current, 'port'),
+					interface: applied(current, 'interface'),
+					ssl: on(applied(current, 'ssl')),
+					override: applied(current, 'url_override'),
+				})
+			: null,
 	);
 
-	const tabs = $derived([
-		{ id: 'config', label: t('app.ttyd.tabConfig') },
-		{ id: 'terminal', label: t('app.ttyd.tabTerminal') },
-	]);
-
-	function setOpt(sec: string, key: string, val: string) {
-		if (!canWriteUci) return;
-		const trimmed = val.trim();
-		uci.set('ttyd', sec, key, trimmed === '' ? undefined : trimmed);
-	}
-
-	function setFlag(sec: string, key: string, checked: boolean) {
-		if (!canWriteUci) return;
-		uci.set('ttyd', sec, key, checked ? '1' : '0');
-	}
-
-	function formatList(val: unknown): string {
-		if (Array.isArray(val)) return val.map(String).join(', ');
-		if (typeof val === 'string') return val;
-		return '';
-	}
-
-	function addInstance() {
-		if (!canWriteUci) return;
-		const id = uci.add('ttyd', 'ttyd');
-		uci.set('ttyd', id, 'enable', '1');
-		uci.set('ttyd', id, 'port', '7681');
-		uci.set('ttyd', id, 'interface', '@lan');
-		uci.set('ttyd', id, 'command', '/bin/login');
-	}
-
-	function clearPoll() {
-		if (pollTimer !== null) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadStatus(silent = false) {
-		if (!silent) refreshing = true;
+	async function refresh() {
 		try {
-			const next = await api.status();
-			if (disposed) return;
-			status = next;
-			error = null;
-			if (next.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void loadStatus(true), 700);
-			}
-		} catch (err) {
-			if (!disposed) error = err instanceof Error ? err.message : String(err);
-		} finally {
-			if (!disposed) {
-				loading = false;
-				refreshing = false;
-			}
+			status = await api.status();
+			error = '';
+		} catch (e) {
+			error = message(e);
 		}
 	}
 
-	async function handleService(action: TtydAction) {
-		if (!canControl || busyAction) return;
-		busyAction = action;
-		error = null;
+	onMount(() => {
+		host.uci.load('ttyd').catch((e: unknown) => (error = message(e)));
+		return poll(refresh, 3000);
+	});
+
+	async function run(action: ServiceAction) {
+		busy = true;
 		try {
 			await api.service(action);
-			for (let i = 0; i < 6; i++) {
-				await new Promise((r) => setTimeout(r, 700));
-				await loadStatus(true);
-				if (status?.job?.running) continue;
-				if (action === 'start' && status?.running) break;
-				if (action === 'stop' && !status?.running) break;
-				if (action !== 'start' && action !== 'stop') break;
-			}
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
+			await refresh();
+		} catch (e) {
+			toasts.error(message(e));
 		} finally {
-			busyAction = null;
+			busy = false;
 		}
 	}
-
-	onMount(async () => {
-		try {
-			await uci.load('ttyd');
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		}
-		await loadStatus();
-	});
-
-	onDestroy(() => {
-		disposed = true;
-		clearPoll();
-	});
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-bold">{t('app.ttyd.title')}</h1>
-			<p class="text-base-content/70 mt-1 text-sm">{t('app.ttyd.subtitle')}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if status}
-				{#if status.running}
-					<span class="badge badge-success">
-						{t('app.ttyd.runningCount', {
-							count: String(status.instances.filter((i) => i.running).length),
-						})}
-					</span>
-				{:else}
-					<span class="badge badge-ghost">{t('app.ttyd.stopped')}</span>
-				{/if}
-			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				onclick={() => void loadStatus()}
-				disabled={refreshing}
-				data-testid="ttyd-refresh"
-			>
-				<RefreshCw class="h-4 w-4 {refreshing ? 'animate-spin' : ''}" />
-				{t('app.ttyd.refresh')}
-			</button>
-		</div>
-	</div>
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-	{#if error}
-		<div role="alert" class="alert alert-error text-sm">{error}</div>
-	{/if}
-
-	{#if loading && !status}
-		<div class="flex items-center gap-3 py-8 text-sm">
-			<span class="loading loading-spinner loading-md"></span>
-			<span>{t('app.ttyd.loading')}</span>
-		</div>
-	{:else if status && !status.installed}
-		<div role="alert" class="alert alert-warning text-sm">{t('app.ttyd.notInstalled')}</div>
-	{:else if status}
-		<Section title={t('app.ttyd.serviceSection')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="badge {status.running ? 'badge-success' : 'badge-ghost'}">
-						{status.running ? t('app.ttyd.statusRunning') : t('app.ttyd.stopped')}
-					</span>
-					<span class="badge {status.enabled ? 'badge-info' : 'badge-ghost'}">
-						{status.enabled ? t('app.ttyd.bootEnabled') : t('app.ttyd.bootDisabled')}
-					</span>
-					{#if status.job?.running}
-						<span class="badge badge-warning">{t('app.ttyd.jobRunning')}</span>
-					{/if}
-				</div>
-				{#if canControl}
-					<div class="flex flex-wrap gap-2">
-						{#if status.running}
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('reload')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="ttyd-reload"
-							>
-								<RefreshCw class="h-4 w-4" />
-								{t('app.ttyd.reload')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-outline"
-								onclick={() => void handleService('restart')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="ttyd-restart"
-							>
-								<RotateCw class="h-4 w-4" />
-								{t('app.ttyd.restart')}
-							</button>
-							<button
-								type="button"
-								class="btn btn-sm btn-error btn-outline"
-								onclick={() => void handleService('stop')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="ttyd-stop"
-							>
-								<Square class="h-4 w-4" />
-								{t('app.ttyd.stop')}
-							</button>
-						{:else}
-							<button
-								type="button"
-								class="btn btn-sm btn-primary"
-								onclick={() => void handleService('start')}
-								disabled={busyAction !== null || status.job?.running}
-								data-testid="ttyd-start"
-							>
-								<Play class="h-4 w-4" />
-								{t('app.ttyd.start')}
-							</button>
-						{/if}
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost"
-							onclick={() =>
-								void handleService(status?.enabled ? 'disable' : 'enable')}
-							disabled={busyAction !== null || status.job?.running}
-							data-testid="ttyd-boot-toggle"
-						>
-							<Power class="h-4 w-4" />
-							{status.enabled ? t('app.ttyd.disableBoot') : t('app.ttyd.enableBoot')}
-						</button>
-					</div>
-				{:else}
-					<span class="text-base-content/70 text-sm">{t('app.ttyd.readOnlyNotice')}</span>
-				{/if}
-			</div>
-		</Section>
-
-		<Tabs {tabs} bind:active={activeTab}>
-			{#snippet children(tab)}
-				{#if tab === 'config'}
-					<Section title={t('app.ttyd.instancesTitle')}>
-						{#if instances.length === 0}
-							<p class="text-base-content/70 mb-4 text-sm">
-								{t('app.ttyd.noInstances')}
-							</p>
-						{:else}
-							<div class="space-y-4">
-								{#each instances as inst, idx (inst['.name'])}
-									<div class="border-base-300 rounded-box border p-4">
-										<div
-											class="mb-3 flex flex-wrap items-center justify-between gap-2"
-										>
-											<div class="flex items-center gap-3">
-												<h3 class="font-mono font-semibold">
-													{t('app.ttyd.instance')} #{idx + 1}
-												</h3>
-												<label
-													class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
-												>
-													<input
-														type="checkbox"
-														class="checkbox checkbox-xs"
-														checked={String(inst.enable ?? '1') !== '0'}
-														disabled={!canWriteUci}
-														onchange={(e) =>
-															setFlag(
-																inst['.name'],
-																'enable',
-																e.currentTarget.checked,
-															)}
-													/>
-													<span>{t('app.ttyd.enable')}</span>
-												</label>
-											</div>
-											{#if canWriteUci}
-												<button
-													type="button"
-													class="btn btn-xs btn-error btn-outline"
-													onclick={() =>
-														uci.remove('ttyd', inst['.name'])}
-												>
-													<Trash2 class="h-3.5 w-3.5" />
-													{t('app.ttyd.remove')}
-												</button>
-											{/if}
-										</div>
-										<div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-											<div>
-												<label
-													for={`tt-port-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.port')}
-												</label>
-												<input
-													id={`tt-port-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.port ?? '7681')}
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'port',
-															e.currentTarget.value,
-														)}
-													data-testid={`ttyd-port-${idx}`}
-												/>
-											</div>
-											<div>
-												<label
-													for={`tt-if-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.interface')}
-												</label>
-												<input
-													id={`tt-if-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.interface ?? '')}
-													placeholder="@lan"
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'interface',
-															e.currentTarget.value,
-														)}
-													data-testid={`ttyd-iface-${idx}`}
-												/>
-											</div>
-											<div>
-												<label
-													for={`tt-cmd-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.command')}
-												</label>
-												<input
-													id={`tt-cmd-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.command ?? '/bin/login')}
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'command',
-															e.currentTarget.value,
-														)}
-												/>
-											</div>
-											<div>
-												<label
-													for={`tt-cred-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.credential')}
-												</label>
-												<input
-													id={`tt-cred-${inst['.name']}`}
-													type="password"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.credential ?? '')}
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'credential',
-															e.currentTarget.value,
-														)}
-												/>
-											</div>
-											<div>
-												<label
-													for={`tt-term-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.terminalType')}
-												</label>
-												<input
-													id={`tt-term-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.terminal_type ?? '')}
-													placeholder="xterm-256color"
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'terminal_type',
-															e.currentTarget.value,
-														)}
-												/>
-											</div>
-											<div>
-												<label
-													for={`tt-dbg-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.debug')}
-												</label>
-												<select
-													id={`tt-dbg-${inst['.name']}`}
-													class="select select-sm select-bordered w-full"
-													value={String(inst.debug ?? '7')}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setOpt(
-															inst['.name'],
-															'debug',
-															e.currentTarget.value,
-														)}
-												>
-													<option value="1">Error (1)</option>
-													<option value="3">Warning (3)</option>
-													<option value="7">Notice (7)</option>
-													<option value="15">Info (15)</option>
-												</select>
-											</div>
-											<div>
-												<label
-													for={`tt-max-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.maxClients')}
-												</label>
-												<input
-													id={`tt-max-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.max_clients ?? '')}
-													placeholder="0"
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'max_clients',
-															e.currentTarget.value,
-														)}
-												/>
-											</div>
-											<div class="md:col-span-2">
-												<label
-													for={`tt-url-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.urlOverride')}
-												</label>
-												<input
-													id={`tt-url-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={String(inst.url_override ?? '')}
-													disabled={!canWriteUci}
-													oninput={(e) =>
-														setOpt(
-															inst['.name'],
-															'url_override',
-															e.currentTarget.value,
-														)}
-												/>
-											</div>
-											<div class="md:col-span-3">
-												<label
-													for={`tt-copt-${inst['.name']}`}
-													class="mb-1 block text-xs font-medium"
-												>
-													{t('app.ttyd.clientOptions')}
-												</label>
-												<input
-													id={`tt-copt-${inst['.name']}`}
-													type="text"
-													class="input input-sm input-bordered w-full font-mono"
-													value={formatList(inst.client_option)}
-													placeholder="fontSize=14"
-													disabled={!canWriteUci}
-													oninput={(e) => {
-														const list = parseClientOptions(
-															e.currentTarget.value,
-														);
-														uci.set(
-															'ttyd',
-															inst['.name'],
-															'client_option',
-															list.length > 0 ? list : undefined,
-														);
-													}}
-												/>
-											</div>
-										</div>
-										<div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.readonly ?? '0') === '1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'readonly',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.readonly')}</span>
-											</label>
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.url_arg ?? '0') === '1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'url_arg',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.urlArg')}</span>
-											</label>
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.check_origin ?? '0') ===
-														'1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'check_origin',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.checkOrigin')}</span>
-											</label>
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.once ?? '0') === '1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'once',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.once')}</span>
-											</label>
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.ipv6 ?? '0') === '1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'ipv6',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.ipv6')}</span>
-											</label>
-											<label
-												class="inline-flex cursor-pointer items-center gap-2 text-xs"
-											>
-												<input
-													type="checkbox"
-													class="checkbox checkbox-xs"
-													checked={String(inst.ssl ?? '0') === '1'}
-													disabled={!canWriteUci}
-													onchange={(e) =>
-														setFlag(
-															inst['.name'],
-															'ssl',
-															e.currentTarget.checked,
-														)}
-												/>
-												<span>{t('app.ttyd.ssl')}</span>
-											</label>
-										</div>
-										{#if String(inst.ssl ?? '0') === '1'}
-											<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-												<div>
-													<label
-														for={`tt-cert-${inst['.name']}`}
-														class="mb-1 block text-xs font-medium"
-													>
-														{t('app.ttyd.sslCert')}
-													</label>
-													<input
-														id={`tt-cert-${inst['.name']}`}
-														type="text"
-														class="input input-sm input-bordered w-full font-mono"
-														value={String(inst.ssl_cert ?? '')}
-														disabled={!canWriteUci}
-														oninput={(e) =>
-															setOpt(
-																inst['.name'],
-																'ssl_cert',
-																e.currentTarget.value,
-															)}
-													/>
-												</div>
-												<div>
-													<label
-														for={`tt-key-${inst['.name']}`}
-														class="mb-1 block text-xs font-medium"
-													>
-														{t('app.ttyd.sslKey')}
-													</label>
-													<input
-														id={`tt-key-${inst['.name']}`}
-														type="text"
-														class="input input-sm input-bordered w-full font-mono"
-														value={String(inst.ssl_key ?? '')}
-														disabled={!canWriteUci}
-														oninput={(e) =>
-															setOpt(
-																inst['.name'],
-																'ssl_key',
-																e.currentTarget.value,
-															)}
-													/>
-												</div>
-												<div>
-													<label
-														for={`tt-ca-${inst['.name']}`}
-														class="mb-1 block text-xs font-medium"
-													>
-														{t('app.ttyd.sslCa')}
-													</label>
-													<input
-														id={`tt-ca-${inst['.name']}`}
-														type="text"
-														class="input input-sm input-bordered w-full font-mono"
-														value={String(inst.ssl_ca ?? '')}
-														disabled={!canWriteUci}
-														oninput={(e) =>
-															setOpt(
-																inst['.name'],
-																'ssl_ca',
-																e.currentTarget.value,
-															)}
-													/>
-												</div>
-											</div>
-										{/if}
-									</div>
-								{/each}
-							</div>
-						{/if}
-
-						{#if canWriteUci}
-							<button
-								type="button"
-								class="btn btn-sm btn-outline mt-3"
-								onclick={addInstance}
-								data-testid="ttyd-add-instance"
-							>
-								<Plus class="h-4 w-4" />
-								{t('app.ttyd.addInstance')}
-							</button>
-						{/if}
-					</Section>
-				{:else}
-					<Section title={t('app.ttyd.terminalTitle')}>
-						{#if !status?.running}
-							<p class="text-base-content/70 text-sm">
-								{t('app.ttyd.notRunningHint')}
-							</p>
-						{:else if terminalTarget.reason === 'random_port'}
-							<div role="alert" class="alert alert-warning text-sm">
-								{t('app.ttyd.randomPortWarning')}
-							</div>
-						{:else if terminalTarget.reason === 'invalid_url'}
-							<div role="alert" class="alert alert-warning text-sm">
-								{t('app.ttyd.invalidUrlWarning')}
-							</div>
-						{:else if terminalTarget.url}
-							<div class="mb-3 flex justify-end">
-								<a
-									href={terminalTarget.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									class="btn btn-xs btn-outline"
-								>
-									<ExternalLink class="h-3.5 w-3.5" />
-									{t('app.ttyd.openExternal')}
-								</a>
-							</div>
-							<iframe
-								src={terminalTarget.url}
-								title={t('app.ttyd.terminalTitle')}
-								class="border-base-300 h-[500px] w-full rounded border"
-								data-testid="ttyd-iframe"
-							></iframe>
-						{/if}
-					</Section>
-				{/if}
+<Section title={t('ui.service.title')} description={t('app.ttyd.help')}>
+	{#if status}
+		{@const active = status.instances.filter((i) => i.running).length}
+		<ServiceControls
+			testid="ttyd"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-ttyd', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			reload
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if active > 1}<Badge>{t('app.ttyd.active', { count: active })}</Badge>{/if}
 			{/snippet}
-		</Tabs>
+		</ServiceControls>
+	{:else if !error}
+		<Loading />
 	{/if}
-</div>
+</Section>
+
+<Tabs
+	tabs={[
+		{ id: 'config', label: t('app.ttyd.instances') },
+		{ id: 'terminal', label: t('app.ttyd.terminal') },
+	]}
+>
+	{#snippet children(tab)}
+		{#if tab === 'config'}
+			{#if uci.isLoaded('ttyd')}
+				<Section title={t('app.ttyd.instances')} description={t('app.ttyd.instances_help')}>
+					<SectionList
+						config="ttyd"
+						type="ttyd"
+						testid="ttyd-instances"
+						addLabel={t('app.ttyd.add')}
+						editTitle={t('app.ttyd.instance')}
+						empty={t('app.ttyd.no_instances')}
+						defaults={{
+							enable: '1',
+							interface: '@lan',
+							port: freePort,
+							command: '/bin/login',
+						}}
+						columns={[
+							{
+								option: 'port',
+								label: t('app.ttyd.port'),
+								mono: true,
+								format: (v) =>
+									v === '0'
+										? t('app.ttyd.port_random')
+										: String(v || DEFAULT_PORT),
+							},
+							{
+								option: 'interface',
+								label: t('app.ttyd.interface'),
+								mono: true,
+								format: (v) => String(v || t('app.ttyd.interface_all')),
+							},
+							{ option: 'command', label: t('app.ttyd.command'), mono: true },
+							{
+								option: 'enable',
+								label: t('app.ttyd.enable'),
+								format: (v, s) =>
+									t(
+										on(v ?? '1') && uci.get('ttyd', s, 'command')
+											? 'app.ttyd.yes'
+											: 'app.ttyd.no',
+									),
+							},
+						]}
+						editor={instance}
+					/>
+				</Section>
+			{:else if !error}
+				<Loading />
+			{/if}
+		{:else}
+			<Section title={t('app.ttyd.terminal')}>
+				{#if terminals.length > 1 || target?.url}
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						{#if terminals.length > 1}
+							<Select
+								inline
+								label={t('app.ttyd.instance')}
+								value={current}
+								options={terminals.map((s) => ({
+									value: s,
+									label: `${applied(s, 'port') || DEFAULT_PORT} · ${applied(s, 'command')}`,
+								}))}
+								onchange={(v) => (selected = v)}
+								testid="ttyd-select"
+							/>
+						{/if}
+						{#if status?.running && target?.url}
+							<Button
+								href={target.url}
+								external
+								icon={ExternalLink}
+								testid="ttyd-open">{t('app.ttyd.open')}</Button
+							>
+						{/if}
+					</div>
+				{/if}
+				{#if !status?.running || !target}
+					<Alert testid="ttyd-not-running">{t('app.ttyd.not_running')}</Alert>
+				{:else}
+					{#if target.reason}
+						<Alert
+							kind={target.reason === 'mixed' ? 'info' : 'warning'}
+							testid="ttyd-reason">{t(`app.ttyd.reason.${target.reason}`)}</Alert
+						>
+					{/if}
+					{#if target.embed}
+						<iframe
+							src={target.url}
+							title={t('app.ttyd.terminal')}
+							class="border-base-300 rounded-box h-[60vh] min-h-80 w-full border"
+							data-testid="ttyd-iframe"
+						></iframe>
+					{/if}
+				{/if}
+			</Section>
+		{/if}
+	{/snippet}
+</Tabs>
+
+{#snippet instance(s: string)}
+	{@const at = `ttyd.${s}`}
+	{@const tls = on(uci.get('ttyd', s, 'ssl'))}
+	<Fields>
+		<Toggle
+			label={t('app.ttyd.enable')}
+			uci="{at}.enable"
+			default={true}
+			testid="ttyd-enable"
+		/>
+		<Toggle label={t('app.ttyd.once')} uci="{at}.once" description={t('app.ttyd.once_help')} />
+		<TextField
+			label={t('app.ttyd.command')}
+			uci="{at}.command"
+			validate={validators.all(validators.required, command)}
+			placeholder="/bin/login"
+			description={t('app.ttyd.command_help')}
+			testid="ttyd-command"
+		/>
+		<TextField
+			label={t('app.ttyd.interface')}
+			uci="{at}.interface"
+			validate={bindTo}
+			placeholder={t('app.ttyd.interface_all')}
+			description={t('app.ttyd.interface_help')}
+			testid="ttyd-interface"
+		/>
+		<TextField
+			label={t('app.ttyd.port')}
+			uci="{at}.port"
+			validate={validators.all(port, unusedPort(s))}
+			placeholder={DEFAULT_PORT}
+			description={t('app.ttyd.port_help')}
+			testid="ttyd-port"
+		/>
+		<TextField
+			label={t('app.ttyd.credential')}
+			uci="{at}.credential"
+			type="password"
+			autocomplete="off"
+			validate={credential}
+			description={t('app.ttyd.credential_help')}
+			testid="ttyd-credential"
+		/>
+		<TextField
+			label={t('app.ttyd.max_clients')}
+			uci="{at}.max_clients"
+			validate={validators.integer(0, 1000)}
+			placeholder="0"
+			description={t('app.ttyd.max_clients_help')}
+		/>
+		<TextField
+			label={t('app.ttyd.url_override')}
+			uci="{at}.url_override"
+			validate={urlOverride}
+			placeholder="https://router.example/ttyd"
+			description={t('app.ttyd.url_override_help')}
+			testid="ttyd-url-override"
+		/>
+		<Toggle
+			label={t('app.ttyd.ssl')}
+			uci="{at}.ssl"
+			description={t('app.ttyd.ssl_help')}
+			testid="ttyd-ssl"
+		/>
+		<Toggle label={t('app.ttyd.ipv6')} uci="{at}.ipv6" />
+		{#if tls}
+			<TextField
+				label={t('app.ttyd.ssl_cert')}
+				uci="{at}.ssl_cert"
+				validate={validators.all(validators.required, file)}
+				placeholder="/etc/ssl/ttyd.crt"
+				description={t('app.ttyd.ssl_cert_help')}
+				testid="ttyd-ssl-cert"
+			/>
+			<TextField
+				label={t('app.ttyd.ssl_key')}
+				uci="{at}.ssl_key"
+				validate={validators.all(validators.required, file)}
+				placeholder="/etc/ssl/ttyd.key"
+				description={t('app.ttyd.ssl_cert_help')}
+				testid="ttyd-ssl-key"
+			/>
+			<TextField
+				label={t('app.ttyd.ssl_ca')}
+				uci="{at}.ssl_ca"
+				validate={file}
+				description={t('app.ttyd.ssl_ca_help')}
+			/>
+		{/if}
+		<Toggle
+			label={t('app.ttyd.check_origin')}
+			uci="{at}.check_origin"
+			description={t('app.ttyd.check_origin_help')}
+		/>
+		<Toggle
+			label={t('app.ttyd.url_arg')}
+			uci="{at}.url_arg"
+			description={t('app.ttyd.url_arg_help')}
+		/>
+		<TextField
+			label={t('app.ttyd.terminal_type')}
+			uci="{at}.terminal_type"
+			validate={(v) =>
+				v === '' || /^[A-Za-z0-9+._-]+$/.test(v) ? null : 'app.ttyd.type_invalid'}
+			placeholder="xterm-256color"
+		/>
+		<TextField
+			label={t('app.ttyd.debug')}
+			uci="{at}.debug"
+			validate={validators.integer(0, 1023)}
+			placeholder="7"
+			description={t('app.ttyd.debug_help')}
+		/>
+		<DynamicList
+			label={t('app.ttyd.client_option')}
+			uci="{at}.client_option"
+			validate={clientOption}
+			placeholder="fontSize=16"
+			description={t('app.ttyd.client_option_help')}
+			testid="ttyd-client-options"
+		/>
+		<!-- ttyd's init script (1.7.7) passes "1" on as the program to start. -->
+		{#if on(uci.get('ttyd', s, 'readonly'))}
+			<Toggle
+				label={t('app.ttyd.readonly')}
+				uci="{at}.readonly"
+				description={t('app.ttyd.readonly_help')}
+				testid="ttyd-readonly"
+			/>
+		{/if}
+	</Fields>
+{/snippet}

@@ -22,8 +22,7 @@
 			"ubus": {
 				"nuci.wireguard": [
 					"genkey",
-					"genpsk",
-					"pubkey"
+					"genpsk"
 				]
 			},
 			"uci": [

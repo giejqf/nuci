@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 export interface Link {
 	name: string;
 	present: boolean;
@@ -29,8 +29,12 @@ export interface Status {
 	tunnels: Tunnel[];
 	job: { running: boolean; rc: number | null };
 }
+export interface Report {
+	text: string;
+	truncated: boolean;
+}
 export const eoipApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.eoip', 'status'),
-	service: (action: Action) => host.call('nuci.eoip', 'service', { action }),
-	report: () => host.call<{ text: string; truncated: boolean }>('nuci.eoip', 'report'),
+	service: (action: ServiceAction) => host.call('nuci.eoip', 'service', { action }),
+	report: () => host.call<Report>('nuci.eoip', 'report'),
 });

@@ -8,20 +8,26 @@
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Button,
+		Fields,
 		formatDateTime,
 		getNuciContext,
+		Loading,
 		Modal,
+		Output,
+		poll,
 		Section,
 		SectionList,
 		Select,
 		TextField,
-		Toggle,
 		toasts,
+		Toggle,
 		validators,
-		poll,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { ddnsApi, type Provider, type ServiceStatus } from './api';
+	import { domain, interval, needs, url } from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
@@ -30,8 +36,9 @@
 	let providers = $state<Provider[]>([]);
 	let status = $state<Record<string, ServiceStatus>>({});
 	let busy = $state(false);
+	let error = $state('');
 	let logOf = $state<string | null>(null);
-	let logText = $state('');
+	let logText = $state<string | null>(null);
 
 	const ifaces = $derived(
 		uci.isLoaded('network')
@@ -41,22 +48,27 @@
 					.filter((n) => n !== 'loopback')
 			: [],
 	);
+	const writable = $derived(host.uci.canWrite('ddns'));
 	const canUpdate = $derived(host.hasAccess('nuci-app-ddns', 'write'));
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+	const text = (section: string, option: string) =>
+		String(uci.get('ddns', section, option) ?? '');
 
 	async function refresh() {
 		try {
 			status = await api.status();
-		} catch {
-			// status is best effort; the configuration stays usable
+			error = '';
+		} catch (e) {
+			error = message(e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci.load('ddns', 'network');
-		void api
-			.providers()
+		host.uci.load('ddns', 'network').catch((e) => (error = message(e)));
+		api.providers()
 			.then((p) => (providers = p))
-			.catch(() => {});
+			.catch((e) => (error = message(e)));
 		return poll(refresh, 5000);
 	});
 
@@ -65,9 +77,8 @@
 		try {
 			await api.update();
 			toasts.success(t('ddns.update_started'));
-			setTimeout(refresh, 3000);
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
@@ -75,25 +86,65 @@
 
 	async function showLog(section: string) {
 		logOf = section;
-		logText = '';
+		logText = null;
 		try {
 			logText = await api.log(section);
 		} catch (e) {
-			logText = String((e as Error)?.message ?? e);
+			logText = message(e);
 		}
 	}
 
-	const describe = (name: string) => {
+	function describe(name: string): string {
 		const s = status[name];
 		if (!s) return '—';
-		const parts = [s.running ? t('ddns.running') : t('ddns.stopped')];
+		const parts = [t(s.running ? 'ddns.running' : 'ddns.stopped')];
 		if (s.registered_ip) parts.push(t('ddns.registered', { ip: s.registered_ip }));
 		if (s.last_update) parts.push(t('ddns.updated', { time: formatDateTime(s.last_update) }));
 		return parts.join(' · ');
-	};
+	}
+
+	/** Providers for the chosen address family. */
+	function providerOptions(section: string) {
+		const v6 = uci.get('ddns', section, 'use_ipv6') === '1';
+		const names = providers.filter((p) => (v6 ? p.ipv6 : p.ipv4)).map((p) => p.name);
+		return [
+			{ value: '', label: t('ddns.custom') },
+			...names.map((n) => ({ value: n, label: n })),
+		];
+	}
+
+	/** Hotplug starts a service when its `interface` comes up: keep it on the same one. */
+	function setNetwork(section: string, network: string) {
+		uci.set('ddns', section, 'ip_network', network);
+		uci.set('ddns', section, 'interface', network);
+	}
+
+	function setFamily(section: string, v6: boolean) {
+		const [from, to] = v6 ? ['wan', 'wan6'] : ['wan6', 'wan'];
+		if (text(section, 'ip_network') === from && ifaces.includes(to!)) setNetwork(section, to!);
+	}
+
+	const credential = (section: string, name: 'USERNAME' | 'PASSWORD') =>
+		needs(providers, text(section, 'service_name'), text(section, 'update_url'), name)
+			? validators.required
+			: undefined;
 </script>
 
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
 <Section title={t('ddns.global')} description={t('ddns.help')}>
+	{#snippet actions()}
+		{#if canUpdate}
+			<Button
+				icon={RefreshCw}
+				{busy}
+				disabled={uci.busy}
+				onclick={updateNow}
+				testid="ddns-update">{t('ddns.update_now')}</Button
+			>
+		{/if}
+	{/snippet}
 	{#if uci.isLoaded('ddns')}
 		<Toggle
 			label={t('ddns.private_ip')}
@@ -102,18 +153,8 @@
 			description={t('ddns.private_ip_help')}
 			testid="ddns-private"
 		/>
-	{/if}
-	{#if canUpdate}
-		<div>
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={busy}
-				onclick={updateNow}
-				data-testid="ddns-update"
-				><RefreshCw size={16} aria-hidden="true" />{t('ddns.update_now')}</button
-			>
-		</div>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
@@ -148,64 +189,140 @@
 				},
 			]}
 		>
+			{#snippet rowActions(s)}
+				<Button
+					kind="ghost"
+					size="xs"
+					icon={FileText}
+					label={t('ddns.show_log', { name: text(s, 'domain') || s })}
+					onclick={() => showLog(s)}
+					testid="ddns-log"
+				/>
+			{/snippet}
 			{#snippet editor(s)}
 				{@const custom = !uci.get('ddns', s, 'service_name')}
-				<Toggle
-					label={t('ddns.enabled')}
-					uci="ddns.{s}.enabled"
-					default={false}
-					testid="ddns-enabled"
-				/>
-				<Select
-					label={t('ddns.provider')}
-					uci="ddns.{s}.service_name"
-					options={providers.map((p) => ({ value: p.name, label: p.name }))}
-					placeholder={t('ddns.custom')}
-					testid="ddns-provider"
-				/>
-				{#if custom}
-					<TextField
-						label={t('ddns.update_url')}
-						uci="ddns.{s}.update_url"
-						validate={validators.required}
-						description={t('ddns.update_url_help')}
-						testid="ddns-url"
+				{@const web = uci.get('ddns', s, 'ip_source') === 'web'}
+				{@const minutes = !['days', 'hours'].includes(text(s, 'check_unit'))}
+				<Fields>
+					<Toggle
+						label={t('ddns.enabled')}
+						uci="ddns.{s}.enabled"
+						default={false}
+						testid="ddns-enabled"
 					/>
-				{/if}
-				<TextField
-					label={t('ddns.domain')}
-					uci="ddns.{s}.domain"
-					validate={validators.required}
-					testid="ddns-domain"
-				/>
-				<TextField
-					label={t('ddns.lookup_host')}
-					uci="ddns.{s}.lookup_host"
-					validate={validators.required}
-					description={t('ddns.lookup_host_help')}
-					testid="ddns-lookup"
-				/>
-				<TextField label={t('ddns.username')} uci="ddns.{s}.username" />
-				<TextField label={t('ddns.password')} uci="ddns.{s}.password" type="password" />
-				<Toggle label={t('ddns.ipv6')} uci="ddns.{s}.use_ipv6" default={false} />
-				<Select
-					label={t('ddns.ip_network')}
-					uci="ddns.{s}.ip_network"
-					options={ifaces.map((n) => ({ value: n, label: n }))}
-					description={t('ddns.ip_network_help')}
-				/>
-				<TextField
-					label={t('ddns.check_interval')}
-					uci="ddns.{s}.check_interval"
-					validate={validators.integer(1, 1440)}
-				/>
-				<button
-					type="button"
-					class="btn btn-ghost btn-sm"
-					onclick={() => showLog(s)}
-					data-testid="ddns-log"
-					><FileText size={16} aria-hidden="true" />{t('ddns.log')}</button
-				>
+					<Toggle
+						label={t('ddns.ipv6')}
+						uci="ddns.{s}.use_ipv6"
+						default={false}
+						onchange={(on) => setFamily(s, on)}
+						testid="ddns-ipv6"
+					/>
+					<Select
+						label={t('ddns.provider')}
+						uci="ddns.{s}.service_name"
+						options={providerOptions(s)}
+						onchange={(v) => v || uci.set('ddns', s, 'service_name', null)}
+						testid="ddns-provider"
+					/>
+					{#if custom}
+						<!-- URLs are long: a wrapped field takes the whole row. -->
+						<div>
+							<TextField
+								label={t('ddns.update_url')}
+								uci="ddns.{s}.update_url"
+								validate={validators.all(validators.required, url)}
+								description={t('ddns.update_url_help')}
+								testid="ddns-url"
+							/>
+						</div>
+					{/if}
+					<TextField
+						label={t('ddns.domain')}
+						uci="ddns.{s}.domain"
+						validate={validators.all(validators.required, domain)}
+						description={t('ddns.domain_help')}
+						testid="ddns-domain"
+					/>
+					<TextField
+						label={t('ddns.lookup_host')}
+						uci="ddns.{s}.lookup_host"
+						validate={validators.all(validators.required, validators.hostname)}
+						description={t('ddns.lookup_host_help')}
+						testid="ddns-lookup"
+					/>
+					<TextField
+						label={t('ddns.username')}
+						uci="ddns.{s}.username"
+						validate={credential(s, 'USERNAME')}
+						autocomplete="off"
+						testid="ddns-username"
+					/>
+					<TextField
+						label={t('ddns.password')}
+						uci="ddns.{s}.password"
+						type="password"
+						validate={credential(s, 'PASSWORD')}
+						autocomplete="new-password"
+						testid="ddns-password"
+					/>
+					<Toggle
+						label={t('ddns.use_https')}
+						uci="ddns.{s}.use_https"
+						default={false}
+						description={t('ddns.use_https_help')}
+						testid="ddns-https"
+					/>
+					<Select
+						label={t('ddns.ip_source')}
+						uci="ddns.{s}.ip_source"
+						default="network"
+						options={[
+							{ value: 'network', label: t('ddns.source_network') },
+							{ value: 'web', label: t('ddns.source_web') },
+						]}
+						description={t('ddns.ip_source_help')}
+						testid="ddns-source"
+					/>
+					{#if web}
+						<TextField
+							label={t('ddns.ip_url')}
+							uci="ddns.{s}.ip_url"
+							validate={url}
+							placeholder={uci.get('ddns', s, 'use_ipv6') === '1'
+								? 'http://checkipv6.dyndns.com'
+								: 'http://checkip.dyndns.com'}
+							description={t('ddns.ip_url_help')}
+							testid="ddns-ip-url"
+						/>
+					{/if}
+					<Select
+						label={t('ddns.ip_network')}
+						uci="ddns.{s}.ip_network"
+						default={uci.get('ddns', s, 'use_ipv6') === '1' ? 'wan6' : 'wan'}
+						options={ifaces.map((n) => ({ value: n, label: n }))}
+						onchange={(v) => setNetwork(s, v)}
+						description={t('ddns.ip_network_help')}
+						testid="ddns-network"
+					/>
+					<TextField
+						label={t('ddns.check_interval')}
+						uci="ddns.{s}.check_interval"
+						validate={interval(minutes)}
+						description={minutes ? t('ddns.check_interval_help') : undefined}
+						placeholder="10"
+						testid="ddns-interval"
+					/>
+					<Select
+						label={t('ddns.check_unit')}
+						uci="ddns.{s}.check_unit"
+						options={['minutes', 'hours', 'days'].map((u) => ({
+							value: u,
+							label: t(`ddns.unit_${u}`),
+						}))}
+						placeholder={t('ddns.unit_minutes')}
+						testid="ddns-unit"
+					/>
+				</Fields>
 			{/snippet}
 		</SectionList>
 	</Section>
@@ -213,13 +330,23 @@
 
 <Modal
 	open={logOf !== null}
-	title={t('ddns.log_of', { name: logOf ?? '' })}
+	title={t('ddns.log_of', {
+		name: logOf === null ? '' : String(uci.get('ddns', logOf, 'domain') ?? logOf),
+	})}
 	onclose={() => (logOf = null)}
+	testid="ddns-log-modal"
 >
-	<pre
-		class="bg-base-200 max-h-96 overflow-auto rounded p-2 text-xs"
-		data-testid="ddns-log-text">{logText || t('ddns.no_log')}</pre>
+	{#if logText !== null}
+		<Output
+			text={logText}
+			label={t('ddns.log')}
+			empty={t('ddns.no_log')}
+			testid="ddns-log-text"
+		/>
+	{:else if logOf !== null}
+		<Loading />
+	{/if}
 	{#snippet actions()}
-		<button type="button" class="btn" onclick={() => (logOf = null)}>{t('ui.close')}</button>
+		<Button kind="ghost" onclick={() => (logOf = null)}>{t('ui.close')}</Button>
 	{/snippet}
 </Modal>

@@ -1,0 +1,5 @@
+ 083839       : uci configuration:
+ddns.verbose.param_enc='synthetic-token'
+ddns.verbose.password='synthetic-secret'
+ddns.verbose.username='me'
+ 083839  info : Starting main loop

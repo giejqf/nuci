@@ -11,16 +11,16 @@ const DAEMON = '/usr/bin/tinyproxy';
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 
 function strip_tags(s) {
-	return trim(replace(replace(s ?? '', /<[^>]*>/g, ' '), /[ \t\r\n]+/g, ' '));
+	return trim(replace(replace(s ?? '', /<[^>]*>/gs, ' '), /[ \t\r\n]+/gs, ' '));
 }
 
 function parse_stats_html(html) {
 	if (type(html) != 'string' || html == '')
 		return [];
 	let out = [];
-	let rows = split(html, /<\/tr>/i);
+	let rows = split(html, /<\/tr>/is);
 	for (let row in rows) {
-		let m = match(row, /<t[hd][^>]*>([^<]+)<\/t[hd]>[ \t\r\n]*<td[^>]*>([^<]+)<\/td>/i);
+		let m = match(row, /<t[hd][^>]*>([^<]+)<\/t[hd]>[ \t\r\n]*<td[^>]*>([^<]+)<\/td>/is);
 		if (!m)
 			continue;
 		let label = strip_tags(m[1]);
@@ -29,11 +29,11 @@ function parse_stats_html(html) {
 			push(out, { label, value });
 	}
 	if (length(out) == 0) {
-		let lines = split(replace(html, /<br[^>]*>|<\/p>|<\/div>/gi, '\n'), '\n');
+		let lines = split(replace(html, /<br[^>]*>|<\/p>|<\/div>/gis, '\n'), '\n');
 		for (let raw_line in lines) {
 			let line = strip_tags(raw_line);
-			let m = match(line, /^([A-Za-z][A-Za-z0-9 ()_-]{2,60}):[ \t]*(.+)$/);
-			if (m)
+			let m = match(line, /^([A-Za-z][A-Za-z0-9 ()_-]+):[ \t]*(.+)$/s);
+			if (m && length(m[1]) >= 3 && length(m[1]) <= 61)
 				push(out, { label: trim(m[1]), value: trim(m[2]) });
 		}
 	}

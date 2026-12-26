@@ -8,8 +8,8 @@ import { glob, readfile } from 'fs';
 
 const APPS_DIR = '/usr/share/nuci/apps';
 
-const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const ENTRY_RE = /^[A-Za-z0-9._\/-]+\.js$/;
+const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/s;
+const ENTRY_RE = /^[A-Za-z0-9._\/-]+\.js$/s;
 
 // Returns a sanitized manifest, or null when the file is not a valid manifest.
 function parse_manifest(text) {
@@ -32,7 +32,8 @@ function parse_manifest(text) {
 		if (type(m.connectivityConfigs) != 'array' || length(m.connectivityConfigs) > 32)
 			return null;
 		for (let config in m.connectivityConfigs) {
-			if (type(config) != 'string' || !match(config, /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/))
+			if (type(config) != 'string' || length(config) > 64 ||
+			    !match(config, /^[A-Za-z0-9_][A-Za-z0-9_-]*$/s))
 				return null;
 			if (index(configs, config) < 0) push(configs, config);
 		}

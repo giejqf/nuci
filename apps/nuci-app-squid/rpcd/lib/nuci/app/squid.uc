@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { glob, lstat, readfile, rename, stat, unlink, writefile } from 'fs';
+import { chmod, chown, glob, lstat, readfile, rename, stat, unlink, writefile } from 'fs';
 import { context } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
@@ -9,7 +9,7 @@ import { start, status as job_status } from 'nuci.job';
 const INIT = '/etc/init.d/squid';
 const DAEMON = '/usr/sbin/squid';
 const SQUID_DIR = '/etc/squid';
-const SAFE_PATH_RE = /^\/etc\/squid\/[A-Za-z0-9._-]+$/;
+const SAFE_PATH_RE = /^\/etc\/squid\/[A-Za-z0-9._-]+$/s;
 const MAX_FILE_BYTES = 524288;
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 const DEFAULTS = {
@@ -40,19 +40,37 @@ function parse_squid_version(raw) {
 	if (type(raw) != 'string')
 		return { version: null, options: [] };
 	let version = null;
-	let m = match(raw, /Squid Cache:\s*Version\s+([^\r\n]+)/);
+	let m = match(raw, /Squid Cache:\s*Version\s+([^\r\n]+)/s);
 	if (m)
 		version = trim(m[1]);
 	let options = [];
 	let seen = {};
-	for (let tok in split(raw, /\s+/)) {
-		let cleaned = replace(tok, /^'+|'+$/g, '');
+	for (let tok in split(raw, /\s+/s)) {
+		let cleaned = replace(tok, /^'+|'+$/gs, '');
 		if (index(cleaned, '--') == 0 && !seen[cleaned]) {
 			seen[cleaned] = true;
 			push(options, cleaned);
 		}
 	}
 	return { version, options };
+}
+
+// "squid -v" takes a third of a second and pages poll the status: ask each
+// installed binary once.
+let build = {};
+
+function build_info(c) {
+	let st = stat(`${c.root}${DAEMON}`);
+	if (!st)
+		return { version: null, options: [] };
+	let key = `${c.root}:${st.inode}:${st.mtime}:${st.size}`;
+	if (build.key != key) {
+		let info = parse_squid_version(c.run([ DAEMON, '-v' ]));
+		if (!info.version)
+			return info;
+		build = { key, info };
+	}
+	return build.info;
 }
 
 function status(ctx) {
@@ -68,16 +86,7 @@ function status(ctx) {
 			pid = type(inst.pid) == 'int' ? inst.pid : null;
 			break;
 		}
-	let version = null;
-	let compile_options = [];
-	if (installed) {
-		let out = c.run([ DAEMON, '-v' ]);
-		if (type(out) == 'string') {
-			let parsed = parse_squid_version(out);
-			version = parsed.version;
-			compile_options = parsed.options;
-		}
-	}
+	let info = build_info(c);
 	let paths = read_uci_paths(c);
 	let job = job_status(c, 'squid');
 	delete job.log;
@@ -87,10 +96,9 @@ function status(ctx) {
 		enabled,
 		running,
 		pid,
-		version,
-		has_icmp: index(compile_options, '--enable-icmp') >= 0,
-		has_ssl_crtd: index(compile_options, '--enable-ssl-crtd') >= 0,
-		compile_options,
+		version: info.version,
+		has_icmp: index(info.options, '--enable-icmp') >= 0,
+		has_ssl_crtd: index(info.options, '--enable-ssl-crtd') >= 0,
 		config_file: paths.config_file,
 		mime_table: paths.mime_table,
 		job
@@ -138,7 +146,7 @@ function get_file(ctx, target) {
 function write_file(ctx, target, content) {
 	if (type(content) != 'string')
 		return STATUS.INVALID_ARGUMENT;
-	let normalized = replace(content, /\r\n/g, '\n');
+	let normalized = replace(content, /\r\n/gs, '\n');
 	if (length(normalized) > MAX_FILE_BYTES)
 		return STATUS.INVALID_ARGUMENT;
 	let c = context(ctx);
@@ -153,10 +161,13 @@ function write_file(ctx, target, content) {
 	let st = lstat(resolved.full);
 	if (st && st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
+	// rpcd creates files as 0600: keep who may read the file (squid itself
+	// does not run as root).
 	let tmp = `${resolved.full}.nuci.tmp`;
-	if (writefile(tmp, normalized) == null)
-		return STATUS.UNKNOWN_ERROR;
-	if (!rename(tmp, resolved.full)) {
+	if (writefile(tmp, normalized) != length(normalized) ||
+	    (st && !chown(tmp, st.uid, st.gid)) ||
+	    !chmod(tmp, st ? st.mode & 0o777 : 0o644) ||
+	    !rename(tmp, resolved.full)) {
 		unlink(tmp);
 		return STATUS.UNKNOWN_ERROR;
 	}

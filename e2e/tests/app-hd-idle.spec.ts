@@ -9,6 +9,7 @@ import type { Status } from '../../apps/nuci-app-hd-idle/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`,
 	trace = process.env.NUCI_STORAGE_TRACE;
@@ -49,7 +50,7 @@ test('hd-idle: real SCSI idle commands, I/O resets, native argv changes, zero de
 	const status = () => rpc.client.call<Status>('nuci.hd-idle', 'status'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-hdidle-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.hd-idle');
 	// Only the dedicated 16 MiB QEMU fixture may receive test stop commands.
 	ssh(
 		`set -e\ntest "$(cat /sys/block/sda/size)" = 32768\ncase "$(cat /sys/block/sda/device/model)" in 'QEMU HARDDISK'*) ;; *) exit 1 ;; esac\numask 077\nmkdir -m 700 '${home}'\ncp -p /etc/config/hd-idle '${home}/original-config'\nfor config in system network firewall uhttpd; do test ! -f "/etc/config/$config" || sha256sum "/etc/config/$config"; done > '${home}/core.sha'\n`,
@@ -61,7 +62,7 @@ test('hd-idle: real SCSI idle commands, I/O resets, native argv changes, zero de
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('hdidle-ready')).toBeVisible();
+		await expect(page.getByTestId('hdidle-running')).toBeVisible();
 	}
 	const row = (index = 0) => page.getByTestId('hdidle-profiles').locator('tbody tr').nth(index);
 	async function edit(index = 0) {
@@ -73,12 +74,16 @@ test('hd-idle: real SCSI idle commands, I/O resets, native argv changes, zero de
 		await expect(page.getByRole('dialog')).toBeHidden();
 	}
 	try {
+		// Enabled at boot, the service holds a reload trigger that starts it at an apply.
+		await run('stop');
+		await run('disable');
 		const before = await rpc.uci.getAll('hd-idle');
 		await login(page, 'services/hd-idle');
-		await expect(page.getByTestId('hdidle-ready')).toBeVisible();
+		await expect(page.getByTestId('hdidle-running')).toBeVisible();
 		await expect(page.getByTestId('hdidle-device-sda')).toContainText('QEMU');
+		await expect(page.getByTestId('hdidle-devices')).not.toContainText('loop0');
 		await expect(page.getByTestId('hdidle-device-vda')).toContainText(
-			'Ignored by this native backend',
+			'Not supported by hd-idle',
 		);
 		await page.getByTestId('hdidle-profiles-add').click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -163,11 +168,40 @@ test('hd-idle: real SCSI idle commands, I/O resets, native argv changes, zero de
 		await rpc.session.logout();
 	}
 });
+test('hd-idle: a timer without its disk, validation and a service without work', async ({
+	page,
+}) => {
+	const rpc = createRpc({ endpoint, storage: null });
+	await rpc.session.login('root', rootPassword());
+	try {
+		await expect(
+			rpc.client.call('nuci.hd-idle', 'service', { action: 'stop\n' }),
+		).rejects.toThrow();
+		await login(page, 'services/hd-idle');
+		await expect(page.getByTestId('hdidle-none')).toBeVisible();
+		await expect(page.getByTestId('hdidle-start')).toBeDisabled();
+		await expect(page.getByTestId('hdidle-devices')).not.toContainText('loop0');
+		const timers = page.getByTestId('hdidle-profiles');
+		await timers.getByRole('button', { name: 'Edit sda', exact: true }).click();
+		await page.getByTestId('hdidle-enabled').check();
+		await page.getByTestId('hdidle-unit').selectOption('days');
+		await page.getByTestId('hdidle-interval').fill('24856');
+		await page.getByTestId('hdidle-profiles-done').click();
+		await expect(page.getByRole('dialog')).toContainText('at most 68 years');
+		await page.getByTestId('hdidle-interval').fill('2');
+		await page.getByTestId('hdidle-profiles-done').click();
+		await expect(page.getByRole('dialog')).toBeHidden();
+		await expect(timers).toContainText('2 days');
+		await expect(page.getByTestId('apply-apply')).toBeVisible();
+	} finally {
+		await rpc.session.logout();
+	}
+});
 appChecks({
 	id: 'hd-idle',
 	route: 'services/hd-idle',
 	username: 'nucivhdidle',
-	ready: 'hdidle-ready',
+	ready: 'hdidle-running',
 	readonlyControls: ['hdidle-start', 'hdidle-stop', 'hdidle-enable', 'hdidle-disable'],
 	control: { object: 'nuci.hd-idle', method: 'service', args: { action: 'restart' } },
 	config: { name: 'hd-idle', section: 'test', option: 'enabled', value: '1' },

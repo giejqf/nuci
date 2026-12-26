@@ -6,6 +6,10 @@
 # its state in /tmp/nuci-jobs/NAME/ for nuci.* status methods. Exits 16
 # (EBUSY) if a job with that name is still running. Arguments are passed
 # through "$@" and never re-parsed by the shell.
+#
+# `finished` marks the end of a job. A pid file does not tell: a short job can
+# end before its pid is written below, and that number may belong to another
+# process by the time someone looks.
 
 name="$1"
 shift
@@ -14,21 +18,31 @@ case "$name" in
 esac
 [ $# -gt 0 ] || exit 22
 
+# rpcd never answers a `file exec` whose output a child still holds open when the
+# command exits.
+exec >/dev/null 2>&1
+
 dir="/tmp/nuci-jobs/$name"
 mkdir -p "$dir"
 
-if [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; then
+if [ ! -f "$dir/finished" ] && [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; then
 	exit 16
 fi
 
-rm -f "$dir/rc" "$dir/finished" "$dir/log"
+rm -f "$dir/pid" "$dir/rc" "$dir/finished" "$dir/log"
 printf '%s\n' "$*" > "$dir/cmd"
 date +%s > "$dir/started"
 
 (
+	# rpcd runs with umask 077. Services and package scripts expect the 022 they
+	# get at boot: a directory made for another user would be closed to it.
+	case " $*" in
+		*" /etc/init.d/"*|" apk "*) umask 022 ;;
+	esac
 	"$@" > "$dir/log" 2>&1
 	echo $? > "$dir/rc"
-	date +%s > "$dir/finished"
+	date +%s > "$dir/finished.tmp"
+	mv "$dir/finished.tmp" "$dir/finished"
 	rm -f "$dir/pid"
 ) </dev/null >/dev/null 2>&1 &
 echo $! > "$dir/pid"

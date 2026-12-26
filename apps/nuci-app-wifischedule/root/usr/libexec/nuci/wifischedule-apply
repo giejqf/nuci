@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Put the applied schedule into effect (run by the nuci-wifischedule service
+# after every apply): cron entries, and Wi-Fi on or off as due right now.
+
+SCRIPT=/usr/bin/wifi_schedule.sh
+# Radios that were on when the schedule was turned on.
+STATE=/var/run/nuci-wifischedule.radios
+
+radios_on() {
+	local radio
+	for radio in $(uci show wireless | sed -n 's/^wireless\.\([A-Za-z0-9_]*\)=wifi-device$/\1/p'); do
+		[ "$(uci -q get "wireless.$radio.disabled")" = 1 ] || echo "$radio"
+	done
+}
+
+if [ "$(uci -q get wifi_schedule.@global[0].enabled)" = 1 ]; then
+	[ -e "$STATE" ] || radios_on > "$STATE"
+	exec "$SCRIPT" cron
+fi
+
+"$SCRIPT" cron
+
+# The schedule was turned off, or an apply that cut the connection was rolled
+# back: what was on before comes back, or Wi-Fi would stay off for good.
+[ -e "$STATE" ] || exit 0
+changed=0
+while read -r radio; do
+	[ "$(uci -q get "wireless.$radio.disabled")" = 1 ] || continue
+	uci set "wireless.$radio.disabled=0"
+	changed=1
+done < "$STATE"
+rm -f "$STATE"
+[ "$changed" = 0 ] && exit 0
+uci commit wireless
+exec /sbin/wifi reload

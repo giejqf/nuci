@@ -4,7 +4,7 @@ import type { HostContext } from '@nuci/app-sdk';
 export interface WifiScheduleJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
+	rc: number | null;
 	started: number | null;
 	finished: number | null;
 }
@@ -13,8 +13,10 @@ export interface WifiScheduleStatus {
 	installed: boolean;
 	has_wifi: boolean;
 	has_iwinfo: boolean;
+	/** Checks the schedule when the router starts. */
 	enabled: boolean;
-	detected_modules: string;
+	radios: { total: number; on: number };
+	detected_modules: string[];
 	cron_entries: string[];
 	job: WifiScheduleJob;
 }

@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { rootPassword } from '../lib/router';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 import { slow } from '../lib/timing';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
@@ -14,14 +14,6 @@ async function api() {
 	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
 	await rpc.session.login('root', rootPassword());
 	return rpc;
-}
-
-async function applyWithRollback(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
-		timeout: slow(30_000),
-	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
 }
 
 async function addListEntry(page: Page, testid: string, label: string, value: string) {
@@ -67,7 +59,7 @@ test('wireguard: two tunnels peer over the loopback and complete a handshake; pe
 		const modal = page.getByTestId('wg-add-modal');
 		await page.getByTestId('wg-new-name').fill(name);
 		await page.getByTestId('wg-new-port').fill(port);
-		await page.getByTestId('wg-new-address').fill(addr);
+		await addListEntry(page, 'wg-new-address', 'Tunnel addresses', addr);
 		await modal.getByLabel('Firewall zone').selectOption(zone);
 		await modal.getByLabel('Allow incoming connections from WAN').setChecked(wan);
 		await page.getByTestId('wg-new-create').click();
@@ -75,7 +67,7 @@ test('wireguard: two tunnels peer over the loopback and complete a handshake; pe
 	};
 	await create('wge2e0', '51820', '10.9.0.1/24', 'lan', true);
 	await create('wge2e1', '51821', '10.9.1.1/24', '', false);
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 
 	const key = (name: string) =>
 		expect.poll(async () => (await page.getByTestId(`wg-${name}-pubkey`).innerText()).trim(), {
@@ -107,7 +99,7 @@ test('wireguard: two tunnels peer over the loopback and complete a handshake; pe
 		await expect(page.getByTestId('wg-peer-pubkey')).toHaveValue(/^[A-Za-z0-9+/]{43}=$/);
 		await addListEntry(page, 'wg-peer-allowed', 'Allowed IPs', '10.9.0.2/32');
 	});
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 
 	// Handshake: wge2e1 reaches wge2e0 at 127.0.0.1:51820 (persistent keepalive).
 	const rpc = await api();
@@ -129,7 +121,7 @@ test('wireguard: two tunnels peer over the loopback and complete a handshake; pe
 		)
 		.toBeGreaterThan(0);
 	await expect(
-		page.getByTestId('wg-wge2e0-status').getByRole('row', { name: /other-end/ }),
+		page.getByTestId('wg-wge2e0-peers').getByRole('row', { name: /other-end/ }),
 	).toContainText('ago', { timeout: slow(30_000) });
 
 	// Export for the peer whose keys were generated on the router.
@@ -143,9 +135,24 @@ test('wireguard: two tunnels peer over the loopback and complete a handshake; pe
 	await expect(page.getByTestId('wg-qr')).toBeVisible();
 	await page.getByTestId('wg-export').getByRole('button', { name: 'Close' }).click();
 
-	await page.getByRole('button', { name: 'Delete tunnel wge2e0' }).click();
-	await page.getByRole('button', { name: 'Delete tunnel wge2e1' }).click();
-	await applyWithRollback(page);
+	// A new listen port moves the firewall rule along with the tunnel.
+	await page.getByTestId('wg-wge2e0-edit').click();
+	await page.getByTestId('wg-new-port').fill('51830');
+	await page.getByTestId('wg-new-create').click();
+	await expect(page.getByTestId('wg-add-modal')).toBeHidden();
+	await saveAndApply(page, { countdown: true });
+	expect(
+		Object.values(await rpc.uci.getAll('firewall')).find(
+			(s) => s.name === 'Allow-WireGuard-wge2e0',
+		)?.dest_port,
+	).toBe('51830');
+
+	for (const name of ['wge2e0', 'wge2e1']) {
+		await page.getByTestId(`wg-${name}-delete`).click();
+		await page.getByTestId('wg-delete-confirm').click();
+		await expect(page.getByTestId(`wg-tunnel-${name}`)).toHaveCount(0);
+	}
+	await saveAndApply(page, { countdown: true });
 	await expect
 		.poll(async () => Object.keys(await rpc.uci.getAll('network')))
 		.not.toContain('wge2e0');
@@ -164,21 +171,19 @@ test('ddns: a service updates through a custom URL and shows its status and log'
 	await page.getByTestId('ddns-domain').fill('e2e.example');
 	await page.getByTestId('ddns-lookup').fill('localhost');
 	await page.getByTestId('ddns-services-done').click();
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 
 	await page.getByTestId('ddns-update').click();
 	const row = page.getByTestId('ddns-services').getByRole('row', { name: /e2e\.example/ });
 	await expect(row).toContainText('updated', { timeout: slow(90_000) });
-	await expect(row).toContainText('running');
-	await row.getByRole('button', { name: 'Edit e2e.example' }).click();
-	await page.getByTestId('ddns-log').click();
+	await expect(row).toContainText('Running');
+	await row.getByTestId('ddns-log').click();
 	await expect(page.getByTestId('ddns-log-text')).toContainText('Update successful');
-	await page.getByRole('button', { name: 'Close' }).last().click();
-	await page.getByTestId('ddns-services-done').click();
+	await page.getByTestId('ddns-log-modal').getByRole('button', { name: 'Close' }).click();
 
 	await row.getByRole('button', { name: 'Delete e2e.example' }).click();
 	await page.getByTestId('ddns-private').uncheck();
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 });
 
 async function soap(action: string, body: string) {
@@ -204,8 +209,8 @@ test('upnp: a mapping requested by a LAN client appears in the list', async ({ p
 	await page.getByTestId('upnp-enabled').check();
 	// QEMU's WAN address is private; report a public one so mappings are allowed.
 	await page.getByTestId('upnp-external-ip').fill('1.2.3.4');
-	await applyWithRollback(page);
-	await expect(page.getByTestId('upnp-state')).toHaveText('running', { timeout: slow(30_000) });
+	await saveAndApply(page, { countdown: true });
+	await expect(page.getByTestId('upnp-state')).toHaveText('Running', { timeout: slow(30_000) });
 
 	// Through the lab's port forward the request comes from 192.168.1.2 (secure mode).
 	const res = await soap(
@@ -224,7 +229,7 @@ test('upnp: a mapping requested by a LAN client appears in the list', async ({ p
 	await expect(row).toHaveCount(0, { timeout: slow(15_000) });
 	await page.getByTestId('upnp-external-ip').fill('');
 	await page.getByTestId('upnp-enabled').uncheck();
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 });
 
 test('sqm: enabling the wan queue installs cake', async ({ page }) => {
@@ -235,7 +240,7 @@ test('sqm: enabling the wan queue installs cake', async ({ page }) => {
 	await page.getByTestId('sqm-enabled').check();
 	await page.getByTestId('sqm-download').fill('50000');
 	await page.getByTestId('sqm-queues-done').click();
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 
 	const rpc = await api();
 	await expect
@@ -259,5 +264,5 @@ test('sqm: enabling the wan queue installs cake', async ({ page }) => {
 	await queues.getByRole('button', { name: 'Edit eth1' }).click();
 	await page.getByTestId('sqm-enabled').uncheck();
 	await page.getByTestId('sqm-queues-done').click();
-	await applyWithRollback(page);
+	await saveAndApply(page, { countdown: true });
 });

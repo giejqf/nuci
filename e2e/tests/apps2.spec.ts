@@ -6,16 +6,18 @@ import { get as httpGet } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
 import { lookup as dnsLookup } from '../lib/dns';
+import { startDnsStub } from '../lib/dns-stub';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
+import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
-// Answered by dnsmasq itself (an address= rule), so no upstream DNS is needed;
-// adblock's entry for the subdomain is more specific and wins while it is listed.
-const ZONE = 'nuci-e2e.test';
-const BLOCKED = `ads.${ZONE}`;
-const ADDRESS = `/${ZONE}/192.0.2.7`;
+// Answered by a DNS stub on the lab host, dnsmasq's only upstream meanwhile:
+// adblock forwards allowlisted names there.
+const BLOCKED = 'ads.adblock.nuci.example';
+const OTHER = 'www.adblock.nuci.example';
+const ADDRESS = '198.18.0.7';
 
 async function api() {
 	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
@@ -28,7 +30,10 @@ async function applyWithRollback(page: Page) {
 	await expect(page.getByTestId('apply-status')).toContainText('roll back in', {
 		timeout: slow(30_000),
 	});
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
+	// The toast of an apply before this one may still be there: wait for the bar, or
+	// the router rolls back whatever the spec does next.
+	await expect(page.getByTestId('apply-bar')).toBeHidden({ timeout: slow(120_000) });
+	await expect(page.getByText('Configuration applied.').first()).toBeVisible();
 }
 
 const asList = (v: unknown): string[] =>
@@ -48,7 +53,7 @@ test('nlbwmon: a transfer from the lab client shows up per client and protocol',
 
 	try {
 		await login(page, 'status/traffic');
-		await expect(page.getByTestId('nlbw-state')).toHaveText('counting', {
+		await expect(page.getByTestId('nlbw-state')).toHaveText('Counting', {
 			timeout: slow(30_000),
 		});
 		// nlbwmon skips traffic between two local addresses, and the lab client
@@ -60,11 +65,11 @@ test('nlbwmon: a transfer from the lab client shows up per client and protocol',
 		await page.getByLabel('Refresh interval').fill('5s');
 		await applyWithRollback(page);
 
-		// The transfer: the adblock app's bundle (~120 KB), eight times over HTTP.
+		// The transfer: the app's own bundle (over 100 KB), eight times over HTTP.
 		await expect
 			.poll(
 				async () => {
-					for (let i = 0; i < 8; i++) await get(`${base}/nuci/apps/adblock/index.js`);
+					for (let i = 0; i < 8; i++) await get(`${base}/nuci/apps/nlbwmon/index.js`);
 					const d = await rpc.client.call<{
 						clients: { ips: string[]; rx_bytes: number }[];
 					}>('nuci.nlbwmon', 'data', {});
@@ -74,10 +79,15 @@ test('nlbwmon: a transfer from the lab client shows up per client and protocol',
 			)
 			.toBeGreaterThan(500_000);
 
-		const row = page.getByTestId('nlbw-clients').getByRole('row', { name: /192\.168\.1\.2/ });
+		// Not 192.168.1.20, which the router has during other specs.
+		const row = page
+			.getByTestId('nlbw-clients')
+			.getByRole('row', { name: /192\.168\.1\.2(?!\d)/ });
 		await expect(row).toBeVisible({ timeout: slow(30_000) });
 		await row.getByTestId('nlbw-client').click();
-		await expect(page.getByTestId('nlbw-client-detail')).toContainText('HTTP');
+		const detail = page.getByTestId('nlbw-client-detail');
+		await expect(detail).toContainText('HTTP');
+		await detail.getByRole('button', { name: 'Close', exact: true }).click();
 		await page.getByRole('tab', { name: 'By protocol' }).click();
 		await expect(
 			page.getByTestId('nlbw-protocols').getByRole('row', { name: /HTTP/ }).first(),
@@ -111,31 +121,32 @@ test('adblock: a domain from the own blocklist is blocked, the allowlist lets it
 }) => {
 	test.setTimeout(slow(420_000));
 	const rpc = await api();
-	const before = (await rpc.uci.getAll('adblock')).global!;
-	const [dnsmasq, dns] = Object.entries(await rpc.uci.getAll('dhcp')).find(
-		([, s]) => s['.type'] === 'dnsmasq',
-	)!;
-	const addresses = asList(dns.address);
-	await rpc.uci.set('dhcp', dnsmasq, { address: [...addresses, ADDRESS] });
-	await rpc.uci.apply(false);
+	const before = await rpc.uci.getAll('adblock');
+	const dhcpBefore = await rpc.uci.getAll('dhcp');
+	const [dnsmasq] = Object.entries(dhcpBefore).find(([, s]) => s['.type'] === 'dnsmasq')!;
+	const stub = await startDnsStub({ [BLOCKED]: ADDRESS, [OTHER]: ADDRESS });
 
 	try {
+		await rpc.uci.set('dhcp', dnsmasq, { noresolv: '1', server: [`10.0.2.2#${stub.port}`] });
+		await rpc.uci.apply(false);
 		await login(page, 'services/adblock');
 		// Only the local list: no feed downloads from the internet.
 		const feeds = page.getByTestId('adblock-feeds');
 		await expect(feeds).toBeVisible();
 		const checked = feeds.getByRole('checkbox', { checked: true });
 		while ((await checked.count()) > 0) await checked.first().uncheck();
+		await page.getByRole('tab', { name: 'Own lists' }).click();
 		await page.getByTestId('adblock-list-block').fill(BLOCKED);
 		await page.getByTestId('adblock-save-block').click();
 		await expect(page.getByTestId('adblock-save-block')).toBeDisabled();
 		await page.getByTestId('adblock-enabled').check();
 		await applyWithRollback(page);
-		await expect(page.getByTestId('adblock-state')).toHaveText('active', {
+		await expect(page.getByTestId('adblock-state')).toHaveText('Active', {
 			timeout: slow(120_000),
 		});
 		await expect(page.getByTestId('adblock-blocked')).toHaveText('1');
 
+		await page.getByRole('tab', { name: 'Look up' }).click();
 		await page.getByTestId('adblock-lookup').fill(BLOCKED);
 		await page.getByTestId('adblock-lookup-go').click();
 		await expect(page.getByTestId('adblock-lookup-result')).toContainText('adblock.blocklist', {
@@ -143,24 +154,45 @@ test('adblock: a domain from the own blocklist is blocked, the allowlist lets it
 		});
 
 		await expect.poll(() => lookup(BLOCKED), { timeout: slow(90_000) }).toContain('NXDOMAIN');
-		// The rest of the zone still resolves.
-		expect(await lookup(`www.${ZONE}`)).toContain('192.0.2.7');
+		// Its sibling still resolves.
+		expect(await lookup(OTHER)).toContain(ADDRESS);
 
+		await page.getByRole('tab', { name: 'Own lists' }).click();
 		await page.getByTestId('adblock-list-allow').fill(BLOCKED);
 		await page.getByTestId('adblock-save-allow').click();
 		await expect(page.getByTestId('adblock-save-allow')).toBeDisabled();
-		await expect.poll(() => lookup(BLOCKED), { timeout: slow(120_000) }).toContain('192.0.2.7');
+		await expect.poll(() => lookup(BLOCKED), { timeout: slow(120_000) }).toContain(ADDRESS);
+
+		// Forcing local DNS needs a device and ports: both are filled in, and the
+		// rules come and go with the switch.
+		await page.getByRole('tab', { name: 'Settings' }).click();
+		await page.getByTestId('adblock-force').check();
+		await expect(
+			page.getByTestId('adblock-force-devices').getByRole('checkbox', { checked: true }),
+		).toHaveCount(1);
+		await applyWithRollback(page);
+		const rules = async () =>
+			(await rpc.client.call<{ text: string }>('nuci.firewall', 'ruleset', {})).text;
+		const redirect = 'th dport 53 counter';
+		await expect
+			.poll(async () => (await rules()).includes('table inet adblock'), {
+				timeout: slow(120_000),
+			})
+			.toBe(true);
+		expect(await rules()).toContain(redirect);
+		await page.getByTestId('adblock-force').uncheck();
+		await applyWithRollback(page);
+		await expect
+			.poll(async () => (await rules()).includes('table inet adblock'), {
+				timeout: slow(120_000),
+			})
+			.toBe(false);
 	} finally {
 		for (const list of ['allow', 'block'])
 			await rpc.client.call('nuci.adblock', 'set_list', { list, domains: [] });
-		const feeds = asList(before.adb_feed);
-		await rpc.uci.set('adblock', 'global', {
-			adb_enabled: String(before.adb_enabled ?? '0'),
-			...(feeds.length ? { adb_feed: feeds } : {}),
-		});
-		if (!feeds.length) await rpc.uci.delete('adblock', 'global', ['adb_feed']);
-		if (addresses.length) await rpc.uci.set('dhcp', dnsmasq, { address: addresses });
-		else await rpc.uci.delete('dhcp', dnsmasq, ['address']);
+		await restoreConfig(rpc, 'adblock', before);
+		await restoreConfig(rpc, 'dhcp', dhcpBefore);
 		await rpc.uci.apply(false);
+		await stub.close();
 	}
 });

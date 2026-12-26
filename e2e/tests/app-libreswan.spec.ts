@@ -47,11 +47,16 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('lswan-ready')).toBeVisible();
+		await expect(page.getByTestId('lswan-running')).toBeVisible();
 	}
-	async function done() {
-		await page.getByTestId('lswan-done').click();
-		await expect(page.getByTestId('lswan-editor')).toBeHidden();
+	async function done(list: 'proposals' | 'tunnels') {
+		await page.getByTestId(`lswan-${list}-done`).click();
+		await expect(page.getByTestId(`lswan-${list}-editor`)).toBeHidden();
+	}
+	async function cancel(list: 'proposals' | 'tunnels') {
+		const editor = page.getByTestId(`lswan-${list}-editor`);
+		await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(editor).toBeHidden();
 	}
 	try {
 		ssh(
@@ -61,28 +66,47 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 		const before = await rpc.uci.getAll('libreswan');
 		expect(before.nuci_lab).toBeUndefined();
 		await login(page, 'network/libreswan');
-		await expect(page.getByTestId('lswan-ready')).toBeVisible();
+		await expect(page.getByTestId('lswan-running')).toBeVisible();
 		await page.getByRole('tab', { name: 'Proposals', exact: true }).click();
-		await page.getByTestId('lswan-add-crypto_proposal').click();
-		await page.getByTestId('lswan-id').fill('cancelled');
-		await page.getByTestId('lswan-cancel').click();
+		await page.getByTestId('lswan-proposals-add').click();
+		await page.getByTestId('lswan-proposals-name').fill('cancelled');
+		await cancel('proposals');
 		expect(await rpc.uci.getAll('libreswan')).toEqual(before);
-		await page.getByTestId('lswan-add-crypto_proposal').click();
-		await page.getByTestId('lswan-id').fill('modern');
-		await done();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await page.getByTestId('lswan-proposals-add').click();
+		await page.getByTestId('lswan-proposals-name').fill('not-a-name');
+		await page.getByTestId('lswan-proposals-done').click();
+		await expect(page.getByText('digits and underscores, starting with')).toBeVisible();
+		await page.getByTestId('lswan-proposals-name').fill('modern');
+		await done('proposals');
 		await page.getByRole('tab', { name: 'Tunnels', exact: true }).click();
-		await page.getByTestId('lswan-add-tunnel').click();
-		await page.getByTestId('lswan-id').fill('nuci_lab');
+		await page.getByTestId('lswan-tunnels-add').click();
+		await page.getByTestId('lswan-tunnels-name').fill('nuci_lab');
 		await page.getByTestId('lswan-field-auto').selectOption('start');
+		// A network takes the place of the address, and can be taken back.
+		await page.getByTestId('lswan-field-left_interface').selectOption('lan');
+		await expect(page.getByTestId('lswan-field-left')).toHaveCount(0);
+		await page.getByTestId('lswan-field-left_interface').selectOption('');
 		await page.getByTestId('lswan-field-left').fill('198.18.240.1');
 		await page.getByTestId('lswan-field-right').fill('198.18.240.2');
 		await page.getByTestId('lswan-field-leftid').fill('@nuci-left');
 		await page.getByTestId('lswan-field-rightid').fill('@nuci-right');
-		await page.getByTestId('lswan-field-leftsubnets').fill('198.18.241.1/32');
-		await page.getByTestId('lswan-field-rightsubnets').fill('198.18.242.1/32');
+		await page
+			.getByTestId('lswan-field-leftsubnets')
+			.getByRole('textbox')
+			.last()
+			.fill('198.18.241.1/32');
+		await page
+			.getByTestId('lswan-field-rightsubnets')
+			.getByRole('textbox')
+			.last()
+			.fill('198.18.242.1/32');
 		await page.getByTestId('lswan-field-psk').fill('short');
-		await page.getByTestId('lswan-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Preshared key' })).toBeVisible();
+		await page.getByTestId('lswan-tunnels-done').click();
+		await expect(page.getByText('Enter at least 8 characters')).toBeVisible();
+		await page.getByTestId('lswan-field-psk').fill('');
+		await page.getByTestId('lswan-tunnels-done').click();
+		await expect(page.getByTestId('lswan-conflict')).toContainText('Enter a preshared key');
 		await page.getByTestId('lswan-field-psk').fill(fixtureKey);
 		await page
 			.getByTestId('lswan-field-ike')
@@ -98,19 +122,21 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 		expect(
 			axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
 		).toEqual([]);
-		await done();
+		await done('tunnels');
 		expect(await rpc.uci.getAll('libreswan')).toEqual(before);
 		const began = Date.now();
 		await apply();
 		expect(Date.now() - began).toBeGreaterThanOrEqual(10000);
 		expect((await status()).running).toBe(false);
 		await page.getByRole('tab', { name: 'Global settings', exact: true }).click();
-		await page.getByTestId('lswan-edit-globals').click();
 		await page.getByTestId('lswan-field-nflog_all').fill('73');
-		await done();
+		await page.getByTestId('lswan-field-nflog_all').blur();
 		await apply();
 		await page.getByTestId('lswan-start').click();
-		await expect.poll(async () => (await status()).running).toBe(true);
+		// The stock _stackmanager probes dozens of kernel modules before pluto starts.
+		await expect
+			.poll(async () => (await status()).running, { timeout: slow(60000) })
+			.toBe(true);
 		await expect.poll(connected, { timeout: slow(90000) }).toBe(true);
 		const first = await status();
 		expect(first.native_running).toBe(false);
@@ -135,26 +161,26 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 			)
 			.toBeGreaterThan(0);
 		await page.getByRole('tab', { name: 'Proposals', exact: true }).click();
-		await page.getByTestId('lswan-remove-modern').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'referenced by a tunnel' }),
-		).toBeVisible();
-		await page.getByTestId('lswan-edit-modern').click();
+		await page.getByRole('button', { name: 'Delete modern', exact: true }).click();
+		await expect(page.getByText('modern is used by nuci_lab')).toBeVisible();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Edit modern', exact: true }).click();
 		await page
 			.getByTestId('lswan-field-encryption_algorithm')
 			.getByRole('checkbox', { name: 'aes256', exact: true })
 			.check();
-		await page.getByTestId('lswan-done').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'Encryption algorithms' }),
-		).toBeVisible();
-		await page.getByTestId('lswan-cancel').click();
+		await page.getByTestId('lswan-proposals-done').click();
+		await expect(page.getByTestId('lswan-conflict')).toContainText('exactly one cipher');
+		await cancel('proposals');
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		await page.getByRole('tab', { name: 'Tunnels', exact: true }).click();
-		await page.getByTestId('lswan-edit-nuci_lab').click();
+		await page.getByRole('button', { name: 'Edit nuci_lab', exact: true }).click();
 		await page.getByTestId('lswan-field-auto').selectOption('add');
-		await done();
+		await done('tunnels');
 		await apply();
-		await expect.poll(async () => (await status()).pid).not.toBe(first.pid);
+		await expect
+			.poll(async () => (await status()).pid, { timeout: slow(60000) })
+			.not.toBe(first.pid);
 		await expect.poll(connected).toBe(false);
 		await page.getByRole('tab', { name: 'Tunnels', exact: true }).click();
 		await page.getByTestId('lswan-up-nuci_lab').click();
@@ -164,6 +190,7 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 		expect((await status()).job.rc).toBe(0);
 		await expect.poll(connected, { timeout: slow(30000) }).toBe(true);
 		await page.getByTestId('lswan-down-nuci_lab').click();
+		await page.getByTestId('lswan-confirm-down').click();
 		await expect
 			.poll(async () => (await status()).job.running, { timeout: slow(30000) })
 			.toBe(false);
@@ -173,11 +200,11 @@ test('Libreswan: private credentials, native IKEv2 traffic, staged proposals/tun
 		expect((await status()).boot).toBe(false);
 		await run('enable');
 		expect((await status()).boot).toBe(true);
-		await page.getByTestId('lswan-remove-nuci_lab').click();
+		await page.getByRole('button', { name: 'Delete nuci_lab', exact: true }).click();
 		await apply();
 		expect((await status()).tunnels).toEqual([]);
 		await page.getByRole('tab', { name: 'Proposals', exact: true }).click();
-		await page.getByTestId('lswan-remove-modern').click();
+		await page.getByRole('button', { name: 'Delete modern', exact: true }).click();
 		await apply();
 		ssh(`sha256sum -c '${home}/core.sha'\n`);
 	} finally {
@@ -194,7 +221,7 @@ appChecks({
 	id: 'libreswan',
 	route: 'network/libreswan',
 	username: 'nucivlswan',
-	ready: 'lswan-ready',
+	ready: 'lswan-running',
 	readonlyControls: [
 		'lswan-start',
 		'lswan-stop',
@@ -208,7 +235,7 @@ appChecks({
 	],
 	config: { name: 'libreswan', section: 'globals', option: 'debug', value: 'denied' },
 });
-test('Libreswan: read-only global settings dialog', async ({ page }) => {
+test('Libreswan: read-only global settings', async ({ page }) => {
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const username = 'nucivlswcfg',
@@ -221,12 +248,14 @@ test('Libreswan: read-only global settings dialog', async ({ page }) => {
 	});
 	try {
 		await loginAs(page, username, password, 'network/libreswan');
-		await expect(page.getByTestId('lswan-ready')).toBeVisible();
+		await expect(page.getByTestId('lswan-running')).toBeVisible();
 		await page.getByRole('tab', { name: 'Global settings', exact: true }).click();
-		await page.getByTestId('lswan-edit-globals').click();
 		expect(await page.getByTestId('lswan-field-debug').isEditable()).toBe(false);
 		await expect(page.getByTestId('lswan-field-uniqueids')).toBeDisabled();
-		await expect(page.getByTestId('lswan-done')).toBeDisabled();
+		await expect(page.getByTestId('lswan-field-nflog_all')).not.toBeEditable();
+		await page.getByRole('tab', { name: 'Tunnels', exact: true }).click();
+		await expect(page.getByTestId('lswan-tunnels')).toBeVisible();
+		await expect(page.getByTestId('lswan-tunnels-add')).toHaveCount(0);
 	} finally {
 		await rpc.nuci.users.delete(username);
 		await rpc.session.logout();

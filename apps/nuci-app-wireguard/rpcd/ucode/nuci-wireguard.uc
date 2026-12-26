@@ -5,16 +5,12 @@
 'use strict';
 
 import { methods } from 'nuci.rpc';
-import { status, genkey, genpsk, pubkey } from 'nuci.app.wireguard';
+import { status, genkey, genpsk } from 'nuci.app.wireguard';
 
 return {
 	'nuci.wireguard': methods({
 		status: { call: () => status() },
 		genkey: { call: () => genkey() },
-		genpsk: { call: () => genpsk() },
-		pubkey: {
-			args: { private_key: '' },
-			call: (args) => pubkey(null, args.private_key)
-		}
+		genpsk: { call: () => genpsk() }
 	})
 };

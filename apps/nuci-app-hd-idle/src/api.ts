@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
+
 export interface Disk {
 	name: string;
 	rotational: boolean;
@@ -32,5 +33,5 @@ export interface Status {
 }
 export const hdIdleApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.hd-idle', 'status'),
-	service: (action: Action) => host.call('nuci.hd-idle', 'service', { action }),
+	service: (action: ServiceAction) => host.call('nuci.hd-idle', 'service', { action }),
 });

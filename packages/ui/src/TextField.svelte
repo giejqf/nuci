@@ -4,9 +4,10 @@
 	Without `uci`, use bind:value.
 -->
 <script lang="ts">
-	import { asString, bindUci } from './binding.svelte';
 	import Field from './Field.svelte';
-	import { getFormContext, uid } from './form.svelte';
+	import { uid } from './form.svelte';
+	import { textInput } from './text-input.svelte';
+	import type { SelectOption } from './types';
 	import type { Validator } from './validators';
 
 	interface Props {
@@ -15,12 +16,21 @@
 		value?: string;
 		description?: string;
 		placeholder?: string;
-		type?: 'text' | 'password' | 'number' | 'email' | 'url';
+		type?: 'text' | 'password' | 'number' | 'email' | 'url' | 'search';
 		validate?: Validator;
 		readonly?: boolean;
+		/** Small control beside its label, for toolbars. */
+		inline?: boolean;
+		/** The whole width of <Fields>, for lists of addresses and other long values. */
+		wide?: boolean;
 		autocomplete?: HTMLInputElement['autocomplete'];
+		maxlength?: number;
+		/** Known values to pick from; anything else can still be typed. */
+		suggestions?: SelectOption[];
 		id?: string;
 		testid?: string;
+		/** Called with every new value (also without uci binding). */
+		onchange?: (value: string) => void;
 	}
 	let {
 		label,
@@ -31,51 +41,54 @@
 		type = 'text',
 		validate,
 		readonly = false,
+		inline = false,
+		wide = false,
 		autocomplete,
+		maxlength,
+		suggestions = [],
 		id = uid('field'),
 		testid,
+		onchange,
 	}: Props = $props();
 
-	const binding = bindUci(() => uci);
-	const form = getFormContext();
-	let touched = $state(false);
-
-	const current = $derived(binding && uci ? asString(binding.value) : value);
-	// Errors show once the field was used, has a value, or the form asked.
-	const shown = $derived(touched || current !== '' || !!form?.revealed);
-	const error = $derived(validate ? validate(current) : null);
-	const locked = $derived(
-		readonly || (binding && uci ? !binding.writable || !binding.ready : false),
-	);
-
-	$effect(() => {
-		form?.report(id, error);
-		return () => form?.report(id, null);
+	const field = textInput({
+		id: () => id,
+		ref: () => uci,
+		validate: () => validate,
+		readonly: () => readonly,
+		get: () => value,
+		set: (v) => (value = v),
 	});
 
 	function oninput(e: Event) {
 		const v = (e.currentTarget as HTMLInputElement).value;
-		touched = true;
-		if (binding && uci) binding.set(v);
-		else value = v;
+		field.input(v);
+		onchange?.(v);
 	}
 </script>
 
-<Field {id} {label} {description} error={shown ? error : null}>
+<Field {id} {label} {description} error={field.error} {inline} {wide}>
 	<input
 		{id}
-		class="input w-full"
-		class:input-error={!!error && shown}
+		class="input {inline ? 'input-sm w-full sm:w-64' : 'w-full'}"
+		class:input-error={!!field.error}
 		{type}
 		{placeholder}
 		{autocomplete}
-		value={current}
-		readonly={locked}
+		{maxlength}
+		list={suggestions.length ? `${id}-list` : undefined}
+		value={field.text}
+		readonly={field.locked}
 		data-uci={uci}
-		aria-invalid={!!error}
-		aria-describedby={error ? `${id}-error` : description ? `${id}-desc` : undefined}
+		aria-invalid={!!field.error}
+		aria-describedby={field.error ? `${id}-error` : description ? `${id}-desc` : undefined}
 		data-testid={testid}
 		{oninput}
-		onblur={() => (touched = true)}
+		onblur={field.blur}
 	/>
+	{#if suggestions.length}
+		<datalist id="{id}-list">
+			{#each suggestions as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+		</datalist>
+	{/if}
 </Field>

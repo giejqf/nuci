@@ -1,25 +1,91 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.strongswan-swanctl",
-	"description": "strongSwan swanctl procd state, live swanmon VICI status/SAs, and detached service controls.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"version": "{ daemon: string, version: string } | null",
-				"stats": "{ uptime_running: string, uptime_since: string, ikesas_total: integer, ikesas_half_open: integer } | null",
-				"sas": "array<object>",
-				"swanmon_errors": "array<string>",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 4220,
+				"version": {
+					"daemon": "charon",
+					"version": "6.0.7"
+				},
+				"stats": {
+					"uptime_running": "1 second",
+					"uptime_since": "Dec 25 11:35:48 2026",
+					"ikesas_total": 0,
+					"ikesas_half_open": 0
+				},
+				"sas": [],
+				"swanmon_errors": [],
+				"messages": [],
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"plugins": [
+					"aes",
+					"attr",
+					"connmark",
+					"constraints",
+					"curve25519",
+					"des",
+					"dnskey",
+					"fips-prf",
+					"gcm",
+					"gmp",
+					"hmac",
+					"kdf",
+					"kernel-netlink",
+					"md5",
+					"mgf1",
+					"nonce",
+					"pem",
+					"pgp",
+					"pkcs1",
+					"pubkey",
+					"random",
+					"rc2",
+					"resolve",
+					"revocation",
+					"sha1",
+					"sha2",
+					"socket-default",
+					"sshkey",
+					"updown",
+					"vici",
+					"x509",
+					"xauth-generic",
+					"xcbc"
+				],
+				"job": {
+					"name": "strongswan-swanctl",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

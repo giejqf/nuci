@@ -13,7 +13,6 @@ export interface Field {
 	choices?: string[];
 }
 export const fields: Record<Kind, Field[]> = raw;
-export const kinds: Kind[] = ['bmx7', 'dev', 'unicastHna', 'ipVersion'];
 export const nameOk = (v: string) => /^[A-Za-z_][A-Za-z0-9_]{0,31}$/.test(v);
 export const deviceOk = (v: string) => /^[A-Za-z0-9_][A-Za-z0-9_.@-]{0,14}$/.test(v);
 export function prefixOk(v: string) {
@@ -39,9 +38,16 @@ export function fieldOk(f: Field, v: string): boolean {
 
 	return false;
 }
-export function validate(k: Kind, v: Record<string, string>): string | null {
-	for (const f of fields[k]) if (!fieldOk(f, v[f.key] ?? '')) return f.key;
-	if (k === 'bmx7' && Number(v.txMinInterval || 100) > Number(v.txAvgInterval || 800))
-		return 'txAvgInterval';
-	return null;
+/** Validator of one field; `minInterval` and `taken` look at the rest of the config. */
+export function rule(
+	f: Field,
+	other: { minInterval: () => string; taken: (device: string) => boolean },
+) {
+	return (v: string): string | null => {
+		if (!v && !fieldOk(f, v)) return 'validate.required';
+		if (!fieldOk(f, v)) return `bmx7.invalid_${f.kind}`;
+		if (f.key === 'txAvgInterval' && Number(v || 800) < Number(other.minInterval() || 100))
+			return 'bmx7.below_minimum';
+		return f.key === 'dev' && other.taken(v) ? 'bmx7.duplicate_device' : null;
+	};
 }

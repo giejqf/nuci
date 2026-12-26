@@ -3,12 +3,18 @@ import type { HostContext } from '@nuci/app-sdk';
 export interface Job {
 	name: string;
 	running: boolean;
+	command?: string;
 	rc?: number | null;
 	log?: string;
 }
+/** An error or a warning of the last run; `info` depends on the code. */
+export interface Note {
+	code: string;
+	info: string;
+}
 export interface Status {
-	errors: { code: string; info: string }[];
-	warnings: { code: string; info: string }[];
+	errors: Note[];
+	warnings: Note[];
 	state: string | null;
 	message: string;
 	entries: number | null;

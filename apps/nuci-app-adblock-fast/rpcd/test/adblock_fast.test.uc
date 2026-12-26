@@ -24,7 +24,7 @@ test('service accepts only static actions and bounded pause time', () => {
 	let ran=[]; let c=ctx({},ran);
 	service(c,'reload'); service(c,'pause',60);
 	eq(ran,[[RUNNER,'adblock-fast','/etc/init.d/adblock-fast','dl'],[RUNNER,'adblock-fast','/etc/init.d/adblock-fast','pause','60']]);
-	for(let a in [null,{},'reboot','start;reboot','constructor']) eq(service(c,a),2);
+	for(let a in [null,{},'reboot','start;reboot','start\n','constructor']) eq(service(c,a),2);
 	for(let v in [null,'60',0,601]) eq(service(c,'pause',v),2);
 	eq(length(ran),2);
 });
@@ -32,7 +32,7 @@ test('check validates DNS labels before spawning the job', () => {
 	let ran=[]; let c=ctx({},ran);
 	check(c,'ads.example.org');
 	eq(ran,[[RUNNER,'adblock-fast-check','/etc/init.d/adblock-fast','check','ads.example.org']]);
-	for(let d in ['',null,{},'-o','bad..org','bad_name.org','ads;reboot.org','a\n.org','-a.org','a-.org']) eq(check(c,d),2);
+	for(let d in ['',null,{},'-o','bad..org','bad_name.org','ads;reboot.org','a\n.org','ads.org\n','ads.org\n-x','-a.org','a-.org']) eq(check(c,d),2);
 	eq(length(ran),1);
 });
 done();

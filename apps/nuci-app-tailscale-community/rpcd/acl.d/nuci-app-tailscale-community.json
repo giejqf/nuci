@@ -1,6 +1,6 @@
 {
 	"nuci-app-tailscale-community": {
-		"description": "Tailscale VPN status, preferences, daemon UCI settings, and service controls",
+		"description": "Tailscale: state, preferences, sign-in, settings and service",
 		"read": {
 			"uci": ["tailscale"],
 			"ubus": {
@@ -10,7 +10,7 @@
 		"write": {
 			"uci": ["tailscale"],
 			"ubus": {
-				"nuci.tailscale-community": ["apply_prefs", "action", "service"]
+				"nuci.tailscale-community": ["login_url", "apply_prefs", "action", "service"]
 			}
 		}
 	}

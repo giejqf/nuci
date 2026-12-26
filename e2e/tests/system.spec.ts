@@ -39,7 +39,8 @@ test('general: hostname and time zone apply through the ApplyBar', async ({ page
 
 	await page.getByLabel('Hostname').fill('bad host!');
 	await expect(page.getByText('Enter a valid hostname.')).toBeVisible();
-	await expect(page.getByTestId('apply-apply')).toBeDisabled();
+	// Invalid text is never staged: there is nothing to review or apply.
+	await expect(page.getByTestId('apply-bar')).toBeHidden();
 
 	await page.getByLabel('Hostname').fill('nuci-sys-e2e');
 	await page.getByLabel('Time zone').selectOption('Europe/Berlin');
@@ -106,7 +107,7 @@ test('software: install and remove a package through the UI', async ({ page }) =
 test('startup: init scripts are listed and a service restarts', async ({ page }) => {
 	await login(page, 'system/startup');
 	const table = page.getByTestId('init-scripts');
-	await expect(table.getByRole('row', { name: /dropbear/ })).toContainText('enabled');
+	await expect(table.getByRole('row', { name: /dropbear/ })).toContainText('Enabled');
 	await page.getByTestId('init-cron-restart').click();
 	await expect(page.getByText('cron: Restart done.')).toBeVisible();
 

@@ -17,7 +17,8 @@ removal. Special devices, FIFO/socket contents and virtual proc/sys/dev trees
 are excluded. Names use valid UTF-8, at most 255 bytes per component/1024 per
 path, without traversal/control characters or the reserved `.nuci-upload-`
 prefix. Listings process at most 1000 entries or 128 KiB of entry data per page;
-Next/Previous entries reach the rest. Refresh after concurrent directory changes.
+the page shows 200 rows at a time (a phone needs seconds for a thousand) and
+Next/Previous reach the rest. Refresh after concurrent directory changes.
 
 Writes to UCI configurations stay in host-staged settings pages. The browser
 refuses `/etc/config`, backing overlay/ROM writes, virtual trees and internal

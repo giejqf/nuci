@@ -68,15 +68,17 @@ list is trimmed to six of the 176 entries, see its `$comment`).
 - `credentials` entries are **shell code**: the init script runs
   `eval procd_append_param env "$1"` on each. The page writes only
   `NAME='value'` with a plain variable name and a value without a single
-  quote or control character (`src/credentials.ts`, unit tested); entries
-  typed by hand (only for the few providers whose script documents no
-  variables) must match a grammar that cannot expand. Anyone who can write
+  quote or control character (`src/credentials.ts`, unit tested), also for
+  the few providers whose script documents no variables. Anyone who can write
   the `acme` uci config can already run code as root through that eval, so
   the ACL group `nuci-app-acme` (write: uci `acme`) is an administrator
   grant, exactly as with LuCI. It cannot be narrowed by uci-level ACLs.
-- Credentials are in uci, so a session with read access to the `acme`
-  config (`nuci-app-acme` read) can read them through `uci get`; that is
-  what staging in the browser needs. `nuci.acme` never returns them:
+- Credentials are write-only in the page: it shows which variables are saved,
+  never their values. The uci `acme` config is in the _write_ group only (read
+  and write), so a read-only session cannot fetch it with `uci get`; it sees
+  the certificates, not the settings. An administrator's session still gets
+  the whole config, because staging in the browser needs it.
+  `nuci.acme` never returns credentials:
   `service list` (whose job env carries them) is read only for `running`;
   tests assert a planted secret is absent from the reply.
 - Private keys are never read; only the certificate (public) is parsed.
@@ -90,11 +92,12 @@ list is trimmed to six of the 176 entries, see its `$comment`).
 
 - `pnpm lint`, `check`, `test` (136 unit, all ucode tests), `build`, `size`
   (app entry 45.3 KB of 60 KB) pass.
-- `e2e/tests/app-acme.spec.ts`: 3 of 3 (settings and credentials round trip
+- `e2e/tests/app-acme.spec.ts` (settings and credentials round trip
   through the UI and apply; a full issuance by the real acme.sh from a local
   ACME server with the files, validity and test-CA badge shown, a second run
   leaving the valid certificate alone, nightly schedule on/off; a run against
-  Let's Encrypt's staging server that fails with the reason). a11y (light and
+  Let's Encrypt's staging server that fails with the reason; a read-only user
+  who is refused the configuration). a11y (light and
   dark, plus the issued state and the editor dialog) and i18n (`de`, `zh-CN`)
   for `system/acme` pass.
 - SDK build (`tools/sdk/build.sh`, x86/64 SDK in docker): `nuci-app-acme-0.6.0-r1.apk`

@@ -51,7 +51,6 @@ test('Radicale3: staged server/auth/user encryption, live CalDAV HTTP Basic auth
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('radicale3-start')).toBeVisible();
 	}
 
 	try {
@@ -67,15 +66,16 @@ uci commit radicale3
 `);
 
 		await login(page, 'services/radicale3');
-		await expect(page.getByTestId('radicale3-host-input')).toBeVisible();
+		const hosts = page.getByTestId('radicale3-hosts');
+		await expect(hosts).toBeVisible();
 
 		// Server tab: set loopback listener and max_connections
-		await page.getByTestId('radicale3-host-input').fill('127.0.0.1:5232');
-		await page.getByTestId('radicale3-host-add').click();
+		await hosts.getByRole('textbox').last().fill('127.0.0.1:5232');
+		await hosts.getByRole('button', { name: 'Add entry' }).click();
 		await page.getByTestId('radicale3-max-connections').fill('25');
 
 		// Auth & Users tab: select sha512 and create user 'alice' via rad3-enc RPC
-		await page.getByRole('tab', { name: 'Authentication & Users' }).click();
+		await page.getByRole('tab', { name: 'Users' }).click();
 		await page.getByTestId('radicale3-auth-encryption').selectOption('sha512');
 		await page.getByTestId('radicale3-realm').fill('NuCI CalDAV');
 		await page.getByTestId('radicale3-user-add').click();
@@ -86,12 +86,12 @@ uci commit radicale3
 		await expect(page.getByTestId('radicale3-user-row-alice')).toBeVisible();
 
 		// Storage & Rights tab
-		await page.getByRole('tab', { name: 'Storage & Rights' }).click();
-		await page.getByTestId('radicale3-rights-type').selectOption('owner_only');
+		await page.getByRole('tab', { name: 'Storage' }).click();
+		await page.getByTestId('radicale3-rights-type').selectOption('owner_write');
 
 		// Web & Logging tab
-		await page.getByRole('tab', { name: 'Web & Logging' }).click();
-		await page.getByTestId('radicale3-log-level').selectOption('info');
+		await page.getByRole('tab', { name: 'Web and log' }).click();
+		await page.getByTestId('radicale3-log-level').selectOption('debug');
 
 		await apply();
 
@@ -170,7 +170,7 @@ appChecks({
 	id: 'radicale3',
 	route: 'services/radicale3',
 	username: 'nucirad3view',
-	ready: 'radicale3-start',
+	ready: 'radicale3-running',
 	control: { object: 'nuci.radicale3', method: 'service', args: { action: 'restart' } },
 	extraDenied: [
 		{

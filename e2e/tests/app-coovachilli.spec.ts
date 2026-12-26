@@ -6,6 +6,7 @@ import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and reload', async ({
@@ -68,8 +69,16 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		(await status()).instances
 			.find((i) => i.id === 'nuci_guest')
 			?.clients.find((c) => c.mac === mac)?.authenticated;
+	const editor = page.getByTestId('cc-config-editor');
+	const edit = (section: string) =>
+		page
+			.getByTestId('cc-config')
+			.locator(`tr[data-section="${section}"]`)
+			.getByRole('button', { name: /^Edit / })
+			.click();
+	const group = (name: string) => editor.getByRole('tab', { name, exact: true }).click();
 	try {
-		expect(initial.running).toBe(false);
+		await stopService(rpc, 'nuci.coovachilli');
 		expect(before.nuci_guest).toBeUndefined();
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toContain(ns);
@@ -145,24 +154,30 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		);
 		await exec('/bin/chmod', ['700', `${base}/dhcp.sh`]);
 		await login(page, 'services/coovachilli');
-		await page.getByTestId('cc-first-edit').click();
-		await page.getByTestId('cc-group').selectOption('network');
+		// Opening a stock instance offers NuCI's hooks; cancelling leaves the saved ones.
+		const stock = Object.values(before).find((s) => s['.type'] === 'chilli')!['.name'];
+		await edit(stock);
+		await group('Network and DHCP');
 		await expect(page.getByTestId('cc-field-ipup')).toHaveValue(
 			'/usr/libexec/nuci/coovachilli-up',
 		);
-		await page.getByTestId('cc-cancel').click();
+		await editor.getByRole('button', { name: 'Cancel' }).click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('cc-add').click();
-		await page.getByTestId('cc-name').fill('cancelled');
-		await page.getByTestId('cc-cancel').click();
+		await page.getByTestId('cc-config-add').click();
+		await page.getByTestId('cc-config-name').fill('cancelled');
+		await editor.getByRole('button', { name: 'Cancel' }).click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('cc-add').click();
-		await page.getByTestId('cc-name').fill('nuci_guest');
-		await page.getByTestId('cc-field-disabled').selectOption('0');
-		await page.getByTestId('cc-group').selectOption('network');
+		await page.getByTestId('cc-config-add').click();
+		await page.getByTestId('cc-config-name').fill('nuci_guest');
+		await page.getByTestId('cc-enabled').check();
+		// An enabled instance needs its devices.
+		await page.getByTestId('cc-config-done').click();
+		await expect(editor).toBeVisible();
+		await expect(page.getByTestId('cc-field-tundev')).toHaveAttribute('aria-invalid', 'true');
+		await page.getByTestId('cc-field-tundev').fill(tun);
+		await page.getByTestId('cc-field-dhcpif').fill(dev);
+		await group('Network and DHCP');
 		for (const [key, value] of Object.entries({
-			tundev: tun,
-			dhcpif: dev,
 			net: '10.179.41.0/24',
 			dns1: '1.1.1.1',
 			lease: '120',
@@ -171,7 +186,7 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		await expect(page.getByTestId('cc-field-ipup')).toHaveValue(
 			'/usr/libexec/nuci/coovachilli-up',
 		);
-		await page.getByTestId('cc-group').selectOption('portal');
+		await group('Portal');
 		for (const [key, value] of Object.entries({
 			uamserver: 'http://portal.example.com/one',
 			uamlisten: '10.179.41.1',
@@ -179,15 +194,15 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 			uamdomain: '.example.org,.example.net',
 		}))
 			await page.getByTestId(`cc-field-${key}`).fill(value);
-		await page.getByTestId('cc-group').selectOption('radius');
+		await group('RADIUS');
 		for (const [key, value] of Object.entries({
 			radiusserver1: '127.0.0.1',
 			radiusserver2: '127.0.0.1',
 			radiussecret: 'nuci-test-secret',
 		}))
 			await page.getByTestId(`cc-field-${key}`).fill(value);
-		await page.getByTestId('cc-done').click();
-		await expect(page.getByTestId('cc-editor')).toBeHidden();
+		await page.getByTestId('cc-config-done').click();
+		await expect(editor).toBeHidden();
 		expect((await rpc.uci.getAll('chilli')).nuci_guest).toBeUndefined();
 		await apply();
 		await run('restart');
@@ -220,8 +235,7 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		expect(await ip('netns', 'exec', ns, 'ip', '-4', 'addr', 'show', 'dev', peer)).toContain(
 			'10.179.41.2/24',
 		);
-		await page.getByTestId('cc-instance').selectOption('nuci_guest');
-		await expect(page.getByTestId('cc-client-state')).toHaveText('dnat', {
+		await expect(page.getByTestId('cc-client-state')).toHaveText('Not signed in', {
 			timeout: slow(30000),
 		});
 		const tables = await exec('/usr/sbin/nft', ['-j', 'list', 'tables']);
@@ -230,14 +244,14 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		await page.getByTestId('cc-authorize').click();
 		await expect.poll(authenticated, { timeout: slow(30000) }).toBe(true);
 		expect(await http()).toContain('<title>NuCI</title>');
-		await expect(page.getByTestId('cc-client-state')).toHaveText('pass');
+		await expect(page.getByTestId('cc-client-state')).toHaveText('Signed in');
 		await page.getByTestId('cc-logout').click();
 		await expect.poll(authenticated, { timeout: slow(30000) }).toBe(false);
 		expect(await http()).toContain('Location: http://portal.example.com/one?');
-		await page.getByTestId('cc-edit-nuci_guest').click();
-		await page.getByTestId('cc-group').selectOption('portal');
+		await edit('nuci_guest');
+		await group('Portal');
 		await page.getByTestId('cc-field-uamserver').fill('http://portal.example.com/two');
-		await page.getByTestId('cc-done').click();
+		await page.getByTestId('cc-config-done').click();
 		await apply();
 		await expect
 			.poll(http, { timeout: slow(30000) })
@@ -279,8 +293,9 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 				}
 		}
 		if (address) await ip('addr', 'del', `${origin}/32`, 'dev', 'lo');
-		if (namespace) await ip('netns', 'del', ns);
+		// The link first: deleting the namespace takes its peer, and so the link, along.
 		if (link) await ip('link', 'del', dev);
+		if (namespace) await ip('netns', 'del', ns);
 		await exec('/bin/rm', ['-rf', base]);
 		await rpc.session.logout();
 	}
@@ -290,7 +305,7 @@ appChecks({
 	route: 'services/coovachilli',
 	username: 'e2ecoovaview',
 	ready: 'cc-config',
-	readonlyDialog: { open: 'cc-first-edit', field: 'cc-name' },
+	readonlyControls: ['cc-start', 'cc-stop', 'cc-config-add'],
 	control: { object: 'nuci.coovachilli', method: 'service', args: { action: 'stop' } },
 	extraDenied: [
 		{

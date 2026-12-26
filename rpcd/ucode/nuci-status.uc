@@ -20,7 +20,7 @@ return {
 			// Seconds since boot as a decimal string: JSON numbers would arrive as int or double.
 			args: { after: 'after' },
 			call: (args) => {
-				if (args.after != null && !match(args.after, /^[0-9]+(\.[0-9]+)?$/))
+				if (args.after != null && !match(args.after, /^[0-9]+(\.[0-9]+)?$/s))
 					return STATUS.INVALID_ARGUMENT;
 
 				return { log: kernel_log(null, (args.after != null) ? +args.after : null) };

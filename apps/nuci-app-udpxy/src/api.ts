@@ -10,9 +10,9 @@ export interface UdpxyInstanceStatus {
 export interface UdpxyJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
+	started?: number | null;
+	finished?: number | null;
 }
 
 export interface UdpxyStatus {

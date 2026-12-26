@@ -8,7 +8,9 @@ import { start, status as job_status } from 'nuci.job';
 
 const INIT = '/etc/init.d/smartdns';
 const DAEMON = '/usr/sbin/smartdns';
-const MAX_FILE_BYTES = 65536;
+// uhttpd refuses /ubus bodies over 64 KiB, JSON escapes included: a longer
+// file could be read but never written back.
+const MAX_FILE_BYTES = 61440;
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable', 'updatefiles' ];
 
 const FILES = {
@@ -26,7 +28,7 @@ function check_dnsmasq_forward(c) {
 		c.uci?.foreach('smartdns', 'smartdns', (s) => {
 			if (port == null) {
 				port = s?.port ?? '53';
-				auto_set = s?.auto_set_dnsmasq == '1';
+				auto_set = (s?.auto_set_dnsmasq ?? '1') == '1';
 			}
 		});
 		if (!auto_set || port == '53' || !port)
@@ -115,13 +117,15 @@ function write_file(ctx, name, content) {
 	if (st && st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
 	let trimmed = trim(content);
-	let normalized = length(trimmed) > 0 ? replace(trimmed, /\r\n/g, '\n') + '\n' : '';
+	let normalized = length(trimmed) > 0 ? replace(trimmed, /\r\n/gs, '\n') + '\n' : '';
 	if (length(normalized) > MAX_FILE_BYTES)
 		return STATUS.INVALID_ARGUMENT;
 	let tmp = `${target}.nuci.tmp`;
-	if (!writefile(tmp, normalized))
+	// An emptied file writes 0 bytes; only null is an error.
+	if (writefile(tmp, normalized) == null)
 		return STATUS.UNKNOWN_ERROR;
-	chmod(tmp, 0o644);
+	// custom.conf may hold proxy credentials: keep the file's own mode.
+	chmod(tmp, st ? st.mode & 0o777 : 0o600);
 	if (!rename(tmp, target)) {
 		unlink(tmp);
 		return STATUS.UNKNOWN_ERROR;

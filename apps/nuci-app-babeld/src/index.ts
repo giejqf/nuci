@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-babeld: Babeld (network/babeld).
+// nuci-app-babeld: Babel routing (network/babeld).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Babeld from './Babeld.svelte';
@@ -19,7 +19,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'babeld',
 	path: 'network/babeld',
-	title: 'Babeld',
+	title: 'Babel routing',
 	titleKey: 'babeld.nav',
 	component: Babeld,
 	css,

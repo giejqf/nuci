@@ -16,3 +16,7 @@ export function configFile(value: string): string | null {
 		? null
 		: 'adguardhome.invalid_config';
 }
+/** User and group names, as the shadow tools accept them. */
+export function account(value: string): string | null {
+	return /^[a-z_][a-z0-9_-]{0,31}$/.test(value) ? null : 'adguardhome.invalid_account';
+}

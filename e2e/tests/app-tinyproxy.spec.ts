@@ -30,54 +30,113 @@ async function ssh(script: string): Promise<string> {
 	return stdout;
 }
 
-test('Tinyproxy: enable and stage port 8898, start proxy, verify live HTTP proxy & parsed stats page', async ({
+test('Tinyproxy: proxy real requests, then require a login and add upstream rules', async ({
 	page,
 }) => {
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const origUci = await ssh('cat /etc/config/tinyproxy');
-	try {
-		await ssh('/etc/init.d/tinyproxy stop >/dev/null 2>&1 || true');
-
-		await login(page, 'services/tinyproxy');
-		await expect(page.getByTestId('tinyproxy-enabled')).toBeVisible();
-
-		// Enable tinyproxy and set listen port 8898 via host UCI apply bar.
-		if (!(await page.getByTestId('tinyproxy-enabled').isChecked())) {
-			await page.getByTestId('tinyproxy-enabled').check();
-		}
-		await page.getByTestId('tinyproxy-port').fill('8898');
+	const apply = async () => {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
+	};
+	/** GET through the proxy; 192.168.1.1 is this router, 127.0.0.1 the statistics host. */
+	const get = (url: string, header = '') =>
+		ssh(
+			`printf 'GET ${url} HTTP/1.0\\r\\nHost: 192.168.1.1\\r\\n${header}\\r\\n' | nc 127.0.0.1 8898 || true`,
+		);
+	try {
+		await ssh(`
+			/etc/init.d/tinyproxy stop >/dev/null 2>&1 || true
+			cat <<'EOF_UCI' >/etc/config/tinyproxy
+config tinyproxy
+	option enabled '0'
+	option User 'nobody'
+	option Group 'nogroup'
+	option Port '8888'
+	option StatFile '/usr/share/tinyproxy/stats.html'
+	option LogFile '/var/log/tinyproxy.log'
+	option MaxClients '20'
+	list Allow '127.0.0.1'
+	list ConnectPort '443'
+EOF_UCI
+		`);
 
-		// Start tinyproxy via UI and verify live stats parsed from http://127.0.0.1:8898/.
+		await login(page, 'services/tinyproxy');
+		await expect(page.getByTestId('tinyproxy-off')).toBeVisible();
+
+		// A port tinyproxy cannot parse is not staged.
+		await page.getByTestId('tinyproxy-port').fill('88980');
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+
+		await page.getByTestId('tinyproxy-enabled').check();
+		await page.getByTestId('tinyproxy-port').fill('8898');
+		await apply();
+
+		// Start tinyproxy via the UI and read the statistics parsed from its own page.
 		await page.getByTestId('tinyproxy-start').click();
-		await expect(page.getByTestId('tinyproxy-stop')).toBeVisible({ timeout: 15000 });
-		await page.getByTestId('tinyproxy-refresh').click();
-		await expect(page.getByTestId('tinyproxy-stats')).toBeVisible({ timeout: 10000 });
-
+		await expect(page.getByTestId('tinyproxy-running')).toHaveText('Running', {
+			timeout: 15000,
+		});
+		await expect(page.getByTestId('tinyproxy-stats')).toContainText('Requests', {
+			timeout: 15000,
+		});
 		const st = await rpc.client.call<TinyproxyStatus>('nuci.tinyproxy', 'status');
 		expect(st.running).toBe(true);
 		expect(st.port).toBe(8898);
 		expect(st.stats.length).toBeGreaterThan(0);
 
-		// Send a real HTTP proxy request through Tinyproxy on 127.0.0.1:8898.
-		const probe = await ssh(`
-			python3 -c '
-import socket
-s = socket.create_connection(("127.0.0.1", 8898), timeout=3)
-s.sendall(b"GET http://127.0.0.1/nuci/ HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n")
-resp = s.recv(4096).decode("latin1", "replace")
-s.close()
-assert "HTTP/1." in resp, resp
-print("TINYPROXY_OK")
-'
-		`);
-		expect(probe).toContain('TINYPROXY_OK');
+		// A page of the router's web server arrives through the proxy.
+		const direct = await ssh('uclient-fetch -q -O - http://192.168.1.1/nuci/index.html');
+		expect(direct).toContain('<title>');
+		const proxied = await get('http://192.168.1.1/nuci/index.html');
+		expect(proxied).toMatch(/^HTTP\/1\.[01] 200/);
+		expect(proxied).toContain('Via: ');
+		expect(proxied.replace(/\r/g, '')).toContain(direct.trim());
 
-		// Stop tinyproxy via UI.
+		// Login: name and password are staged together, a missing password blocks Done.
+		await page.getByRole('tab', { name: 'Access and filter' }).click();
+		await page.getByTestId('tinyproxy-login-set').click();
+		await page.getByTestId('tinyproxy-login-name').fill('alice');
+		await page.getByTestId('tinyproxy-login-done').click();
+		await expect(page.getByTestId('tinyproxy-login-dialog')).toBeVisible();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await page.getByTestId('tinyproxy-login-password').fill('s3cret');
+		await page.getByTestId('tinyproxy-login-done').click();
+		await expect(page.getByTestId('tinyproxy-login')).toContainText('alice');
+
+		// Upstream rules: through a proxy nobody listens on, the router itself directly.
+		await page.getByRole('tab', { name: 'Upstream' }).click();
+		await page.getByTestId('tinyproxy-upstream-add').click();
+		await page.getByTestId('tinyproxy-rule-via').fill('no-port.example');
+		await page.getByTestId('tinyproxy-upstream-done').click();
+		await expect(page.getByTestId('tinyproxy-upstream-editor')).toBeVisible();
+		await page.getByTestId('tinyproxy-rule-via').fill('127.0.0.1:9');
+		await page.getByTestId('tinyproxy-upstream-done').click();
+		await page.getByTestId('tinyproxy-upstream-add').click();
+		await page.getByTestId('tinyproxy-rule-type').selectOption('reject');
+		await page.getByTestId('tinyproxy-rule-target').fill('192.168.1.0/24');
+		await page.getByTestId('tinyproxy-upstream-done').click();
+		await apply();
+		await page.getByTestId('tinyproxy-restart').click();
+		await expect
+			.poll(() => ssh('cat /var/etc/tinyproxy.conf'), { timeout: 15000 })
+			.toMatch(/upstream http 127\.0\.0\.1:9\nupstream none "192\.168\.1\.0\/24"/);
+
+		const auth = `Proxy-Authorization: Basic ${Buffer.from('alice:s3cret').toString('base64')}\\r\\n`;
+		await expect
+			.poll(() => get('http://192.168.1.1/nuci/index.html'), { timeout: 20000 })
+			.toMatch(/^HTTP\/1\.[01] 407/);
+		expect(await get('http://192.168.1.1/nuci/index.html', auth)).toMatch(/^HTTP\/1\.[01] 200/);
+		// Everything else goes to the upstream proxy, which is not there.
+		expect(await get('http://198.51.100.1/', auth)).toMatch(/^HTTP\/1\.[01] 50[0-9]/);
+		await expect(page.getByTestId('tinyproxy-no-stats')).toBeVisible({ timeout: 15000 });
+
 		await page.getByTestId('tinyproxy-stop').click();
-		await expect(page.getByTestId('tinyproxy-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('tinyproxy-running')).toHaveText('Stopped', {
+			timeout: 15000,
+		});
 	} finally {
 		await ssh(`
 			/etc/init.d/tinyproxy stop >/dev/null 2>&1 || true
@@ -92,7 +151,7 @@ appChecks({
 	id: 'tinyproxy',
 	route: 'services/tinyproxy',
 	username: 'nucitpview',
-	ready: 'tinyproxy-refresh',
+	ready: 'tinyproxy-running',
 	control: {
 		object: 'nuci.tinyproxy',
 		method: 'service',

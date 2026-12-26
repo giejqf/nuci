@@ -1,10 +1,15 @@
 {
 	"object": "nuci.email",
+	"notes": [
+		"Native default effective user is daemon (uid/gid 1). TLS CA trust files need daemon-group read/traverse access; auth files and private keys remain owner-only.",
+		"Native POP emits a second +OK greeting after STLS. New spool directories are explicitly chmod 0750 after mkdir under rpcd umask 077.",
+		"Upload returns only versioned path and size; status returns only file metadata and bounded queue counts. No credentials, message bodies or process argv are returned."
+	],
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
-		"backend": "emailrelay 2.6-r1; OpenSSL; synthetic SMTP/POP over guest loopback only"
+		"backend": "emailrelay-2.6-r1; OpenSSL; synthetic mail over guest loopback only"
 	},
 	"signature": {
 		"status": {},
@@ -25,8 +30,8 @@
 			"status": 0,
 			"result": {
 				"running": true,
-				"running_instances": 1,
-				"boot": false,
+				"running_instances": 2,
+				"boot": true,
 				"version": "2.6",
 				"tls": true,
 				"config_valid": true,
@@ -95,16 +100,16 @@
 					},
 					{
 						"name": "proxy",
-						"enabled": true,
-						"mode": "server",
-						"running": true,
+						"enabled": false,
+						"mode": "proxy",
+						"running": false,
 						"exit_code": null,
 						"config_valid": true,
 						"queue": {
-							"queued": 1,
+							"queued": 0,
 							"failed": 0,
 							"busy": 0,
-							"bytes": 176,
+							"bytes": 0,
 							"truncated": false
 						},
 						"files": {
@@ -216,9 +221,133 @@
 								"size": null
 							}
 						}
+					},
+					{
+						"name": "office_inbox",
+						"enabled": true,
+						"mode": "server",
+						"running": true,
+						"exit_code": null,
+						"config_valid": true,
+						"queue": {
+							"queued": 0,
+							"failed": 0,
+							"busy": 0,
+							"bytes": 0,
+							"truncated": false
+						},
+						"files": {
+							"server_auth": {
+								"present": true,
+								"private": true,
+								"size": 72
+							},
+							"client_auth": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"pop_auth": {
+								"present": true,
+								"private": true,
+								"size": 72
+							},
+							"server_tls_key": {
+								"present": true,
+								"private": true,
+								"size": 241
+							},
+							"server_tls_certificate": {
+								"present": true,
+								"private": false,
+								"size": 518
+							},
+							"server_tls_verify": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_key": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_certificate": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_verify": {
+								"present": false,
+								"private": true,
+								"size": null
+							}
+						}
+					},
+					{
+						"name": "relay_to_provider",
+						"enabled": true,
+						"mode": "proxy",
+						"running": true,
+						"exit_code": null,
+						"config_valid": true,
+						"queue": {
+							"queued": 2,
+							"failed": 0,
+							"busy": 0,
+							"bytes": 248,
+							"truncated": false
+						},
+						"files": {
+							"server_auth": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_auth": {
+								"present": true,
+								"private": true,
+								"size": 49
+							},
+							"pop_auth": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"server_tls_key": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"server_tls_certificate": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"server_tls_verify": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_key": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_certificate": {
+								"present": false,
+								"private": true,
+								"size": null
+							},
+							"client_tls_verify": {
+								"present": false,
+								"private": true,
+								"size": null
+							}
+						}
 					}
 				],
-				"managed_files": 0,
+				"managed_files": 7,
 				"job": {
 					"running": false,
 					"rc": 0
@@ -246,13 +375,8 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"removed": 0
+				"removed": 7
 			}
 		}
-	],
-	"notes": [
-		"Native default effective user is daemon (uid/gid 1). TLS CA trust files need daemon-group read/traverse access; auth files and private keys remain owner-only.",
-		"Native POP emits a second +OK greeting after STLS. New spool directories are explicitly chmod 0750 after mkdir under rpcd umask 077.",
-		"Upload returns only versioned path and size; status returns only file metadata and bounded queue counts. No credentials, message bodies or process argv are returned."
 	]
 }

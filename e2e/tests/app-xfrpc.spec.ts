@@ -46,26 +46,47 @@ test('xfrpc: stage loopback server & secret token, start xfrpc, verify running P
 		await page.getByTestId('xfrpc-server-addr').fill('127.0.0.1');
 		await page.getByTestId('xfrpc-server-port').fill('7009');
 		await page.getByTestId('xfrpc-token').fill('nuci-top-secret-token');
+
+		// A proxy: nothing is staged while a value is wrong (the daemon exits on "25").
+		await page.getByTestId('xfrpc-proxies-add').click();
+		const done = page.getByTestId('xfrpc-proxies-done');
+		await page.getByTestId('xfrpc-proxies-name').fill('nuci-e2e');
+		await page.getByTestId('xfrpc-proxies-local-port').fill('80');
+		await page.getByTestId('xfrpc-proxies-remote-port').fill('6099');
+		await page.getByTestId('xfrpc-proxies-start-time').fill('25');
+		await done.click();
+		const editor = page.getByTestId('xfrpc-proxies-editor');
+		await expect(editor.getByText('Enter an hour from 0 to 23.')).toBeVisible();
+		await expect(
+			editor.getByText('Use up to 48 letters, digits and underscores.'),
+		).toBeVisible();
+		await page.getByTestId('xfrpc-proxies-start-time').fill('');
+		await page.getByTestId('xfrpc-proxies-name').fill('nuci_e2e');
+		await done.click();
+		await expect(page.getByTestId('xfrpc-proxies')).toContainText('nuci_e2e');
+		await expect(page.getByTestId('xfrpc-proxies')).toContainText('127.0.0.1:80');
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
 
 		await page.getByTestId('xfrpc-start').click();
-		await expect(page.getByTestId('xfrpc-stop')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('xfrpc-stop')).toBeEnabled({ timeout: 15000 });
 
 		const st = await rpc.client.call<XfrpcStatus>('nuci.xfrpc', 'status');
 		expect(st.running).toBe(true);
 		expect(st.generated_ini).toContain('server_addr = 127.0.0.1');
 		expect(st.generated_ini).toContain('server_port = 7009');
+		expect(st.generated_ini).toContain('[nuci_e2e]');
+		expect(st.generated_ini).toContain('remote_port = 6099');
 		expect(st.generated_ini).toContain('token = [redacted]');
 		expect(st.generated_ini).not.toContain('nuci-top-secret-token');
 
-		await page.getByRole('tab', { name: 'Generated Config' }).click();
+		await page.getByRole('tab', { name: 'Generated configuration' }).click();
 		await expect(page.getByTestId('xfrpc-generated-ini')).toContainText(
 			'server_addr = 127.0.0.1',
 		);
 
 		await page.getByTestId('xfrpc-stop').click();
-		await expect(page.getByTestId('xfrpc-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('xfrpc-start')).toBeEnabled({ timeout: 15000 });
 	} finally {
 		await ssh(`
 			/etc/init.d/xfrpc stop >/dev/null 2>&1 || true
@@ -80,7 +101,7 @@ appChecks({
 	id: 'xfrpc',
 	route: 'services/xfrpc',
 	username: 'nucixfrpcview',
-	ready: 'xfrpc-refresh',
+	ready: 'xfrpc-running',
 	control: {
 		object: 'nuci.xfrpc',
 		method: 'service',

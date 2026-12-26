@@ -17,6 +17,8 @@ export interface Domains extends Report {
 	count: number | null;
 }
 export interface Status {
+	/** The backend's init script exists. */
+	installed: boolean;
 	listen: string | null;
 	running: boolean;
 	enabled: boolean;

@@ -1,578 +1,386 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Status → vnStat traffic: service state, recorded traffic per interface as a
+	table and as vnStat's own graphs, the monitored interfaces (uci vnstat) and
+	the recorded data.
+-->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { Eraser, Plus, Trash2 } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
-	import { Play, Plus, RefreshCw, RotateCw, Square, Trash2 } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs, toasts } from '@nuci/ui';
+	import {
+		Alert,
+		asList,
+		Badge,
+		Button,
+		DataTable,
+		DynamicList,
+		formatBytes,
+		getNuciContext,
+		Loading,
+		Modal,
+		poll,
+		Section,
+		Select,
+		ServiceControls,
+		StatTile,
+		Tabs,
+		toasts,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
 	import {
 		getGraph,
 		getStatus,
+		getTraffic,
 		removeInterface,
 		resetInterface,
 		runService,
-		type VnstatAction,
-		type VnstatGraphMode,
 		type VnstatStatus,
+		type VnstatTraffic,
 		type VnstatTrafficEntry,
 	} from './api';
-	import { formatBytes, formatPeriod, readInterfaces, validIface } from './vnstat2';
+	import { formatPeriod, GRAPHS, ifaceName, PERIODS, type Graph, type Period } from './vnstat2';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
-	const canWriteUci = $derived(host.uci.canWrite('vnstat'));
-	const canControl = $derived(host.hasAccess('nuci-app-vnstat2', 'write'));
 
-	let activeTab = $state('traffic');
+	let tab = $state('traffic');
 	let status = $state<VnstatStatus | null>(null);
-	let selectedIface = $state('');
-	let selectedPeriod = $state<'day' | 'hour' | 'month' | 'year' | 'top' | 'fiveminute'>('day');
-	let graphMode = $state<VnstatGraphMode>('s');
-	let graphPng = $state('');
-	let graphLoading = $state(false);
-	let newIface = $state('');
-	let loading = $state(true);
 	let busy = $state(false);
-	let error = $state<string | null>(null);
-	let pollTimer: ReturnType<typeof setInterval> | null = null;
+	let error = $state('');
 
-	const cfgSec = $derived(uci.sections('vnstat', 'vnstat')[0] ?? null);
-	const secId = $derived(cfgSec?.['.name'] ?? '');
-	const configuredIfaces = $derived(readInterfaces(cfgSec ?? undefined));
-	const statIfaces = $derived(status?.stats?.interfaces ?? []);
-	const activeIfaceStats = $derived(
-		statIfaces.find((i) => i.name === selectedIface) ?? statIfaces[0] ?? null,
+	const writable = $derived(host.uci.canWrite('vnstat'));
+	const canControl = $derived(host.hasAccess('nuci-app-vnstat2', 'write'));
+	const working = $derived(busy || uci.busy || !!status?.job.running);
+	const section = $derived(
+		uci.isLoaded('vnstat') ? uci.sections('vnstat', 'vnstat')[0]?.['.name'] : undefined,
 	);
-	const periodRows = $derived<VnstatTrafficEntry[]>(
-		activeIfaceStats?.traffic?.[selectedPeriod] ?? [],
+	const monitored = $derived(section ? asList(uci.getBase('vnstat', section, 'interface')) : []);
+
+	const recorded = $derived(status?.db_interfaces ?? []);
+	let chosen = $state('');
+	const iface = $derived(recorded.includes(chosen) ? chosen : (recorded[0] ?? ''));
+	let period = $state<Period>('day');
+	let graph = $state<Graph>('s');
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+
+	async function refresh() {
+		try {
+			status = await getStatus(host);
+			error = '';
+		} catch (e) {
+			error = message(e);
+		}
+	}
+
+	async function act(task: () => Promise<unknown>) {
+		busy = true;
+		try {
+			await task();
+			await refresh();
+			await load();
+		} catch (e) {
+			toasts.error(message(e));
+		} finally {
+			busy = false;
+		}
+	}
+	const run = (action: ServiceAction) => act(() => runService(host, action));
+
+	// The table and the graph follow the interface, the period and the theme.
+	let traffic = $state<VnstatTraffic | null>(null);
+	let picture = $state('');
+	let loading = $state(false);
+	// Also right while the page follows the system and has no theme of its own.
+	const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark';
+	let dark = $state(isDark());
+	let latest = 0;
+
+	async function load() {
+		const request = ++latest;
+		if (!iface || tab === 'settings') return;
+		loading = true;
+		try {
+			if (tab === 'traffic') {
+				const found = await getTraffic(host, iface, period);
+				if (request === latest) traffic = found;
+			} else {
+				const { available, png_base64 } = await getGraph(host, iface, graph, dark);
+				if (request === latest)
+					picture = available ? `data:image/png;base64,${png_base64}` : '';
+			}
+		} catch (e) {
+			if (request === latest) toasts.error(message(e));
+		} finally {
+			if (request === latest) loading = false;
+		}
+	}
+	$effect(() => {
+		void [tab, iface, period, graph, dark];
+		void load();
+	});
+
+	onMount(() => {
+		host.uci.load('vnstat').catch((e) => (error = message(e)));
+		const update = () => (dark = isDark());
+		const themes = new MutationObserver(update);
+		themes.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+		const system = matchMedia('(prefers-color-scheme: dark)');
+		system.addEventListener('change', update);
+		const stops = [poll(refresh, 3000), poll(load, 60_000)];
+		return () => {
+			themes.disconnect();
+			system.removeEventListener('change', update);
+			for (const stop of stops) stop();
+		};
+	});
+
+	const rows = $derived(
+		// The newest entry first; the top days are in order already.
+		traffic && period !== 'top' ? [...traffic.entries].reverse() : (traffic?.entries ?? []),
 	);
 
-	const tabs = $derived([
+	// Recorded traffic cannot be brought back: ask first.
+	let question = $state<{ iface: string; remove: boolean } | null>(null);
+	const verb = $derived(t(question?.remove ? 'app.vnstat2.delete' : 'app.vnstat2.reset'));
+
+	function confirmed() {
+		const q = question;
+		question = null;
+		if (q) void act(() => (q.remove ? removeInterface : resetInterface)(host, q.iface));
+	}
+</script>
+
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('app.vnstat2.subtitle')}>
+	{#if status}
+		<ServiceControls
+			testid="vnstat2"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			{canControl}
+			busy={working}
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#each status?.instances ?? [] as inst (inst.name)}
+					{#if inst.pid}<Badge mono>{t('app.vnstat2.pid', { pid: inst.pid })}</Badge>{/if}
+				{/each}
+			{/snippet}
+		</ServiceControls>
+	{:else if !error}
+		<Loading />
+	{/if}
+</Section>
+
+<Tabs
+	tabs={[
 		{ id: 'traffic', label: t('app.vnstat2.tab_traffic') },
 		{ id: 'graphs', label: t('app.vnstat2.tab_graphs') },
 		{ id: 'settings', label: t('app.vnstat2.tab_settings') },
-	]);
-
-	function stopPoll(): void {
-		if (pollTimer) {
-			clearInterval(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function loadAll(): Promise<void> {
-		loading = true;
-		error = null;
-		try {
-			const [st] = await Promise.all([getStatus(host), uci.load('vnstat')]);
-			status = st;
-			if (!selectedIface) {
-				selectedIface = st.stats?.interfaces?.[0]?.name ?? st.db_interfaces[0] ?? '';
-			}
-			if (!st.job.running) stopPoll();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function refreshStatus(): Promise<void> {
-		try {
-			const st = await getStatus(host);
-			status = st;
-			if (!selectedIface) {
-				selectedIface = st.stats?.interfaces?.[0]?.name ?? st.db_interfaces[0] ?? '';
-			}
-			if (!st.job.running) stopPoll();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		}
-	}
-
-	async function triggerService(action: VnstatAction): Promise<void> {
-		if (!canControl) return;
-		busy = true;
-		error = null;
-		try {
-			await runService(host, action);
-			stopPoll();
-			pollTimer = setInterval(() => {
-				void refreshStatus();
-			}, 1000);
-			await refreshStatus();
-		} catch (e) {
-			const msg = e instanceof Error ? e.message : String(e);
-			error = t('app.vnstat2.error_service', { error: msg });
-			toasts.error(error);
-		} finally {
-			busy = false;
-		}
-	}
-
-	async function loadGraph(): Promise<void> {
-		const target = selectedIface || status?.db_interfaces[0] || '';
-		if (!target) return;
-		graphLoading = true;
-		graphPng = '';
-		try {
-			const res = await getGraph(host, target, graphMode);
-			graphPng =
-				res.available && res.png_base64 ? `data:image/png;base64,${res.png_base64}` : '';
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			graphLoading = false;
-		}
-	}
-
-	function addConfiguredIface(): void {
-		if (!canWriteUci) return;
-		const name = newIface.trim();
-		if (!validIface(name) || configuredIfaces.includes(name)) return;
-		const targetSec = secId || uci.add('vnstat', 'vnstat');
-		uci.set('vnstat', targetSec, 'interface', [...configuredIfaces, name]);
-		newIface = '';
-	}
-
-	function removeConfiguredIface(name: string): void {
-		if (!canWriteUci || !secId) return;
-		const next = configuredIfaces.filter((x) => x !== name);
-		uci.set('vnstat', secId, 'interface', next.length === 0 ? undefined : next);
-	}
-
-	async function handleDbReset(iface: string): Promise<void> {
-		if (!canControl) return;
-		busy = true;
-		try {
-			await resetInterface(host, iface);
-			await refreshStatus();
-		} catch (e) {
-			const msg = e instanceof Error ? e.message : String(e);
-			error = t('app.vnstat2.error_db', { error: msg });
-			toasts.error(error);
-		} finally {
-			busy = false;
-		}
-	}
-
-	async function handleDbRemove(iface: string): Promise<void> {
-		if (!canControl) return;
-		busy = true;
-		try {
-			await removeInterface(host, iface);
-			await refreshStatus();
-		} catch (e) {
-			const msg = e instanceof Error ? e.message : String(e);
-			error = t('app.vnstat2.error_db', { error: msg });
-			toasts.error(error);
-		} finally {
-			busy = false;
-		}
-	}
-
-	onMount(() => {
-		void loadAll();
-	});
-
-	onDestroy(() => {
-		stopPoll();
-	});
-</script>
-
-<div class="space-y-6">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div>
-			<h1 class="text-2xl font-semibold">{t('app.vnstat2.title')}</h1>
-			<p class="text-sm text-base-content/70">{t('app.vnstat2.subtitle')}</p>
-		</div>
-		<button
-			type="button"
-			class="btn btn-sm btn-ghost gap-2"
-			data-testid="vnstat2-refresh"
-			disabled={loading}
-			onclick={() => void loadAll()}
-		>
-			<RefreshCw class="h-4 w-4" />
-			{t('app.vnstat2.refresh')}
-		</button>
-	</div>
-
-	{#if error}
-		<div class="alert alert-error text-sm" role="alert">{error}</div>
-	{/if}
-
-	{#if status && !status.installed}
-		<div class="alert alert-warning text-sm" role="status">
-			{t('app.vnstat2.not_installed')}
-		</div>
-	{/if}
-
-	{#if status}
-		<Section title={t('app.vnstat2.service')}>
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div class="flex flex-wrap items-center gap-2">
-					<span
-						class="badge {status.running ? 'badge-success' : 'badge-neutral'}"
-						data-testid="vnstat2-state"
-					>
-						{status.running ? t('app.vnstat2.running') : t('app.vnstat2.stopped')}
-					</span>
-					<span class="badge badge-outline">
-						{status.enabled
-							? t('app.vnstat2.boot_enabled')
-							: t('app.vnstat2.boot_disabled')}
-					</span>
-					{#each status.instances as inst (inst.name)}
-						{#if inst.pid}
-							<span class="badge badge-ghost font-mono text-xs">
-								{t('app.vnstat2.pid', { pid: String(inst.pid) })}
-							</span>
-						{/if}
-					{/each}
-					{#if status.job.running}
-						<span class="text-xs text-base-content/70"
-							>{t('app.vnstat2.job_running')}</span
-						>
-					{/if}
-				</div>
-
-				<div class="flex flex-wrap gap-2">
-					{#if status.running}
-						<button
-							type="button"
-							class="btn btn-sm btn-warning gap-1"
-							data-testid="vnstat2-stop"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void triggerService('stop')}
-						>
-							<Square class="h-3.5 w-3.5" />
-							{t('app.vnstat2.stop')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline gap-1"
-							data-testid="vnstat2-restart"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void triggerService('restart')}
-						>
-							<RotateCw class="h-3.5 w-3.5" />
-							{t('app.vnstat2.restart')}
-						</button>
-					{:else}
-						<button
-							type="button"
-							class="btn btn-sm btn-primary gap-1"
-							data-testid="vnstat2-start"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void triggerService('start')}
-						>
-							<Play class="h-3.5 w-3.5" />
-							{t('app.vnstat2.start')}
-						</button>
-					{/if}
-					<button
-						type="button"
-						class="btn btn-sm btn-ghost"
-						data-testid="vnstat2-boot"
-						disabled={!canControl || busy || status.job.running || !status.installed}
-						onclick={() => void triggerService(status?.enabled ? 'disable' : 'enable')}
-					>
-						{status.enabled
-							? t('app.vnstat2.disable_boot')
-							: t('app.vnstat2.enable_boot')}
-					</button>
-				</div>
-			</div>
-		</Section>
-	{/if}
-
-	<Tabs {tabs} bind:active={activeTab}>
-		{#snippet children(tab)}
-			{#if tab === 'traffic'}
-				<Section title={t('app.vnstat2.tab_traffic')}>
-					{#if !activeIfaceStats}
-						<p class="text-sm text-base-content/70">{t('app.vnstat2.no_data')}</p>
-					{:else}
-						<div class="space-y-4">
-							<div class="flex flex-wrap items-end gap-4">
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="vn-iface">
-										{t('app.vnstat2.interface')}
-									</label>
-									<select
-										id="vn-iface"
-										class="select select-bordered select-sm"
-										data-testid="vnstat2-iface-select"
-										bind:value={selectedIface}
-									>
-										{#each statIfaces as iface (iface.name)}
-											<option value={iface.name}>{iface.name}</option>
-										{/each}
-									</select>
-								</div>
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="vn-period">
-										{t('app.vnstat2.period')}
-									</label>
-									<select
-										id="vn-period"
-										class="select select-bordered select-sm"
-										bind:value={selectedPeriod}
-									>
-										<option value="fiveminute">{t('app.vnstat2.mode_5')}</option
-										>
-										<option value="hour">{t('app.vnstat2.mode_h')}</option>
-										<option value="day">{t('app.vnstat2.mode_d')}</option>
-										<option value="month">{t('app.vnstat2.mode_m')}</option>
-										<option value="year">{t('app.vnstat2.mode_y')}</option>
-										<option value="top">{t('app.vnstat2.mode_t')}</option>
-									</select>
-								</div>
-							</div>
-
-							<div class="grid gap-4 sm:grid-cols-3">
-								<div class="rounded-box border border-base-300 bg-base-100 p-3">
-									<div class="text-xs text-base-content/70">
-										{t('app.vnstat2.total_rx')}
-									</div>
-									<div
-										class="text-lg font-semibold font-mono"
-										data-testid="vnstat2-total-rx"
-									>
-										{formatBytes(activeIfaceStats.traffic?.total?.rx ?? 0)}
-									</div>
-								</div>
-								<div class="rounded-box border border-base-300 bg-base-100 p-3">
-									<div class="text-xs text-base-content/70">
-										{t('app.vnstat2.total_tx')}
-									</div>
-									<div
-										class="text-lg font-semibold font-mono"
-										data-testid="vnstat2-total-tx"
-									>
-										{formatBytes(activeIfaceStats.traffic?.total?.tx ?? 0)}
-									</div>
-								</div>
-								<div class="rounded-box border border-base-300 bg-base-100 p-3">
-									<div class="text-xs text-base-content/70">
-										{t('app.vnstat2.total_all')}
-									</div>
-									<div class="text-lg font-semibold font-mono">
-										{formatBytes(
-											(activeIfaceStats.traffic?.total?.rx ?? 0) +
-												(activeIfaceStats.traffic?.total?.tx ?? 0),
-										)}
-									</div>
-								</div>
-							</div>
-
-							{#if periodRows.length === 0}
-								<p class="text-sm text-base-content/70">
-									{t('app.vnstat2.no_entries')}
-								</p>
-							{:else}
-								<div class="overflow-x-auto">
-									<table class="table table-sm">
-										<thead>
-											<tr>
-												<th>{t('app.vnstat2.col_period')}</th>
-												<th>{t('app.vnstat2.col_rx')}</th>
-												<th>{t('app.vnstat2.col_tx')}</th>
-												<th>{t('app.vnstat2.col_total')}</th>
-											</tr>
-										</thead>
-										<tbody>
-											{#each periodRows as row, idx (row.id ?? idx)}
-												<tr>
-													<td class="font-mono text-xs"
-														>{formatPeriod(row)}</td
-													>
-													<td class="font-mono text-xs"
-														>{formatBytes(row.rx)}</td
-													>
-													<td class="font-mono text-xs"
-														>{formatBytes(row.tx)}</td
-													>
-													<td class="font-mono text-xs"
-														>{formatBytes(row.rx + row.tx)}</td
-													>
-												</tr>
-											{/each}
-										</tbody>
-									</table>
-								</div>
-							{/if}
-						</div>
-					{/if}
-				</Section>
-			{:else if tab === 'graphs'}
-				<Section title={t('app.vnstat2.tab_graphs')}>
-					<div class="space-y-4">
-						<div class="flex flex-wrap items-end gap-3">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="vn-giface">
-									{t('app.vnstat2.interface')}
-								</label>
-								<select
-									id="vn-giface"
-									class="select select-bordered select-sm"
-									bind:value={selectedIface}
-								>
-									{#each status?.db_interfaces ?? [] as iface (iface)}
-										<option value={iface}>{iface}</option>
-									{/each}
-								</select>
-							</div>
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="vn-gmode">
-									{t('app.vnstat2.period')}
-								</label>
-								<select
-									id="vn-gmode"
-									class="select select-bordered select-sm"
-									bind:value={graphMode}
-								>
-									<option value="s">{t('app.vnstat2.mode_s')}</option>
-									<option value="t">{t('app.vnstat2.mode_t')}</option>
-									<option value="5">{t('app.vnstat2.mode_5')}</option>
-									<option value="h">{t('app.vnstat2.mode_h')}</option>
-									<option value="d">{t('app.vnstat2.mode_d')}</option>
-									<option value="m">{t('app.vnstat2.mode_m')}</option>
-									<option value="y">{t('app.vnstat2.mode_y')}</option>
-								</select>
-							</div>
-							<button
-								type="button"
-								class="btn btn-sm btn-primary"
-								data-testid="vnstat2-render-graph"
-								disabled={graphLoading ||
-									!status?.has_vnstati ||
-									!(selectedIface || status?.db_interfaces[0])}
-								onclick={() => void loadGraph()}
-							>
-								{t('app.vnstat2.load_graph')}
-							</button>
-						</div>
-
-						{#if graphPng}
-							<img
-								src={graphPng}
-								alt={`${selectedIface} vnStat`}
-								class="max-w-full rounded-box border border-base-300"
-								data-testid="vnstat2-graph-img"
+	]}
+	bind:active={tab}
+>
+	{#snippet children(active)}
+		{#if active === 'settings'}
+			{@render settings()}
+		{:else}
+			<Section
+				title={t(
+					active === 'traffic' ? 'app.vnstat2.traffic_title' : 'app.vnstat2.graph_title',
+				)}
+			>
+				{#if iface}
+					<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+						<Select
+							inline
+							label={t('app.vnstat2.interface')}
+							value={iface}
+							options={recorded.map((value) => ({ value, label: value }))}
+							onchange={(v) => (chosen = v)}
+							testid="vnstat2-iface"
+						/>
+						{#if active === 'traffic'}
+							<Select
+								inline
+								label={t('app.vnstat2.period')}
+								bind:value={period}
+								options={PERIODS.map((value) => ({
+									value,
+									label: t(`app.vnstat2.period_${value}`),
+								}))}
+								testid="vnstat2-period"
 							/>
-						{:else if !graphLoading}
-							<p class="text-sm text-base-content/70">
-								{t('app.vnstat2.graph_unavailable')}
-							</p>
+						{:else}
+							<Select
+								inline
+								label={t('app.vnstat2.period')}
+								bind:value={graph}
+								options={GRAPHS.map((value) => ({
+									value,
+									label: t(`app.vnstat2.mode_${value}`),
+								}))}
+								testid="vnstat2-graph"
+							/>
 						{/if}
 					</div>
-				</Section>
-			{:else if tab === 'settings'}
-				<div class="space-y-6">
-					<Section title={t('app.vnstat2.monitored')}>
-						<div class="mb-4 flex flex-wrap items-end gap-2">
-							<div>
-								<label class="mb-1 block text-sm font-medium" for="vn-new-if">
-									{t('app.vnstat2.interface')}
-								</label>
-								<input
-									id="vn-new-if"
-									type="text"
-									class="input input-bordered input-sm w-48"
-									data-testid="vnstat2-new-iface"
-									disabled={!canWriteUci}
-									placeholder={t('app.vnstat2.iface_placeholder')}
-									bind:value={newIface}
-								/>
-							</div>
-							<button
-								type="button"
-								class="btn btn-sm btn-outline gap-1"
-								data-testid="vnstat2-add-iface"
-								disabled={!canWriteUci || !validIface(newIface)}
-								onclick={addConfiguredIface}
-							>
-								<Plus class="h-3.5 w-3.5" />
-								{t('app.vnstat2.add_iface')}
-							</button>
-						</div>
+					{#if active === 'traffic'}
+						{@render amounts()}
+					{:else}
+						{@render drawing()}
+					{/if}
+				{:else if status}
+					<Alert testid="vnstat2-no-data">{t('app.vnstat2.no_data')}</Alert>
+				{:else if !error}
+					<Loading />
+				{/if}
+			</Section>
+		{/if}
+	{/snippet}
+</Tabs>
 
-						<div class="flex flex-wrap gap-2">
-							{#each configuredIfaces as iface (iface)}
-								<span class="badge badge-outline gap-2 py-3 px-3 font-mono text-xs">
-									{iface}
-									<button
-										type="button"
-										class="text-error"
-										aria-label={t('app.vnstat2.remove')}
-										disabled={!canWriteUci}
-										onclick={() => removeConfiguredIface(iface)}
-									>
-										<Trash2 class="h-3 w-3" />
-									</button>
-								</span>
-							{/each}
-						</div>
-					</Section>
+{#snippet amounts()}
+	{#if traffic}
+		<div class="grid gap-3 sm:grid-cols-3">
+			<StatTile label={t('app.vnstat2.total_rx')} value={formatBytes(traffic.total.rx)} />
+			<StatTile label={t('app.vnstat2.total_tx')} value={formatBytes(traffic.total.tx)} />
+			<StatTile
+				label={t('app.vnstat2.total_all')}
+				value={formatBytes(traffic.total.rx + traffic.total.tx)}
+				testid="vnstat2-total"
+			/>
+		</div>
+		<DataTable
+			testid="vnstat2-entries"
+			{rows}
+			rowKey={(e) => formatPeriod(e, traffic?.period ?? 'day', host.locale)}
+			columns={[
+				{ key: 'when', label: t('app.vnstat2.period') },
+				{ key: 'rx', label: t('app.vnstat2.col_rx'), align: 'right' },
+				{ key: 'tx', label: t('app.vnstat2.col_tx'), align: 'right' },
+				{ key: 'total', label: t('app.vnstat2.col_total'), align: 'right' },
+			]}
+			empty={t('app.vnstat2.no_entries')}
+			{cell}
+		/>
+	{:else if loading}
+		<Loading />
+	{/if}
+{/snippet}
 
-					<Section title={t('app.vnstat2.db_ifaces')}>
-						{#if (status?.db_interfaces.length ?? 0) === 0}
-							<p class="text-sm text-base-content/70">
-								{t('app.vnstat2.no_db_ifaces')}
-							</p>
-						{:else}
-							<div class="overflow-x-auto">
-								<table class="table table-sm">
-									<thead>
-										<tr>
-											<th>{t('app.vnstat2.interface')}</th>
-											<th class="text-right"
-												>{t('app.vnstat2.tab_settings')}</th
-											>
-										</tr>
-									</thead>
-									<tbody>
-										{#each status?.db_interfaces ?? [] as iface (iface)}
-											<tr>
-												<td class="font-mono">{iface}</td>
-												<td class="text-right space-x-2">
-													<button
-														type="button"
-														class="btn btn-xs btn-outline"
-														disabled={!canControl || busy}
-														onclick={() => void handleDbReset(iface)}
-													>
-														{t('app.vnstat2.reset_db')}
-													</button>
-													<button
-														type="button"
-														class="btn btn-xs btn-ghost text-error"
-														disabled={!canControl || busy}
-														onclick={() => void handleDbRemove(iface)}
-													>
-														{t('app.vnstat2.delete_db')}
-													</button>
-												</td>
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						{/if}
-					</Section>
+{#snippet cell(e: VnstatTrafficEntry, column: { key: string })}
+	{#if column.key === 'when'}
+		{formatPeriod(e, traffic?.period ?? 'day', host.locale)}
+	{:else}
+		{formatBytes(column.key === 'rx' ? e.rx : column.key === 'tx' ? e.tx : e.rx + e.tx)}
+	{/if}
+{/snippet}
+
+{#snippet drawing()}
+	{#if picture}
+		<!-- The labels are part of the picture: scrolled on phones, not shrunk. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="overflow-x-auto"
+			role="region"
+			tabindex="0"
+			aria-label={t('app.vnstat2.graph_title')}
+		>
+			<img
+				src={picture}
+				alt={t('app.vnstat2.graph_alt', { iface, period: t(`app.vnstat2.mode_${graph}`) })}
+				class="max-w-none"
+				data-testid="vnstat2-graph-img"
+			/>
+		</div>
+	{:else if loading}
+		<Loading />
+	{:else}
+		<Alert>{t('app.vnstat2.graph_unavailable')}</Alert>
+	{/if}
+{/snippet}
+
+{#snippet settings()}
+	{#if uci.isLoaded('vnstat')}
+		<Section title={t('app.vnstat2.monitored')} description={t('app.vnstat2.monitored_help')}>
+			{#if section}
+				<DynamicList
+					label={t('app.vnstat2.interfaces')}
+					uci="vnstat.{section}.interface"
+					validate={ifaceName}
+					placeholder="br-lan"
+					testid="vnstat2-interfaces"
+				/>
+			{:else if writable}
+				<div>
+					<Button icon={Plus} onclick={() => uci.add('vnstat', 'vnstat')}
+						>{t('app.vnstat2.add_iface')}</Button
+					>
 				</div>
 			{/if}
-		{/snippet}
-	</Tabs>
-</div>
+		</Section>
+	{/if}
+	<Section title={t('app.vnstat2.database')} description={t('app.vnstat2.database_help')}>
+		{#if status?.volatile}
+			<Alert testid="vnstat2-volatile">{t('app.vnstat2.volatile')}</Alert>
+		{/if}
+		<DataTable
+			testid="vnstat2-database"
+			rows={recorded.map((name) => ({ name, listed: monitored.includes(name) }))}
+			rowKey={(r) => r.name}
+			columns={[
+				{ key: 'name', label: t('app.vnstat2.interface'), mono: true },
+				{ key: 'listed', label: t('app.vnstat2.state') },
+				{ key: 'actions', label: '', align: 'right' },
+			]}
+			empty={t('app.vnstat2.no_db_ifaces')}
+			cell={databaseCell}
+		/>
+	</Section>
+{/snippet}
+
+{#snippet databaseCell(r: { name: string; listed: boolean }, column: { key: string })}
+	{#if column.key === 'name'}
+		{r.name}
+	{:else if column.key === 'listed'}
+		{t(r.listed ? 'app.vnstat2.state_listed' : 'app.vnstat2.state_unlisted')}
+	{:else if canControl}
+		<Button
+			kind="ghost"
+			size="xs"
+			icon={Eraser}
+			label={t('app.vnstat2.reset_name', { name: r.name })}
+			disabled={working}
+			onclick={() => (question = { iface: r.name, remove: false })}
+		/>
+		<!-- The service would add a monitored interface again. -->
+		{#if !r.listed}
+			<Button
+				kind="ghost-danger"
+				size="xs"
+				icon={Trash2}
+				label={t('ui.delete_entry', { name: r.name })}
+				disabled={working}
+				onclick={() => (question = { iface: r.name, remove: true })}
+			/>
+		{/if}
+	{/if}
+{/snippet}
+
+<Modal open={!!question} title={verb} onclose={() => (question = null)} testid="vnstat2-confirm">
+	<p>
+		{t(question?.remove ? 'app.vnstat2.confirm_delete' : 'app.vnstat2.confirm_reset', {
+			name: question?.iface ?? '',
+		})}
+	</p>
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (question = null)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={confirmed} testid="vnstat2-confirm-yes">{verb}</Button>
+	{/snippet}
+</Modal>

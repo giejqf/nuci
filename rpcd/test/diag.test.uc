@@ -11,7 +11,7 @@ function ctx(spawned) {
 test('valid_host accepts names and addresses, rejects options and junk', () => {
 	for (let h in [ 'openwrt.org', '192.168.1.1', 'fe80::1', '::1', 'a-b.example' ])
 		ok(valid_host(h), h);
-	for (let h in [ '-c1', 'a b', 'x;reboot', '$(id)', '', null ])
+	for (let h in [ '-c1', 'a b', 'x;reboot', '$(id)', '', null, 'openwrt.org\n-c1', 'openwrt.org\n', '\nx' ])
 		ok(!valid_host(h), `${h}`);
 });
 

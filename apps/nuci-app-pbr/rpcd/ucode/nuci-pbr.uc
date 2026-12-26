@@ -22,7 +22,8 @@ return {
 			}
 		},
 		report: {
-			call: () => report()
+			args: { refresh: false },
+			call: (args) => report(null, args.refresh)
 		},
 		service: {
 			args: { action: 'start' },

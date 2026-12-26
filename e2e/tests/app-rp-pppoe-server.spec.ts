@@ -31,7 +31,7 @@ async function ssh(script: string): Promise<string> {
 	return stdout;
 }
 
-test('RP PPPoE Server: staged server & relay instances, live pppoe-server daemon start/stop and boot controls', async ({
+test('RP PPPoE Server: staged server entries, live pppoe-server daemons start/stop and boot controls', async ({
 	page,
 }) => {
 	test.setTimeout(slow(180000));
@@ -51,7 +51,6 @@ test('RP PPPoE Server: staged server & relay instances, live pppoe-server daemon
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('pppoe-start')).toBeVisible();
 	}
 
 	try {
@@ -61,26 +60,44 @@ mkdir -m 700 '${home}'
 cp -p /etc/config/pppoe '${home}/config'
 for c in network firewall dhcp uhttpd; do sha256sum "/etc/config/$c"; done > '${home}/core.sha'
 /etc/init.d/pppoe-server stop >/dev/null 2>&1 || true
+cp /dev/null /etc/config/pppoe
+uci -q batch <<'X'
+add pppoe pppoe_server
+set pppoe.@pppoe_server[0].interface='wan'
+set pppoe.@pppoe_server[0].nuci_unknown='preserved'
+commit pppoe
+X
 `);
 
 		await login(page, 'services/rp-pppoe-server');
-		await expect(page.getByTestId('pppoe-server-add')).toBeVisible();
+		// The init script would start this one without its session limit and fail.
+		await expect(page.getByTestId('pppoe-incomplete')).toBeVisible();
 
-		// Add a PPPoE Server instance on lan
-		await page.getByTestId('pppoe-server-add').click();
-		await page.getByTestId('pppoe-server-iface-0').selectOption('lan');
-		await page.getByTestId('pppoe-server-ac-0').fill('NuCI-AC');
-		await page.getByTestId('pppoe-server-localip-0').fill('10.10.0.1');
-		await page.getByTestId('pppoe-server-remoteip-0').fill('10.10.0.10');
-		await page.getByTestId('pppoe-server-svc-input-0').fill('fiber-lan');
-		await page.getByTestId('pppoe-server-svc-add-0').click();
-		await page.getByTestId('pppoe-server-mss-0').fill('1412');
+		// Add a server on lan; a name with a space must not reach the daemon's argv
+		await page.getByTestId('pppoe-servers-add').click();
+		const editor = page.getByTestId('pppoe-servers-editor');
+		await editor.getByTestId('pppoe-iface').selectOption('lan');
+		await editor.getByTestId('pppoe-ac').fill('NuCI AC');
+		await editor.getByTestId('pppoe-ac').blur();
+		await page.getByTestId('pppoe-servers-done').click();
+		await expect(editor).toBeVisible();
+		await editor.getByTestId('pppoe-ac').fill('NuCI-AC');
+		await editor.getByTestId('pppoe-localip').fill('10.10.0.1');
+		await editor.getByTestId('pppoe-remoteip').fill('10.10.0.10');
+		const services = editor.getByTestId('pppoe-services').getByRole('textbox').last();
+		await services.fill('fiber-lan');
+		await services.press('Enter');
+		await editor.getByTestId('pppoe-mss').fill('1412');
+		await editor.getByTestId('pppoe-random').click();
+		await page.getByTestId('pppoe-servers-done').click();
+		await expect(editor).toBeHidden();
 
-		// Add a staged PPPoE Relay instance on the Relay tab
-		await page.getByRole('tab', { name: 'PPPoE Relay' }).click();
-		await page.getByTestId('pppoe-relay-add').click();
-		await page.getByTestId('pppoe-relay-enabled-0').click();
-		await page.getByTestId('pppoe-relay-maxsessions-0').fill('128');
+		// Complete the first one, too
+		await page.getByRole('button', { name: 'Edit wan' }).click();
+		await editor.getByTestId('pppoe-maxsessions').fill('128');
+		await editor.getByTestId('pppoe-optionsfile').fill('/etc/ppp/pppoe-server-options');
+		await page.getByTestId('pppoe-servers-done').click();
+		await expect(page.getByTestId('pppoe-incomplete')).toHaveCount(0);
 
 		await apply();
 
@@ -91,35 +108,41 @@ for c in network firewall dhcp uhttpd; do sha256sum "/etc/config/$c"; done > '${
 		expect(uciDump).toContain("service_name='fiber-lan'");
 		expect(uciDump).toContain("mss='1412'");
 		expect(uciDump).toContain("maxsessions='128'");
+		expect(uciDump).toContain("nuci_unknown='preserved'");
 
 		// Start real pppoe-server daemon and verify live process + argv on br-lan
 		await page.getByTestId('pppoe-start').click();
 		await waitJob();
-		await expect.poll(async () => (await status()).server.running).toBe(true);
+		await expect.poll(async () => (await status()).running).toBe(true);
 
-		const psOut = await ssh('ps w | grep "[p]ppoe-server"');
+		await expect.poll(async () => (await status()).instances).toBe(2);
+		const psOut = await ssh(
+			"for p in $(pidof pppoe-server); do tr '\\0' ' ' < /proc/$p/cmdline; echo; done",
+		);
 		expect(psOut).toContain('-C NuCI-AC');
 		expect(psOut).toContain('-S fiber-lan');
-		expect(psOut).toContain('-L 10.10.0.1');
+		expect(psOut).toContain(
+			'-L 10.10.0.1 -R 10.10.0.10 -N 64 -O /etc/ppp/pppoe-server-options',
+		);
+		expect(psOut).toContain('-m 1412');
+		expect(psOut).toContain('-N 128 -O /etc/ppp/pppoe-server-options -r');
 
 		// Boot toggle & stop
-		const bootBtn = page.getByTestId(initial.server.enabled ? 'pppoe-disable' : 'pppoe-enable');
+		const bootBtn = page.getByTestId(initial.enabled ? 'pppoe-disable' : 'pppoe-enable');
 		await bootBtn.click();
 		await waitJob();
-		await expect
-			.poll(async () => (await status()).server.enabled)
-			.toBe(!initial.server.enabled);
+		await expect.poll(async () => (await status()).enabled).toBe(!initial.enabled);
 
 		await page.getByTestId('pppoe-stop').click();
 		await waitJob();
-		await expect.poll(async () => (await status()).server.running).toBe(false);
+		await expect.poll(async () => (await status()).running).toBe(false);
 	} finally {
 		await ssh(`set -eu
 /etc/init.d/pppoe-server stop >/dev/null 2>&1 || true
 if [ -f '${home}/config' ]; then cp -p '${home}/config' /etc/config/pppoe; fi
 if [ -f '${home}/core.sha' ]; then sha256sum -c '${home}/core.sha' >/dev/null; fi
-/etc/init.d/pppoe-server ${initial.server.enabled ? 'enable' : 'disable'} >/dev/null 2>&1 || true
-${initial.server.running ? '/etc/init.d/pppoe-server start >/dev/null 2>&1 || true' : ''}
+/etc/init.d/pppoe-server ${initial.enabled ? 'enable' : 'disable'} >/dev/null 2>&1 || true
+${initial.running ? '/etc/init.d/pppoe-server start >/dev/null 2>&1 || true' : ''}
 rm -rf '${home}'
 `);
 		await rpc.session.logout();
@@ -130,11 +153,11 @@ appChecks({
 	id: 'rp-pppoe-server',
 	route: 'services/rp-pppoe-server',
 	username: 'nucipppoeview',
-	ready: 'pppoe-start',
+	ready: 'pppoe-running',
 	control: {
 		object: 'nuci.rp-pppoe-server',
 		method: 'service',
-		args: { target: 'server', action: 'restart' },
+		args: { action: 'restart' },
 	},
 	config: {
 		name: 'pppoe',

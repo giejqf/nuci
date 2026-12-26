@@ -28,7 +28,7 @@ function status(ctx) {
 		errors: diagnostics(data.errors),
 		warnings: diagnostics(data.warnings),
 		version: type(data.version) == 'string' ? data.version : null,
-		enabled: length(glob(`${c.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
 		job: job_status(c, NAME),
 		check: job_status(c, NAME + '-check'),
 	};
@@ -50,10 +50,10 @@ function service(ctx, action, timeout) {
 
 function check(ctx, domain) {
 	if (type(domain) != 'string' || length(domain) > 253 ||
-		!match(domain, /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/))
+		!match(domain, /^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$/s))
 		return STATUS.INVALID_ARGUMENT;
 	for (let label in split(domain, '.'))
-		if (length(label) < 1 || length(label) > 63 || !match(label, /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/))
+		if (length(label) < 1 || length(label) > 63 || !match(label, /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/s))
 			return STATUS.INVALID_ARGUMENT;
 	return start(context(ctx), NAME + '-check', [ INIT, 'check', domain ]);
 }

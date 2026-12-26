@@ -7,6 +7,8 @@ export interface Provider {
 	name: string;
 	ipv4: boolean;
 	ipv6: boolean;
+	/** Placeholders of its update URL to fill in: USERNAME, PASSWORD. */
+	needs?: string[];
 }
 export interface ServiceStatus {
 	running: boolean;

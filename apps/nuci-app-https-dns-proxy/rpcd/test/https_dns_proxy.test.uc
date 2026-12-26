@@ -22,6 +22,9 @@ function ctx(root, replies, spawned) {
 				doh_server: [ '127.0.0.1#5053', '127.0.0.1#5054' ],
 			},
 			lan: { '.type': 'dhcp' },
+		}, 'https-dns-proxy': {
+			a: { '.type': 'https-dns-proxy', listen_port: '5053' },
+			b: { '.type': 'https-dns-proxy' },
 		} }),
 		spawn: (argv) => { push(spawned ?? [], argv); return 0; },
 	};
@@ -38,7 +41,7 @@ test('status: instances from the procd command lines, dnsmasq servers, boot stat
 		[ 'https://dns.google/dns-query', '127.0.0.1', 5054, false ],
 	]);
 	eq(s.instances[0].bootstrap, '1.1.1.1,1.0.0.1,2606:4700:4700::1111,2606:4700:4700::1001');
-	eq(s.dnsmasq, [ { section: 'cfg01411c', doh_servers: [ '127.0.0.1#5053', '127.0.0.1#5054' ], noresolv: true } ]);
+	eq(s.dnsmasq, [ { section: 'cfg01411c', doh_servers: [ '127.0.0.1#5053', '127.0.0.1#5054' ], stale: [], noresolv: true } ]);
 	eq(s.job, { name: 'https-dns-proxy', running: false });
 });
 
@@ -46,6 +49,8 @@ test('status: stopped and disabled', () => {
 	let s = status(ctx('empty', { 'service.list': {} }));
 
 	eq([ s.enabled, s.running, s.force_dns, s.instances ], [ false, false, false, [] ]);
+	// dnsmasq must not keep forwarding to a proxy that is not there.
+	eq(s.dnsmasq[0].stale, [ '127.0.0.1#5053', '127.0.0.1#5054' ]);
 });
 
 test('service: fixed command lines per action, nothing else', () => {
@@ -56,11 +61,12 @@ test('service: fixed command lines per action, nothing else', () => {
 	service(c, 'enable');
 	eq(spawned, [
 		[ RUNNER, 'https-dns-proxy', '/etc/init.d/https-dns-proxy', 'stop' ],
-		[ RUNNER, 'https-dns-proxy', '/bin/sh', '-c', '/etc/init.d/https-dns-proxy enable && /etc/init.d/https-dns-proxy start' ],
+		[ RUNNER, 'https-dns-proxy', '/etc/init.d/https-dns-proxy', 'enable' ],
 	]);
 	eq(service(c, 'reboot'), 2);
 	eq(service(c, 'toString'), 2);
 	eq(service(c, null), 2);
+	eq(service(c, 'start\nreboot'), 2);
 	eq(length(spawned), 2);
 });
 

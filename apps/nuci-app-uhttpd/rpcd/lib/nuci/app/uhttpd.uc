@@ -15,7 +15,7 @@ const NAME = 'uhttpd';
 const INIT = '/etc/init.d/uhttpd';
 const DEFAULT_CERT = '/etc/uhttpd.crt';
 const DEFAULT_KEY = '/etc/uhttpd.key';
-const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/;
+const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/s;
 const GENERATORS = [ '/usr/sbin/px5g', '/usr/bin/openssl' ];
 
 const OIDS = {
@@ -108,8 +108,8 @@ function hex(s) {
 function time_of(s, el) {
 	let t = content(s, el);
 	let m = (el.tag == 0x17)
-		? match(t, /^([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/)
-		: match(t, /^([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/);
+		? match(t, /^([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/s)
+		: match(t, /^([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})Z$/s);
 
 	if (!m)
 		return null;
@@ -170,10 +170,10 @@ function parse_cert(data) {
 		return null;
 
 	let der = data;
-	let pem = match(data, /-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----/);
+	let pem = match(data, /-----BEGIN CERTIFICATE-----([^-]+)-----END CERTIFICATE-----/s);
 
 	if (pem)
-		der = b64dec(replace(pem[1], /\s+/g, ''));
+		der = b64dec(replace(pem[1], /\s+/gs, ''));
 	else if (index(data, '-----BEGIN') >= 0)
 		return null;
 
@@ -195,7 +195,7 @@ function parse_cert(data) {
 	return {
 		format: pem ? 'pem' : 'der',
 		// without the sign byte DER adds to a positive serial with the top bit set
-		serial: replace(hex(content(der, f[0])), /^00([89a-f])/, '$1'),
+		serial: replace(hex(content(der, f[0])), /^00([89a-f])/s, '$1'),
 		subject,
 		issuer,
 		self_signed: subject == issuer,
@@ -209,7 +209,7 @@ function parse_cert(data) {
 function generator(c) {
 	for (let g in GENERATORS)
 		if (access(c.root + g, 'x'))
-			return replace(g, /^.*\//, '');
+			return replace(g, /^.*\//s, '');
 
 	return null;
 }

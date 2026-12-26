@@ -2,24 +2,24 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Reload adblock when its uci config is applied: adblock itself only reacts
-# to interface events. No daemon: only a procd reload trigger.
+# to interface events. No daemon: a procd reload trigger that runs a short
+# job in the background, because adblock may have to finish a run first.
 
 START=99
 USE_PROCD=1
 
 start_service() {
-	# A short-lived instance keeps the service (and its trigger) registered.
+	local command=/bin/true
+	[ "$1" = apply ] && command=/usr/libexec/nuci/adblock-apply
+
+	# A short-lived instance also keeps the service (and its trigger) registered.
 	procd_open_instance
-	procd_set_param command /bin/true
+	procd_set_param command "$command"
 	procd_close_instance
 }
 
 reload_service() {
-	# Turning adblock on in the UI also lets it start at boot.
-	if [ "$(uci -q get adblock.global.adb_enabled)" = 1 ] && ! /etc/init.d/adblock enabled; then
-		/etc/init.d/adblock enable
-	fi
-	/etc/init.d/adblock reload
+	rc_procd start_service apply
 }
 
 service_triggers() {

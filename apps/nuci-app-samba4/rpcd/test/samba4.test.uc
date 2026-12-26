@@ -88,7 +88,9 @@ test('service: validates strict action allowlist', () => {
 			service(ctx, a);
 		eq(length(spawned), 6);
 		eq(spawned[0], [ RUNNER, 'samba4', '/etc/init.d/samba4', 'start' ]);
-		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		for (let a in [ 'invalid', 'start\nreboot', '', null ])
+			eq(service(ctx, a), STATUS.INVALID_ARGUMENT);
+		eq(length(spawned), 6);
 	});
 });
 

@@ -26,9 +26,9 @@ const LOG_SCAN = 1500;
 const LOG_LINES = 80;
 const MAX_CLIENTS = 100;
 
-const INSTANCE_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
-const FILE_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}\.(ovpn|conf|crt|cer|pem|key|crl|dh|auth|pass)$/;
-const CONFIG_RE = /\.(ovpn|conf)$/;
+const INSTANCE_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/s;
+const FILE_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}\.(ovpn|conf|crt|cer|pem|key|crl|dh|auth|pass)$/s;
+const CONFIG_RE = /\.(ovpn|conf)$/s;
 const SECRET_TAGS = [ 'key', 'tls-auth', 'tls-crypt', 'tls-crypt-v2', 'secret', 'pkcs12', 'auth-user-pass', 'http-proxy-user-pass' ];
 const HIDDEN = '# nuci: contents hidden, kept as is';
 const GENKEY_KINDS = [ 'tls-crypt', 'secret' ];
@@ -40,8 +40,8 @@ const ACTIONS = {
 	start: [ INIT, 'start' ],
 	stop: [ INIT, 'stop' ],
 	restart: [ INIT, 'restart' ],
-	enable: [ '/bin/sh', '-c', `${INIT} enable && ${INIT} start` ],
-	disable: [ '/bin/sh', '-c', `${INIT} stop; ${INIT} disable` ],
+	enable: [ INIT, 'enable' ],
+	disable: [ INIT, 'disable' ],
 };
 
 function is_true(v) {
@@ -55,13 +55,13 @@ function first_word(v) {
 	if (type(v) != 'string')
 		return null;
 
-	return split(trim(v), /[[:space:]]+/)[0];
+	return split(trim(v), /[[:space:]]+/s)[0];
 }
 
 // ---- log ------------------------------------------------------------------
 
 // logread: "Tue Oct 27 00:47:27 2026 daemon.notice openvpn(cli)[6095]: text"
-const LOG_RE = /^([A-Za-z]{3} +[A-Za-z]{3} +[0-9]+ [0-9:]{8} [0-9]{4}) [a-z0-9.]+ openvpn\(([^)]+)\)\[([0-9]+)\]: (.*)$/;
+const LOG_RE = /^([A-Za-z]{3} +[A-Za-z]{3} +[0-9]+ [0-9:]{8} [0-9]{4}) [a-z0-9.]+ openvpn\(([^)]+)\)\[([0-9]+)\]: (.*)$/s;
 
 function parse_log(text) {
 	let out = [];
@@ -81,32 +81,36 @@ function read_log(c) {
 }
 
 // What the log says about one process: up (initialisation completed since
-// the last restart), the tunnel device and address, and the last error.
+// the last restart; null when no line tells), the tunnel device and address,
+// and the last error.
 function digest(entries) {
-	let r = { up: false, device: null, address: null, error: null };
+	let r = { up: null, device: null, address: null, error: null };
 
 	for (let e in entries) {
 		let m;
 
-		if (match(e.text, /^Initialization Sequence Completed/)) {
+		if (match(e.text, /^Initialization Sequence Completed/s)) {
 			r.up = true;
 			r.error = null;
 		}
-		else if (match(e.text, /^(SIGUSR1|SIGHUP|SIGTERM|SIGINT)\[/) || match(e.text, /^Restart pause/)) {
+		else if (match(e.text, /^(OpenVPN [0-9]|Restart pause)/s) || match(e.text, /^(SIGUSR1|SIGHUP|SIGTERM|SIGINT)\[/s)) {
 			r.up = false;
 		}
-		else if ((m = match(e.text, /^TUN\/TAP device (\S+) opened/)))
-			r.device = m[1];
-		else if ((m = match(e.text, /^net_addr_v4_add: (\S+) dev (\S+)/))) {
-			r.address = m[1];
+		else if ((m = match(e.text, /^(TUN\/TAP|DCO) device (\S+) opened/s)))
 			r.device = m[2];
+		else if ((m = match(e.text, /^net_addr_v([46])_add: (\S+) dev (\S+)/s))) {
+			// the IPv4 address when the tunnel has both
+			if (m[1] == '4' || r.address == null)
+				r.address = m[2];
+
+			r.device = m[3];
 		}
-		else if (match(e.text, /^Exiting due to fatal error/)) {
+		else if (match(e.text, /^Exiting due to fatal error/s)) {
 			// the line before it says why
 			r.error ??= e.text;
 			r.up = false;
 		}
-		else if (match(e.text, /^(Options error|Cannot |RESOLVE: Cannot|AUTH_FAILED|TLS Error|TLS handshake failed|.*ERROR:)/)) {
+		else if (match(e.text, /^(Options error|Cannot |RESOLVE: Cannot|AUTH_FAILED|TLS Error|TLS handshake failed|.*ERROR:)/s)) {
 			r.error = (length(e.text) > 200) ? substr(e.text, 0, 200) : e.text;
 			r.up = false;
 		}
@@ -135,20 +139,26 @@ function instance_log(ctx, name) {
 function status_path(c, name) {
 	let p = first_word(c.uci?.get('openvpn', name, 'status'));
 
-	if (type(p) != 'string' || !match(p, /^\/(var\/run|tmp|var\/log)\/[A-Za-z0-9_.\/-]+$/) || index(p, '..') >= 0)
+	if (type(p) != 'string' || !match(p, /^\/(var\/run|tmp|var\/log)\/[A-Za-z0-9_.\/-]+$/s) || index(p, '..') >= 0)
 		p = `/var/run/openvpn.${name}.status`;
 
 	return p;
 }
 
+// OpenVPN 2.7 writes the socket kind before the address: "udp4:192.0.2.7:1194".
+function peer_address(v) {
+	return replace(v ?? '', /^(udp|tcp)[46]?(-server)?:/s, '');
+}
+
 // status-version 1 (default): a "Common Name,Real Address,Bytes Received,
-// Bytes Sent,Connected Since" table; versions 2 and 3: CLIENT_LIST rows.
+// Bytes Sent,Connected Since" table and a routing table with the tunnel
+// addresses; versions 2 and 3: CLIENT_LIST rows.
 function parse_clients(text) {
-	let out = [];
-	let in_list = false;
+	let out = [], by_peer = {};
+	let table = null;
 
 	for (let l in lines(text)) {
-		l = replace(l, /\r$/, '');
+		l = replace(l, /\r$/s, '');
 
 		let f;
 
@@ -159,29 +169,31 @@ function parse_clients(text) {
 				continue;
 
 			push(out, {
-				name: f[1] ?? '', address: f[2] ?? '', virtual_address: (f[3] != '') ? f[3] : null,
+				name: f[1] ?? '', address: peer_address(f[2]), virtual_address: (f[3] != '') ? f[3] : null,
 				rx: +(f[5] ?? 0), tx: +(f[6] ?? 0), since: f[7] ?? '',
 			});
 			continue;
 		}
 
-		if (l == 'OpenVPN CLIENT LIST')
-			continue;
-
-		if (substr(l, 0, 12) == 'Common Name,') {
-			in_list = true;
+		if (substr(l, 0, 12) == 'Common Name,' || substr(l, 0, 16) == 'Virtual Address,') {
+			table = substr(l, 0, 6);
 			continue;
 		}
 
-		if (l == 'ROUTING TABLE' || l == 'GLOBAL STATS' || l == 'END')
-			in_list = false;
+		if (index(l, ',') < 0)
+			table = null;
 
-		if (in_list) {
-			f = split(l, ',');
+		if (!table)
+			continue;
 
-			if (length(f) >= 5)
-				push(out, { name: f[0], address: f[1], virtual_address: null, rx: +f[2], tx: +f[3], since: f[4] });
+		f = split(l, ',');
+
+		if (table == 'Common' && length(f) >= 5) {
+			by_peer[f[1]] = { name: f[0], address: peer_address(f[1]), virtual_address: null, rx: +f[2], tx: +f[3], since: f[4] };
+			push(out, by_peer[f[1]]);
 		}
+		else if (table == 'Virtua' && by_peer[f[2]])
+			by_peer[f[2]].virtual_address ??= f[0];
 	}
 
 	return slice(out, 0, MAX_CLIENTS);
@@ -207,6 +219,45 @@ function missing_files(c, name) {
 	}
 
 	return out;
+}
+
+// The log is a small ring buffer, so the lines of a tunnel that came up long
+// ago are gone. The kernel still knows its device and address.
+function kernel_state(c, name, pid) {
+	let device = null;
+
+	// a tun/tap file descriptor names its device; the data channel in the
+	// kernel (DCO) has none, so there the configured name has to do
+	for (let f in glob(`${c.root}/proc/${pid}/fdinfo/*`) ?? []) {
+		let m = match(readfile(f, 1024) ?? '', /iff:[ \t]*([A-Za-z0-9_.-]+)/s);
+
+		if (m)
+			device = m[1];
+	}
+
+	if (!device) {
+		let dev = first_word(c.uci?.get('openvpn', name, 'dev'));
+
+		if (type(dev) == 'string' && length(dev) <= 15 && match(dev, /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/s) &&
+		    exists(c, `/sys/class/net/${dev}`))
+			device = dev;
+	}
+
+	if (!device)
+		return { device: null, address: null };
+
+	let address = null, v6 = null;
+
+	for (let l in lines(c.run([ '/sbin/ip', '-o', 'addr', 'show', 'dev', device ]) ?? '')) {
+		let m = match(l, / inet(6?) ([0-9a-f:.]+\/[0-9]+) .*scope global/s);
+
+		if (m && m[1] == '')
+			address ??= m[2];
+		else if (m)
+			v6 ??= m[2];
+	}
+
+	return { device, address: address ?? v6 };
 }
 
 function status(ctx) {
@@ -236,7 +287,19 @@ function status(ctx) {
 		let own = by_name[name] ?? [];
 
 		// the running process; a stopped instance is explained by its recent runs
-		let d = digest(running ? filter(own, e => e.pid == pid) : own);
+		let logged = running ? filter(own, e => e.pid == pid) : own;
+		let d = digest(logged);
+
+		if (running && (d.up == null || (d.up && !d.address))) {
+			let k = kernel_state(c, name, pid);
+
+			d.device ??= k.device;
+			d.address ??= k.address;
+
+			if (k.address)
+				d.up = true;
+		}
+
 		let enabled = false;
 
 		if (is_uci) {
@@ -249,7 +312,7 @@ function status(ctx) {
 			enabled: is_uci ? enabled : true,
 			running,
 			pid,
-			state: running ? ((d.up) ? 'up' : (length(own) ? 'starting' : 'running')) : 'stopped',
+			state: running ? (d.up ? 'up' : ((d.up == false || length(logged)) ? 'starting' : 'running')) : 'stopped',
 			device: running ? d.device : null,
 			address: running ? d.address : null,
 			error: d.up ? null : d.error,
@@ -276,7 +339,7 @@ function status(ctx) {
 	let files = {};
 
 	for (let f in lsdir(c.root + DIR) ?? []) {
-		let m = match(f, /^(.+)\.conf$/);
+		let m = match(f, /^(.+)\.conf$/s);
 
 		if (m && match(f, FILE_RE))
 			files[m[1]] = true;
@@ -287,7 +350,7 @@ function status(ctx) {
 			push(out, describe(n, false));
 
 	return {
-		enabled: length(glob(`${c.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
 		running: length(filter(out, i => i.running)) > 0,
 		autostart: c.uci?.get('openvpn', 'globals', 'autostart') != '0',
 		instances: out,
@@ -335,6 +398,9 @@ function is_config(name) {
 	return match(name, CONFIG_RE) != null;
 }
 
+// The line that ends an inline <tag> block.
+const closing = (tag) => regexp(`^[[:space:]]*</${tag}>[[:space:]]*$`, 's');
+
 // The bodies of the inline blocks that hold secrets, by tag (in file order).
 function secret_bodies(text) {
 	let out = {};
@@ -342,7 +408,7 @@ function secret_bodies(text) {
 
 	for (let l in split(text, '\n')) {
 		if (tag) {
-			if (match(l, regexp(`^[[:space:]]*</${tag}>[[:space:]]*$`))) {
+			if (match(l, closing(tag))) {
 				(out[tag] ??= []);
 				push(out[tag], body);
 				tag = null;
@@ -353,7 +419,7 @@ function secret_bodies(text) {
 			continue;
 		}
 
-		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/);
+		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/s);
 
 		if (m && (m[1] in SECRET_TAGS)) {
 			tag = m[1];
@@ -375,7 +441,7 @@ function mask(text) {
 
 	for (let l in split(text, '\n')) {
 		if (tag) {
-			if (match(l, regexp(`^[[:space:]]*</${tag}>[[:space:]]*$`))) {
+			if (match(l, closing(tag))) {
 				push(out, HIDDEN, l);
 				tag = null;
 			}
@@ -385,7 +451,7 @@ function mask(text) {
 
 		push(out, l);
 
-		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/);
+		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/s);
 
 		if (m && (m[1] in SECRET_TAGS))
 			tag = m[1];
@@ -411,13 +477,13 @@ function unmask(text, old) {
 
 		push(out, l);
 
-		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/);
+		let m = match(l, /^[[:space:]]*<([A-Za-z0-9-]+)>[[:space:]]*$/s);
 
 		if (!m || !(m[1] in SECRET_TAGS))
 			continue;
 
 		let tag = m[1];
-		let close = regexp(`^[[:space:]]*</${tag}>[[:space:]]*$`);
+		let close = closing(tag);
 		let j = i + 1;
 
 		while (j < length(src) && !match(src[j], close))
@@ -541,7 +607,7 @@ function file_write(ctx, name, content) {
 	if (st != null && st.type != 'file')
 		return STATUS.INVALID_ARGUMENT;
 
-	content = replace(content, /\r\n/g, '\n');
+	content = replace(content, /\r\n/gs, '\n');
 
 	if (is_config(name)) {
 		content = unmask(content, (st != null) ? readfile(`${c.root}${DIR}/${name}`) : null);
@@ -580,7 +646,7 @@ function file_delete(ctx, name) {
 function genkey(ctx, name, kind) {
 	let c = context(ctx);
 
-	if (!valid_file(name) || !match(name, /\.key$/) || !(kind in GENKEY_KINDS))
+	if (!valid_file(name) || !match(name, /\.key$/s) || !(kind in GENKEY_KINDS))
 		return STATUS.INVALID_ARGUMENT;
 
 	let path = `${c.root}${DIR}/${name}`;

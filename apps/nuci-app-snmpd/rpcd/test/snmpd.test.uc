@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { mkdir, mkdtemp, symlink, writefile } from 'fs';
+import { mkdir, mkdtemp, symlink, unlink, writefile } from 'fs';
 import { test, eq, done } from 'harness';
 import { ubus_stub } from 'stubs';
 import { STATUS } from 'nuci.rpc';
@@ -15,7 +15,7 @@ function with_root(name, fn) {
 	mkdir(dir + '/etc/rc.d', 0o755);
 	mkdir(dir + '/lib', 0o755);
 	mkdir(dir + '/lib/apk', 0o755);
-	mkdir(dir + '/lib/apk/db', 0o755);
+	mkdir(dir + '/lib/apk/packages', 0o755);
 	mkdir(dir + '/usr', 0o755);
 	mkdir(dir + '/usr/sbin', 0o755);
 	mkdir(dir + '/usr/share', 0o755);
@@ -23,9 +23,11 @@ function with_root(name, fn) {
 	mkdir(dir + '/usr/share/snmp/mibs', 0o755);
 	writefile(dir + '/etc/init.d/snmpd', '#!/bin/sh\n');
 	writefile(dir + '/usr/sbin/snmpd', 'bin');
-	writefile(dir + '/lib/apk/db/installed', 'P:snmpd-ssl\nV:5.9.4-r6\n\n');
+	writefile(dir + '/lib/apk/packages/snmpd-ssl.list', '/usr/sbin/snmpd\n');
 	writefile(dir + '/usr/share/snmp/mibs/SNMPv2-MIB.txt', 'SNMPv2-MIB DEFINITIONS ::= BEGIN\nEND\n');
-	writefile(dir + '/usr/share/snmp/mibs/README.txt', 'ignore\n');
+	// Definitions the MIB files import; not every name ends in "MIB".
+	writefile(dir + '/usr/share/snmp/mibs/SNMPv2-SMI.txt', 'SNMPv2-SMI DEFINITIONS ::= BEGIN\nEND\n');
+	writefile(dir + '/usr/share/snmp/mibs/.index', 'ignore\n');
 	symlink('/etc/passwd', dir + '/usr/share/snmp/mibs/BAD-MIB.txt');
 	symlink('../init.d/snmpd', dir + '/etc/rc.d/S99snmpd');
 	let err = null;
@@ -52,7 +54,9 @@ test('status: reports procd state, SSL/v3 support and regular MIB files only', (
 		eq(st.running, true);
 		eq(st.pid, 1610);
 		eq(st.has_ssl_v3, true);
-		eq(st.mibs, [ 'SNMPv2-MIB.txt' ]);
+		eq(st.mibs, [ 'SNMPv2-MIB.txt', 'SNMPv2-SMI.txt' ]);
+		unlink(root + '/lib/apk/packages/snmpd-ssl.list');
+		eq(status({ root, ubus }).has_ssl_v3, false);
 	});
 });
 
@@ -62,7 +66,12 @@ test('mib: downloads valid regular MIB files and rejects traversal or symlinks',
 		eq(res.name, 'SNMPv2-MIB.txt');
 		eq(res.truncated, false);
 		eq(mib({ root }, '../etc/passwd'), STATUS.INVALID_ARGUMENT);
-		eq(mib({ root }, 'README.txt'), STATUS.INVALID_ARGUMENT);
+		eq(mib({ root }, 'SNMPv2-SMI.txt').truncated, false);
+		eq(mib({ root }, '.index'), STATUS.INVALID_ARGUMENT);
+		eq(mib({ root }, 'a/b.txt'), STATUS.INVALID_ARGUMENT);
+		eq(mib({ root }, 'a..txt'), STATUS.INVALID_ARGUMENT);
+		eq(mib({ root }, 'SNMPv2-MIB.txt\nx.txt'), STATUS.INVALID_ARGUMENT);
+		eq(mib({ root }, '../x\nSNMPv2-MIB.txt'), STATUS.INVALID_ARGUMENT);
 		eq(mib({ root }, 'BAD-MIB.txt'), STATUS.PERMISSION_DENIED);
 		eq(mib({ root }, 'MISSING-MIB.txt'), STATUS.NOT_FOUND);
 	});
@@ -82,7 +91,8 @@ test('service: validates strict action allowlist', () => {
 			service(ctx, a);
 		eq(length(spawned), 6);
 		eq(spawned[0], [ RUNNER, 'snmpd', '/etc/init.d/snmpd', 'start' ]);
-		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		for (let a in [ 'invalid', 'start\nstop' ])
+			eq(service(ctx, a), STATUS.INVALID_ARGUMENT);
 	});
 });
 

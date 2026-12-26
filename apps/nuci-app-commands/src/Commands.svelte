@@ -1,114 +1,123 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	System → Custom commands (ADR-0011): definitions are uci nuci_commands (staged
+	in the host), runs are bounded jobs of nuci.commands. Defining and running are
+	separate permissions.
+-->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
+	import { Download, Play, ScrollText } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, TextField, Toggle, Modal, poll } from '@nuci/ui';
+	import {
+		Alert,
+		Badge,
+		Button,
+		Fields,
+		Form,
+		formatDateTime,
+		getNuciContext,
+		Loading,
+		Modal,
+		Output,
+		poll,
+		Section,
+		SectionList,
+		TextArea,
+		TextField,
+		Toggle,
+		validators,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { commandsApi, type Job } from './api';
-	import { idOk, pathOk, parseArgs } from './validate';
+	import { argsError, commandLine, idError, pathError, toArgs } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(commandsApi(host)),
-		canEdit = $derived(host.uci.canWrite('nuci_commands')),
-		canRun = $derived(host.hasAccess('nuci-commands-run', 'write'));
-	let error = $state(''),
-		busy = $state(false),
-		open = $state(false),
-		editing = $state<string | null>(null),
-		id = $state(''),
-		name = $state(''),
-		executable = $state(''),
-		args = $state('[]'),
-		param = $state(false),
-		timeout = $state('30'),
-		dialogError = $state(''),
-		extra = $state('[]'),
-		selected = $state(''),
-		job = $state<Job | null>(null);
+	const uci = getNuciContext().uci;
+	const api = $derived(commandsApi(host));
+	const canEdit = $derived(host.uci.canWrite('nuci_commands'));
+	const canRun = $derived(host.hasAccess('nuci-commands-run', 'write'));
+
+	let error = $state('');
+	let busy = $state(false);
+	/** The command whose last run is shown. */
+	let selected = $state('');
+	let job = $state<Job | null>(null);
+	/** The command waiting for its additional arguments. */
+	let asking = $state('');
+	let askOpen = $state(false);
+	let extra = $state('');
+	let askForm = $state<{ reveal(): boolean }>();
+
+	const ids = $derived(uci.sections('nuci_commands', 'command').map((s) => s['.name']));
+	const get = (id: string, option: string) => uci.get('nuci_commands', id, option);
+	const text = (v: unknown) => (typeof v === 'string' ? v : '');
+	const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+	const title = (id: string) => text(get(id, 'name')) || id;
+	const lineOf = (id: string) => commandLine(text(get(id, 'executable')), list(get(id, 'args')));
+
+	/** The router runs the applied definition, not the edited one. */
+	const changed = (id: string) =>
+		['executable', 'args', 'param', 'timeout'].some(
+			(key) =>
+				JSON.stringify(get(id, key)) !==
+				JSON.stringify(host.uci.getBase('nuci_commands', id, key)),
+		);
+	const pending = $derived(ids.some(changed));
 	const working = $derived(busy || uci.busy || !!job?.running);
-	const pending = $derived(
-		uci
-			.sections('nuci_commands', 'command')
-			.some((s) =>
-				['name', 'executable', 'args', 'param', 'timeout'].some(
-					(k) =>
-						JSON.stringify(uci.get('nuci_commands', s['.name'], k)) !==
-						JSON.stringify(host.uci.getBase('nuci_commands', s['.name'], k)),
-				),
-			),
-	);
-	const scalar = (v: unknown) => (typeof v === 'string' ? v : '');
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+
 	async function refresh() {
-		if (selected)
-			try {
-				job = await api.status(selected);
-			} catch (e) {
-				error = String(e);
-			}
+		const id = selected;
+		if (!id) return;
+		try {
+			const state = await api.status(id);
+			if (id === selected) job = state;
+		} catch (e) {
+			error = message(e);
+		}
 	}
+
 	onMount(() => {
-		void host.uci.load('nuci_commands').catch((e: unknown) => (error = String(e)));
-		return poll(refresh, 1500);
+		host.uci.load('nuci_commands').catch((e: unknown) => (error = message(e)));
+		// A finished job does not change any more: its output is up to 64 KiB.
+		return poll(async () => (job && !job.running ? undefined : refresh()), 1500);
 	});
-	function edit(key: string | null) {
-		editing = key;
-		const s = key ? uci.getSection('nuci_commands', key) : undefined;
-		id = key ?? '';
-		name = scalar(s?.name);
-		executable = scalar(s?.executable);
-		args = JSON.stringify(s?.args ?? []);
-		param = s?.param === '1';
-		timeout = scalar(s?.timeout) || '30';
-		dialogError = '';
-		open = true;
+
+	function show(id: string) {
+		selected = id;
+		job = null;
+		void refresh();
 	}
-	function done() {
-		if (!canEdit) {
-			open = false;
-			return;
-		}
-		const a = parseArgs(args);
-		if (
-			!idOk(id) ||
-			!pathOk(executable) ||
-			!a ||
-			!/^\d{1,3}$/.test(timeout) ||
-			Number(timeout) < 1 ||
-			Number(timeout) > 300 ||
-			(id !== editing && uci.getSection('nuci_commands', id))
-		) {
-			dialogError = t('commands.invalid');
-			return;
-		}
-		const values = { name, executable, args: a, param: param ? '1' : '0', timeout };
-		if (!editing) uci.add('nuci_commands', 'command', id, values);
-		else if (id !== editing) {
-			const old = uci.getSection('nuci_commands', editing);
-			const opts: Record<string, string | string[]> = {};
-			for (const [k, v] of Object.entries(old ?? {}))
-				if (!k.startsWith('.') && (typeof v === 'string' || Array.isArray(v))) opts[k] = v;
-			uci.remove('nuci_commands', editing);
-			uci.add('nuci_commands', 'command', id, { ...opts, ...values });
-		} else for (const [k, v] of Object.entries(values)) uci.set('nuci_commands', editing, k, v);
-		open = false;
+
+	function start(id: string) {
+		if (get(id, 'param') !== '1') return void run(id, []);
+		asking = id;
+		extra = '';
+		askOpen = true;
 	}
-	async function run(key: string, allow: boolean) {
-		const a = allow ? parseArgs(extra) : [];
-		if (!a) {
-			error = t('commands.invalid');
-			return;
-		}
+
+	function confirmRun() {
+		if (!askForm?.reveal()) return;
+		askOpen = false;
+		void run(asking, toArgs(extra));
+	}
+
+	async function run(id: string, args: string[]) {
 		busy = true;
 		error = '';
+		selected = id;
+		job = null;
 		try {
-			selected = key;
-			job = await api.run(key, a);
+			job = await api.run(id, args);
 		} catch (e) {
-			error = String(e);
+			selected = '';
+			error = t('commands.refused', { error: message(e) });
 		} finally {
 			busy = false;
 		}
 	}
+
 	function download() {
 		if (!job) return;
 		const url = URL.createObjectURL(
@@ -122,115 +131,183 @@
 	}
 </script>
 
-<Section title={t('commands.nav')} description={t('commands.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !canEdit}<p>{t('commands.read_only')}</p>{/if}{#if !canRun}<p>
-			{t('commands.no_run')}
-		</p>{/if}
-	{#if pending}<p role="status">{t('commands.apply')}</p>{/if}
-	<div data-testid="cmd-config">
-		<button
-			type="button"
-			class="btn btn-sm"
-			disabled={!canEdit || working}
-			onclick={() => edit(null)}
-			data-testid="cmd-add">{t('commands.add')}</button
-		>
-		<TextField
-			label={t('commands.extra')}
-			bind:value={extra}
-			readonly={!canRun || working}
-			testid="cmd-extra"
+{#if !canEdit && !canRun}<Alert>{t('ui.readonly')}</Alert>
+{:else if !canEdit}<Alert>{t('commands.read_only')}</Alert>
+{:else if !canRun}<Alert>{t('commands.no_run')}</Alert>{/if}
+{#if error}<Alert kind="error" testid="cmd-error">{error}</Alert>{/if}
+{#if pending && canRun}<Alert>{t('commands.apply')}</Alert>{/if}
+
+<Section title={t('commands.list')} description={t('commands.help')} testid="cmd-config">
+	{#if uci.isLoaded('nuci_commands')}
+		<SectionList
+			config="nuci_commands"
+			type="command"
+			testid="cmd"
+			columns={[
+				{ option: 'name', label: t('commands.name'), format: (_, id) => title(id) },
+				{
+					option: 'executable',
+					label: t('commands.line'),
+					mono: true,
+					format: (_, id) => lineOf(id),
+				},
+				{
+					option: 'timeout',
+					label: t('commands.timeout'),
+					format: (v) => t('commands.seconds', { n: text(v) || '30' }),
+				},
+			]}
+			named={{
+				label: t('commands.id'),
+				description: t('commands.id_help'),
+				placeholder: 'disk_report',
+				validate: idError,
+			}}
+			defaults={{ param: '0', timeout: '30' }}
+			addLabel={t('commands.add')}
+			editTitle={t('commands.editor')}
+			empty={t('commands.empty')}
+			editor={definition}
+			rowActions={actions}
 		/>
-		<div class="overflow-x-auto">
-			<table class="table">
-				<thead
-					><tr
-						><th>{t('commands.name')}</th><th>{t('commands.executable')}</th><th
-							>{t('commands.run')}</th
-						></tr
-					></thead
-				><tbody>
-					{#each uci.sections('nuci_commands', 'command') as s (s['.name'])}<tr
-							data-testid={`cmd-row-${s['.name']}`}
-							><td>{scalar(s.name) || s['.name']}</td><td class="font-mono"
-								>{scalar(s.executable)}</td
-							><td
-								><div class="flex flex-wrap gap-1">
-									<button
-										type="button"
-										class="btn btn-xs"
-										disabled={!canRun || working || pending}
-										onclick={() => run(s['.name'], s.param === '1')}
-										data-testid={`cmd-run-${s['.name']}`}
-										>{t('commands.run')}</button
-									><button
-										type="button"
-										class="btn btn-xs"
-										onclick={() => edit(s['.name'])}
-										data-testid={`cmd-edit-${s['.name']}`}
-										>{t(canEdit ? 'commands.edit' : 'commands.view')}</button
-									><button
-										type="button"
-										class="btn btn-xs"
-										disabled={!canEdit || working}
-										onclick={() => uci.remove('nuci_commands', s['.name'])}
-										data-testid={`cmd-remove-${s['.name']}`}
-										>{t('commands.remove')}</button
-									>
-								</div></td
-							></tr
-						>
-					{:else}<tr><td colspan="3">{t('commands.empty')}</td></tr>{/each}
-				</tbody>
-			</table>
-		</div>
-	</div>
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
-{#if job}<Section title={t('commands.output')} description={t('commands.timeout_help')}>
-		{#if job.running}<p role="status">{t('commands.working')}</p>{:else if job.rc != null}<p
-				role="status"
-				data-testid="cmd-exit"
-			>
-				{t('commands.exit', { code: job.rc })}
-			</p>{/if}
-		<pre
-			class="max-h-96 overflow-auto whitespace-pre-wrap"
-			data-testid="cmd-output">{job.output}</pre>
-		{#if job.truncated}<p>{t('commands.truncated')}</p>{/if}
-		<button type="button" class="btn btn-sm" onclick={download} data-testid="cmd-download"
-			>{t('commands.download')}</button
+
+{#if selected}
+	<Section
+		title={t('commands.output', { name: title(selected) })}
+		description={t('commands.limits')}
+	>
+		{#snippet actions()}
+			{#if job?.running}
+				<Badge kind="info" testid="cmd-running">{t('commands.working')}</Badge>
+			{:else if job?.rc != null}
+				<Badge kind={job.rc === 0 ? 'success' : 'error'} testid="cmd-exit"
+					>{t('commands.exit', { code: job.rc })}</Badge
+				>
+			{/if}
+		{/snippet}
+		{#if job && (job.running || job.rc != null)}
+			{#if job.started}
+				<p class="text-base-content/70 text-sm">
+					{t('commands.started', { time: formatDateTime(job.started) })}
+				</p>
+			{/if}
+			{#if !job.running && job.truncated}
+				<Alert kind="warning">{t('commands.truncated')}</Alert>
+			{:else if job.rc === 137}
+				<Alert kind="warning">{t('commands.timed_out')}</Alert>
+			{/if}
+			<Output
+				wrap={false}
+				text={job.output}
+				label={t('commands.output', { name: title(selected) })}
+				empty={t('commands.no_output')}
+				testid="cmd-output"
+			/>
+			<div>
+				<Button
+					icon={Download}
+					disabled={job.running || !job.output}
+					onclick={download}
+					testid="cmd-download">{t('commands.download')}</Button
+				>
+			</div>
+		{:else if job}
+			<p class="text-base-content/70 text-sm" data-testid="cmd-never">
+				{t('commands.never')}
+			</p>
+		{:else}
+			<Loading />
+		{/if}
+	</Section>
+{/if}
+
+{#snippet actions(id: string)}
+	<Button
+		kind="ghost"
+		size="xs"
+		icon={ScrollText}
+		label={t('commands.show', { name: title(id) })}
+		onclick={() => show(id)}
+		testid="cmd-show-{id}"
+	/>
+	{#if canRun}
+		<Button
+			size="xs"
+			icon={Play}
+			disabled={working || changed(id)}
+			onclick={() => start(id)}
+			testid="cmd-run-{id}">{t('commands.run')}</Button
 		>
-	</Section>{/if}
-<Modal bind:open title={t('commands.editor')} testid="cmd-editor">
-	{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-	<TextField label={t('commands.id')} bind:value={id} readonly={!canEdit} testid="cmd-id" />
-	<TextField label={t('commands.name')} bind:value={name} readonly={!canEdit} testid="cmd-name" />
-	<TextField
-		label={t('commands.executable')}
-		bind:value={executable}
-		readonly={!canEdit}
-		testid="cmd-executable"
-	/>
-	<TextField label={t('commands.args')} bind:value={args} readonly={!canEdit} testid="cmd-args" />
-	<Toggle
-		label={t('commands.param')}
-		bind:checked={param}
-		readonly={!canEdit}
-		testid="cmd-param"
-	/>
-	<TextField
-		label={t('commands.timeout')}
-		bind:value={timeout}
-		readonly={!canEdit}
-		testid="cmd-timeout"
-	/>
-	{#snippet actions()}<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => (open = false)}
-			data-testid="cmd-cancel">{t('commands.cancel')}</button
-		><button type="button" class="btn btn-primary" onclick={done} data-testid="cmd-done"
-			>{t('commands.done')}</button
-		>{/snippet}
+	{/if}
+{/snippet}
+
+{#snippet definition(id: string)}
+	{@const at = `nuci_commands.${id}`}
+	<Fields>
+		<TextField label={t('commands.name')} uci="{at}.name" maxlength={120} testid="cmd-title" />
+		<TextField
+			label={t('commands.timeout')}
+			uci="{at}.timeout"
+			description={t('commands.timeout_help')}
+			validate={validators.all(validators.required, validators.integer(1, 300))}
+			testid="cmd-timeout"
+		/>
+		<TextField
+			label={t('commands.executable')}
+			uci="{at}.executable"
+			description={t('commands.executable_help')}
+			placeholder="/bin/df"
+			validate={validators.all(validators.required, pathError)}
+			testid="cmd-executable"
+		/>
+		<Toggle
+			label={t('commands.param')}
+			uci="{at}.param"
+			default={false}
+			description={t('commands.param_help')}
+			testid="cmd-param"
+		/>
+		<TextArea
+			label={t('commands.args')}
+			value={list(get(id, 'args')).join('\n')}
+			rows={4}
+			description={t('commands.args_help')}
+			validate={argsError}
+			readonly={!canEdit}
+			onchange={(v) => {
+				const args = toArgs(v);
+				if (!argsError(v)) uci.set('nuci_commands', id, 'args', args.length ? args : null);
+			}}
+			testid="cmd-args"
+		/>
+	</Fields>
+{/snippet}
+
+<Modal
+	bind:open={askOpen}
+	title={t('commands.run_title', { name: title(asking) })}
+	testid="cmd-ask"
+>
+	{#if askOpen}
+		<Form bind:this={askForm}>
+			<TextArea
+				label={t('commands.extra')}
+				bind:value={extra}
+				rows={4}
+				description={t('commands.extra_help', { line: lineOf(asking) })}
+				validate={argsError}
+				testid="cmd-extra"
+			/>
+		</Form>
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (askOpen = false)}>{t('ui.cancel')}</Button>
+		<Button kind="primary" icon={Play} onclick={confirmRun} testid="cmd-start"
+			>{t('commands.run')}</Button
+		>
+	{/snippet}
 </Modal>

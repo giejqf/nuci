@@ -12,15 +12,15 @@ function ctx(root, spawned) {
 	return { root: root ?? fixtures + '/root', spawn: (argv) => { push(spawned ?? [], argv); return 0; } };
 }
 
-test('status: runtime JSON of adblock 4.5.8 (recorded on 25.12.0)', () => {
+test('status: runtime JSON of adblock 4.5.11 (recorded on 25.12.7)', () => {
 	let s = status(ctx());
 
 	eq(s.state, 'enabled');
-	eq(s.blocked, 329899);
+	eq(s.blocked, 6200);
 	eq(s.feeds, [ 'adguard', 'adguard_tracking', 'certpl' ]);
-	eq(s.backend, 'dnsmasq (2.93-r1)');
-	eq(s.version, '4.5.8-r3');
-	eq(s.last_run, { mode: 'start', time: '2026-10-13 18:31:28', duration: 77 });
+	eq(s.backend, 'dnsmasq (2.93-r6)');
+	eq(s.version, '4.5.11-r2');
+	eq(s.last_run, { mode: 'reload', time: '2026-12-25 05:06:18', duration: 7 });
 	eq(s.autostart, true);
 	eq(s.job, { name: 'adblock', running: false });
 });
@@ -50,15 +50,17 @@ test('lists: domains without comments and blank lines', () => {
 });
 
 test('domains are validated', () => {
-	for (let d in [ 'example.com', 'ads.nuci-e2e.test', 'localhost', 'a_b.example', 'xn--bcher-kva.example' ])
+	for (let d in [ 'example.com', 'ads.nuci-e2e.test', 'localhost', 'xn--bcher-kva.example' ])
 		eq(valid_domain(d), true, d);
 
-	for (let d in [ '', 'Example.com', '-a.example', 'a-.example', 'a..b', '.a', 'a.', 'a b', 'a;reboot', '$(id)', 'a/b' ])
+	for (let d in [ '', 'Example.com', '-a.example', 'a-.example', 'a..b', '.a', 'a.', 'a b', 'a;reboot', '$(id)', 'a/b',
+		// Lines adblock skips, and text after a line break.
+		'a_b.example', '_dmarc.example', 'example.1', 'ads.example\nevil', 'ads.example\n' ])
 		eq(valid_domain(d), false, d);
 
-	let label = sprintf('%063d', 0);
-	eq(valid_domain(join('.', [ label, label, label ])), true);
-	eq(valid_domain(join('.', [ label, label, label, label ])), false); // 255 > 253
+	let label = sprintf('%063d', 0), word = replace(label, /0/gs, 'a');
+	eq(valid_domain(join('.', [ label, label, word ])), true);
+	eq(valid_domain(join('.', [ label, label, label, word ])), false); // 255 > 253
 	eq(valid_domain(label + '0.example'), false); // label > 63
 	eq(valid_domain(123), false);
 });
@@ -77,6 +79,8 @@ test('set_list writes the file and reloads adblock; bad input changes nothing', 
 	eq(spawned, [ [ RUNNER, 'adblock', '/etc/init.d/adblock', 'reload' ] ]);
 
 	eq(set_list(ctx(root), 'block', [ 'ok.example', 'bad;rm -rf /' ]), 2);
+	eq(set_list(ctx(root), 'block', [ 'ok.example\nsecond.example' ]), 2);
+	eq(set_list(ctx(root), 'block\n', [ 'ok.example' ]), 2);
 	eq(set_list(ctx(root), 'shadow', [ 'ok.example' ]), 2);
 	eq(set_list(ctx(root), 'block', 'ok.example'), 2);
 	eq(readfile(root + '/etc/adblock/adblock.blocklist'), 'ads.nuci-e2e.test\nb.example\n');
@@ -93,6 +97,8 @@ test('run and search start jobs with fixed argv', () => {
 	eq(run(ctx(null, spawned), 'stop; reboot'), 2);
 	eq(type(search(ctx(null, spawned), 'ads.nuci-e2e.test')), 'object');
 	eq(search(ctx(null, spawned), '-x'), 2);
+	eq(search(ctx(null, spawned), 'example.com\n-x'), 2);
+	eq(run(ctx(null, spawned), 'reload\nstop'), 2);
 	eq(spawned, [
 		[ RUNNER, 'adblock', '/etc/init.d/adblock', 'suspend' ],
 		[ RUNNER, 'adblock-search', '/etc/init.d/adblock', 'search', 'ads.nuci-e2e.test' ],

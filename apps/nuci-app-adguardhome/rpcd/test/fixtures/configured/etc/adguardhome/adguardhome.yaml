@@ -1,0 +1,13 @@
+http:
+  pprof:
+    port: 6060
+    enabled: false
+  address: 0.0.0.0:8053
+  session_ttl: 720h
+users:
+  - name: admin
+    password: $2a$10$synthetic
+dns:
+  bind_hosts:
+    - 127.0.0.1
+  port: 5353

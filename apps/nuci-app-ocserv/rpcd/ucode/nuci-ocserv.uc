@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { cursor } from 'uci';
 import { connect } from 'ubus';
 import { methods } from 'nuci.rpc';
 import {
@@ -19,7 +18,7 @@ return {
 	'nuci.ocserv': methods({
 		status: {
 			args: {},
-			call: () => status({ uci: cursor(), ubus: bus })
+			call: () => status({ ubus: bus })
 		},
 		template: {
 			args: {},

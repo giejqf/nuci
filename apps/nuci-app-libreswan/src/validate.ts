@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { validators } from '@nuci/ui';
+import { validators, type Validator } from '@nuci/ui';
 import raw from '../root/usr/share/nuci/libreswan/schema.json';
 export type Group = 'globals' | 'crypto_proposal' | 'tunnel';
 export interface Field {
@@ -99,49 +99,81 @@ export function rowOf(id: string, group: string, values: Record<string, string>)
 		),
 	};
 }
-export function validate(
-	id: string,
-	group: string,
-	values: Record<string, string>,
-	rows: Row[],
-	bindings: string[],
-): string | null {
-	if (!nameOk(id)) return 'id';
-	for (const f of schema.filter((f) => f.group === group))
-		if (!fieldOk(f, values[f.key] ?? '')) return f.key;
-	if (group === 'tunnel') {
-		if (values.authby === 'secret' && !values.psk) return 'psk';
-		if (!values.left && !values.left_interface) return 'left';
-		if (values.auto === 'start' && ['%any', '0.0.0.0', '::'].includes(values.right ?? ''))
-			return 'right';
-		if (values.left === '%defaultroute' && values.right === '%defaultroute') return 'right';
-		if (values.interface && !bindings.includes(values.interface)) return 'interface';
-		for (const key of ['ike', 'phase2alg'])
-			for (const ref of words(values[key] ?? ''))
-				if (!rows.some((r) => r.group === 'crypto_proposal' && r.id === ref)) return key;
-		if (words(values.phase2alg ?? '').length > 1) return 'phase2alg';
-		for (const ref of words(values.ike ?? '')) {
-			const p = rows.find((r) => r.group === 'crypto_proposal' && r.id === ref);
-			if (
-				p &&
-				['encryption_algorithm', 'hash_algorithm', 'dh_group'].some(
-					(k) => (p.values[k] as string[]).length !== 1,
-				)
-			)
-				return 'ike';
-		}
-		if (
-			values.ikev2 === '0' &&
-			Number(values.dpddelay) > 0 &&
-			Number(values.dpdtimeout) <= Number(values.dpddelay)
-		)
-			return 'dpdtimeout';
-	}
+/** Options with an explanation in the catalog (lswan.hint_<option>). */
+export const HINTS = [
+	'auto',
+	'authby',
+	'dh_group',
+	'dpddelay',
+	'encryption_algorithm',
+	'hash_algorithm',
+	'ike',
+	'interface',
+	'left',
+	'leftid',
+	'left_interface',
+	'leftsubnets',
+	'listen_interface',
+	'nflog',
+	'nflog_all',
+	'phase2alg',
+	'psk',
+	'right',
+	'rightid',
+	'rightsubnets',
+	'uniqueids',
+	'virtual_private',
+];
+export const LIMITS = { tunnel: 32, crypto_proposal: 64 };
+const ALGORITHMS = ['encryption_algorithm', 'hash_algorithm', 'dh_group'];
+
+/** The rule of one value for the form; the message says what fits. */
+export const check =
+	(f: Field): Validator =>
+	(v) =>
+		fieldOk({ ...f, required: false }, v)
+			? null
+			: `lswan.err_${f.kind === 'uint' ? (f.max === 65535 ? 'group' : 'seconds') : f.kind}`;
+export const checkList =
+	(f: Field) =>
+	(v: string[]): string | null =>
+		fieldOk(f, v.join('\n')) ? null : `lswan.err_${f.kind}`;
+
+/** What is wrong between the values of one section and the others, as an i18n key. */
+export function conflict(row: Row, all: Row[], bindings: string[]): string | null {
+	const code = conflictCode(row, all, bindings);
+	return code && `lswan.issue_${code}`;
+}
+function conflictCode(row: Row, all: Row[], bindings: string[]): string | null {
+	const rows = all.filter((r) => r.group !== row.group || r.id !== row.id);
+	const list = (key: string, from = row) => from.values[key] as string[];
+	const text = (key: string) => String(row.values[key] ?? '');
+	const single = (r: Row) => ALGORITHMS.every((key) => list(key, r).length === 1);
+	const proposal = (id: string) => rows.find((r) => r.group === 'crypto_proposal' && r.id === id);
+	if (row.group === 'crypto_proposal')
+		return !single(row) &&
+			rows.some((r) => r.group === 'tunnel' && list('ike', r).includes(row.id))
+			? 'ike_single'
+			: null;
+	if (row.group !== 'tunnel') return null;
+	if (text('authby') === 'secret' && !text('psk')) return 'psk';
+	if (!text('left') && !text('left_interface')) return 'left';
+	if (text('auto') === 'start' && ['%any', '0.0.0.0', '::'].includes(text('right')))
+		return 'wildcard';
+	if (text('left') === '%defaultroute' && text('right') === '%defaultroute')
+		return 'default_route';
+	if (text('interface') && !bindings.includes(text('interface'))) return 'binding';
+	if ([...list('ike'), ...list('phase2alg')].some((id) => !proposal(id))) return 'reference';
+	if (list('phase2alg').length > 1) return 'phase2_single';
+	if (list('ike').some((id) => !single(proposal(id)!))) return 'ike_single';
 	if (
-		group === 'crypto_proposal' &&
-		rows.some((r) => r.group === 'tunnel' && (r.values.ike as string[]).includes(id))
+		flag(text('ikev2')) === '0' &&
+		Number(text('dpddelay')) > 0 &&
+		Number(text('dpdtimeout')) <= Number(text('dpddelay'))
 	)
-		for (const key of ['encryption_algorithm', 'hash_algorithm', 'dh_group'])
-			if (words(values[key] ?? '').length !== 1) return key;
-	return null;
+		return 'ordering';
+	const pairs = (r: Row) =>
+		Math.max(1, list('leftsubnets', r).length) * Math.max(1, list('rightsubnets', r).length);
+	const tunnels = [row, ...rows.filter((r) => r.group === 'tunnel')];
+	return tunnels.reduce((n, r) => n + pairs(r), 0) > 512 ? 'pairs' : null;
 }

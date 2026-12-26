@@ -3,7 +3,7 @@
 	"title": "WireGuard",
 	"icon": "ShieldCheck",
 	"entry": "apps/wireguard/index.js",
-	"version": "0.2.0",
+	"version": "0.6.0",
 	"menu": { "group": "network", "order": 80 },
 	"acls": ["nuci-app-wireguard"]
 }

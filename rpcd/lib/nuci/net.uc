@@ -10,7 +10,7 @@ import { context } from 'nuci.util';
 function parse_ip_addr(text) {
 	let out = [];
 
-	for (let m in match(text ?? '', /\binet6? ([0-9A-Fa-f.:]+)\//g) ?? [])
+	for (let m in match(text ?? '', /\binet6? ([0-9A-Fa-f.:]+)\//gs) ?? [])
 		push(out, lc(m[1]));
 
 	return out;
@@ -24,9 +24,9 @@ function local_addresses(ctx) {
 
 // Normalize uhttpd's SERVER_ADDR: strip brackets, zone ids, v4-mapped prefix.
 function normalize_addr(addr) {
-	addr = lc(replace(replace(addr ?? '', /^\[|\]$/g, ''), /%.*$/, ''));
+	addr = lc(replace(replace(addr ?? '', /^\[|\]$/gs, ''), /%.*$/s, ''));
 
-	return replace(addr, /^::ffff:([0-9.]+)$/, '$1');
+	return replace(addr, /^::ffff:([0-9.]+)$/s, '$1');
 }
 
 // Whether the address a connection arrived on is still assigned locally.
@@ -43,7 +43,7 @@ function strip_prefix(cidr) {
 }
 
 function as_list(v) {
-	return (type(v) == 'array') ? v : (v == null) ? [] : split(trim(v), /\s+/);
+	return (type(v) == 'array') ? v : (v == null) ? [] : split(trim(v), /\s+/s);
 }
 
 // Whether the committed configuration still plans this address. After
@@ -106,7 +106,7 @@ function listener_planned(ctx, server_addr, server_port, tls) {
 
 		for (let l in as_list(tls ? s.listen_https : s.listen_http)) {
 			// "port", "addr:port" or "[v6addr]:port"
-			let m = match(l, /^(\[([0-9A-Fa-f:.]+)\]:|([0-9.]+):)?([0-9]{1,5})$/);
+			let m = match(l, /^(\[([0-9A-Fa-f:.]+)\]:|([0-9.]+):)?([0-9]{1,5})$/s);
 
 			if (!m || m[4] != `${server_port}`)
 				continue;

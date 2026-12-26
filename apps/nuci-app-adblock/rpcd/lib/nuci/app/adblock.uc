@@ -21,7 +21,6 @@ const LISTS = {
 };
 // Feeds whose content is chosen per category (uci list option, categories file prefix).
 const CATEGORY_FEEDS = {
-	'1hosts': [ 'adb_hst_feed', 'hst' ],
 	hagezi: [ 'adb_hag_feed', 'hag' ],
 	ipfire_dbl: [ 'adb_ipf_feed', 'ipf' ],
 	stevenblack: [ 'adb_stb_feed', 'stb' ],
@@ -30,8 +29,9 @@ const CATEGORY_FEEDS = {
 const ACTIONS = [ 'reload', 'restart', 'suspend', 'resume' ];
 // A whole list goes in one /ubus request (64 KiB): bounded well below that.
 const MAX_DOMAINS = 2000;
-const LABEL = '[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?';
-const DOMAIN_RE = regexp(`^(${LABEL}\\.)*${LABEL}$`);
+// What adblock itself accepts: it silently skips every other line of a list.
+const LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+const DOMAIN_RE = regexp(`^(${LABEL}\\.)*[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`, 's');
 
 function parse_json(text) {
 	try {
@@ -48,7 +48,7 @@ function valid_domain(d) {
 
 // "1 234 567" (adblock groups digits with spaces) -> 1234567
 function count(s) {
-	s = replace(`${s ?? ''}`, /[^0-9]/g, '');
+	s = replace(`${s ?? ''}`, /[^0-9]/gs, '');
 
 	return length(s) ? +s : null;
 }
@@ -58,7 +58,7 @@ function last_run(s) {
 	if (type(s) != 'string')
 		return null;
 
-	let m = match(s, /mode: ([a-z]+), date \/ time: ([0-9-]+ [0-9:]+), duration: ([0-9]+)m ([0-9]+)s/);
+	let m = match(s, /mode: ([a-z]+), date \/ time: ([0-9-]+ [0-9:]+), duration: ([0-9]+)m ([0-9]+)s/s);
 
 	return m ? { mode: m[1], time: m[2], duration: +m[3] * 60 + +m[4] } : null;
 }
@@ -78,14 +78,14 @@ function status(ctx) {
 		version: rt?.backend_ver || null,
 		last_run: last_run(rt?.last_run),
 		// adblock only starts at boot (and runs at all) when its init script is enabled.
-		autostart: length(glob(`${ctx.root}/etc/rc.d/S*adblock`) ?? []) > 0,
+		autostart: length(glob(`${ctx.root}/etc/rc.d/S[0-9][0-9]adblock`) ?? []) > 0,
 		job: job_status(ctx, 'adblock'),
 		search: job_status(ctx, 'adblock-search'),
 	};
 }
 
 function host_of(url) {
-	return match(url ?? '', /^[a-z]+:\/\/([^\/:]+)/)?.[1];
+	return match(url ?? '', /^[a-z]+:\/\/([^\/:]+)/s)?.[1];
 }
 
 // The feed catalogue adblock uses (a non-empty custom file replaces the stock one).

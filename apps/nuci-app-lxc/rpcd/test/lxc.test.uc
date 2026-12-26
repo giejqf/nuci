@@ -3,7 +3,7 @@
 
 import { mkdtemp, mkdir, writefile, readfile, unlink, rmdir, symlink } from 'fs';
 import { test, eq, ok, done } from 'harness';
-import { settings, containers, status, storage, action, create, config_get, config_set } from 'nuci.app.lxc';
+import { settings, containers, images, details, status, storage, action, create, config_get, config_set } from 'nuci.app.lxc';
 
 let root = mkdtemp('/tmp/nuci-lxc-host-XXXXXX');
 for (let path in ['/srv', '/srv/lxc', '/srv/lxc/guest'])
@@ -45,6 +45,44 @@ test('detached actions accept only known verbs, safe names, and exact image part
 	eq(calls[0], ['/usr/libexec/nuci/run-job', 'lxc', '/usr/libexec/nuci/lxc-job', 'start', 'guest']);
 	eq(create(ctx, { name: 'guest', distribution: '-bad', release: 'stable', variant: 'default' }), 2);
 	ok(type(create(ctx, { name: 'clean', distribution: 'alpine', release: '3.22', variant: 'default' })) == 'object');
+});
+test('text with a line break never reaches a command, a path or the repository', () => {
+	let before = length(calls);
+	for (let bad in ['guest\n', 'guest\nother', '\nguest']) {
+		eq(action(ctx, bad, 'start'), 2);
+		eq(config_get(ctx, bad), 2);
+		eq(config_set(ctx, bad, 'x', ''), 2);
+		for (let field in ['name', 'distribution', 'release', 'variant'])
+			eq(create(ctx, { name: 'clean', distribution: 'alpine', release: '3.22', variant: 'default', [field]: bad }), 2);
+	}
+	eq(action(ctx, 'guest', 'start\nstop'), 2);
+	eq(length(calls), before);
+	for (let field, bad in { url: 'repo.example\n--force', min_space: '100000\n', min_temp: '100000\n1' }) {
+		let saved = cfg[field];
+		cfg[field] = bad;
+		eq(settings(ctx).valid, false);
+		if (saved == null) delete cfg[field]; else cfg[field] = saved;
+	}
+});
+test('reads the whole catalog, not only the end of the log', () => {
+	let text = "Downloading the image index\n\n---\nDIST             RELEASE     ARCH   VARIANT  BUILD         \n---\n" +
+		"alpine           3.22        arm64  default  20261117_13:01\n";
+	for (let i = 0; i < 300; i++)
+		text += sprintf('%-15s  %-10s  %-5s  %-7s  %-14s\n', 'distro' + i, 'current', 'arm64', 'default', '20261117_13:01');
+	text += "alpine           3.22        arm64  default  20261117_13:01\n../bad  1  arm64  default  20261117_13:01\n---\n";
+	for (let dir in ['/tmp', '/tmp/nuci-jobs', '/tmp/nuci-jobs/lxc-catalog']) mkdir(root + dir, 448);
+	for (let file, value in { cmd: 'lxc-job catalog', log: text, started: '1', finished: '2', rc: '0' })
+		writefile(`${root}/tmp/nuci-jobs/lxc-catalog/${file}`, value);
+	let catalog = details(ctx).catalog;
+	eq(length(catalog.images), 301);
+	eq(catalog.images[0], { distribution: 'alpine', release: '3.22', variant: 'default' });
+	eq(catalog.log, null);
+	writefile(`${root}/tmp/nuci-jobs/lxc-catalog/rc`, '1');
+	writefile(`${root}/tmp/nuci-jobs/lxc-catalog/log`, 'ERROR: Failed to download\n');
+	eq(details(ctx).catalog.images, []);
+	eq(details(ctx).catalog.log, 'ERROR: Failed to download\n');
+	for (let file in ['cmd', 'log', 'started', 'finished', 'rc']) unlink(`${root}/tmp/nuci-jobs/lxc-catalog/${file}`);
+	for (let dir in ['/tmp/nuci-jobs/lxc-catalog', '/tmp/nuci-jobs', '/tmp']) rmdir(root + dir);
 });
 test('checks repository syntax and both disk thresholds', () => {
 	eq(settings(ctx).valid, true);

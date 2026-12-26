@@ -35,42 +35,68 @@ test('Tailscale: staged daemon port UCI, start tailscaled, verify live tailscale
 }) => {
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
-	const origUci = await ssh('cat /etc/config/tailscale');
+	await ssh('cp -p /etc/config/tailscale /tmp/nuci-e2e-tailscale');
 	try {
 		await ssh('/etc/init.d/tailscale stop >/dev/null 2>&1 || true');
 
 		await login(page, 'network/tailscale');
-		await expect(page.getByTestId('tailscale-refresh')).toBeVisible();
+		await expect(page.getByTestId('tailscale-running')).toBeVisible();
 
 		// Stage custom UDP port 41642 via host UCI apply bar.
-		await page.getByRole('tab', { name: 'Daemon Settings' }).click();
-		await page.getByTestId('tailscale-port').fill('41642');
+		await page.getByRole('tab', { name: 'Advanced' }).click();
+		const port = page.getByTestId('tailscale-port');
+		await port.fill('70000');
+		await expect(page.locator('main').getByText('The value is out of range.')).toBeVisible();
+		await port.fill('41642');
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
 
 		// Start tailscaled via UI and verify live tailscale status --json version & backend state.
-		await page.getByRole('tab', { name: 'Status & Peers' }).click();
+		await page.getByRole('tab', { name: 'Status' }).click();
 		await page.getByTestId('tailscale-start').click();
-		await expect(page.getByTestId('tailscale-stop')).toBeVisible({ timeout: 20000 });
-		await expect(page.getByTestId('tailscale-summary')).toContainText('1.104', {
+		await expect(page.getByTestId('tailscale-stop')).toBeEnabled({ timeout: 20000 });
+		await expect(page.getByTestId('tailscale-version')).toContainText('1.106', {
 			timeout: 15000,
 		});
+		await expect(page.getByTestId('tailscale-backend-state')).toContainText(
+			/Not signed in|Disconnected|Starting/,
+		);
 
 		const st = await rpc.client.call<TailscaleStatus>('nuci.tailscale-community', 'status');
 		expect(st.running).toBe(true);
-		expect(st.version).toContain('1.104');
+		expect(st.version).toContain('1.106');
 		expect(['NeedsLogin', 'NoState', 'Stopped', 'Running', 'Starting']).toContain(
 			st.backend_state,
 		);
 
+		// Preferences go to the daemon at once, and only the changed ones.
+		await page.getByRole('tab', { name: 'Preferences' }).click();
+		const save = page.getByTestId('tailscale-apply-prefs');
+		await expect(save).toBeDisabled();
+		await page.getByTestId('tailscale-pref-accept_routes').click();
+		await save.click();
+		await expect(save).toBeDisabled({ timeout: 20000 });
+		await expect(page.getByTestId('tailscale-pref-accept_routes')).toBeChecked();
+		await expect
+			.poll(
+				async () =>
+					(await rpc.client.call<TailscaleStatus>('nuci.tailscale-community', 'status'))
+						.prefs,
+				{ timeout: 20000 },
+			)
+			.toEqual({ ...st.prefs, accept_routes: true });
+		await page.getByTestId('tailscale-pref-accept_routes').click();
+		await save.click();
+		await expect(save).toBeDisabled({ timeout: 20000 });
+		await expect(page.getByTestId('tailscale-pref-accept_routes')).not.toBeChecked();
+
 		// Stop tailscaled via UI.
 		await page.getByTestId('tailscale-stop').click();
-		await expect(page.getByTestId('tailscale-start')).toBeVisible({ timeout: 20000 });
+		await expect(page.getByTestId('tailscale-start')).toBeEnabled({ timeout: 20000 });
 	} finally {
 		await ssh(`
 			/etc/init.d/tailscale stop >/dev/null 2>&1 || true
-			cat <<'EOF_UCI' > /etc/config/tailscale
-${origUci}EOF_UCI
+			mv /tmp/nuci-e2e-tailscale /etc/config/tailscale
 		`);
 		await rpc.session.logout();
 	}
@@ -80,7 +106,7 @@ appChecks({
 	id: 'tailscale-community',
 	route: 'network/tailscale',
 	username: 'nucitsview',
-	ready: 'tailscale-refresh',
+	ready: 'tailscale-running',
 	control: {
 		object: 'nuci.tailscale-community',
 		method: 'service',
@@ -88,6 +114,7 @@ appChecks({
 	},
 	extraDenied: [
 		{ object: 'nuci.tailscale-community', method: 'action', args: { op: 'down' } },
+		{ object: 'nuci.tailscale-community', method: 'login_url', args: {} },
 		{
 			object: 'nuci.tailscale-community',
 			method: 'apply_prefs',

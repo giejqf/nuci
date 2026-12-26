@@ -11,9 +11,11 @@ test('valid native settings and bounded local metrics', () => {
 		['duration', '1m30s'],
 		['interfaces', 'wan wan6'],
 		['path', '/etc/cloudflared/config.yml'],
+		['credential', '/root/.cloudflared/cert.pem'],
+		['protocol', 'http2'],
 		['secret', 'YWJjZA=='],
 	])
-		expect(validate(k!, v!)).toBeNull();
+		expect(validate({ kind: k! }, v!)).toBeNull();
 });
 test('reject command syntax, invalid addresses and unsafe paths', () => {
 	for (const [k, v] of [
@@ -21,9 +23,13 @@ test('reject command syntax, invalid addresses and unsafe paths', () => {
 		['metrics', '0.0.0.0:20241'],
 		['metrics', 'localhost:65536'],
 		['path', '/etc/../shadow'],
+		['path', '/root/.cloudflared/cert.pem'],
+		['credential', '/root/secret'],
+		['credential', '/root/.cloudflared/../secret'],
+		['protocol', 'udp'],
 		['secret', 'x\ny'],
 		['tag', 'site'],
 		['int', '101'],
 	])
-		expect(validate(k!, v!)).not.toBeNull();
+		expect(validate({ kind: k! }, v!)).not.toBeNull();
 });

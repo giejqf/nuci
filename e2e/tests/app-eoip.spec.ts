@@ -45,6 +45,21 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 	}
+	const row = (section: string) =>
+		page.getByTestId('eoip-tunnels').locator(`tr[data-section="${section}"]`);
+	const edit = (section: string) =>
+		row(section)
+			.getByRole('button', { name: /^Edit / })
+			.click();
+	const remove = (section: string) =>
+		row(section)
+			.getByRole('button', { name: /^Delete / })
+			.click();
+	async function addVlan(id: string) {
+		const field = page.getByTestId('eoip-vlan').getByLabel('New entry for VLAN IDs');
+		await field.fill(id);
+		await field.press('Enter');
+	}
 	try {
 		await action('stop');
 		for (const [name, s] of Object.entries(before))
@@ -58,10 +73,23 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 		await rpc.uci.apply(false);
 		ssh(`set -e\numask 077\nmkdir -m 700 '${home}'\n`);
 		await login(page, 'network/eoip');
-		await expect(page.getByTestId('eoip-running')).toContainText('Stopped');
-		await page.locator('[data-uci="eoip.probe.enabled"]').check();
-		await page.getByTestId('eoip-probe-dst').fill('127.0.0.1');
-		await page.getByTestId('eoip-probe-vlan').fill('100\n200');
+		await expect(page.getByTestId('eoip-running')).toHaveText('Stopped');
+		await edit('probe');
+		// Neither a wrong value nor a cancelled edit is staged.
+		await page.getByTestId('eoip-dst').fill('router.example');
+		await page.getByTestId('eoip-tunnels-done').click();
+		await expect(page.getByTestId('eoip-dst')).toHaveAttribute('aria-invalid', 'true');
+		await page.getByTestId('eoip-dst').fill('127.0.0.9');
+		await page
+			.getByTestId('eoip-tunnels-editor')
+			.getByRole('button', { name: 'Cancel' })
+			.click();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await edit('probe');
+		await page.getByTestId('eoip-enabled').check();
+		await page.getByTestId('eoip-dst').fill('127.0.0.1');
+		for (const id of ['100', '200']) await addVlan(id);
+		await page.getByTestId('eoip-tunnels-done').click();
 		expect(await rpc.uci.get('eoip', 'probe', 'enabled')).toBe('0');
 		expect(await rpc.uci.get('eoip', 'probe', 'dst')).toBe('192.0.2.1');
 		const guardedApply = Date.now();
@@ -108,14 +136,16 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 		expect(offset).toBeGreaterThan(24);
 		expect(capture.readUInt16LE(offset + 6)).toBe(2301);
 		expect(capture.readUInt16BE(offset + 4)).toBeGreaterThanOrEqual(14);
-		await expect(page.getByTestId('eoip-probe-state')).toContainText('Device present');
+		await expect(page.getByTestId('eoip-probe-state')).toContainText('Active');
 		// A second native process is outside the app's ownership and must survive reload/stop.
 		ssh(
 			`set -e\ncat > '${home}/nuci-eoip-e2e-peer.cfg' <<'PEER'\n[zeoip994]\nid=2320\ndst=127.0.0.1\ndynamic=0\nPEER\n/usr/bin/eoip '${home}/nuci-eoip-e2e-peer.cfg' >'${home}/peer.log' 2>&1 </dev/null\nsleep 1\n`,
 		);
-		await page.getByTestId('eoip-probe-idtun').fill('2302');
-		await page.getByTestId('eoip-probe-vlan').fill('100\n300');
-		await page.locator('[data-uci="eoip.probe.dynamic"]').check();
+		await edit('probe');
+		await page.getByTestId('eoip-idtun').fill('2302');
+		await page.getByTestId('eoip-vlan').getByLabel('VLAN IDs 2', { exact: true }).fill('300');
+		await page.getByTestId('eoip-dynamic').check();
+		await page.getByTestId('eoip-tunnels-done').click();
 		await apply();
 		await expect.poll(identity).not.toBe(first);
 		await expect
@@ -144,11 +174,16 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 					?.vlans.every((v) => v.present),
 			)
 			.toBe(true);
-		await page.getByRole('button', { name: 'Add disabled tunnel', exact: true }).click();
-		await page.getByTestId('eoip-tunnel1-name').fill('992');
-		await page.getByTestId('eoip-tunnel1-idtun').fill('2303');
-		await page.getByTestId('eoip-tunnel1-dst').fill('127.0.0.1');
-		await page.locator('[data-uci="eoip.tunnel1.enabled"]').check();
+		await page.getByTestId('eoip-tunnels-add').click();
+		await page.getByTestId('eoip-name').fill('992');
+		await page.getByTestId('eoip-dst').fill('127.0.0.1');
+		// The tunnel ID of an enabled tunnel cannot be used twice.
+		await page.getByTestId('eoip-idtun').fill('2302');
+		await page.getByTestId('eoip-tunnels-done').click();
+		await expect(page.getByText('Another enabled tunnel uses this ID.')).toBeVisible();
+		await page.getByTestId('eoip-idtun').fill('2303');
+		await page.getByTestId('eoip-tunnels-done').click();
+		await expect(page.getByTestId('eoip-tunnels-editor')).toBeHidden();
 		await apply();
 		await expect
 			.poll(
@@ -156,10 +191,11 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 					(await status()).tunnels.filter((t) => t.enabled && t.device?.present).length,
 			)
 			.toBe(2);
-		await page
-			.getByRole('group', { name: 'tunnel1', exact: true })
-			.getByRole('button', { name: 'Remove tunnel', exact: true })
-			.click();
+		const added = Object.entries(await rpc.uci.getAll('eoip')).find(
+			([, s]) => s.name === '992',
+		)?.[0];
+		expect(added).toBeTruthy();
+		await remove(added!);
 		await apply();
 		await expect
 			.poll(
@@ -167,16 +203,17 @@ test('eoip: staged tunnels forward real Ethernet frames, create VLANs and recove
 					(await status()).tunnels.filter((t) => t.enabled && t.device?.present).length,
 			)
 			.toBe(1);
+		// Installing the package turns autostart on.
+		if ((await status()).boot) {
+			await page.getByTestId('eoip-disable').click();
+			await expect.poll(async () => (await status()).boot).toBe(false);
+		}
 		await page.getByTestId('eoip-enable').click();
 		await expect.poll(async () => (await status()).boot).toBe(true);
 		await page.getByTestId('eoip-disable').click();
 		await expect.poll(async () => (await status()).boot).toBe(false);
-		await page.getByRole('button', { name: 'Service log', exact: true }).click();
-		await expect(page.getByTestId('eoip-log')).toBeVisible();
-		await page
-			.getByRole('group', { name: 'probe', exact: true })
-			.getByRole('button', { name: 'Remove tunnel', exact: true })
-			.click();
+		await expect(page.getByTestId('eoip-log')).toContainText('zeoip991');
+		await remove('probe');
 		await apply();
 		await expect.poll(async () => (await status()).running).toBe(false);
 		expect(

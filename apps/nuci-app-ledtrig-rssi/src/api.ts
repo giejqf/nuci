@@ -11,7 +11,7 @@ export interface Status {
 	managed: boolean;
 	instances: { id: string; pid: number | null; dev: string }[];
 	legacy: { pid: number; dev: string; file: string }[];
-	leds: { name: string; brightness: number | null; max: number | null }[];
+	leds: { name: string; active: string; brightness: number | null; max: number | null }[];
 	wireless: string[];
 	eligible: number;
 	issues: { id: string; field: string }[];

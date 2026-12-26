@@ -1,8 +1,8 @@
 {
 	"object": "nuci.frpc",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -22,104 +22,89 @@
 				"admin": true,
 				"proxies": [
 					{
+						"name": "blocked-port",
+						"type": "tcp",
+						"status": "start error",
+						"error": "port not allowed",
+						"local_addr": "127.0.0.1:80",
+						"remote_addr": ""
+					},
+					{
+						"name": "game-udp",
+						"type": "udp",
+						"status": "running",
+						"error": "",
+						"local_addr": "192.168.1.77:27015",
+						"remote_addr": "127.0.0.1:6003"
+					},
+					{
+						"name": "home-assistant-dashboard-for-the-whole-house.with.a.long.name_0001",
+						"type": "http",
+						"status": "running",
+						"error": "",
+						"local_addr": "192.168.1.250:8123",
+						"remote_addr": "home-assistant.example.org:8088,assistant.internal.example.net:8088,ha.frp.example.org:8088"
+					},
+					{
+						"name": "ipv6-nas",
+						"type": "tcp",
+						"status": "running",
+						"error": "",
+						"local_addr": "[fd12:3456:789a:1:2e0:4cff:fe68:1234]:445",
+						"remote_addr": "127.0.0.1:6002"
+					},
+					{
+						"name": "secret-ssh",
+						"type": "stcp",
+						"status": "running",
+						"error": "",
+						"local_addr": "127.0.0.1:22",
+						"remote_addr": ""
+					},
+					{
 						"name": "ssh",
 						"type": "tcp",
 						"status": "running",
 						"error": "",
-						"local_addr": "127.0.0.1:80",
-						"remote_addr": "127.0.0.1:6080"
+						"local_addr": "127.0.0.1:22",
+						"remote_addr": "127.0.0.1:6001"
 					}
 				],
 				"log": [
 					{
-						"time": null,
-						"level": null,
-						"text": "WARNING: ini format is deprecated and the support will be removed in the future, please use yaml/json/toml format instead!"
-					},
-					{
-						"time": "2026-10-14 01:35:04",
+						"time": "2026-12-25 06:28:16",
 						"level": "I",
-						"text": "start frpc service for config file [/var/etc/frpc.ini]"
+						"text": "[98e90ae82d52129c] [home-assistant-dashboard-for-the-whole-house.with.a.long.name_0001] start proxy success"
 					},
 					{
-						"time": "2026-10-14 01:35:04",
+						"time": "2026-12-25 06:28:16",
 						"level": "I",
-						"text": "try to connect to server..."
+						"text": "[98e90ae82d52129c] [ipv6-nas] start proxy success"
 					},
 					{
-						"time": "2026-10-14 01:35:04",
+						"time": "2026-12-25 06:28:16",
 						"level": "I",
-						"text": "admin server listen on 127.0.0.1:7400"
+						"text": "[98e90ae82d52129c] [game-udp] start proxy success"
 					},
 					{
-						"time": "2026-10-14 01:35:04",
+						"time": "2026-12-25 06:28:16",
 						"level": "W",
-						"text": "connect to server error: dial tcp 127.0.0.1:7000: connect: connection refused"
+						"text": "[98e90ae82d52129c] [blocked-port] start error: port not allowed"
 					},
 					{
-						"time": "2026-10-14 01:35:04",
+						"time": "2026-12-25 06:28:16",
 						"level": "I",
-						"text": "frpc service for config file [/var/etc/frpc.ini] stopped"
+						"text": "[98e90ae82d52129c] [secret-ssh] start proxy success"
 					},
 					{
-						"time": null,
-						"level": null,
-						"text": "login to the server failed: dial tcp 127.0.0.1:7000: connect: connection refused. With loginFailExit enabled, no additional retries will be attempted"
-					},
-					{
-						"time": null,
-						"level": null,
-						"text": "WARNING: ini format is deprecated and the support will be removed in the future, please use yaml/json/toml format instead!"
-					},
-					{
-						"time": "2026-10-14 01:35:09",
+						"time": "2026-12-25 06:28:17",
 						"level": "I",
-						"text": "start frpc service for config file [/var/etc/frpc.ini]"
-					},
-					{
-						"time": "2026-10-14 01:35:09",
-						"level": "I",
-						"text": "try to connect to server..."
-					},
-					{
-						"time": "2026-10-14 01:35:09",
-						"level": "I",
-						"text": "admin server listen on 127.0.0.1:7400"
-					},
-					{
-						"time": "2026-10-14 01:35:09",
-						"level": "I",
-						"text": "[c941f78ff028c9c9] login to server success, get run id [c941f78ff028c9c9]"
-					},
-					{
-						"time": "2026-10-14 01:35:09",
-						"level": "I",
-						"text": "[c941f78ff028c9c9] proxy added: [ssh]"
-					},
-					{
-						"time": "2026-10-14 01:35:09",
-						"level": "I",
-						"text": "[c941f78ff028c9c9] [ssh] start proxy success"
-					},
-					{
-						"time": "2026-10-14 01:35:11",
-						"level": "I",
-						"text": "http request [/api/status]"
-					},
-					{
-						"time": "2026-10-14 01:35:11",
-						"level": "I",
-						"text": "http response [/api/status]"
+						"text": "[98e90ae82d52129c] [game-udp] incoming a new work connection for udp proxy, 127.0.0.1:7000"
 					}
 				],
 				"job": {
 					"name": "frpc",
-					"running": false,
-					"command": "/etc/init.d/frpc stop",
-					"started": 1791939965,
-					"log": "",
-					"finished": 1791939965,
-					"rc": 0
+					"running": false
 				}
 			}
 		}

@@ -9,8 +9,13 @@ export interface Job {
 	log?: string;
 }
 export interface Status {
+	installed: boolean;
 	running: boolean;
 	enabled: boolean;
+	/** AdGuard Home's own first-run setup is done. */
+	configured: boolean;
+	/** Port of its web interface; null when only the router itself can reach it. */
+	web_port: number | null;
 	job: Job;
 }
 export const adguardhomeApi = (host: HostContext) => ({

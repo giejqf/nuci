@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import type { Status } from '../../apps/nuci-app-ledtrig-rssi/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 function ssh(script: string) {
@@ -23,6 +24,13 @@ function ssh(script: string) {
 		},
 	);
 }
+/** A button in the row of one uci section. */
+const row = (page: Page, list: string, id: string, action: 'Edit' | 'Delete') =>
+	page
+		.getByTestId(list)
+		.locator(`[data-section="${id}"]`)
+		.getByRole('button', { name: new RegExp(`^${action}`) });
+
 test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, device changes and stopped apply', async ({
 	page,
 }) => {
@@ -36,7 +44,7 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 	const status = () => rpc.client.call<Status>('nuci.rssi', 'status'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-rssi-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.rssi');
 	expect(initial.leds.some((l) => l.name === 'nuci-rssi-led')).toBe(true);
 	const brightness = async () =>
 		(await status()).leds.find((l) => l.name === 'nuci-rssi-led')?.brightness;
@@ -48,11 +56,11 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('rssi-ready')).toBeVisible();
+		await expect(page.getByTestId('rssi-running')).toBeVisible();
 	}
-	async function done() {
-		await page.getByTestId('rssi-done').click();
-		await expect(page.getByTestId('rssi-editor')).toBeHidden();
+	async function done(list = 'rssi-leds') {
+		await page.getByTestId(`${list}-done`).click();
+		await expect(page.getByTestId(`${list}-editor`)).toBeHidden();
 	}
 	try {
 		ssh(
@@ -61,26 +69,30 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 		const before = await rpc.uci.getAll('system');
 		expect(before.nuci_rssi0).toBeUndefined();
 		await login(page, 'system/rssi-leds');
-		await expect(page.getByTestId('rssi-ready')).toBeVisible();
+		await expect(page.getByTestId('rssi-running')).toBeVisible();
 		await expect(page.getByTestId('rssi-start')).toBeDisabled();
-		await page.getByTestId('rssi-add-monitor').click();
-		await page.getByTestId('rssi-monitor-id').fill('cancelled');
-		await page.getByTestId('rssi-cancel').click();
+		await page.getByTestId('rssi-monitors-add').click();
+		await page.getByTestId('rssi-monitors-name').fill('cancelled');
+		await page
+			.getByTestId('rssi-monitors-editor')
+			.getByRole('button', { name: 'Cancel' })
+			.click();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		expect(await rpc.uci.getAll('system')).toEqual(before);
-		await page.getByTestId('rssi-add-monitor').click();
-		await page.getByTestId('rssi-monitor-id').fill('nuci_rssi0');
+		await page.getByTestId('rssi-monitors-add').click();
+		await page.getByTestId('rssi-monitors-name').fill('nuci_rssi0');
 		await page.getByTestId('rssi-field-dev').fill('nuci-rssi-sta');
 		await page.getByTestId('rssi-field-refresh').fill('0');
-		await page.getByTestId('rssi-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Refresh interval' })).toBeVisible();
+		await page.getByTestId('rssi-monitors-done').click();
+		await expect(page.getByTestId('rssi-monitors-editor').getByRole('alert')).toBeVisible();
 		await page.getByTestId('rssi-field-refresh').fill('200000');
 		await page.getByTestId('rssi-field-threshold').fill('0');
-		await done();
-		await page.getByTestId('rssi-add-profile').click();
+		await done('rssi-monitors');
+		await page.getByTestId('rssi-leds-add').click();
 		await page.getByTestId('rssi-field-name').fill('NuCI RSSI');
-		await page.getByTestId('rssi-field-sysfs').fill('nuci-rssi-led');
+		await page.getByTestId('rssi-field-sysfs').selectOption('nuci-rssi-led');
 		await page.getByTestId('rssi-field-iface').selectOption('nuci_rssi0');
-		await expect(page.getByTestId('rssi-preview-value')).toContainText('50');
+		await expect(page.getByTestId('rssi-preview')).toContainText('50%: 50');
 		const axe = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();
@@ -95,7 +107,8 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 		await page.getByTestId('rssi-start').click();
 		await expect.poll(async () => (await status()).running).toBe(true);
 		await expect.poll(brightness, { timeout: slow(20000) }).toBe(100);
-		await expect(page.getByTestId('rssi-monitor-nuci_rssi0')).toContainText('100%');
+		const monitor = page.getByTestId('rssi-monitors').locator('tr[data-section=nuci_rssi0]');
+		await expect(monitor).toContainText('100%');
 		const saved = await rpc.uci.getAll('system'),
 			profile = Object.values(saved).find(
 				(s) => s['.type'] === 'led' && s.name === 'NuCI RSSI',
@@ -103,24 +116,24 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 			id = profile['.name'];
 		for (const [name, row] of Object.entries(before)) expect(saved[name]).toEqual(row);
 		let pid = (await status()).instances[0]!.pid;
-		await page.getByTestId(`rssi-edit-profile-${id}`).click();
+		await row(page, 'rssi-leds', id, 'Edit').click();
 		await page.getByTestId('rssi-field-factor').fill('2147483647');
-		await page.getByTestId('rssi-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Offset/factor' })).toBeVisible();
+		await page.getByTestId('rssi-leds-done').click();
+		await expect(page.getByTestId('rssi-leds-editor').getByRole('alert')).toBeVisible();
 		await page.getByTestId('rssi-field-factor').fill('2');
 		await page.getByTestId('rssi-field-offset').fill('-10');
-		await expect(page.getByTestId('rssi-preview-value')).toContainText('80');
+		await expect(page.getByTestId('rssi-preview')).toContainText('50%: 80');
 		await done();
 		expect(await brightness()).toBe(100);
 		await apply();
 		await expect.poll(brightness, { timeout: slow(15000) }).toBe(180);
 		await expect.poll(async () => (await status()).instances[0]?.pid).not.toBe(pid);
-		await page.getByTestId(`rssi-edit-profile-${id}`).click();
+		await row(page, 'rssi-leds', id, 'Edit').click();
 		await page.getByTestId('rssi-field-maxq').fill('50');
 		await done();
 		await apply();
 		await expect.poll(brightness).toBe(0);
-		await page.getByTestId(`rssi-edit-profile-${id}`).click();
+		await row(page, 'rssi-leds', id, 'Edit').click();
 		await page.getByTestId('rssi-field-maxq').fill('100');
 		await page.getByTestId('rssi-field-offset').fill('0');
 		await page.getByTestId('rssi-field-factor').fill('3');
@@ -129,34 +142,37 @@ test('RSSI LEDs: staged monitor/profile, real native brightness, arithmetic, dev
 		await expect.poll(brightness).toBe(255);
 		// Changing a monitor's physical device must terminate the old instance.
 		pid = (await status()).instances[0]!.pid;
-		await page.getByTestId('rssi-edit-monitor-nuci_rssi0').click();
+		await row(page, 'rssi-monitors', 'nuci_rssi0', 'Edit').click();
 		await page.getByTestId('rssi-field-dev').fill('nuci-rssi-ap');
-		await done();
+		await done('rssi-monitors');
 		await apply();
 		await expect.poll(async () => (await status()).instances[0]?.dev).toBe('nuci-rssi-ap');
 		await expect.poll(async () => (await status()).instances[0]?.pid).not.toBe(pid);
 		ssh(`test ! -e /proc/${pid}\n`);
-		await page.getByTestId('rssi-remove-monitor-nuci_rssi0').click();
+		await row(page, 'rssi-monitors', 'nuci_rssi0', 'Delete').click();
 		await expect(
-			page.getByText('Remove or change the LED references before deleting this monitor.', {
-				exact: true,
-			}),
+			page.getByText('An LED uses this interface. Change that LED first.', { exact: true }),
 		).toBeVisible();
-		await expect(page.getByTestId('rssi-monitor-nuci_rssi0')).toBeVisible();
-		await page.getByTestId('rssi-enable').click();
-		await expect.poll(async () => (await status()).boot).toBe(true);
-		await page.getByTestId('rssi-disable').click();
-		await expect.poll(async () => (await status()).boot).toBe(false);
+		await expect(monitor).toBeVisible();
+		for (const boot of [!initial.boot, initial.boot]) {
+			await page.getByTestId(boot ? 'rssi-enable' : 'rssi-disable').click();
+			await expect.poll(async () => (await status()).boot).toBe(boot);
+		}
 		await run('stop');
 		await expect.poll(brightness).toBe(0);
-		await page.getByTestId('rssi-edit-monitor-nuci_rssi0').click();
+		await row(page, 'rssi-monitors', 'nuci_rssi0', 'Edit').click();
 		await page.getByTestId('rssi-field-refresh').fill('300000');
-		await done();
+		await done('rssi-monitors');
 		await apply();
 		expect((await status()).running).toBe(false);
 		expect(await brightness()).toBe(0);
 		// A kernel trigger that takes ownership must survive RSSI stop.
 		await run('start');
+		// The daemon resets the trigger once, while it starts; it then keeps the LED open.
+		pid = (await status()).instances[0]!.pid;
+		await expect
+			.poll(() => ssh(`ls -l /proc/${pid}/fd\n`), { timeout: slow(15000) })
+			.toContain('nuci-rssi-led/brightness');
 		ssh('sleep 1\necho timer > /sys/class/leds/nuci-rssi-led/trigger\n');
 		await run('stop');
 		expect(ssh('cat /sys/class/leds/nuci-rssi-led/trigger\n')).toContain('[timer]');
@@ -177,15 +193,16 @@ appChecks({
 	id: 'ledtrig-rssi',
 	route: 'system/rssi-leds',
 	username: 'nucivrssi',
-	ready: 'rssi-ready',
+	ready: 'rssi-running',
 	readonlyControls: [
 		'rssi-start',
 		'rssi-stop',
 		'rssi-restart',
 		'rssi-enable',
 		'rssi-disable',
-		'rssi-add-monitor',
-		'rssi-add-profile',
+		'rssi-monitors-add',
+		'rssi-leds-add',
+		'rssi-use-nuci-rssi-led',
 	],
 	control: { object: 'nuci.rssi', method: 'service', args: { action: 'restart' } },
 	// The write ACL must reject this before any section lookup.

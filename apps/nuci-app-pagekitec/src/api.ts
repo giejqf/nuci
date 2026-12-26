@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -9,12 +8,13 @@ export interface Job {
 	rc?: number | null;
 }
 
+export type RuntimeState =
+	'startup' | 'connecting' | 'updating_dns' | 'flying' | 'problems' | 'rejected' | 'no_network';
+
 export interface RuntimeSummary {
-	status_code: number | null;
-	status_text: string;
-	live_streams: number;
-	live_frontends: number;
-	live_kites: number;
+	state: RuntimeState;
+	/** Seconds since the epoch. */
+	updated: number | null;
 }
 
 export interface Status {
@@ -28,5 +28,5 @@ export interface Status {
 
 export const pagekitecApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.pagekitec', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.pagekitec', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.pagekitec', 'service', { action }),
 });

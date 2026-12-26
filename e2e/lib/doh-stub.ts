@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createSecureServer, type Http2ServerRequest, type Http2ServerResponse } from 'node:http2';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -110,8 +111,8 @@ function answer(query: Buffer, records: Record<string, string>): Buffer | null {
 	return Buffer.concat(parts);
 }
 
+/** Listens on a free port of the host, so labs next to each other do not clash. */
 export async function startDohStub(opts: {
-	port: number;
 	/** Address the router reaches this host on (and the certificate is for). */
 	publicHost: string;
 	records: Record<string, string>;
@@ -151,9 +152,9 @@ export async function startDohStub(opts: {
 		sockets.add(s);
 		s.on('close', () => sockets.delete(s));
 	});
-	await new Promise<void>((resolve) => server.listen(opts.port, '0.0.0.0', resolve));
+	await new Promise<void>((resolve) => server.listen(0, '0.0.0.0', resolve));
 	return {
-		url: `https://${opts.publicHost}:${opts.port}/dns-query`,
+		url: `https://${opts.publicHost}:${(server.address() as AddressInfo).port}/dns-query`,
 		ca,
 		queries,
 		close: () =>

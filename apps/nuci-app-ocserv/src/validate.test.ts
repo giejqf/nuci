@@ -1,55 +1,45 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from 'vitest';
-import {
-	domainOk,
-	groupOk,
-	ipOk,
-	ipv4Ok,
-	ipv6CidrOk,
-	isCryptHash,
-	passwordInputOk,
-	pathOk,
-	portOk,
-	routeMaskOk,
-	uintOk,
-	usernameOk,
-} from './validate';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('@nuci/ui', async () => ({
+	validators: await import('../../../packages/ui/src/validators.ts'),
+}));
+import * as v from './validate';
 
-describe('ocserv validators', () => {
-	it('validates ports, integers, IPv4/IPv6, domains and paths', () => {
-		expect(portOk('4443')).toBe(true);
-		expect(portOk('0')).toBe(false);
-		expect(portOk('70000')).toBe(false);
-		expect(portOk('', true)).toBe(true);
-		expect(portOk('', false)).toBe(false);
-
-		expect(uintOk('120')).toBe(true);
-		expect(uintOk('-1')).toBe(false);
-		expect(ipv4Ok('192.168.100.1', false)).toBe(true);
-		expect(ipv4Ok('256.0.0.1', false)).toBe(false);
-		expect(ipv6CidrOk('fd00:100::/64', false)).toBe(true);
-		expect(ipv6CidrOk('fd00:100::/129', false)).toBe(false);
-		expect(ipOk('8.8.8.8')).toBe(true);
-		expect(ipOk('2001:4860:4860::8888')).toBe(true);
-		expect(ipOk('not-an-ip')).toBe(false);
-		expect(routeMaskOk('255.255.255.0')).toBe(true);
-		expect(routeMaskOk('64')).toBe(true);
-		expect(routeMaskOk('200')).toBe(false);
-		expect(domainOk('vpn.example.org')).toBe(true);
-		expect(domainOk('bad host')).toBe(false);
-		expect(pathOk('/etc/ocserv/server-cert.pem')).toBe(true);
-		expect(pathOk('/etc/ocserv/../shadow')).toBe(false);
+describe('ocserv settings', () => {
+	it('accepts masks that fit the address', () => {
+		for (const ok of ['', '255.255.255.0', '255.255.255.192']) expect(v.netmask(ok)).toBeNull();
+		for (const bad of ['255.0.255.0', '24', '255.255.255.256'])
+			expect(v.netmask(bad)).toBe('ocserv.err_netmask');
+		expect(v.routeMask('10.0.0.0')('255.255.0.0')).toBeNull();
+		expect(v.routeMask('10.0.0.0')('16')).toBeNull();
+		expect(v.routeMask('10.0.0.0')('64')).toBe('ocserv.err_mask');
+		expect(v.routeMask('fd00::')('64')).toBeNull();
+		expect(v.routeMask('fd00::')('255.255.0.0')).toBe('ocserv.err_prefix6');
 	});
 
-	it('validates users, groups, passwords and crypt hashes', () => {
-		expect(usernameOk('alice_1')).toBe(true);
-		expect(usernameOk('bad user')).toBe(false);
-		expect(groupOk('*')).toBe(true);
-		expect(groupOk('staff')).toBe(true);
-		expect(groupOk('bad:group')).toBe(false);
-		expect(passwordInputOk('s3cr3t!')).toBe(true);
-		expect(passwordInputOk('bad\npass')).toBe(false);
-		expect(isCryptHash('$6$salt$hash')).toBe(true);
-		expect(isCryptHash('plaintext')).toBe(false);
+	it('accepts account names that ocpasswd takes', () => {
+		for (const ok of ['alice', 'a.b_c-1', '_x', 'alice@example.org'])
+			expect(v.username(ok)).toBeNull();
+		for (const bad of ['-c', 'a b', 'a:b', 'a\nb', 'x'.repeat(65)])
+			expect(v.username(bad)).toBe('ocserv.err_user');
+		expect(v.group('staff')).toBeNull();
+		expect(v.group('a:b')).toBe('ocserv.err_group');
+		expect(v.password('correct horse')).toBeNull();
+		expect(v.password('a\nb')).toBe('ocserv.err_password');
+	});
+
+	it('keeps paths inside what the generated file can hold', () => {
+		expect(v.path('/etc/ocserv/server-cert.pem')).toBeNull();
+		for (const bad of ['cert.pem', '/etc/../x', '/etc/a b', '/etc/a~b'])
+			expect(v.path(bad)).toBe('ocserv.err_path');
+	});
+
+	it('recognises hashed passwords and shortens cipher suites', () => {
+		expect(v.isCryptHash('$6$salt$abc')).toBe(true);
+		expect(v.isCryptHash('$ecret')).toBe(false);
+		expect(
+			v.shortCipher('(TLS1.3)-(ECDHE-SECP256R1)-(RSA-PSS-RSAE-SHA256)-(AES-256-GCM)'),
+		).toBe('TLS1.3, AES-256-GCM');
+		expect(v.shortCipher('')).toBe('');
 	});
 });

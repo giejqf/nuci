@@ -3,7 +3,7 @@
 	import { Eye, EyeOff, LogIn, Router } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
 	import { isRpcError } from '@nuci/rpc';
-	import { ThemeToggle } from '@nuci/ui';
+	import { Alert, ThemeToggle } from '@nuci/ui';
 	import LanguageSelect from './LanguageSelect.svelte';
 	import { session } from '../lib/session.svelte';
 
@@ -78,9 +78,7 @@
 			</div>
 		</fieldset>
 		{#if error}
-			<div role="alert" class="alert alert-error alert-soft" data-testid="login-error">
-				{error}
-			</div>
+			<Alert kind="error" testid="login-error">{error}</Alert>
 		{/if}
 		<button class="btn btn-primary mt-2" type="submit" disabled={busy || !username}>
 			{#if busy}<span class="loading loading-spinner loading-sm" aria-hidden="true"
@@ -106,7 +104,7 @@
 				<h1 class="text-2xl font-medium">
 					{session.board?.hostname ?? t('app.name')}
 				</h1>
-				<p class="text-base-content/70 text-sm" data-testid="login-model">
+				<p class="text-base-content/70 text-sm text-balance" data-testid="login-model">
 					{session.board
 						? `${session.board.model} · ${session.board.release.description}`
 						: t('login.title')}

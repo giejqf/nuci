@@ -1,13 +1,15 @@
 {
 	"object": "librespeed",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8",
-		"backend": "native librespeed-common 1.0.0-r2 and librespeed-cli 1.0.14-r1; loopback librespeed-go 1.1.5-r5 fixture"
+		"backend": "native librespeed-common 1.0.0-r9 and librespeed-cli 1.0.15-r2; LibreSpeed test server on the lab host, reached over wan"
 	},
 	"signature": {
-		"start": {},
+		"start": {
+			"interface": "String"
+		},
 		"stop": {},
 		"status": {},
 		"result": {},
@@ -16,7 +18,8 @@
 			"to": "Integer",
 			"limit": "Integer"
 		},
-		"config": {}
+		"config": {},
+		"links": {}
 	},
 	"calls": [
 		{
@@ -24,23 +27,69 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"interface": "loopback",
+				"interface": "wan",
 				"server": "1",
 				"scheme": "http",
-				"server_list": "http://127.0.0.1/nuci-librespeed-record.json",
+				"server_list": "http://10.0.2.2:13481/servers.json",
 				"schedule": {
-					"enabled": false,
-					"interval": "1d",
-					"days": "*",
-					"hours": "2-5",
-					"cron": "",
-					"next_runs": []
+					"enabled": true,
+					"interval": "6h",
+					"days": "1-5",
+					"hours": "0-23",
+					"cron": "0 0-23/6 * * 1-5 /usr/libexec/librespeed-run",
+					"next_runs": [
+						1798200000,
+						1798221600,
+						1798416000
+					]
 				},
+				"schedules": [
+					{
+						"interface": "wan",
+						"interval": "6h",
+						"days": "1-5",
+						"hours": "0-23",
+						"cron": "0 0-23/6 * * 1-5 /usr/libexec/librespeed-run",
+						"next_runs": [
+							1798200000,
+							1798221600,
+							1798416000
+						]
+					},
+					{
+						"interface": "wan6",
+						"interval": "7d",
+						"days": "0,6",
+						"hours": "2-5",
+						"cron": "39 5 * * 6 /usr/libexec/librespeed-run wan6",
+						"next_runs": [
+							1798263540,
+							1798868340,
+							1799473140
+						]
+					}
+				],
 				"history": {
 					"enabled": true,
-					"path": "/tmp/nuci-librespeed-record/history.jsonl",
+					"path": "/tmp/librespeed/history.jsonl",
 					"retention": "30d"
 				}
+			}
+		},
+		{
+			"method": "links",
+			"args": {},
+			"status": 0,
+			"result": {
+				"links": [
+					"wan"
+				],
+				"interfaces": {
+					"lan": "lan",
+					"wan": "wan",
+					"wan6": "wan"
+				},
+				"down": []
 			}
 		},
 		{
@@ -49,12 +98,26 @@
 			"status": 0,
 			"result": {
 				"running": false,
-				"last_error": ""
+				"last_error": "",
+				"last_finished": 1798178432,
+				"failures": []
 			}
 		},
 		{
 			"method": "start",
-			"args": {},
+			"args": {
+				"interface": "loopback"
+			},
+			"status": 0,
+			"result": {
+				"error": "interface disabled or not configured"
+			}
+		},
+		{
+			"method": "start",
+			"args": {
+				"interface": "wan"
+			},
 			"status": 0,
 			"result": {
 				"started": true
@@ -66,10 +129,14 @@
 			"status": 0,
 			"result": {
 				"running": true,
-				"phase": "",
-				"pid": 17692,
-				"started": 1794568181,
-				"elapsed": 0
+				"phase": "download",
+				"interface": "wan",
+				"pid": 4365,
+				"started": 1798180922,
+				"elapsed": 7,
+				"mbps": 67.67,
+				"progress": 33,
+				"failures": []
 			}
 		},
 		{
@@ -82,7 +149,9 @@
 		},
 		{
 			"method": "start",
-			"args": {},
+			"args": {
+				"interface": "wan"
+			},
 			"status": 0,
 			"result": {
 				"started": true
@@ -95,7 +164,8 @@
 			"result": {
 				"running": false,
 				"last_error": "",
-				"last_finished": 1794568213
+				"last_finished": 1798180971,
+				"failures": []
 			}
 		},
 		{
@@ -103,25 +173,26 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"timestamp": "2026-11-13T11:10:13.237829062Z",
-				"started": 1794568181,
-				"finished": 1794568213,
-				"interface": "loopback",
+				"timestamp": "2026-12-25T06:42:50.164538136Z",
+				"started": 1798180937,
+				"finished": 1798180971,
+				"interface": "wan",
 				"server": {
 					"name": "NuCI Local LibreSpeed",
-					"url": "http://127.0.0.1:8989/"
+					"url": "http://10.0.2.2:13481/"
 				},
 				"client": {
-					"ip": "",
-					"org": ""
+					"ip": "203.0.113.42",
+					"org": "AS64500 Example Broadband and Telecommunications GmbH"
 				},
+				"family": "ipv4",
 				"proto": "http",
-				"download_mbps": 7943.25,
-				"upload_mbps": 2424.38,
-				"ping_ms": 0.39,
-				"jitter_ms": 0.09,
-				"bytes_sent": 4729503744,
-				"bytes_received": 15539844796,
+				"download_mbps": 63.57,
+				"upload_mbps": 17.47,
+				"ping_ms": 22.07,
+				"jitter_ms": 10.82,
+				"bytes_sent": 34242560,
+				"bytes_received": 125841365,
 				"share": ""
 			}
 		},
@@ -130,25 +201,35 @@
 			"args": {
 				"from": 0,
 				"to": 0,
-				"limit": 10
+				"limit": 2
 			},
 			"status": 0,
 			"result": {
-				"resolution": "raw",
+				"resolution": "1d",
 				"entries": [
 					{
-						"timestamp": "2026-11-13T11:10:13.237829062Z",
-						"epoch": 1794568213,
-						"interface": "loopback",
-						"server": {
-							"name": "NuCI Local LibreSpeed",
-							"url": "http://127.0.0.1:8989/"
-						},
-						"proto": "http",
-						"download_mbps": 7943.25,
-						"upload_mbps": 2424.38,
-						"ping_ms": 0.39,
-						"jitter_ms": 0.09
+						"epoch": 1798001372,
+						"date": "2026-12-23",
+						"interface": "wan",
+						"samples": 4,
+						"download_mbps": 1024.88,
+						"download_mbps_min": 200,
+						"download_mbps_max": 1100,
+						"upload_mbps": 47.741935483871,
+						"ping_ms": 17.888888888889,
+						"jitter_ms": 2
+					},
+					{
+						"epoch": 1798087772,
+						"date": "2026-12-24",
+						"interface": "wan",
+						"samples": 4,
+						"download_mbps": 912.44,
+						"download_mbps_min": 200,
+						"download_mbps_max": 1100,
+						"upload_mbps": 43.870967741935,
+						"ping_ms": 13.444444444444,
+						"jitter_ms": 1
 					}
 				]
 			}

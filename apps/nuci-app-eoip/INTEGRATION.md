@@ -14,6 +14,13 @@ not authenticate senders. Use trusted links or an authenticated encrypted
 transport. The app does not add firewall allowances or change bridges/routes.
 Configure device membership through the core Network pages as needed.
 
+A tunnel through a zone with masquerading sends nothing by default: fw4's
+"Prevent NAT leakage" rule drops packets without a valid connection state, and
+that includes the daemon's GRE packets (`send() err: Operation not permitted`
+in the log). Turn on "Allow invalid
+packets" (`masq_allow_invalid`) for that zone in Firewall → Zones. The page shows
+this advice when it finds the message in the log; it does not change the firewall.
+
 The native init creates an interpolated after-start shell script and can delete
 duplicate UCI entries. Its daemon always forks, leaving the original procd
 instance stopped while the child still runs. The app instead generates a private
@@ -38,7 +45,7 @@ the longer connectivity settle window before confirmation. Read-only users
 can inspect settings, bounded native logs and selected sysfs packet/byte counters.
 Service actions use fixed detached jobs. Status distinguishes the supervisor
 from its verified daemon and does not return arbitrary process argv. The native
-TUN/TAP dependency comes from the backend; ip-tiny provides VLAN creation.
+TUN/TAP dependency comes from the backend; `ip` provides VLAN creation.
 802.1Q support is built into the target kernel, with no separate kmod-8021q package.
 
 Verified with the installed SDK APK on ARM QEMU. Four Chromium tests pass:

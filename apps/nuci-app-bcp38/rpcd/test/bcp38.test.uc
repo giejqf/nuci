@@ -34,11 +34,12 @@ test('missing or oversized runtime output stays bounded and never invents an act
  let elems=[];for(let i=0;i<300;i++)push(elems,'192.0.2.1');let r=parse_rules({nftables:[{set:{table:'bcp38',name:'bcp38-match',elem:elems}}]});eq(length(r.match),256);eq(r.truncated,true);
  let st=status(ctx());eq(st.active,true);eq(st.configured,true);eq(st.boot,false);eq(st.config_valid,true);eq(st.sections,1);
  eq(status({...ctx(),run:()=>''}).active,false);
+ let long='x';while(length(long)<=262144)long+=long;st=status({...ctx(),run:()=>long});eq(st.active,true);eq(st.truncated,true);
 });
 test('service actions use fixed native commands and invalid settings cannot rebuild rules',()=>{
  let ran=[];for(let a in ['reload','stop','enable','disable'])service(ctx(ran),a);
- eq(ran,[[RUNNER,'bcp38','/usr/lib/bcp38/run.sh'],[RUNNER,'bcp38','/usr/lib/bcp38/run.sh','stop'],[RUNNER,'bcp38','/etc/init.d/bcp38','enable'],[RUNNER,'bcp38','/etc/init.d/bcp38','disable']]);
- for(let a in ['restart;reboot','constructor',null])eq(service(ctx(ran),a),2);
+ eq(ran,[[RUNNER,'bcp38','/usr/lib/bcp38/run.sh'],[RUNNER,'bcp38','/usr/lib/bcp38/run.sh','stop'],[RUNNER,'bcp38','/bin/sh','-c','/etc/init.d/bcp38 enable && exec /etc/init.d/bcp38 start'],[RUNNER,'bcp38','/etc/init.d/bcp38','disable']]);
+ for(let a in ['restart;reboot','constructor','stop\nreload','stop\n',null])eq(service(ctx(ran),a),2);
  data.bcp38.config.interface='bad device';eq(service(ctx(ran),'reload'),2);data.bcp38.config.interface='nucibcp0';eq(length(ran),4);
 });
 done();

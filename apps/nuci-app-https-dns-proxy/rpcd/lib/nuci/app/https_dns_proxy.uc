@@ -18,8 +18,8 @@ const ACTIONS = {
 	start: [ INIT, 'start' ],
 	stop: [ INIT, 'stop' ],
 	restart: [ INIT, 'restart' ],
-	enable: [ '/bin/sh', '-c', `${INIT} enable && ${INIT} start` ],
-	disable: [ '/bin/sh', '-c', `${INIT} stop; ${INIT} disable` ],
+	enable: [ INIT, 'enable' ],
+	disable: [ INIT, 'disable' ],
 };
 
 // The value after a switch in the command line (https-dns-proxy -r URL -p PORT ...).
@@ -56,11 +56,34 @@ function as_list(v) {
 	return (type(v) == 'array') ? v : (v != null && v != '') ? [ v ] : [];
 }
 
+// Where dnsmasq reaches the configured instances, as the init script writes it.
+function addresses(uci) {
+	let out = [];
+	let port = 5053;
+	let common = uci?.get(NAME, 'config', 'listen_addr');
+
+	uci?.foreach(NAME, NAME, s => {
+		let addr = s.listen_addr ?? common ?? '127.0.0.1';
+
+		if (addr == '0.0.0.0' || addr == '::ffff:0.0.0.0')
+			addr = '127.0.0.1';
+		else if (addr == '::')
+			addr = '::1';
+
+		push(out, `${addr}#${s.listen_port ?? port}`);
+		port++;
+	});
+
+	return out;
+}
+
 function status(ctx) {
 	ctx = context(ctx);
 
 	let svc = ctx.ubus?.call('service', 'list', { name: NAME })?.[NAME];
 	let list = instances(svc);
+	let running = length(filter(list, i => i.running)) > 0;
+	let own = running ? [] : addresses(ctx.uci);
 	let dnsmasq = [];
 
 	ctx.uci?.foreach('dhcp', 'dnsmasq', s => {
@@ -68,13 +91,16 @@ function status(ctx) {
 			section: s['.name'],
 			// doh_server: what the proxy added to "server" (and removes on stop).
 			doh_servers: as_list(s.doh_server),
+			// Left behind by a stop: a second start without a stop in between (a power
+			// cut) makes the init script back up the proxies as the original servers.
+			stale: filter(as_list(s.server), v => index(own, v) >= 0),
 			noresolv: s.noresolv == '1',
 		});
 	});
 
 	return {
-		enabled: length(glob(`${ctx.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
-		running: length(filter(list, i => i.running)) > 0,
+		enabled: length(glob(`${ctx.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
+		running,
 		instances: list,
 		force_dns: length(filter(list, i => i.force_dns)) > 0,
 		dnsmasq,

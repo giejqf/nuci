@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +55,13 @@ with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
 		{ encoding: 'utf8', timeout: 10000, stdio: 'pipe' },
 	);
 }
+/** A button in the row of one uci section. */
+const row = (page: Page, list: string, id: string, action: 'Edit' | 'Delete') =>
+	page
+		.getByTestId(list)
+		.locator(`[data-section="${id}"]`)
+		.getByRole('button', { name: new RegExp(`^${action}`) });
+
 test('USB LEDs: staged conversion, real kernel presence, port selection and nested hub refresh', async ({
 	page,
 }) => {
@@ -73,11 +80,24 @@ test('USB LEDs: staged conversion, real kernel presence, port selection and nest
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect(page.getByTestId('usbled-ready')).toBeVisible();
 	}
-	async function ports(value: string) {
-		await page.getByTestId('usbled-edit-nuci_usb_fixture').click();
-		await page.getByTestId('usbled-field-port').fill(value);
-		await page.getByTestId('usbled-done').click();
-		await expect(page.getByTestId('usbled-editor')).toBeHidden();
+	const editor = page.getByTestId('usbled-leds-editor');
+	const present = page.getByTestId('usbled-field-port');
+	const absent = page.getByTestId('usbled-field-absent');
+	const edit = () => row(page, 'usbled-leds', 'nuci_usb_fixture', 'Edit').click();
+	async function done() {
+		await page.getByTestId('usbled-leds-done').click();
+		await expect(editor).toBeHidden();
+	}
+	/** Choose exactly these ports; those not found now are typed in. */
+	async function ports(found: string[], missing: string[] = []) {
+		await edit();
+		for (const box of await present.getByRole('checkbox').all()) await box.uncheck();
+		for (const port of found) await present.getByLabel(port).check();
+		for (const port of missing) {
+			await absent.getByRole('textbox').last().fill(port);
+			await absent.getByRole('textbox').last().press('Enter');
+		}
+		await done();
 		await apply();
 	}
 	try {
@@ -93,24 +113,27 @@ test('USB LEDs: staged conversion, real kernel presence, port selection and nest
 		await login(page, 'system/usb-leds');
 		await expect(page.getByTestId('usbled-ready')).toBeVisible();
 		expect((await status()).ports.find((p) => p.name === 'usb1-port1')?.connected).toBe(true);
-		await page.getByTestId('usbled-edit-nuci_usb_fixture').click();
+		// The LED has another use: only taking it over offers its settings.
+		await page.getByTestId('usbled-use-nuci-usb-led').click();
+		await edit();
 		await page.getByTestId('usbled-field-name').fill('Cancelled');
-		await page.getByTestId('usbled-cancel').click();
-		expect((await rpc.uci.getAll('system')).nuci_usb_fixture?.name).toBe('NuCI_USB');
-		await page.getByTestId('usbled-edit-nuci_usb_fixture').click();
-		await page.getByTestId('usbled-field-port').fill('../invalid');
-		await page.getByTestId('usbled-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'USB ports' })).toBeVisible();
-		await page.getByTestId('usbled-field-port').fill('1-1');
-		await expect(page.getByTestId('usbled-preview')).toContainText('usb1-port1');
-		await expect(page.getByTestId('usbled-port-usb1-port1')).toBeChecked();
+		await editor.getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByTestId('usbled-leds')).toContainText('NuCI_USB');
+		await edit();
+		await absent.getByRole('textbox').last().fill('../invalid');
+		await page.getByTestId('usbled-leds-done').click();
+		await expect(absent.getByRole('alert')).toBeVisible();
+		// The form that older configurations use.
+		await absent.getByRole('textbox').last().fill('1-1');
+		await absent.getByRole('textbox').last().press('Enter');
+		await expect(present.getByLabel('usb1-port1')).toBeChecked();
 		const axe = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();
 		expect(
 			axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
 		).toEqual([]);
-		await page.getByTestId('usbled-done').click();
+		await done();
 		expect((await rpc.uci.getAll('system')).nuci_usb_fixture?.trigger).toBe('none');
 		await apply();
 		expect((await rpc.uci.getAll('system')).nuci_usb_fixture).toMatchObject({
@@ -131,15 +154,15 @@ test('USB LEDs: staged conversion, real kernel presence, port selection and nest
 		expect((await output())?.brightness).toBe(0);
 		usb('attach');
 		await expect.poll(async () => (await output())?.brightness).toBe(255);
-		await ports('usb1-port2');
+		await ports(['usb1-port2']);
 		await expect.poll(async () => (await output())?.brightness).toBe(255);
 		expect((await output())?.ports['usb1-port1']).toBe('0');
 		usb('remove-other');
 		await expect.poll(async () => (await output())?.brightness).toBe(0);
-		await ports('');
+		await ports([]);
 		await expect.poll(async () => (await output())?.brightness).toBe(0);
 		expect(Object.values((await output())?.ports ?? {}).every((v) => v === '0')).toBe(true);
-		await ports('1-3-port1 usb9-port1');
+		await ports([], ['1-3-port1', 'usb9-port1']);
 		await expect
 			.poll(
 				async () =>
@@ -161,7 +184,7 @@ test('USB LEDs: staged conversion, real kernel presence, port selection and nest
 		await expect.poll(async () => (await output())?.brightness).toBe(0);
 		usb('child');
 		await expect.poll(async () => (await output())?.brightness).toBe(255);
-		await page.getByTestId('usbled-remove-nuci_usb_fixture').click();
+		await row(page, 'usbled-leds', 'nuci_usb_fixture', 'Delete').click();
 		await apply();
 		await expect.poll(async () => (await output())?.active).toBe('none');
 		await expect.poll(async () => (await output())?.brightness).toBe(0);
@@ -184,7 +207,7 @@ appChecks({
 	route: 'system/usb-leds',
 	username: 'nucivusbled',
 	ready: 'usbled-ready',
-	readonlyControls: ['usbled-add', 'usbled-apply'],
+	readonlyControls: ['usbled-leds-add', 'usbled-apply', 'usbled-use-nuci-usb-led'],
 	control: { object: 'nuci.usb-leds', method: 'apply', args: {} },
 	config: { name: 'system', section: 'nuci_usb_missing', option: 'trigger', value: 'denied' },
 });

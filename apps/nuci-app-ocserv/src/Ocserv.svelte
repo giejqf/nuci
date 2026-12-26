@@ -1,243 +1,194 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → OpenConnect VPN (ocserv): service state, server settings (uci
+	ocserv), accounts and active sessions, the CA certificate for clients and the
+	configuration template. The init script has no apply trigger: the page asks
+	for a reload.
+-->
 <script lang="ts">
-	import type { HostContext } from '@nuci/app-sdk';
+	import { Copy, Download, Pencil, Plus, Trash2, Unplug } from '@lucide/svelte';
+	import type { HostContext, UciSection } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		Fields,
+		Form,
+		formatBytes,
+		formatDateTime,
 		getNuciContext,
+		Loading,
+		Modal,
+		Output,
 		poll,
 		Section,
+		SectionList,
 		Select,
+		ServiceControls,
 		Tabs,
+		TextArea,
 		TextField,
 		toasts,
 		Toggle,
+		validators,
+		type ServiceAction,
+		type Validator,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { ocservApi, type Action, type Status, type TemplateResult } from './api';
-	import {
-		domainOk,
-		groupOk,
-		ipOk,
-		ipv4Ok,
-		ipv6CidrOk,
-		isCryptHash,
-		passwordInputOk,
-		pathOk,
-		portOk,
-		routeMaskOk,
-		uintOk,
-		usernameOk,
-	} from './validate';
+	import { ocservApi, type ActiveUser, type Status, type TemplateResult } from './api';
+	import * as v from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(ocservApi(host));
+	const { all, required, integer, port, ipaddr, ipv4, cidr6, hostname } = validators;
+
 	const writable = $derived(host.uci.canWrite('ocserv'));
-	const canRun = $derived(host.hasAccess('nuci-app-ocserv', 'write'));
-
-	let st = $state<Status | null>(null);
-	let tmpl = $state<TemplateResult | null>(null);
-	let tmplDraft = $state('');
-	let tmplLoaded = $state(false);
-	let tmplBusy = $state(false);
-	let error = $state('');
-	let loadError = $state('');
-	let tmplError = $state('');
-	let busy = $state(false);
-	let tab = $state('general');
-
-	let newDnsIp = $state('');
-	let newDnsErr = $state('');
-	let newRouteIp = $state('');
-	let newRouteMask = $state('255.255.255.0');
-	let newRouteErr = $state('');
-	let newUserName = $state('');
-	let newUserGroup = $state('*');
-	let newUserPassword = $state('');
-	let newUserErr = $state('');
-	let userBusy = $state(false);
-
-	const working = $derived(busy || uci.busy || !!st?.job.running);
+	const canControl = $derived(host.hasAccess('nuci-app-ocserv', 'write'));
 	const loaded = $derived(uci.isLoaded('ocserv'));
-	const cfgId = $derived(uci.sections('ocserv', 'ocserv')[0]?.['.name'] ?? 'config');
-	const dnsSections = $derived(uci.sections('ocserv', 'dns'));
-	const routeSections = $derived(uci.sections('ocserv', 'routes'));
-	const userSections = $derived(
-		uci.sections('ocserv', 'ocservusers').filter((s) => {
-			const name = String(s.name ?? '').trim();
-			const pw = String(s.password ?? '').trim();
-			return name.length > 0 || pw.length > 0;
-		}),
-	);
+	const hasConfig = $derived(loaded && !!uci.getSection('ocserv', 'config'));
+	const get = (section: string, option: string) =>
+		String(uci.get('ocserv', section, option) ?? '');
 
-	const authVal = $derived(String(uci.get('ocserv', cfgId, 'auth') ?? 'plain'));
-	const zoneVal = $derived(String(uci.get('ocserv', cfgId, 'zone') ?? 'lan'));
-	const zoneOptions = $derived.by(() => {
-		const list: string[] = [];
-		for (const z of st?.zones ?? ['lan', 'wan']) {
-			if (!list.includes(z)) list.push(z);
-		}
-		if (zoneVal && !list.includes(zoneVal)) list.push(zoneVal);
-		return list.map((z) => ({ value: z, label: z }));
-	});
-	const authOptions = $derived.by(() => {
-		const opts = [
-			{ value: 'plain', label: t('ocserv.auth_plain') },
-			{ value: 'pam', label: t('ocserv.auth_pam') },
-		];
-		if (authVal && authVal !== 'plain' && authVal !== 'pam') {
-			opts.push({ value: authVal, label: authVal });
-		}
-		return opts;
-	});
+	let tab = $state('server');
+	let st = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	const working = $derived(busy || uci.busy || !!st?.job.running);
 
-	const portValidator = (v: string) => (portOk(v, false) ? null : t('ocserv.err_port'));
-	const optPortValidator = (v: string) => (portOk(v, true) ? null : t('ocserv.err_port'));
-	const uintValidator = (v: string) => (uintOk(v, true) ? null : t('ocserv.err_uint'));
-	const ipv4Validator = (v: string) => (ipv4Ok(v, true) ? null : t('ocserv.err_ipv4'));
-	const ipv6Validator = (v: string) => (ipv6CidrOk(v, true) ? null : t('ocserv.err_ipv6'));
-	const domainValidator = (v: string) => (domainOk(v) ? null : t('ocserv.err_domain'));
-	const pathValidator = (v: string) => (pathOk(v) ? null : t('ocserv.err_path'));
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
 
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String((e as Error).message ?? e);
-		}
-	}
-
-	async function loadTemplate() {
-		tmplBusy = true;
-		try {
-			tmpl = await api.template();
-			tmplDraft = tmpl.content;
-			tmplLoaded = true;
-			tmplError = '';
-		} catch (e) {
-			tmplError = String((e as Error).message ?? e);
-		} finally {
-			tmplBusy = false;
+			error = message(e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci.load('ocserv').catch((e: unknown) => {
-			loadError = String((e as Error).message ?? e);
-		});
+		host.uci.load('ocserv').catch((e) => (error = message(e)));
 		return poll(refresh, 3000);
 	});
 
-	$effect(() => {
-		if (tab === 'template' && !tmplLoaded && !tmplBusy) void loadTemplate();
-	});
-
-	async function run(action: Action) {
+	/** Run something on the router, then show the new state. */
+	async function act(task: () => Promise<unknown>, success?: string) {
 		busy = true;
 		try {
-			await api.service(action);
+			await task();
+			if (success) toasts.success(success);
 			await refresh();
 		} catch (e) {
-			toasts.error(String((e as Error).message ?? e));
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	function addDns() {
-		const ip = newDnsIp.trim();
-		if (!ipOk(ip)) {
-			newDnsErr = t('ocserv.err_ip');
-			return;
-		}
-		newDnsErr = '';
-		uci.add('ocserv', 'dns', undefined, { ip });
-		newDnsIp = '';
+	// Stopping, restarting and disconnecting end VPN connections: ask first.
+	let question = $state<{ title: string; text: string; go: () => void } | null>(null);
+
+	function run(action: ServiceAction) {
+		const go = () => void act(() => api.service(action));
+		const sessions = st?.users.length ?? 0;
+		if (!sessions || !['stop', 'restart'].includes(action)) return go();
+		question = {
+			title: t(action === 'stop' ? 'ui.service.stop' : 'ui.service.restart'),
+			text: t('ocserv.confirm_sessions', { count: sessions }),
+			go,
+		};
 	}
 
-	function addRoute() {
-		const ip = newRouteIp.trim();
-		const netmask = newRouteMask.trim();
-		if (!ipOk(ip)) {
-			newRouteErr = t('ocserv.err_ip');
-			return;
-		}
-		if (!routeMaskOk(netmask)) {
-			newRouteErr = t('ocserv.err_mask');
-			return;
-		}
-		newRouteErr = '';
-		uci.add('ocserv', 'routes', undefined, { ip, netmask });
-		newRouteIp = '';
-		newRouteMask = '255.255.255.0';
+	const vpnAddresses = (u: ActiveUser) => [u.vpn_ipv4, u.vpn_ipv6].filter(Boolean).join(' ');
+
+	function disconnect(user: ActiveUser) {
+		question = {
+			title: t('ocserv.disconnect'),
+			text: t('ocserv.confirm_disconnect', { name: user.username }),
+			go: () =>
+				void act(
+					() => api.disconnect(user.id),
+					t('ocserv.disconnected', { name: user.username }),
+				),
+		};
 	}
 
-	async function addUser() {
-		const name = newUserName.trim();
-		const group = newUserGroup.trim() || '*';
-		const rawPw = newUserPassword;
-		if (!usernameOk(name)) {
-			newUserErr = t('ocserv.err_user');
-			return;
-		}
-		if (!groupOk(group)) {
-			newUserErr = t('ocserv.err_group');
-			return;
-		}
-		if (!passwordInputOk(rawPw)) {
-			newUserErr = t('ocserv.err_password');
-			return;
-		}
-		newUserErr = '';
-		userBusy = true;
+	// Accounts: the password is hashed on the router before it is staged.
+	const accounts = $derived(
+		// The stock configuration ships an empty entry.
+		loaded ? uci.sections('ocserv', 'ocservusers').filter((s) => s.name || s.password) : [],
+	);
+	let account = $state<{
+		id: string | null;
+		name: string;
+		group: string;
+		password: string;
+	} | null>(null);
+	let accountOpen = $state(false);
+	let accountForm = $state<{ reveal(): boolean }>();
+	let hashing = $state(false);
+
+	const freeName: Validator = (name) =>
+		accounts.some((s) => s['.name'] !== account?.id && s.name === name)
+			? 'ocserv.err_user_taken'
+			: null;
+	const passwordRule = $derived(
+		// An existing password stays when the field is left empty.
+		account?.id && get(account.id, 'password') ? v.password : all(required, v.password),
+	);
+
+	function editAccount(section?: UciSection) {
+		const group = String(section?.group ?? '');
+		account = {
+			id: section?.['.name'] ?? null,
+			name: String(section?.name ?? ''),
+			group: group === '*' ? '' : group,
+			password: '',
+		};
+		accountOpen = true;
+	}
+
+	async function saveAccount() {
+		if (!account || !accountForm?.reveal()) return;
+		const { id, name, password } = account;
+		const values: Record<string, string> = { name, group: account.group || '*' };
+		hashing = true;
 		try {
-			const password = isCryptHash(rawPw)
-				? rawPw.trim()
-				: (await api.hashPassword(name, rawPw)).hash;
-			uci.add('ocserv', 'ocservusers', undefined, { name, group, password });
-			newUserName = '';
-			newUserGroup = '*';
-			newUserPassword = '';
-			toasts.success(t('ocserv.user_added', { name }));
+			if (password)
+				values.password = v.isCryptHash(password)
+					? password.trim()
+					: (await api.hashPassword(name, password)).hash;
+			if (id)
+				for (const [option, value] of Object.entries(values))
+					uci.set('ocserv', id, option, value);
+			else uci.add('ocserv', 'ocservusers', undefined, values);
+			accountOpen = false;
 		} catch (e) {
-			toasts.error(String((e as Error).message ?? e));
+			toasts.error(message(e));
 		} finally {
-			userBusy = false;
+			hashing = false;
 		}
 	}
 
-	function removeSection(sid: string) {
-		uci.remove('ocserv', sid);
-	}
-
-	async function disconnectSession(id: number) {
-		busy = true;
-		try {
-			await api.disconnect(id);
-			toasts.success(t('ocserv.disconnected', { id }));
-			await refresh();
-		} catch (e) {
-			toasts.error(String((e as Error).message ?? e));
-		} finally {
-			busy = false;
-		}
-	}
+	// The CA certificate clients need. Browsers offer the clipboard over HTTPS only.
+	const canCopy = !!globalThis.navigator?.clipboard;
 
 	async function copyCa() {
-		if (!st?.ca_pem) return;
 		try {
-			await navigator.clipboard.writeText(st.ca_pem);
+			await navigator.clipboard.writeText(st?.ca_pem ?? '');
 			toasts.success(t('ocserv.ca_copied'));
 		} catch (e) {
-			toasts.error(String((e as Error).message ?? e));
+			toasts.error(message(e));
 		}
 	}
 
 	function downloadCa() {
-		if (!st?.ca_pem) return;
-		const blob = new Blob([st.ca_pem], { type: 'application/x-pem-file' });
-		const url = URL.createObjectURL(blob);
+		const url = URL.createObjectURL(
+			new Blob([st?.ca_pem ?? ''], { type: 'application/x-pem-file' }),
+		);
 		const a = document.createElement('a');
 		a.href = url;
 		a.download = 'ca.pem';
@@ -245,555 +196,528 @@
 		URL.revokeObjectURL(url);
 	}
 
-	async function saveTemplate() {
-		tmplBusy = true;
+	// The template is a file of its own: saved directly, not staged.
+	let template = $state<TemplateResult | null>(null);
+	let templateDraft = $state('');
+	let templateBusy = $state(false);
+	let templateError = $state('');
+
+	async function loadTemplate() {
+		templateBusy = true;
 		try {
-			await api.writeTemplate(tmplDraft);
+			template = await api.template();
+			templateDraft = template.content;
+			templateError = '';
+		} catch (e) {
+			templateError = message(e);
+		} finally {
+			templateBusy = false;
+		}
+	}
+
+	async function saveTemplate() {
+		templateBusy = true;
+		try {
+			await api.writeTemplate(templateDraft);
 			toasts.success(t('ocserv.template_saved'));
 			await loadTemplate();
 		} catch (e) {
-			toasts.error(String((e as Error).message ?? e));
+			toasts.error(message(e));
 		} finally {
-			tmplBusy = false;
+			templateBusy = false;
 		}
 	}
+
+	$effect(() => {
+		if (tab === 'template' && !template && !templateBusy && !templateError) void loadTemplate();
+	});
 </script>
 
-<Section title={t('ocserv.nav')} description={t('ocserv.help')}>
-	{#if loadError}<p role="alert" class="text-error">{loadError}</p>{/if}
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p class="mb-2 text-sm">{t('ocserv.read_only')}</p>{/if}
-	{#if st && !st.installed}
-		<p role="alert" class="text-warning">{t('ocserv.not_installed')}</p>
-	{/if}
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('ocserv.help')}>
 	{#if st}
-		<div class="flex flex-wrap items-center gap-2" data-testid="ocserv-ready">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="ocserv-running"
-				>{st.running ? t('ocserv.running') : t('ocserv.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="ocserv-boot"
-				>{st.enabled ? t('ocserv.boot_on') : t('ocserv.boot_off')}</span
-			>
-			{#if st.occtl}
-				<span class="badge badge-outline" data-testid="ocserv-sessions"
-					>{t('ocserv.sessions_badge', { count: st.occtl.active_sessions })}</span
-				>
-			{/if}
-		</div>
-		{#if canRun}
-			<div class="mt-3 flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'reload', 'enable', 'disable'] as action (action)}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(action as Action)}
-						data-testid="ocserv-{action}">{t(`ocserv.${action}`)}</button
+		<ServiceControls
+			testid="ocserv"
+			running={st.running}
+			enabled={st.enabled}
+			installed={st.installed}
+			reload
+			{canControl}
+			busy={working}
+			rc={st.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if st?.occtl}
+					<Badge testid="ocserv-sessions"
+						>{t('ocserv.sessions_badge', { count: st.occtl.active_sessions })}</Badge
 					>
-				{/each}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={refresh}
-					data-testid="ocserv-refresh">{t('ocserv.refresh')}</button
-				>
-			</div>
-		{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}
-			<p role="alert" class="text-error mt-2 text-sm">
-				{t('ocserv.job_failed', { code: st.job.rc })}
-			</p>
-		{/if}
+				{/if}
+			{/snippet}
+		</ServiceControls>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
 <Tabs
 	bind:active={tab}
 	tabs={[
-		{ id: 'general', label: t('ocserv.tab_general') },
+		{ id: 'server', label: t('ocserv.tab_server') },
+		{ id: 'network', label: t('ocserv.tab_network') },
 		{ id: 'users', label: t('ocserv.tab_users') },
 		{ id: 'ca', label: t('ocserv.tab_ca') },
 		{ id: 'template', label: t('ocserv.tab_template') },
 	]}
 >
-	{#if tab === 'general' && loaded}
-		<Section title={t('ocserv.tab_general')}>
-			<div class="grid gap-4 md:grid-cols-2">
-				<Toggle
-					uci="ocserv.{cfgId}.enable"
-					label={t('ocserv.enable_server')}
-					default={false}
-					testid="ocserv-enable-flag"
-				/>
-				<Select
-					uci="ocserv.{cfgId}.auth"
-					label={t('ocserv.auth')}
-					options={authOptions}
-					testid="ocserv-auth"
-				/>
-				<Select
-					uci="ocserv.{cfgId}.zone"
-					label={t('ocserv.zone')}
-					options={zoneOptions}
-					testid="ocserv-zone"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.port"
-					label={t('ocserv.port')}
-					placeholder="4443"
-					validate={portValidator}
-					testid="ocserv-port"
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.udp"
-					label={t('ocserv.udp')}
-					default={true}
-					testid="ocserv-udp"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.udp_port"
-					label={t('ocserv.udp_port')}
-					description={t('ocserv.udp_port_hint')}
-					validate={optPortValidator}
-					testid="ocserv-udp-port"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.max_clients"
-					label={t('ocserv.max_clients')}
-					placeholder="8"
-					validate={uintValidator}
-					testid="ocserv-max-clients"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.max_same"
-					label={t('ocserv.max_same')}
-					placeholder="2"
-					validate={uintValidator}
-					testid="ocserv-max-same"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.dpd"
-					label={t('ocserv.dpd')}
-					placeholder="120"
-					validate={uintValidator}
-					testid="ocserv-dpd"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.default_domain"
-					label={t('ocserv.default_domain')}
-					validate={domainValidator}
-					testid="ocserv-default-domain"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.ipaddr"
-					label={t('ocserv.ipaddr')}
-					placeholder="192.168.100.1"
-					validate={ipv4Validator}
-					testid="ocserv-ipaddr"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.netmask"
-					label={t('ocserv.netmask')}
-					placeholder="255.255.255.0"
-					validate={ipv4Validator}
-					testid="ocserv-netmask"
-				/>
-				{#if st?.has_ipv6 || uci.get('ocserv', cfgId, 'ip6addr')}
-					<TextField
-						uci="ocserv.{cfgId}.ip6addr"
-						label={t('ocserv.ip6addr')}
-						placeholder="fd00:100::/64"
-						validate={ipv6Validator}
-						testid="ocserv-ip6addr"
+	{#snippet children(active)}
+		{#if active === 'server'}
+			{#if hasConfig}{@render server()}{/if}
+		{:else if active === 'network'}
+			{#if hasConfig}{@render addresses()}{/if}
+			{#if loaded}{@render lists()}{/if}
+		{:else if active === 'users'}
+			{#if loaded}{@render users()}{/if}
+			{@render sessions()}
+		{:else if active === 'ca'}
+			<Section title={t('ocserv.ca_title')} description={t('ocserv.ca_hint')}>
+				{#if st}
+					<Output
+						text={st.ca_pem}
+						wrap={false}
+						label={t('ocserv.ca_title')}
+						empty={t('ocserv.ca_empty')}
+						testid="ocserv-ca-pem"
 					/>
+					{#if st.ca_pem}
+						<div class="flex flex-wrap gap-2">
+							<Button icon={Download} onclick={downloadCa} testid="ocserv-ca-dl"
+								>{t('ocserv.ca_download')}</Button
+							>
+							{#if canCopy}
+								<Button kind="ghost" icon={Copy} onclick={copyCa}
+									>{t('ocserv.ca_copy')}</Button
+								>
+							{/if}
+						</div>
+					{/if}
 				{/if}
-				<TextField
-					uci="ocserv.{cfgId}.server_cert"
-					label={t('ocserv.server_cert')}
-					placeholder="/etc/ocserv/server-cert.pem"
-					validate={pathValidator}
-					testid="ocserv-server-cert"
-				/>
-				<TextField
-					uci="ocserv.{cfgId}.server_key"
-					label={t('ocserv.server_key')}
-					placeholder="/etc/ocserv/server-key.pem"
-					validate={pathValidator}
-					testid="ocserv-server-key"
-				/>
-			</div>
-			<div class="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
-				<Toggle
-					uci="ocserv.{cfgId}.predictable_ips"
-					label={t('ocserv.predictable_ips')}
-					default={true}
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.compression"
-					label={t('ocserv.compression')}
-					default={false}
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.cisco_compat"
-					label={t('ocserv.cisco_compat')}
-					default={true}
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.proxy_arp"
-					label={t('ocserv.proxy_arp')}
-					default={false}
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.ping_leases"
-					label={t('ocserv.ping_leases')}
-					default={false}
-				/>
-				<Toggle
-					uci="ocserv.{cfgId}.split_dns"
-					label={t('ocserv.split_dns')}
-					default={false}
-				/>
-			</div>
-		</Section>
-
-		<Section title={t('ocserv.dns_title')} description={t('ocserv.dns_hint')}>
-			{#if dnsSections.length === 0}
-				<p class="text-sm">{t('ocserv.dns_empty')}</p>
-			{:else}
-				<div class="overflow-x-auto">
-					<table class="table table-sm" data-testid="ocserv-dns-table">
-						<thead>
-							<tr>
-								<th>{t('ocserv.ip')}</th>
-								{#if writable}<th class="w-24">{t('ocserv.col_actions')}</th>{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each dnsSections as sec (sec['.name'])}
-								<tr>
-									<td class="font-mono">{sec.ip ?? ''}</td>
-									{#if writable}
-										<td>
-											<button
-												type="button"
-												class="btn btn-xs btn-error btn-outline"
-												onclick={() => removeSection(sec['.name'])}
-												data-testid="ocserv-dns-del-{sec.ip ??
-													sec['.name']}">{t('ocserv.remove')}</button
-											>
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{/if}
-			{#if writable}
-				<div class="mt-3 flex flex-wrap items-end gap-2">
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium" for="ocserv-new-dns"
-							>{t('ocserv.ip')}</label
-						>
-						<input
-							id="ocserv-new-dns"
-							class="input input-bordered input-sm font-mono"
-							bind:value={newDnsIp}
-							placeholder="1.1.1.1"
-							data-testid="ocserv-dns-input"
-						/>
-					</div>
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						onclick={addDns}
-						data-testid="ocserv-dns-add">{t('ocserv.dns_add')}</button
-					>
-				</div>
-				{#if newDnsErr}<p role="alert" class="text-error mt-1 text-sm">{newDnsErr}</p>{/if}
-			{/if}
-		</Section>
-
-		<Section title={t('ocserv.routes_title')} description={t('ocserv.routes_hint')}>
-			{#if routeSections.length === 0}
-				<p class="text-sm">{t('ocserv.routes_empty')}</p>
-			{:else}
-				<div class="overflow-x-auto">
-					<table class="table table-sm" data-testid="ocserv-routes-table">
-						<thead>
-							<tr>
-								<th>{t('ocserv.ip')}</th>
-								<th>{t('ocserv.netmask_short')}</th>
-								{#if writable}<th class="w-24">{t('ocserv.col_actions')}</th>{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each routeSections as sec (sec['.name'])}
-								<tr>
-									<td class="font-mono">{sec.ip ?? ''}</td>
-									<td class="font-mono">{sec.netmask ?? ''}</td>
-									{#if writable}
-										<td>
-											<button
-												type="button"
-												class="btn btn-xs btn-error btn-outline"
-												onclick={() => removeSection(sec['.name'])}
-												data-testid="ocserv-route-del-{sec.ip ??
-													sec['.name']}">{t('ocserv.remove')}</button
-											>
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{/if}
-			{#if writable}
-				<div class="mt-3 flex flex-wrap items-end gap-2">
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium" for="ocserv-new-route-ip"
-							>{t('ocserv.ip')}</label
-						>
-						<input
-							id="ocserv-new-route-ip"
-							class="input input-bordered input-sm font-mono"
-							bind:value={newRouteIp}
-							placeholder="10.0.0.0"
-							data-testid="ocserv-route-ip"
-						/>
-					</div>
-					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium" for="ocserv-new-route-mask"
-							>{t('ocserv.netmask_short')}</label
-						>
-						<input
-							id="ocserv-new-route-mask"
-							class="input input-bordered input-sm font-mono"
-							bind:value={newRouteMask}
-							placeholder="255.255.255.0"
-							data-testid="ocserv-route-mask"
-						/>
-					</div>
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						onclick={addRoute}
-						data-testid="ocserv-route-add">{t('ocserv.routes_add')}</button
-					>
-				</div>
-				{#if newRouteErr}<p role="alert" class="text-error mt-1 text-sm">
-						{newRouteErr}
-					</p>{/if}
-			{/if}
-		</Section>
-	{:else if tab === 'users' && loaded}
-		{#if authVal === 'plain' || userSections.length > 0}
-			<Section title={t('ocserv.users_title')} description={t('ocserv.users_hint')}>
-				{#if userSections.length === 0}
-					<p class="text-sm">{t('ocserv.users_empty')}</p>
-				{:else}
-					<div class="overflow-x-auto">
-						<table class="table table-sm" data-testid="ocserv-users-table">
-							<thead>
-								<tr>
-									<th>{t('ocserv.username')}</th>
-									<th>{t('ocserv.group')}</th>
-									<th>{t('ocserv.password')}</th>
-									{#if writable}<th class="w-24">{t('ocserv.col_actions')}</th
-										>{/if}
-								</tr>
-							</thead>
-							<tbody>
-								{#each userSections as sec (sec['.name'])}
-									<tr>
-										<td class="font-mono">{sec.name ?? ''}</td>
-										<td class="font-mono">{sec.group ?? '*'}</td>
-										<td>
-											{String(sec.password ?? '').length > 0
-												? t('ocserv.password_set')
-												: t('ocserv.password_unset')}
-										</td>
-										{#if writable}
-											<td>
-												<button
-													type="button"
-													class="btn btn-xs btn-error btn-outline"
-													onclick={() => removeSection(sec['.name'])}
-													data-testid="ocserv-user-del-{sec.name ??
-														sec['.name']}">{t('ocserv.remove')}</button
-												>
-											</td>
-										{/if}
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
+			</Section>
+		{:else}
+			<Section title={t('ocserv.template_title')} description={t('ocserv.template_hint')}>
+				{#if templateError}<Alert kind="error">{templateError}</Alert>{/if}
+				{#if template?.truncated}
+					<Alert kind="warning">{t('ocserv.template_truncated')}</Alert>
 				{/if}
-				{#if writable && canRun}
-					<div class="mt-3 flex flex-wrap items-end gap-2">
-						<div class="flex flex-col gap-1">
-							<label class="text-sm font-medium" for="ocserv-new-user"
-								>{t('ocserv.username')}</label
+				{#if template}
+					<TextArea
+						label={template.path}
+						bind:value={templateDraft}
+						rows={24}
+						wrap={false}
+						readonly={!canControl || template.truncated}
+						testid="ocserv-template-editor"
+					/>
+					{#if canControl && !template.truncated}
+						<div class="flex flex-wrap gap-2">
+							<Button
+								kind="primary"
+								busy={templateBusy}
+								disabled={!templateDraft.trim() ||
+									templateDraft === template.content}
+								onclick={saveTemplate}
+								testid="ocserv-template-save">{t('ocserv.template_save')}</Button
 							>
-							<input
-								id="ocserv-new-user"
-								class="input input-bordered input-sm font-mono"
-								bind:value={newUserName}
-								placeholder="alice"
-								data-testid="ocserv-user-name"
-							/>
-						</div>
-						<div class="flex flex-col gap-1">
-							<label class="text-sm font-medium" for="ocserv-new-group"
-								>{t('ocserv.group')}</label
+							<Button
+								kind="ghost"
+								disabled={templateBusy || templateDraft === template.content}
+								onclick={() => (templateDraft = template?.content ?? '')}
+								>{t('ocserv.template_discard')}</Button
 							>
-							<input
-								id="ocserv-new-group"
-								class="input input-bordered input-sm w-28 font-mono"
-								bind:value={newUserGroup}
-								placeholder="*"
-								data-testid="ocserv-user-group"
-							/>
 						</div>
-						<div class="flex flex-col gap-1">
-							<label class="text-sm font-medium" for="ocserv-new-pw"
-								>{t('ocserv.password')}</label
-							>
-							<input
-								id="ocserv-new-pw"
-								type="password"
-								class="input input-bordered input-sm"
-								bind:value={newUserPassword}
-								data-testid="ocserv-user-password"
-							/>
-						</div>
-						<button
-							type="button"
-							class="btn btn-sm btn-primary"
-							disabled={userBusy}
-							onclick={addUser}
-							data-testid="ocserv-user-add">{t('ocserv.user_add')}</button
-						>
-					</div>
-					{#if newUserErr}<p role="alert" class="text-error mt-1 text-sm">
-							{newUserErr}
-						</p>{/if}
+					{/if}
+				{:else if templateBusy}
+					<Loading />
 				{/if}
 			</Section>
 		{/if}
-
-		<Section title={t('ocserv.active_title')}>
-			{#if !st || st.users.length === 0}
-				<p class="text-sm" data-testid="ocserv-active-empty">{t('ocserv.active_empty')}</p>
-			{:else}
-				<div class="overflow-x-auto">
-					<table class="table table-sm" data-testid="ocserv-active-table">
-						<thead>
-							<tr>
-								<th>{t('ocserv.col_id')}</th>
-								<th>{t('ocserv.username')}</th>
-								<th>{t('ocserv.group')}</th>
-								<th>{t('ocserv.col_vpn_ip')}</th>
-								<th>{t('ocserv.col_remote_ip')}</th>
-								<th>{t('ocserv.col_device')}</th>
-								<th>{t('ocserv.col_connected')}</th>
-								<th>{t('ocserv.col_cipher')}</th>
-								<th>{t('ocserv.col_status')}</th>
-								<th>{t('ocserv.col_traffic')}</th>
-								{#if canRun}<th>{t('ocserv.col_actions')}</th>{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each st.users as u (u.id)}
-								<tr>
-									<td class="font-mono">{u.id}</td>
-									<td class="font-mono">{u.username}</td>
-									<td class="font-mono">{u.group}</td>
-									<td class="font-mono"
-										>{[u.vpn_ipv4, u.vpn_ipv6].filter(Boolean).join(' / ')}</td
-									>
-									<td class="font-mono">{u.remote_ip}</td>
-									<td class="font-mono">{u.device}</td>
-									<td>{u.connected_at}</td>
-									<td class="font-mono text-xs">{u.cipher}</td>
-									<td>{u.status}</td>
-									<td class="font-mono text-xs">{u.rx} / {u.tx}</td>
-									{#if canRun}
-										<td>
-											<button
-												type="button"
-												class="btn btn-xs btn-error btn-outline"
-												disabled={working}
-												onclick={() => disconnectSession(u.id)}
-												data-testid="ocserv-disconnect-{u.id}"
-												>{t('ocserv.disconnect')}</button
-											>
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{/if}
-		</Section>
-	{:else if tab === 'ca'}
-		<Section title={t('ocserv.ca_title')} description={t('ocserv.ca_hint')}>
-			{#if st?.ca_pem}
-				<div class="mb-2 flex flex-wrap gap-2">
-					<button
-						type="button"
-						class="btn btn-sm"
-						onclick={copyCa}
-						data-testid="ocserv-ca-copy">{t('ocserv.ca_copy')}</button
-					>
-					<button
-						type="button"
-						class="btn btn-sm"
-						onclick={downloadCa}
-						data-testid="ocserv-ca-dl">{t('ocserv.ca_download')}</button
-					>
-				</div>
-				<textarea
-					class="textarea textarea-bordered h-64 w-full font-mono text-xs"
-					readonly
-					value={st.ca_pem}
-					aria-label={t('ocserv.ca_title')}
-					data-testid="ocserv-ca-pem"></textarea>
-			{:else}
-				<p class="text-sm">{t('ocserv.ca_empty')}</p>
-			{/if}
-		</Section>
-	{:else if tab === 'template'}
-		<Section title={t('ocserv.template_title')} description={t('ocserv.template_hint')}>
-			{#if tmplError}<p role="alert" class="text-error mb-2 text-sm">{tmplError}</p>{/if}
-			{#if tmpl?.truncated}
-				<p role="alert" class="text-warning mb-2 text-sm">
-					{t('ocserv.template_truncated')}
-				</p>
-			{/if}
-			<textarea
-				class="textarea textarea-bordered h-80 w-full font-mono text-xs"
-				bind:value={tmplDraft}
-				readonly={!canRun}
-				aria-label={t('ocserv.template_title')}
-				data-testid="ocserv-template-editor"></textarea>
-			{#if canRun}
-				<div class="mt-3">
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						disabled={tmplBusy || !tmplLoaded}
-						onclick={saveTemplate}
-						data-testid="ocserv-template-save">{t('ocserv.template_save')}</button
-					>
-				</div>
-			{/if}
-		</Section>
-	{/if}
+	{/snippet}
 </Tabs>
+
+{#snippet server()}
+	<Section title={t('ocserv.server_title')} description={t('ocserv.server_help')}>
+		{#if !['', 'plain'].includes(get('config', 'auth'))}
+			<Alert kind="warning">{t('ocserv.auth_unsupported')}</Alert>
+			<Fields>
+				<Select
+					label={t('ocserv.auth')}
+					uci="ocserv.config.auth"
+					options={[{ value: 'plain', label: t('ocserv.auth_plain') }]}
+				/>
+			</Fields>
+		{/if}
+		<Fields>
+			<TextField
+				label={t('ocserv.port')}
+				uci="ocserv.config.port"
+				validate={port}
+				placeholder="4443"
+				testid="ocserv-port"
+			/>
+			<TextField
+				label={t('ocserv.udp_port')}
+				uci="ocserv.config.udp_port"
+				validate={port}
+				description={t('ocserv.udp_port_hint')}
+				testid="ocserv-udp-port"
+			/>
+			<TextField
+				label={t('ocserv.server_cert')}
+				uci="ocserv.config.server_cert"
+				validate={v.path}
+				placeholder="/etc/ocserv/server-cert.pem"
+			/>
+			<TextField
+				label={t('ocserv.server_key')}
+				uci="ocserv.config.server_key"
+				validate={v.path}
+				placeholder="/etc/ocserv/server-key.pem"
+			/>
+			<Toggle
+				label={t('ocserv.udp')}
+				uci="ocserv.config.udp"
+				default={true}
+				description={t('ocserv.udp_help')}
+			/>
+		</Fields>
+	</Section>
+	<Section title={t('ocserv.clients_title')}>
+		<Fields>
+			<TextField
+				label={t('ocserv.max_clients')}
+				uci="ocserv.config.max_clients"
+				validate={integer(0, 65535)}
+				placeholder="8"
+				description={t('ocserv.zero_unlimited')}
+				testid="ocserv-max-clients"
+			/>
+			<TextField
+				label={t('ocserv.max_same')}
+				uci="ocserv.config.max_same"
+				validate={integer(0, 65535)}
+				placeholder="2"
+				description={t('ocserv.zero_unlimited')}
+			/>
+			<TextField
+				label={t('ocserv.dpd')}
+				uci="ocserv.config.dpd"
+				validate={integer(0, 86400)}
+				placeholder="120"
+				description={t('ocserv.dpd_help')}
+				testid="ocserv-dpd"
+			/>
+			<Toggle
+				label={t('ocserv.cisco_compat')}
+				uci="ocserv.config.cisco_compat"
+				default={true}
+				description={t('ocserv.cisco_compat_help')}
+			/>
+			<Toggle
+				label={t('ocserv.compression')}
+				uci="ocserv.config.compression"
+				description={t('ocserv.compression_help')}
+			/>
+		</Fields>
+	</Section>
+{/snippet}
+
+{#snippet addresses()}
+	<Section title={t('ocserv.addresses_title')} description={t('ocserv.addresses_help')}>
+		<Fields>
+			<TextField
+				label={t('ocserv.ipaddr')}
+				uci="ocserv.config.ipaddr"
+				validate={ipv4}
+				placeholder="192.168.100.0"
+				testid="ocserv-ipaddr"
+			/>
+			<TextField
+				label={t('ocserv.netmask')}
+				uci="ocserv.config.netmask"
+				validate={v.netmask}
+				placeholder="255.255.255.0"
+				testid="ocserv-netmask"
+			/>
+			{#if st?.has_ipv6 || get('config', 'ip6addr')}
+				<TextField
+					label={t('ocserv.ip6addr')}
+					uci="ocserv.config.ip6addr"
+					validate={cidr6}
+					placeholder="fd00:100::/64"
+				/>
+			{/if}
+			<Toggle
+				label={t('ocserv.predictable_ips')}
+				uci="ocserv.config.predictable_ips"
+				default={true}
+				description={t('ocserv.predictable_ips_help')}
+			/>
+			<Toggle
+				label={t('ocserv.proxy_arp')}
+				uci="ocserv.config.proxy_arp"
+				description={t('ocserv.proxy_arp_help')}
+			/>
+			<!-- The init script always turns this on together with proxy ARP. -->
+			{#if !v.isOn(get('config', 'proxy_arp'))}
+				<Toggle
+					label={t('ocserv.ping_leases')}
+					uci="ocserv.config.ping_leases"
+					description={t('ocserv.ping_leases_help')}
+				/>
+			{/if}
+		</Fields>
+	</Section>
+{/snippet}
+
+{#snippet lists()}
+	<Section title={t('ocserv.dns_title')} description={t('ocserv.dns_hint')}>
+		{#if hasConfig}
+			<Fields>
+				<TextField
+					label={t('ocserv.default_domain')}
+					uci="ocserv.config.default_domain"
+					validate={hostname}
+					placeholder="lan"
+				/>
+				<Toggle
+					label={t('ocserv.split_dns')}
+					uci="ocserv.config.split_dns"
+					description={t('ocserv.split_dns_help')}
+				/>
+			</Fields>
+		{/if}
+		<SectionList
+			config="ocserv"
+			type="dns"
+			testid="ocserv-dns"
+			columns={[{ option: 'ip', label: t('ocserv.dns_server'), mono: true }]}
+			addLabel={t('ocserv.dns_add')}
+			editTitle={t('ocserv.dns_server')}
+			empty={t('ocserv.dns_empty')}
+			editor={dns}
+		/>
+	</Section>
+	<Section title={t('ocserv.routes_title')} description={t('ocserv.routes_hint')}>
+		<SectionList
+			config="ocserv"
+			type="routes"
+			testid="ocserv-routes"
+			columns={[
+				{ option: 'ip', label: t('ocserv.route_network'), mono: true },
+				{ option: 'netmask', label: t('ocserv.route_mask'), mono: true },
+			]}
+			defaults={{ netmask: '255.255.255.0' }}
+			addLabel={t('ocserv.routes_add')}
+			editTitle={t('ocserv.route')}
+			empty={t('ocserv.routes_empty')}
+			editor={route}
+		/>
+	</Section>
+{/snippet}
+
+{#snippet dns(id: string)}
+	<TextField
+		label={t('ocserv.dns_server')}
+		uci="ocserv.{id}.ip"
+		validate={all(required, ipaddr)}
+		placeholder="192.168.1.1"
+		testid="ocserv-dns-ip"
+	/>
+{/snippet}
+
+{#snippet route(id: string)}
+	<Fields>
+		<TextField
+			label={t('ocserv.route_network')}
+			uci="ocserv.{id}.ip"
+			validate={all(required, ipaddr)}
+			placeholder="192.168.1.0"
+			testid="ocserv-route-ip"
+		/>
+		<TextField
+			label={t('ocserv.route_mask')}
+			uci="ocserv.{id}.netmask"
+			validate={all(required, v.routeMask(get(id, 'ip')))}
+			placeholder="255.255.255.0"
+			testid="ocserv-route-mask"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet users()}
+	<Section title={t('ocserv.users_title')} description={t('ocserv.users_hint')}>
+		<DataTable
+			testid="ocserv-users"
+			rows={accounts}
+			rowKey={(s) => s['.name']}
+			columns={[
+				{ key: 'name', label: t('ocserv.username') },
+				{ key: 'group', label: t('ocserv.group') },
+				{ key: 'password', label: t('ocserv.password') },
+				{ key: 'actions', label: '', align: 'right' },
+			]}
+			empty={t('ocserv.users_empty')}
+			cell={accountCell}
+		/>
+		{#if writable && canControl}
+			<div>
+				<Button icon={Plus} onclick={() => editAccount()} testid="ocserv-users-add"
+					>{t('ocserv.user_add')}</Button
+				>
+			</div>
+		{/if}
+	</Section>
+{/snippet}
+
+{#snippet accountCell(s: UciSection, column: { key: string })}
+	{#if column.key === 'name'}
+		{s.name}
+	{:else if column.key === 'group'}
+		{s.group && s.group !== '*' ? s.group : '—'}
+	{:else if column.key === 'password'}
+		{t(s.password ? 'ocserv.password_set' : 'ocserv.password_unset')}
+	{:else if writable && canControl}
+		<Button
+			kind="ghost"
+			size="xs"
+			icon={Pencil}
+			label={t('ui.edit_entry', { name: String(s.name ?? '') })}
+			onclick={() => editAccount(s)}
+		/>
+		<Button
+			kind="ghost-danger"
+			size="xs"
+			icon={Trash2}
+			label={t('ui.delete_entry', { name: String(s.name ?? '') })}
+			onclick={() => uci.remove('ocserv', s['.name'])}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet sessions()}
+	<Section title={t('ocserv.active_title')}>
+		{#if st}
+			<DataTable
+				testid="ocserv-active"
+				rows={st.users}
+				rowKey={(u) => u.id}
+				columns={[
+					{ key: 'username', label: t('ocserv.username') },
+					{ key: 'vpn', label: t('ocserv.col_vpn_ip'), value: vpnAddresses, mono: true },
+					{ key: 'remote_ip', label: t('ocserv.col_remote_ip'), mono: true },
+					{ key: 'since', label: t('ocserv.col_connected') },
+					{ key: 'cipher', label: t('ocserv.col_cipher') },
+					{ key: 'traffic', label: t('ocserv.col_traffic') },
+					{ key: 'actions', label: '', align: 'right' },
+				]}
+				empty={t('ocserv.active_empty')}
+				cell={sessionCell}
+			/>
+		{:else if !error}
+			<Loading />
+		{/if}
+	</Section>
+{/snippet}
+
+{#snippet sessionCell(u: ActiveUser, column: { key: string })}
+	{#if column.key === 'username'}
+		{u.username}
+	{:else if column.key === 'vpn'}
+		{vpnAddresses(u) || '—'}
+	{:else if column.key === 'remote_ip'}
+		{u.remote_ip || '—'}
+	{:else if column.key === 'since'}
+		{u.connected_at ? formatDateTime(u.connected_at) : u.status}
+	{:else if column.key === 'cipher'}
+		{v.shortCipher(u.cipher) || '—'}
+	{:else if column.key === 'traffic'}
+		<span class="whitespace-nowrap">{formatBytes(u.rx_bytes)} / {formatBytes(u.tx_bytes)}</span>
+	{:else if canControl}
+		<Button
+			kind="ghost-danger"
+			size="xs"
+			icon={Unplug}
+			label={t('ocserv.disconnect_name', { name: u.username })}
+			disabled={working}
+			onclick={() => disconnect(u)}
+			testid="ocserv-disconnect-{u.id}"
+		/>
+	{/if}
+{/snippet}
+
+<Modal
+	bind:open={accountOpen}
+	title={t(account?.id ? 'ocserv.user_edit' : 'ocserv.user_add')}
+	locked={hashing}
+	testid="ocserv-users-editor"
+>
+	{#if accountOpen && account}
+		<Form bind:this={accountForm}>
+			<Fields>
+				<TextField
+					label={t('ocserv.username')}
+					bind:value={account.name}
+					validate={all(required, v.username, freeName)}
+					autocomplete="off"
+					testid="ocserv-user-name"
+				/>
+				<TextField
+					label={t('ocserv.group')}
+					bind:value={account.group}
+					validate={v.group}
+					description={t('ocserv.group_help')}
+					testid="ocserv-user-group"
+				/>
+				<TextField
+					label={t('ocserv.password')}
+					bind:value={account.password}
+					type="password"
+					autocomplete="new-password"
+					validate={passwordRule}
+					description={account.id ? t('ocserv.password_keep') : undefined}
+					testid="ocserv-user-password"
+				/>
+			</Fields>
+		</Form>
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" disabled={hashing} onclick={() => (accountOpen = false)}
+			>{t('ui.cancel')}</Button
+		>
+		<Button kind="primary" busy={hashing} onclick={saveAccount} testid="ocserv-users-done"
+			>{t('ui.done')}</Button
+		>
+	{/snippet}
+</Modal>
+
+<Modal
+	open={!!question}
+	title={question?.title ?? ''}
+	onclose={() => (question = null)}
+	testid="ocserv-confirm"
+>
+	<p>{question?.text}</p>
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (question = null)}>{t('ui.cancel')}</Button>
+		<Button
+			kind="danger"
+			onclick={() => {
+				question?.go();
+				question = null;
+			}}
+			testid="ocserv-confirm-yes">{question?.title}</Button
+		>
+	{/snippet}
+</Modal>

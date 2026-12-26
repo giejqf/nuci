@@ -117,7 +117,11 @@
 			data-testid="nav-search"
 		/>
 	</label>
-	<nav aria-label={t('nav.label')} class="flex-1 overflow-y-auto">
+	<nav
+		aria-label={t('nav.label')}
+		aria-busy={appHost.status === 'loading'}
+		class="flex-1 overflow-y-auto"
+	>
 		<ul class="flex w-full flex-col gap-0.5" data-testid="sidebar">
 			{#each menu as g (g.id)}
 				{@const open = !!needle || !folded.includes(g.id)}

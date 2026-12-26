@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { glob, lstat, readfile, stat } from 'fs';
+import { glob, lstat, open, readfile, stat } from 'fs';
 import { context } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
@@ -18,7 +18,7 @@ function running_pid(c) {
 	if (type(raw) != 'string')
 		return null;
 	let s = trim(raw);
-	if (!match(s, /^[0-9]+$/))
+	if (!match(s, /^[0-9]+$/s))
 		return null;
 	let pid = int(s);
 	if (pid <= 1)
@@ -42,9 +42,10 @@ function log_path(c) {
 	} catch (e) {
 		// Fall back to defaults.
 	}
-	if (substr(dir, 0, 1) != '/' || index(dir, '..') >= 0)
+	// Whoever may write the settings must not read any file with this.
+	if (!match(dir, /^\/(var\/log|tmp|mnt)(\/[A-Za-z0-9_+-][A-Za-z0-9._+-]*)*$/s))
 		return null;
-	if (index(file, '/') >= 0 || index(file, '..') >= 0)
+	if (!match(file, /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/s))
 		return null;
 	return `${dir}/${file}`;
 }
@@ -60,7 +61,7 @@ function status(ctx) {
 		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]privoxy`) ?? []) > 0,
 		running: pid != null,
 		pid,
-		log_file: log_path(c) ?? '/var/log/privoxy.log',
+		log_file: log_path(c),
 		job
 	};
 }
@@ -74,12 +75,18 @@ function log(ctx) {
 	let st = lstat(full);
 	if (!st || st.type != 'file')
 		return { path: rel, lines: [], truncated: false };
-	let raw = readfile(full, MAX_LOG_BYTES + 1);
-	if (type(raw) != 'string' || length(raw) == 0)
+	let f = open(full, 'r');
+	if (!f)
 		return { path: rel, lines: [], truncated: false };
-	let truncated = length(raw) > MAX_LOG_BYTES;
-	let text = truncated ? substr(raw, length(raw) - MAX_LOG_BYTES) : raw;
-	let rows = filter(split(text, '\n'), (l) => length(l) > 0);
+	let truncated = st.size > MAX_LOG_BYTES;
+	if (truncated)
+		f.seek(st.size - MAX_LOG_BYTES);
+	let rows = split(f.read(MAX_LOG_BYTES) ?? '', '\n');
+	f.close();
+	// The first line of a tail is cut somewhere.
+	if (truncated)
+		shift(rows);
+	rows = filter(rows, (l) => length(l) > 0);
 	if (length(rows) > MAX_LOG_LINES) {
 		rows = slice(rows, length(rows) - MAX_LOG_LINES);
 		truncated = true;

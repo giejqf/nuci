@@ -8,6 +8,7 @@ import type { Status, Keys, Custom } from '../../apps/nuci-app-fwknopd/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 function ssh(script: string) {
@@ -29,14 +30,19 @@ test('fwknopd: staged keys, QR export, real SPA access/expiry, key rotation and 
 	await rpc.session.login('root', rootPassword());
 	const status = () => rpc.client.call<Status>('nuci.fwknopd', 'status'),
 		initial = await status();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.fwknopd');
+	// Drops the stock reload trigger that a fresh installation registers: from here an apply
+	// must leave the stopped service alone.
+	ssh('/etc/init.d/fwknopd stop 2>/dev/null\n/etc/init.d/fwknopd disable\n');
+	// The client that sends the packets.
+	ssh('command -v fwknop >/dev/null || { apk update && apk add fwknop; } >/dev/null 2>&1\n');
 	const home = '/tmp/nuci-e2e-fwknopd-' + Date.now();
 	async function apply() {
 		const start = Date.now();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		expect(Date.now() - start).toBeGreaterThanOrEqual(10000);
-		await expect(page.getByTestId('fwknopd-ready')).toBeVisible();
+		await expect(page.getByTestId('fwknopd-running')).toBeVisible();
 	}
 	async function run(action: string) {
 		await rpc.client.call('nuci.fwknopd', 'service', { action });
@@ -93,7 +99,7 @@ CONFIG
 printf 'nuci-fwknop-canary' > '${home}/index.html'\nchmod 644 '${home}/index.html'\n/sbin/start-stop-daemon -S -b -m -p '${home}/http.pid' -x /usr/sbin/uhttpd -- -f -p 127.0.0.1:48321 -I index.html -h '${home}'\n`);
 		const before = await rpc.uci.getAll('fwknopd');
 		await login(page, 'services/fwknopd');
-		await expect(page.getByTestId('fwknopd-ready')).toBeVisible();
+		await expect(page.getByTestId('fwknopd-running')).toBeVisible();
 		await expect.poll(fetchCanary).toBe('nuci-fwknop-canary');
 		ssh(
 			'iptables -I INPUT 1 -s 127.0.0.1 -p tcp --dport 48321 -m comment --comment nuci-fwknop-e2e -j DROP\n',
@@ -166,11 +172,24 @@ printf 'nuci-fwknop-canary' > '${home}/index.html'\nchmod 644 '${home}/index.htm
 		await page.getByTestId('fwknopd-custom').click();
 		await expect(page.getByText('192.0.2.1', { exact: true })).toBeVisible();
 		await run('stop');
-		expect((await status()).running).toBe(false);
+		// The init script returns before the daemon has ended.
+		await expect.poll(async () => (await status()).running).toBe(false);
 		await edit();
 		await page.getByTestId('fwknopd-timeout').fill('4');
 		await done();
+		// The first entry that fits decides, and fwknopd wants the global section in front.
+		await page.getByTestId('fwknopd-stanzas-add').click();
+		await page.getByTestId('fwknopd-source').fill('192.0.2.7');
+		await page.getByTestId('fwknopd-genkey').click();
+		await expect(page.getByTestId('fwknopd-hmac')).toHaveValue(/^[A-Za-z0-9+/]{86}==$/);
+		await done();
 		await apply();
+		await page.getByRole('button', { name: 'Move 192.0.2.7 up' }).click();
+		await apply();
+		expect(ssh('uci show fwknopd | head -n 1\nuci get fwknopd.@access[0].SOURCE\n')).toBe(
+			'fwknopd.main=global\n192.0.2.7\n',
+		);
+		expect((await status()).issues).toEqual([]);
 		expect((await status()).running).toBe(false);
 		ssh(`sha256sum -c '${home}/core.sha'\n`);
 	} finally {
@@ -186,7 +205,7 @@ appChecks({
 	id: 'fwknopd',
 	route: 'services/fwknopd',
 	username: 'nucivfwknop',
-	ready: 'fwknopd-ready',
+	ready: 'fwknopd-running',
 	readonlyControls: [
 		'fwknopd-start',
 		'fwknopd-stop',
@@ -196,6 +215,15 @@ appChecks({
 		'fwknopd-initialize',
 	],
 	control: { object: 'nuci.fwknopd', method: 'service', args: { action: 'restart' } },
-	extraDenied: [{ object: 'nuci.fwknopd', method: 'genkey', args: {} }],
+	extraDenied: [
+		{ object: 'nuci.fwknopd', method: 'genkey', args: {} },
+		// Both read secret keys from files that only root can open.
+		{ object: 'nuci.fwknopd', method: 'custom', args: {} },
+		{
+			object: 'nuci.fwknopd',
+			method: 'qr',
+			args: { key_kind: 'KEY', key: 'x', hmac_kind: 'HMAC_KEY', hmac: 'y' },
+		},
+	],
 	config: { name: 'fwknopd', section: 'main', option: 'uci_enabled', value: '1' },
 });

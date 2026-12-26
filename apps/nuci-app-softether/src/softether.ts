@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Validator } from '@nuci/ui';
 
-const NIC_RE = /^[A-Za-z0-9_-]{1,31}$/;
+/** The network device is vpn_NAME, and Linux allows 15 characters for that. */
+export const adapterName =
+	(existing: string[]): Validator =>
+	(v) =>
+		v && !/^[A-Za-z0-9_-]{1,11}$/.test(v)
+			? 'app.softether.nicInvalidError'
+			: existing.some((name) => name.toLowerCase() === v.toLowerCase())
+				? 'app.softether.nicTaken'
+				: null;
 
-export function validateNicName(raw: string): 'empty' | 'invalid' | null {
-	const name = raw.trim();
-	if (!name) return 'empty';
-	if (!NIC_RE.test(name)) return 'invalid';
-	return null;
-}
+export const deviceName = (adapter: string) => `vpn_${adapter.toLowerCase()}`.slice(0, 15);
 
 export function formatMac(raw: string): string {
 	const hex = raw.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
-	if (hex.length !== 12) return raw;
-	return hex.match(/.{2}/g)?.join(':') ?? raw;
+	return hex.length === 12 ? hex.match(/.{2}/g)!.join(':') : raw;
 }
 
-export function accountBadgeVariant(status: string): 'success' | 'warning' | 'neutral' {
+export function accountBadge(status: string): 'success' | 'warning' | 'neutral' {
 	const s = status.trim().toLowerCase();
-	if (s === 'connected') return 'success';
-	if (s === 'connecting' || s === 'retrying') return 'warning';
-	return 'neutral';
+	return s === 'connected' ? 'success' : s === 'connecting' ? 'warning' : 'neutral';
 }

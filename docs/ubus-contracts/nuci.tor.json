@@ -1,30 +1,57 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.tor",
-	"description": "Tor daemon and tor-hs procd state, onion hostname discovery, symlink-safe /etc/tor/torrc_custom editor, and detached service controls.",
-	"methods": {
-		"status": {
-			"args": {},
-			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"onion_services": "array<{ name: string, hostname: string }>",
-				"job": "object"
-			}
-		},
-		"get_custom": {
-			"args": {},
-			"result": { "path": "string", "content": "string", "exists": "boolean" }
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"get_custom": {},
 		"write_custom": {
-			"args": { "content": "string" },
-			"result": { "ok": "boolean", "path": "string", "bytes": "integer" }
+			"content": "String"
 		},
 		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable", "target": "tor | tor-hs" },
-			"result": { "name": "string", "running": "boolean" }
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 3493,
+				"exit_code": null,
+				"restart_needed": false,
+				"onion_services": [],
+				"errors": [],
+				"job": {
+					"name": "tor",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "get_custom",
+			"args": {},
+			"status": 0,
+			"result": {
+				"path": "/etc/tor/torrc_custom",
+				"content": "",
+				"exists": false,
+				"too_large": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

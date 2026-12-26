@@ -1,6 +1,6 @@
 {
 	"id": "sshtunnel",
-	"title": "SSH Tunnels",
+	"title": "SSH tunnels",
 	"icon": "KeyRound",
 	"entry": "apps/sshtunnel/index.js",
 	"version": "0.6.0",

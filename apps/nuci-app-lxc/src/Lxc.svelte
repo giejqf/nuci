@@ -1,297 +1,400 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Services → LXC containers: the router's native LXC tools and image downloads (uci lxc). -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import {
+		CirclePause,
+		CirclePlay,
+		Pencil,
+		Play,
+		Plus,
+		RefreshCw,
+		RotateCw,
+		Square,
+		Trash2,
+	} from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { Modal, Section, TextField, getNuciContext, poll } from '@nuci/ui';
-	import { lxcApi, type Action, type Configuration, type Job, type Status } from './api';
-	import { actions, parseImages, validName, validServer, validThreshold } from './model';
+	import {
+		Alert,
+		Badge,
+		Button,
+		DataTable,
+		Fields,
+		getNuciContext,
+		Loading,
+		Modal,
+		Output,
+		poll,
+		Section,
+		Select,
+		TextArea,
+		TextField,
+		toasts,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import {
+		lxcApi,
+		type Action,
+		type Catalog,
+		type Configuration,
+		type Job,
+		type Status,
+	} from './api';
+	import {
+		actions,
+		configText,
+		containerName,
+		imageKey,
+		imagePart,
+		server,
+		threshold,
+	} from './model';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(lxcApi(host));
-	const writable = $derived(host.uci.canWrite('lxc'));
+
+	const ICONS = {
+		start: Play,
+		stop: Square,
+		reboot: RotateCw,
+		freeze: CirclePause,
+		unfreeze: CirclePlay,
+		destroy: Trash2,
+	};
+
 	let status = $state<Status | null>(null);
-	let catalog = $state<Job | null>(null);
+	/** Only root gets these: they show that containers can be managed. */
 	let job = $state<Job | null>(null);
-	const canManage = $derived(writable && job !== null);
-	let busy = $state(false);
+	let catalog = $state<Catalog | null>(null);
 	let error = $state('');
-	let section = $derived(uci.sections('lxc', 'lxc')[0]);
+	let busy = $state(false);
+
 	let name = $state('');
 	let distribution = $state('');
 	let release = $state('');
 	let variant = $state('default');
-	let images = $derived(parseImages(catalog?.log ?? ''));
-	let pending = $state<{ name: string; action: Action } | null>(null);
+
+	let deleting = $state('');
 	let confirmOpen = $state(false);
-	let editOpen = $state(false);
-	let editName = $state('');
+
+	let editing = $state('');
+	let editorOpen = $state(false);
 	let configuration = $state<Configuration | null>(null);
-	let configText = $state('');
+	let text = $state('');
+	let editorError = $state('');
+
+	const writable = $derived(host.uci.canWrite('lxc'));
+	const canManage = $derived(writable && job !== null);
+	const working = $derived(busy || !!status?.job.running);
+	const section = $derived(uci.sections('lxc', 'lxc')[0]?.['.name']);
+	const names = $derived((status?.containers ?? []).map((c) => c.name));
+	const images = $derived(catalog?.images ?? []);
+	const chosen = $derived(imageKey({ distribution, release, variant }));
+	const complete = $derived(
+		!!name &&
+			!containerName(names)(name) &&
+			[distribution, release, variant].every((v) => v && !imagePart(v)),
+	);
+
+	const message = (e: unknown) => String((e as Error).message ?? e);
+
+	/** Null for an account that is not root. */
+	async function details() {
+		if (!writable) return null;
+		try {
+			return await api.details();
+		} catch (e) {
+			if ((e as { isPermissionDenied?: boolean }).isPermissionDenied) return null;
+			throw e;
+		}
+	}
 
 	async function refresh() {
 		try {
-			status = await api.status();
-			if (writable) {
-				try {
-					const details = await api.details();
-					catalog = details.catalog;
-					job = details.job;
-				} catch (e) {
-					catalog = null;
-					job = null;
-					if (!(e instanceof Error && 'isPermissionDenied' in e && e.isPermissionDenied))
-						throw e;
-				}
-			}
+			const [next, more] = await Promise.all([api.status(), details()]);
+			status = next;
+			job = more?.job ?? null;
+			catalog = more?.catalog ?? null;
+			error = '';
 		} catch (e) {
-			error = String(e);
+			error = message(e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci
-			.load('lxc')
-			.then(refresh)
-			.catch((e) => (error = String(e)));
-		return poll(refresh, 4000);
+		host.uci.load('lxc').catch((e) => (error = message(e)));
+		return poll(refresh, 3000);
 	});
 
 	async function run(operation: () => Promise<unknown>) {
 		busy = true;
-		error = '';
 		try {
 			await operation();
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	function request(name: string, action: Action) {
-		if (action === 'destroy' || action === 'reboot') {
-			pending = { name, action };
-			confirmOpen = true;
-		} else {
-			void run(() => api.action(name, action));
+	function choose(key: string) {
+		const image = images.find((i) => imageKey(i) === key);
+		if (image) ({ distribution, release, variant } = image);
+	}
+
+	const create = () =>
+		run(async () => {
+			await api.create(name, { distribution, release, variant });
+			name = '';
+		});
+
+	function destroy() {
+		confirmOpen = false;
+		void run(() => api.action(deleting, 'destroy'));
+	}
+
+	const edit = (container: string) =>
+		run(async () => {
+			configuration = await api.configGet(container);
+			text = configuration.text;
+			editing = container;
+			editorError = '';
+			editorOpen = true;
+		});
+
+	async function save() {
+		if (!configuration) return;
+		busy = true;
+		try {
+			await api.configSet(editing, text, configuration.revision);
+			editorOpen = false;
+			toasts.success(t('lxc.config_saved', { name: editing }));
+		} catch (e) {
+			// The dialog stays open: the text would be lost.
+			editorError = message(e);
+		} finally {
+			busy = false;
 		}
 	}
 
-	function confirm() {
-		const choice = pending;
-		confirmOpen = false;
-		if (choice) void run(() => api.action(choice.name, choice.action));
-	}
-
-	async function edit(name: string) {
-		await run(async () => {
-			configuration = await api.configGet(name);
-			configText = configuration.text;
-			editName = name;
-			editOpen = true;
-		});
-	}
-
-	function saveConfig() {
-		const saved = configuration;
-		if (!saved) return;
-		void run(async () => {
-			await api.configSet(editName, configText, saved.revision);
-			editOpen = false;
-		});
-	}
+	const kind = (state: string) =>
+		state === 'RUNNING' ? 'success' : state === 'STOPPED' ? 'neutral' : 'info';
 </script>
 
-<Section title={t('lxc.nav')} description={t('lxc.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if status && !canManage}<p>{t('lxc.read_only')}</p>{/if}
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>
+{:else if status && !canManage}<Alert testid="lxc-root-only">{t('lxc.root_only')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('lxc.containers')} description={t('lxc.help')}>
 	{#if status}
-		<p data-testid="lxc-ready">
-			{t('lxc.storage', { path: status.storage ?? t('lxc.unavailable') })}
-		</p>
-		<div class="overflow-x-auto">
-			<table class="table">
-				<thead
-					><tr>
-						<th scope="col">{t('lxc.name')}</th>
-						<th scope="col">{t('lxc.state')}</th>
-						<th scope="col">{t('lxc.actions')}</th>
-					</tr></thead
-				><tbody>
-					{#each status.containers as row (row.name)}
-						<tr data-testid={`lxc-row-${row.name}`}>
-							<th scope="row">{row.name}</th>
-							<td>{t(`lxc.state_${row.state}`)}</td>
-							<td>
-								<div class="flex flex-wrap gap-2">
-									{#each actions(row.state) as action (action)}
-										<button
-											type="button"
-											class="btn btn-xs"
-											disabled={!canManage || busy || status.job.running}
-											onclick={() => request(row.name, action)}
-											data-testid={`lxc-${action}-${row.name}`}
-											>{t(`lxc.${action}`)}</button
-										>
-									{/each}
-									<button
-										type="button"
-										class="btn btn-xs"
-										disabled={!canManage ||
-											busy ||
-											status.job.running ||
-											row.state !== 'STOPPED'}
-										onclick={() => edit(row.name)}
-										data-testid={`lxc-edit-${row.name}`}>{t('lxc.edit')}</button
-									>
-								</div>
-							</td>
-						</tr>
-					{:else}<tr><td colspan="3">{t('lxc.empty')}</td></tr>{/each}
-				</tbody>
-			</table>
-		</div>
-		{#if status.job.running}<p role="status">{t('lxc.working')}</p>{/if}
-		{#if job?.rc}<p role="alert">{t('lxc.failed', { code: job.rc })}</p>{/if}
-		{#if job?.log}<pre class="whitespace-pre-wrap text-xs">{job.log}</pre>{/if}
+		{#if !status.storage}
+			<Alert kind="warning" testid="lxc-no-storage">{t('lxc.no_storage')}</Alert>
+		{/if}
+		<DataTable
+			testid="lxc-containers"
+			rows={status.containers}
+			rowKey={(c) => c.name}
+			rowTestid={(c) => `lxc-row-${c.name}`}
+			columns={[
+				{ key: 'name', label: t('lxc.name') },
+				{ key: 'state', label: t('lxc.state') },
+				{ key: 'actions', label: '', align: 'right' },
+			]}
+			empty={t('lxc.empty')}
+		>
+			{#snippet cell(c, column)}
+				{#if column.key === 'name'}{c.name}
+				{:else if column.key === 'state'}
+					<Badge kind={kind(c.state)}>{t(`lxc.state_${c.state}`)}</Badge>
+				{:else if canManage}
+					<div class="flex justify-end gap-1">
+						{#each actions(c.state) as action (action)}
+							<Button
+								kind="ghost"
+								size="xs"
+								icon={ICONS[action]}
+								label={t(`lxc.${action}`, { name: c.name })}
+								disabled={working}
+								onclick={() => run(() => api.action(c.name, action as Action))}
+								testid="lxc-{action}-{c.name}"
+							/>
+						{/each}
+						{#if c.state === 'STOPPED'}
+							<Button
+								kind="ghost"
+								size="xs"
+								icon={Pencil}
+								label={t('ui.edit_entry', { name: c.name })}
+								disabled={working}
+								onclick={() => edit(c.name)}
+								testid="lxc-edit-{c.name}"
+							/>
+							<Button
+								kind="ghost-danger"
+								size="xs"
+								icon={Trash2}
+								label={t('ui.delete_entry', { name: c.name })}
+								disabled={working}
+								onclick={() => {
+									deleting = c.name;
+									confirmOpen = true;
+								}}
+								testid="lxc-destroy-{c.name}"
+							/>
+						{/if}
+					</div>
+				{/if}
+			{/snippet}
+		</DataTable>
+		{#if status.storage}
+			<p class="text-base-content/70 text-sm">
+				{t('lxc.storage')} <span class="font-mono wrap-anywhere">{status.storage}</span>
+			</p>
+		{/if}
+		{#if status.job.running}<Alert testid="lxc-working">{t('lxc.working')}</Alert>
+		{:else if status.job.rc}
+			<Alert kind="error" testid="lxc-failed"
+				>{t('lxc.failed', { code: status.job.rc })}</Alert
+			>
+		{/if}
+		{#if job?.log}
+			<Output text={job.log} label={t('lxc.output')} testid="lxc-output" />
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-<Section title={t('lxc.create')} description={t('lxc.images_help')}>
-	<div class="grid gap-3 sm:grid-cols-2">
-		<TextField
-			label={t('lxc.name')}
-			bind:value={name}
-			readonly={!canManage}
-			testid="lxc-name"
-		/>
-		<TextField
-			label={t('lxc.distribution')}
-			bind:value={distribution}
-			readonly={!canManage}
-			testid="lxc-distribution"
-		/>
-		<TextField
-			label={t('lxc.release')}
-			bind:value={release}
-			readonly={!canManage}
-			testid="lxc-release"
-		/>
-		<TextField
-			label={t('lxc.variant')}
-			bind:value={variant}
-			readonly={!canManage}
-			testid="lxc-variant"
-		/>
-	</div>
-	<button
-		type="button"
-		class="btn btn-sm mt-3"
-		disabled={!canManage || busy || catalog?.running || !status?.settings_valid}
-		onclick={() => run(() => api.catalog())}
-		data-testid="lxc-catalog">{t('lxc.catalog')}</button
-	>
-	{#if catalog?.running}<p role="status">{t('lxc.working')}</p>{/if}
-	{#if catalog?.rc}<p role="alert">{t('lxc.failed', { code: catalog.rc })}</p>{/if}
-	{#if images.length}
-		<label class="fieldset">
-			<span class="fieldset-legend">{t('lxc.image')}</span>
-			<select
-				class="select"
-				onchange={(event) => {
-					const image = images[Number(event.currentTarget.value)];
-					if (image) ({ distribution, release, variant } = image);
-				}}
+{#if canManage}
+	<Section title={t('lxc.create')} description={t('lxc.create_help')}>
+		{#if status && !status.settings_valid}
+			<Alert kind="warning" testid="lxc-invalid">{t('lxc.settings_invalid')}</Alert>
+		{/if}
+		{#if catalog?.rc}
+			<Alert kind="error" testid="lxc-catalog-failed">{t('lxc.catalog_failed')}</Alert>
+			{#if catalog.log}<Output text={catalog.log} label={t('lxc.output')} />{/if}
+		{/if}
+		<Fields>
+			<TextField
+				label={t('lxc.name')}
+				bind:value={name}
+				placeholder="web"
+				validate={containerName(names)}
+				testid="lxc-name"
+			/>
+			<Select
+				label={t('lxc.image')}
+				value={images.some((i) => imageKey(i) === chosen) ? chosen : ''}
+				options={images.map((i) => ({ value: imageKey(i), label: imageKey(i) }))}
+				placeholder={t(images.length ? 'lxc.choose_image' : 'lxc.no_images')}
+				readonly={!images.length}
+				description={t('lxc.image_help')}
+				onchange={choose}
+				testid="lxc-image"
+			/>
+		</Fields>
+		<Fields columns={3}>
+			<TextField
+				label={t('lxc.distribution')}
+				bind:value={distribution}
+				placeholder="alpine"
+				validate={imagePart}
+				testid="lxc-distribution"
+			/>
+			<TextField
+				label={t('lxc.release')}
+				bind:value={release}
+				placeholder="3.22"
+				validate={imagePart}
+				testid="lxc-release"
+			/>
+			<TextField
+				label={t('lxc.variant')}
+				bind:value={variant}
+				placeholder="default"
+				validate={imagePart}
+				testid="lxc-variant"
+			/>
+		</Fields>
+		<div class="flex flex-wrap justify-end gap-2">
+			<Button
+				icon={RefreshCw}
+				busy={catalog?.running}
+				disabled={busy || !status?.settings_valid}
+				onclick={() => run(() => api.catalog())}
+				testid="lxc-catalog">{t('lxc.catalog')}</Button
 			>
-				<option value="" disabled selected>{t('lxc.image')}</option>
-				{#each images as image, i (i)}
-					<option value={i}>{image.distribution} {image.release} {image.variant}</option>
-				{/each}
-			</select>
-		</label>
-	{/if}
-	<button
-		type="button"
-		class="btn btn-primary btn-sm mt-3"
-		disabled={!canManage ||
-			busy ||
-			status?.job.running ||
-			!status?.storage ||
-			!status.settings_valid ||
-			![name, distribution, release, variant].every(validName)}
-		onclick={() => run(() => api.create(name, { distribution, release, variant }))}
-		data-testid="lxc-create">{t('lxc.create')}</button
-	>
-</Section>
+			<Button
+				kind="primary"
+				icon={Plus}
+				disabled={working || !complete || !status?.storage || !status.settings_valid}
+				onclick={create}
+				testid="lxc-create">{t('lxc.create')}</Button
+			>
+		</div>
+	</Section>
+{/if}
 
 {#if section}
 	<Section title={t('lxc.settings')} description={t('lxc.settings_help')}>
 		<TextField
 			label={t('lxc.repository')}
-			uci={`lxc.${section['.name']}.url`}
-			validate={(v) => (validServer(v) ? null : 'lxc.invalid_server')}
+			uci="lxc.{section}.url"
+			placeholder="images.linuxcontainers.org"
+			description={t('lxc.repository_help')}
+			validate={server}
 			testid="lxc-repository"
 		/>
-		<TextField
-			label={t('lxc.space')}
-			uci={`lxc.${section['.name']}.min_space`}
-			validate={(v) => (validThreshold(v) ? null : 'lxc.invalid_threshold')}
-		/>
-		<TextField
-			label={t('lxc.temp')}
-			uci={`lxc.${section['.name']}.min_temp`}
-			validate={(v) => (validThreshold(v) ? null : 'lxc.invalid_threshold')}
-		/>
+		<Fields>
+			<TextField
+				label={t('lxc.space')}
+				uci="lxc.{section}.min_space"
+				placeholder="100000"
+				validate={threshold}
+				testid="lxc-space"
+			/>
+			<TextField
+				label={t('lxc.temp')}
+				uci="lxc.{section}.min_temp"
+				placeholder="100000"
+				validate={threshold}
+				testid="lxc-temp"
+			/>
+		</Fields>
 	</Section>
 {/if}
 
-<Modal bind:open={confirmOpen} title={t('lxc.confirm')} testid="lxc-confirm">
-	{#if pending}<p>
-			{t(pending.action === 'destroy' ? 'lxc.confirm_destroy' : 'lxc.confirm_reboot', {
-				name: pending.name,
-			})}
-		</p>{/if}
+<Modal bind:open={confirmOpen} title={t('lxc.delete_title')} testid="lxc-confirm">
+	<p>{t('lxc.delete_help', { name: deleting })}</p>
 	{#snippet actions()}
-		<button type="button" class="btn" onclick={() => (confirmOpen = false)}
-			>{t('lxc.cancel')}</button
+		<Button kind="ghost" onclick={() => (confirmOpen = false)} testid="lxc-confirm-cancel"
+			>{t('ui.cancel')}</Button
 		>
-		<button
-			type="button"
-			class="btn btn-primary"
-			onclick={confirm}
-			data-testid="lxc-confirm-action">{t('lxc.confirm')}</button
+		<Button kind="danger" onclick={destroy} testid="lxc-confirm-action">{t('ui.delete')}</Button
 		>
 	{/snippet}
 </Modal>
 
-<Modal bind:open={editOpen} title={t('lxc.edit')} testid="lxc-config">
-	{#if editOpen}
-		<p>{t('lxc.config_help')}</p>
-		{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-		<label class="fieldset"
-			><span class="fieldset-legend">{editName}</span>
-			<textarea
-				class="textarea w-full font-mono"
-				rows="14"
-				bind:value={configText}
-				data-testid="lxc-config-text"></textarea>
-		</label>
-	{/if}
+<Modal bind:open={editorOpen} title={t('lxc.config_title', { name: editing })} testid="lxc-config">
+	<p>{t('lxc.config_help')}</p>
+	{#if editorError}<Alert kind="error" testid="lxc-config-error">{editorError}</Alert>{/if}
+	<TextArea
+		label={t('lxc.config')}
+		bind:value={text}
+		rows={16}
+		validate={configText}
+		testid="lxc-config-text"
+	/>
 	{#snippet actions()}
-		<button type="button" class="btn" onclick={() => (editOpen = false)}
-			>{t('lxc.cancel')}</button
-		>
-		<button
-			type="button"
-			class="btn btn-primary"
-			disabled={busy ||
-				!configText.trim() ||
-				new TextEncoder().encode(configText).length > 8192}
-			onclick={saveConfig}
-			data-testid="lxc-config-save">{t('lxc.save')}</button
+		<Button kind="ghost" onclick={() => (editorOpen = false)}>{t('ui.cancel')}</Button>
+		<Button
+			kind="primary"
+			{busy}
+			disabled={configText(text) !== null || text === configuration?.text}
+			onclick={save}
+			testid="lxc-config-save">{t('lxc.save')}</Button
 		>
 	{/snippet}
 </Modal>

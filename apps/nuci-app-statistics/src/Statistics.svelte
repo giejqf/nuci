@@ -1,150 +1,111 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
-	Status → Statistics: what collectd (with the rrdtool plugin) has stored,
-	as graphs, plus collectd's configuration (uci "collectd", staged in the
-	host; an apply restarts collectd) and its start/stop and start-at-boot
-	(nuci.statistics service, a job).
+	Status → Statistics: what collectd (with the rrdtool plugin) has stored, as
+	graphs, plus collectd's configuration (uci "collectd", staged in the host;
+	an apply restarts a running collectd) and its service controls.
 -->
 <script lang="ts">
-	import { Play, RotateCw, Square } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { formatBytes, poll, Section, Stat, toasts } from '@nuci/ui';
+	import {
+		Alert,
+		getNuciContext,
+		Loading,
+		Output,
+		poll,
+		Section,
+		ServiceControls,
+		Tabs,
+		toasts,
+		type ServiceAction,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { statisticsApi, type Action, type Status } from './api';
+	import { statisticsApi, type Status } from './api';
+	import Collection from './Collection.svelte';
 	import Graphs from './Graphs.svelte';
-	import Settings from './Settings.svelte';
+	import Plugins from './Plugins.svelte';
 
 	let { host }: { host: HostContext } = $props();
+	const uci = getNuciContext().uci;
 	const api = $derived(statisticsApi(host));
 
 	let st = $state<Status | null>(null);
+	let error = $state('');
 	let busy = $state(false);
-	const canRun = $derived(host.hasAccess('nuci-app-statistics', 'write'));
-	const working = $derived(busy || !!st?.job.running);
+	let tab = $state('graphs');
 
 	async function refresh() {
 		try {
 			st = await api.status();
-		} catch {
-			// best effort: the configuration stays usable
+			error = '';
+		} catch (e) {
+			error = String((e as Error).message ?? e);
 		}
 	}
 
 	onMount(() => {
-		void host.uci.load('collectd');
+		host.uci.load('collectd').catch((e) => (error = String((e as Error).message ?? e)));
 		return poll(refresh, 4000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
-			toasts.success(t(`statistics.started.${action}`));
 			await refresh();
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
 </script>
 
-<Section title={t('statistics.status')} description={t('statistics.help')}>
+{#if !host.uci.canWrite('collectd')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if st?.custom_config}
+	<Alert kind="warning" testid="stat-custom">
+		{t('statistics.custom_config', { path: st.custom_config })}
+	</Alert>
+{/if}
+
+<Section title={t('ui.service.title')} description={t('statistics.help')}>
 	{#if st}
-		<div class="flex flex-wrap items-center gap-2">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="stat-running"
-				>{st.running ? t('statistics.running') : t('statistics.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="stat-boot"
-				>{st.enabled ? t('statistics.boot_on') : t('statistics.boot_off')}</span
-			>
-		</div>
-		<dl class="divide-base-300 divide-y">
-			<Stat
-				label={t('statistics.datadir')}
-				value={st.datadir ?? '—'}
-				testid="stat-datadir-now"
-			/>
-			<Stat
-				label={t('statistics.stored')}
-				value={t('statistics.stored_value', {
-					files: st.files,
-					size: formatBytes(st.bytes),
-				})}
-				testid="stat-stored"
-			/>
-		</dl>
-		{#if !st.rrdtool}
-			<p class="text-sm" data-testid="stat-no-rrdtool">
-				{t('statistics.missing_module', { pkg: 'rrdtool1' })}
-			</p>
-		{/if}
-		{#if !st.datadir}
-			<p class="text-sm" data-testid="stat-no-datadir">{t('statistics.no_datadir')}</p>
-		{/if}
-		{#if canRun}
-			<div class="flex flex-wrap gap-2">
-				{#if st.running}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('stop')}
-						data-testid="stat-stop"
-						><Square size={16} aria-hidden="true" />{t('statistics.stop')}</button
-					>
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run('restart')}
-						data-testid="stat-restart"
-						><RotateCw size={16} aria-hidden="true" />{t('statistics.restart')}</button
-					>
-				{:else}
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						disabled={working}
-						onclick={() => run('start')}
-						data-testid="stat-start"
-						><Play size={16} aria-hidden="true" />{t('statistics.start')}</button
-					>
-				{/if}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={() => run(st!.enabled ? 'disable' : 'enable')}
-					data-testid="stat-boot-toggle"
-					>{st.enabled ? t('statistics.disable') : t('statistics.enable')}</button
-				>
-			</div>
-		{/if}
-		{#if st.log.length}
-			<details>
-				<summary class="cursor-pointer text-sm">{t('statistics.log')}</summary>
-				<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<pre
-					class="bg-base-200 mt-2 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-					role="region"
-					tabindex="0"
-					aria-label={t('statistics.log')}
-					data-testid="stat-log">{st.log.join('\n')}</pre>
-			</details>
-		{/if}
-	{:else}
-		<span class="loading loading-spinner" role="status" aria-label={t('statistics.loading')}
-		></span>
+		<ServiceControls
+			testid="stat"
+			running={st.running}
+			enabled={st.enabled}
+			canControl={host.hasAccess('nuci-app-statistics', 'write')}
+			busy={busy || uci.busy || st.job.running}
+			rc={st.job.rc}
+			onaction={run}
+		/>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-<Section title={t('statistics.graphs')} testid="stat-graphs">
-	<Graphs {host} />
-</Section>
-
-<Settings {host} {st} />
+<Tabs
+	bind:active={tab}
+	tabs={['graphs', 'collection', 'plugins', 'log'].map((id) => ({
+		id,
+		label: t(`statistics.tab.${id}`),
+	}))}
+>
+	{#if tab === 'graphs'}
+		<Graphs {host} rrdtool={st?.rrdtool ?? true} />
+	{:else if tab === 'collection'}
+		<Collection {st} />
+	{:else if tab === 'plugins'}
+		<Plugins {host} {st} />
+	{:else}
+		<Section title={t('statistics.log')}>
+			<Output
+				text={st?.log.join('\n') ?? ''}
+				label={t('statistics.log')}
+				empty={t('statistics.log_empty')}
+				testid="stat-log"
+			/>
+		</Section>
+	{/if}
+</Tabs>

@@ -23,7 +23,7 @@ function status(ctx) {
 		if (instance.running)
 			running = true;
 	return {
-		enabled: length(glob(`${c.root}/etc/rc.d/S*frps`) ?? []) > 0,
+		enabled: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]frps`) ?? []) > 0,
 		running,
 		job: job_status(c, 'frps'),
 	};

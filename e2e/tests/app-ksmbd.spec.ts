@@ -8,6 +8,7 @@ import type { Status, Template } from '../../apps/nuci-app-ksmbd/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 function ssh(script: string) {
@@ -32,16 +33,16 @@ test('ksmbd: staged shares, real guest/authenticated SMB, read-only enforcement 
 	const status = () => rpc.client.call<Status>('nuci.ksmbd', 'status'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-ksmbd-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.ksmbd');
 	let created = false;
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('ksmbd-ready')).toBeVisible();
+		await expect(page.getByTestId('ksmbd-running')).toBeVisible();
 	}
 	async function done() {
-		await page.getByTestId('ksmbd-done').click();
-		await expect(page.getByTestId('ksmbd-editor')).toBeHidden();
+		await page.getByTestId('ksmbd-shares-done').click();
+		await expect(page.getByTestId('ksmbd-shares-editor')).toBeHidden();
 	}
 	async function run(action: string) {
 		await rpc.client.call('nuci.ksmbd', 'service', { action });
@@ -88,21 +89,24 @@ CFG
 		ssh(
 			`printf '%s\n%s\n' 'NuCI-SMB-fixture-1' 'NuCI-SMB-fixture-1' | /usr/sbin/ksmbd.adduser -a nucismbtest > '${home}/adduser.log' 2>&1\n`,
 		);
+		// The page offers one of enable / disable: start from a known state.
+		await run('disable');
 		const before = await rpc.uci.getAll('ksmbd');
 		await login(page, 'services/ksmbd');
-		await expect(page.getByTestId('ksmbd-ready')).toBeVisible();
-		await page.getByTestId('ksmbd-add').click();
+		await expect(page.getByTestId('ksmbd-running')).toBeVisible();
+		await page.getByTestId('ksmbd-shares-add').click();
 		await page.getByTestId('ksmbd-field-name').fill('cancelled');
-		await page.getByTestId('ksmbd-cancel').click();
+		await page
+			.getByTestId('ksmbd-shares-editor')
+			.getByRole('button', { name: 'Cancel', exact: true })
+			.click();
 		expect(await rpc.uci.getAll('ksmbd')).toEqual(before);
-		await page.getByTestId('ksmbd-add').click();
+		await page.getByTestId('ksmbd-shares-add').click();
 		await page.getByTestId('ksmbd-field-name').fill('NuCIShare');
 		await page.getByTestId('ksmbd-field-path').fill(home + '/share');
 		await page.getByTestId('ksmbd-field-create_mask').fill('0688');
-		await page.getByTestId('ksmbd-done').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'File creation mask' }),
-		).toBeVisible();
+		await page.getByTestId('ksmbd-shares-done').click();
+		await expect(page.getByText('Enter three octal digits, e.g. 0644.')).toBeVisible();
 		await page.getByTestId('ksmbd-field-create_mask').fill('0640');
 		await page.getByTestId('ksmbd-field-dir_mask').fill('0750');
 		const dialogAxe = await new AxeBuilder({ page })
@@ -126,15 +130,18 @@ CFG
 		ssh(
 			`cmp '${home}/share/read.txt' '${home}/download.txt'\ncmp '${home}/input.txt' '${home}/share/uploaded.txt'\n`,
 		);
-		expect(
+		// Create mask 0640, tried as other users: ksmbd adds a POSIX ACL, whose mask is what
+		// the group bits of the mode show (0670 with kernel 6.12.122).
+		const as = (user: string, command: string) =>
 			ssh(
-				`ucode -e 'import {stat} from "fs";let p=stat("${home}/share/uploaded.txt").perm;print(p.user_read&&p.user_write&&p.group_read&&!p.group_write&&!p.other_read?"0640":"bad");'\n`,
-			),
-		).toBe('0640');
-		const config = await rpc.uci.getAll('ksmbd'),
-			share = Object.values(config).find((s) => s['.type'] === 'share')!;
-		const id = share['.name'];
-		await page.getByTestId(`ksmbd-edit-${id}`).click();
+				`start-stop-daemon -S -c ${user} -x /bin/sh -- -c '${command} 2>/dev/null && echo yes || echo no'\n`,
+			).trim();
+		const uploaded = `${home}/share/uploaded.txt`;
+		expect(as('nobody:nogroup', `echo >> ${uploaded}`)).toBe('yes');
+		expect(as('ftp:nogroup', `cat ${uploaded} > /dev/null`)).toBe('yes');
+		expect(as('ftp:nogroup', `echo >> ${uploaded}`)).toBe('no');
+		expect(as('ftp:ftp', `cat ${uploaded} > /dev/null`)).toBe('no');
+		await page.getByRole('button', { name: 'Edit NuCIShare', exact: true }).click();
 		await page.getByTestId('ksmbd-field-read_only').check();
 		await done();
 		const firstPid = (await status()).pid;
@@ -144,7 +151,7 @@ CFG
 			`if smbclient -s /dev/null //192.168.1.1/NuCIShare -N -U nuci-guest -c 'put ${home}/input.txt blocked.txt' > '${home}/denied.log' 2>&1; then exit 1; fi\ntest ! -e '${home}/share/blocked.txt'\n`,
 		);
 		guest('ls');
-		await page.getByTestId(`ksmbd-edit-${id}`).click();
+		await page.getByRole('button', { name: 'Edit NuCIShare', exact: true }).click();
 		await page.getByTestId('ksmbd-field-read_only').uncheck();
 		await page.getByTestId('ksmbd-field-guest_ok').uncheck();
 		await page.getByTestId('ksmbd-field-users').fill('nucismbtest');
@@ -213,14 +220,14 @@ appChecks({
 	id: 'ksmbd',
 	route: 'services/ksmbd',
 	username: 'nucivksmbd',
-	ready: 'ksmbd-ready',
+	ready: 'ksmbd-running',
 	readonlyControls: [
 		'ksmbd-start',
 		'ksmbd-stop',
 		'ksmbd-restart',
 		'ksmbd-enable',
 		'ksmbd-disable',
-		'ksmbd-add',
+		'ksmbd-shares-add',
 		'ksmbd-guest-ipc',
 		'ksmbd-legacy',
 	],

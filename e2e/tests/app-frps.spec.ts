@@ -5,7 +5,7 @@ import type { Status } from '../../apps/nuci-app-frps/src/api';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { slow } from '../lib/timing';
-import { login, loginAs } from '../lib/ui';
+import { saveAndApply, login, loginAs } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 
@@ -46,13 +46,10 @@ test('frps: staged settings apply, a client connects and the forwarded port serv
 		await page.getByTestId('frps-allow-ports').fill('16080');
 		// Editing fields only changes the host model.
 		expect(await rpc.uci.get('frps', 'common', 'bind_port')).toBe(before.common?.bind_port);
-		await page.getByTestId('apply-apply').click();
-		await expect(page.getByText('Configuration applied.')).toBeVisible({
-			timeout: slow(120_000),
-		});
+		await saveAndApply(page);
 		expect(await rpc.uci.get('frps', 'common', 'bind_port')).toBe('17000');
 		await action('restart');
-		await expect(page.getByTestId('frps-running')).toHaveText('running', {
+		await expect(page.getByTestId('frps-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
 
@@ -100,7 +97,7 @@ test('frps: staged settings apply, a client connects and the forwarded port serv
 		await action(state.enabled ? 'disable' : 'enable');
 		expect((await status()).enabled).toBe(!state.enabled);
 		await action('stop');
-		await expect(page.getByTestId('frps-running')).toHaveText('stopped', {
+		await expect(page.getByTestId('frps-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
 	} finally {
@@ -154,10 +151,13 @@ test('frps: read-only users can inspect settings and cannot control the service'
 		await loginAs(page, username, password, 'services/frps');
 		await expect(page.getByTestId('frps-port')).toHaveAttribute('readonly');
 		await expect(
-			page.getByText('You have read-only access to the server configuration.'),
+			page.getByText(
+				'You do not have permission to change these settings; they are shown read-only.',
+			),
 		).toBeVisible();
 		await expect(page.getByTestId('frps-start')).toHaveCount(0);
 		await expect(page.getByTestId('frps-stop')).toHaveCount(0);
+		await expect(page.getByTestId('frps-enable')).toHaveCount(0);
 		const viewer = createRpc({ endpoint: `${base}/ubus`, storage: null });
 		await viewer.session.login(username, password);
 		try {

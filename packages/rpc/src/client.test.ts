@@ -54,6 +54,14 @@ describe('RpcClient', () => {
 		for (const r of m.requests) expect(JSON.stringify(r).length).toBeLessThan(65_536);
 	});
 
+	it('counts bytes, not characters, against the request limit', async () => {
+		const m = mockFetch((_s, object) => ({ object }));
+		const c = new RpcClient({ fetch: m.fetch, storage: null });
+		const text = '\u4e2d'.repeat(12_000); // three bytes each in UTF-8
+		await Promise.all([1, 2].map((i) => c.call(`o${i}`, 'm', { text })));
+		expect(m.requests).toHaveLength(2);
+	});
+
 	it('maps ubus status codes and JSON-RPC errors to RpcError', async () => {
 		const m = mockFetch((_s, object) =>
 			object === 'ubus'
@@ -122,6 +130,50 @@ describe('RpcClient', () => {
 		expect(r1).toEqual({ object: 'system', method: 'info' });
 		expect(r2).toEqual({ object: 'uci', method: 'get' });
 		expect(onSessionExpired).toHaveBeenCalledTimes(1);
+	});
+
+	it('retries with the new session when a call outlived a login', async () => {
+		const NEW = 'b'.repeat(32);
+		let release = () => {};
+		const held = new Promise<void>((r) => (release = r));
+		const m = mockFetch((sid) =>
+			sid === NEW ? { ok: true } : { error: { code: -32002, message: 'Access denied' } },
+		);
+		const c = new RpcClient({
+			fetch: (async (url: string, init: RequestInit) => {
+				if (String(init.body).includes(SID)) await held;
+				return m.fetch(url, init);
+			}) as typeof fetch,
+			storage: null,
+		});
+		c.setSession(SID);
+		const onSessionExpired = vi.fn(async () => false);
+		c.onSessionExpired = onSessionExpired;
+		const slow = c.call('system', 'info');
+		await Promise.resolve();
+		c.setSession(NEW);
+		release();
+		await expect(slow).resolves.toEqual({ ok: true });
+		expect(onSessionExpired).not.toHaveBeenCalled();
+		expect(c.sid).toBe(NEW);
+	});
+
+	it('keeps the session when the router stops answering during the check', async () => {
+		const m = mockFetch(() => ({ error: { code: -32002, message: 'Access denied' } }));
+		let n = 0;
+		const c = new RpcClient({
+			fetch: (async (url: string, init: RequestInit) => {
+				if (++n > 1) throw new TypeError('down');
+				return m.fetch(url, init);
+			}) as typeof fetch,
+			storage: null,
+		});
+		c.setSession(SID);
+		const onSessionExpired = vi.fn(async () => true);
+		c.onSessionExpired = onSessionExpired;
+		await expect(c.call('system', 'info')).rejects.toMatchObject({ kind: 'network' });
+		expect(onSessionExpired).not.toHaveBeenCalled();
+		expect(c.sid).toBe(SID);
 	});
 
 	it('does not prompt for re-login on a real ACL denial', async () => {

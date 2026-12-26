@@ -40,17 +40,24 @@ function read_pubkey(root) {
 	};
 }
 
+// The page polls the status: ask a program for its version once, not every time.
+let versions = {};
+
 function binary_version(c, path) {
 	let full = `${c.root}${path}`;
-	if (!access(full, 'x'))
+	let st = stat(full);
+	if (st?.type != 'file' || !access(full, 'x'))
 		return { exists: false, version: null };
-	let out = c.run([ path, '--version' ]);
-	return { exists: true, version: first_line(out) };
+	let id = `${st.inode}:${st.mtime}:${st.size}`;
+	if (versions[full]?.id != id) {
+		let text = first_line(c.run([ path, '--version' ]));
+		versions[full] = { id, text: text == null ? null : substr(text, 0, 64) };
+	}
+	return { exists: true, version: versions[full].text };
 }
 
 function status(ctx) {
 	let c = context(ctx);
-	let installed = !!stat(`${c.root}${INIT}`);
 	let enabled = length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]rustdesk-server`) ?? []) > 0;
 	let svc = c.ubus?.call('service', 'list', { name: 'rustdesk-server' })?.['rustdesk-server'];
 	let instances = svc?.instances ?? {};
@@ -61,7 +68,6 @@ function status(ctx) {
 	let job = job_status(c, 'rustdesk-server');
 	delete job.log;
 	return {
-		installed,
 		enabled,
 		hbbs: {
 			exists: hbbs_bin.exists,
@@ -107,6 +113,8 @@ function safe_unlink_regular(path) {
 
 function regenerate_key(ctx) {
 	let c = context(ctx);
+	if (job_status(c, 'rustdesk-server').running)
+		return STATUS.PERMISSION_DENIED;
 	let dir_st = lstat(`${c.root}${KEY_DIR}`);
 	if (dir_st && dir_st.type != 'directory')
 		return STATUS.PERMISSION_DENIED;
@@ -115,12 +123,8 @@ function regenerate_key(ctx) {
 	let ok_pub = safe_unlink_regular(`${c.root}${KEY_PUB}`);
 	if (!ok_priv || !ok_pub)
 		return STATUS.PERMISSION_DENIED;
-	let job = start(c, 'rustdesk-server', [ INIT, 'start' ]);
-	return {
-		ok: true,
-		deleted: true,
-		job
-	};
+	// hbbs makes a new pair when it starts.
+	return start(c, 'rustdesk-server', [ INIT, 'start' ]);
 }
 
 export { status, log, service, regenerate_key };

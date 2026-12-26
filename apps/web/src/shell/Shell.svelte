@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
 	import { t } from '@nuci/i18n';
-	import { ApplyBar, setNuciContext, Toaster } from '@nuci/ui';
+	import { Alert, ApplyBar, Button, Loading, setNuciContext, Toaster } from '@nuci/ui';
 	import { onMount, tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { appHost, pageTitle } from '../apps/host.svelte';
@@ -145,25 +145,36 @@
 				{/key}
 			{:else if appRoute}
 				<AppPage route={appRoute} />
+			{:else if router.path && appHost.status === 'loading'}
+				<Loading />
+			{:else if router.path && appHost.status === 'failed'}
+				<Alert kind="error" testid="apps-failed">
+					{t('nav.apps_failed')}
+					{#snippet actions()}
+						<Button size="sm" onclick={() => void appHost.load()}
+							>{t('ui.retry')}</Button
+						>
+					{/snippet}
+				</Alert>
 			{:else if router.path}
-				<div role="alert" class="alert" data-testid="not-found">{t('nav.not_found')}</div>
+				<div class="flex flex-col gap-3">
+					<Alert kind="warning" testid="not-found">{t('nav.not_found')}</Alert>
+					{#each appHost.errors as error (error)}
+						<Alert kind="error">{t('nav.load_failed')}: {error}</Alert>
+					{/each}
+				</div>
 			{/if}
 		</main>
 		{#if handoff}
-			<div
-				role="status"
-				aria-live="polite"
-				class="alert alert-info mx-4 mb-2"
-				data-testid="handoff"
-			>
-				<span
-					>{handoff.reachable
+			<div class="px-4 pb-4 lg:px-8" aria-live="polite">
+				<Alert testid="handoff">
+					{handoff.reachable
 						? t('handoff.ready', { host: handoff.host })
-						: t('handoff.waiting', { host: handoff.host })}</span
-				>
-				{#if handoff.reachable}<a class="btn btn-sm btn-primary" href={handoff.url}
-						>{t('handoff.continue')}</a
-					>{/if}
+						: t('handoff.waiting', { host: handoff.host })}
+					{#if handoff.reachable}
+						<a class="link font-medium" href={handoff.url}>{t('handoff.continue')}</a>
+					{/if}
+				</Alert>
 			</div>
 		{/if}
 		<!-- The wizard applies from its own review step. -->
@@ -173,7 +184,7 @@
 	<div id="nuci-navigation" class="drawer-side z-30" class:transition-opacity={drawer}>
 		<button
 			type="button"
-			class="drawer-overlay"
+			class="drawer-overlay lg:hidden"
 			aria-label={t('ui.close')}
 			tabindex="-1"
 			onclick={closeDrawer}

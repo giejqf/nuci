@@ -30,55 +30,83 @@ async function ssh(script: string): Promise<string> {
 	return stdout;
 }
 
-test('v2raya: stage loopback 127.0.0.1:2018, start v2raya, verify live Web UI HTTP 200', async ({
+/** Fetches the web interface on the router, waiting for the daemon to listen. */
+const probe = (at: string) => `
+	for i in $(seq 1 30); do
+		wget -qO- http://${at}/ 2>/dev/null && exit 0
+		sleep 1
+	done
+	exit 1
+`;
+
+/** v2rayA's page, or its notice while it downloads geodata after the first start. */
+const WEB = /<title>v2rayA<\/title>|missing geoip\.dat/;
+
+test('v2raya: enable, start and reach the web interface at the applied address', async ({
 	page,
 }) => {
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const origUci = await ssh('cat /etc/config/v2raya');
+	const wasEnabled = (await ssh('/etc/init.d/v2raya enabled && echo yes || echo no')).trim();
 	try {
-		await ssh('/etc/init.d/v2raya stop >/dev/null 2>&1 || true');
+		await ssh(`
+			/etc/init.d/v2raya stop >/dev/null 2>&1 || true
+			uci set v2raya.config.enabled=0
+			uci commit v2raya
+		`);
 
 		await login(page, 'services/v2raya');
-		await expect(page.getByTestId('v2raya-address')).toBeVisible();
+		// The init script starts nothing while v2rayA is switched off.
+		await expect(page.getByTestId('v2raya-off')).toBeVisible();
+		await expect(page.getByTestId('v2raya-start')).toBeDisabled();
 
 		await page.getByTestId('v2raya-enabled').check();
-		await page.getByTestId('v2raya-address').fill('127.0.0.1:2018');
+		const address = page.getByTestId('v2raya-address');
+		await address.fill('127.0.0.1');
+		await address.blur();
+		await expect(page.getByText('Enter an address and a port')).toBeVisible();
+		await address.fill('127.0.0.1:2018');
 		await page.getByTestId('apply-apply').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 15000 });
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 30000 });
 
 		await page.getByTestId('v2raya-start').click();
-		await expect(page.getByTestId('v2raya-stop')).toBeVisible({ timeout: 20000 });
-
+		await expect(page.getByTestId('v2raya-stop')).toBeEnabled({ timeout: 20000 });
 		const st = await rpc.client.call<V2rayaStatus>('nuci.v2raya', 'status');
 		expect(st.running).toBe(true);
+		expect(await ssh(probe('127.0.0.1:2018'))).toMatch(WEB);
+		// Bound to loopback, the browser cannot open it.
+		await expect(page.getByTestId('v2raya-local')).toBeVisible();
+		await expect(page.getByTestId('v2raya-webui-link')).toHaveCount(0);
 
-		const probe = await ssh(`
-			python3 -c '
-import socket, time
-for _ in range(25):
-    try:
-        s = socket.create_connection(("127.0.0.1", 2018), timeout=2)
-        s.sendall(b"GET / HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n")
-        resp = s.recv(4096).decode("latin1", "replace")
-        s.close()
-        if "200" in resp:
-            print("V2RAYA_HTTP_OK")
-            raise SystemExit(0)
-    except OSError:
-        time.sleep(0.5)
-raise SystemExit(1)
-'
-		`);
-		expect(probe).toContain('V2RAYA_HTTP_OK');
+		// The running service follows an applied address.
+		await address.fill('0.0.0.0:2019');
+		await page.getByTestId('apply-apply').click();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: 30000 });
+		await expect(page.getByTestId('v2raya-webui-link')).toHaveAttribute('href', /:2019\/$/);
+		expect(await ssh(probe('192.168.1.1:2019'))).toMatch(WEB);
 
-		await expect(page.getByTestId('v2raya-webui-link')).toHaveAttribute('href', /:2018\/$/);
+		// The log shows the newest lines.
+		await page.getByRole('tab', { name: 'Log', exact: true }).click();
+		await expect(page.getByTestId('v2raya-log-output')).toContainText(
+			/v2rayA is listening at \S+:2019/,
+			{ timeout: 15000 },
+		);
 
 		await page.getByTestId('v2raya-stop').click();
-		await expect(page.getByTestId('v2raya-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('v2raya-start')).toBeEnabled({ timeout: 15000 });
+		const boot = page.getByTestId('v2raya-boot');
+		if (wasEnabled === 'yes') {
+			await page.getByTestId('v2raya-disable').click();
+			await expect(boot).toContainText('Does not start at boot', { timeout: 15000 });
+		} else {
+			await page.getByTestId('v2raya-enable').click();
+			await expect(boot).toContainText('Starts at boot', { timeout: 15000 });
+		}
 	} finally {
 		await ssh(`
 			/etc/init.d/v2raya stop >/dev/null 2>&1 || true
+			/etc/init.d/v2raya ${wasEnabled === 'yes' ? 'enable' : 'disable'}
 			cat <<'EOF_UCI' > /etc/config/v2raya
 ${origUci}EOF_UCI
 		`);
@@ -90,7 +118,7 @@ appChecks({
 	id: 'v2raya',
 	route: 'services/v2raya',
 	username: 'nuciv2rayaview',
-	ready: 'v2raya-refresh',
+	ready: 'v2raya-running',
 	control: {
 		object: 'nuci.v2raya',
 		method: 'service',

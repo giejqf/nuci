@@ -1,6 +1,6 @@
 {
 	"nuci-app-rp-pppoe-server": {
-		"description": "NuCI Roaring Penguin PPPoE Server and Relay",
+		"description": "NuCI Roaring Penguin PPPoE server",
 		"read": {
 			"ubus": {
 				"nuci.rp-pppoe-server": ["status"]

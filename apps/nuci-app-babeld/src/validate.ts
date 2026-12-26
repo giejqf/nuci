@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { validators } from '@nuci/ui';
+import { validators, type Validator } from '@nuci/ui';
 import raw from './fields.json';
 export type Kind = 'general' | 'interface' | 'filter';
 export interface Field {
@@ -12,7 +12,6 @@ export interface Field {
 }
 export const fields: Record<Kind, Field[]> = raw;
 export const kinds: Kind[] = ['general', 'interface', 'filter'];
-export const nameOk = (v: string) => /^[A-Za-z_][A-Za-z0-9_]{0,31}$/.test(v);
 export const deviceOk = (v: string) => /^[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,31}$/.test(v);
 export const ipOk = (v: string) =>
 	!!v && (validators.ipv4(v) === null || validators.ipv6(v) === null);
@@ -108,3 +107,43 @@ export function validate(
 		return 'rtt_max';
 	return null;
 }
+
+const FAILED: Record<string, string> = {
+	uint: 'validate.range',
+	number: 'validate.range',
+	ip: 'validate.ipaddr',
+	ipv6: 'validate.ipv6',
+	enum: 'validate.required',
+	device: 'babeld.invalid_device',
+	prefix: 'babeld.invalid_prefix',
+	id: 'babeld.invalid_id',
+	token: 'babeld.invalid_token',
+	path: 'babeld.invalid_path',
+	action: 'babeld.invalid_action',
+};
+
+/** Validator of one field; `get` reads the other options of its section. */
+export function validatorFor(kind: Kind, f: Field, get: (option: string) => string): Validator {
+	return (v) => {
+		if (!v) return null;
+		if (f.kind === 'uint' && !/^\d+$/.test(v)) return 'validate.integer';
+		if (!fieldOk(f, v, get('type'))) return FAILED[f.kind] ?? 'validate.range';
+		if (kind === 'interface' && f.key === 'rtt_max' && get('rtt_min'))
+			return Number(v) > Number(get('rtt_min')) ? null : 'babeld.invalid_rtt';
+		if (kind === 'filter') {
+			const m = /^(src_)?(eq|le|ge)$/.exec(f.key);
+			if (!m) return null;
+			const [src = '', what] = [m[1], m[2]];
+			const prefixOf = get(`${src}ip`);
+			if (prefixOf && !prefixOf.includes(':') && Number(v) > 32)
+				return 'babeld.invalid_length4';
+			if (what === 'ge' && get(`${src}le`) && Number(v) > Number(get(`${src}le`)))
+				return 'babeld.invalid_ge';
+		}
+		return null;
+	};
+}
+
+/** Hellos received out of the last 16 (babeld keeps them as a bit mask). */
+export const hellos = (reach: number | null): number | null =>
+	reach === null ? null : [...(reach & 0xffff).toString(2)].filter((b) => b === '1').length;

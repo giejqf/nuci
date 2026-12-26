@@ -1,26 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
+import { validators, type Validator } from '@nuci/ui';
 
-const UCI_NAME_RE = /^[A-Za-z0-9_]+$/;
-const KEY_NAME_RE = /^[A-Za-z][A-Za-z0-9._-]{0,47}$/;
-const PORT_RE = /^\d{1,5}$/;
+/** Tunnel section types of /etc/config/sshtunnel. */
+export const TUNNEL_TYPES = ['tunnelL', 'tunnelR', 'tunnelD', 'tunnelW'] as const;
 
-export function validateServerId(raw: string): 'empty' | 'invalid' | null {
-	const v = raw.trim();
-	if (!v) return 'empty';
-	return UCI_NAME_RE.test(v) ? null : 'invalid';
-}
+/**
+ * A host name or IPv4 address. IPv6 is refused: ssh gets `address:port`, and
+ * the init script does not put brackets around the address.
+ */
+export const hostOrIpv4: Validator = (v) =>
+	v === '' || validators.hostname(v) === null ? null : 'app.sshtunnel.err_host';
 
-export function validateKeyName(raw: string): 'empty' | 'invalid' | null {
-	const v = raw.trim();
-	if (!v) return 'empty';
-	if (v.includes('..') || !KEY_NAME_RE.test(v)) return 'invalid';
-	return null;
-}
+/** Same, or `*` to listen on every address. */
+export const listenAddress: Validator = (v) =>
+	v === '*' || hostOrIpv4(v) === null ? null : 'app.sshtunnel.err_listen';
 
-export function validatePort(raw: string, optional = false): 'invalid' | null {
-	const v = raw.trim();
-	if (!v) return optional ? null : 'invalid';
-	if (!PORT_RE.test(v)) return 'invalid';
-	const n = Number(v);
-	return n >= 1 && n <= 65535 ? null : 'invalid';
-}
+/** The init script splits its arguments at spaces. */
+export const oneWord: Validator = (v) => (/\s/.test(v) ? 'app.sshtunnel.err_spaces' : null);
+
+/** Tunnel device: a unit number or `any`. */
+export const tunnelDevice: Validator = (v) =>
+	v === '' || v === 'any' || /^\d{1,5}$/.test(v) ? null : 'app.sshtunnel.err_device';
+
+export const keyName: Validator = (v) =>
+	v === '' || (/^[A-Za-z][A-Za-z0-9._-]{0,47}$/.test(v) && !v.includes('..'))
+		? null
+		: 'app.sshtunnel.err_key_name';
+
+/** What a one-line public key is, e.g. `ssh-ed25519`. */
+export const keyType = (key: string): string => key.split(' ')[0] || '—';

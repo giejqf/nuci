@@ -26,8 +26,8 @@ Native findings:
   hooks that create an owned nft table with input/forward drops on the physical
   guest device at priority -10. This prevents the host IP stack racing or bypassing
   Chilli's raw packet handling. The hooks grant no TUN forwarding or host services;
-  configure those in a dedicated firewall zone. Editing a stock instance selects the NuCI hook paths locally; Done stages that
-  choice and Cancel discards it. Read-only viewers see the actual stored paths.
+  configure those in a dedicated firewall zone. Editing a stock instance selects
+  the NuCI hook paths; Done keeps that choice and Cancel undoes it. Read-only viewers see the actual stored paths.
   Custom hook paths are preserved.
 - Tables use a collision-free hex encoding of the TUN name. Stop/restart cleans
   orphaned owned tables. Uninstall disables instances referencing the NuCI hooks,

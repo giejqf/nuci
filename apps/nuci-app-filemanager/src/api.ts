@@ -28,12 +28,13 @@ export interface Listing {
 export interface FileInfo extends Metadata {
 	path: string;
 }
+export interface Account {
+	name: string;
+	id: number;
+}
 export const filemanagerApi = (host: HostContext) => ({
 	accounts: () =>
-		host.call<{
-			users: { name: string; id: number }[];
-			groups: { name: string; id: number }[];
-		}>('nuci.filemanager', 'accounts', {}),
+		host.call<{ users: Account[]; groups: Account[] }>('nuci.filemanager', 'accounts', {}),
 	editBegin: (path: string, revision: string, size: number) =>
 		host.call<{ id: string }>('nuci.filemanager', 'edit_begin', { path, revision, size }),
 	properties: (path: string, revision: string, mode: string, uid: number, gid: number) =>

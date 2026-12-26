@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci.minidlna — DLNA media server state and rescan (nuci-app-minidlna).
+// nuci.minidlna — DLNA media server state, service actions and rescan
+// (nuci-app-minidlna).
 
 'use strict';
 
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { methods } from 'nuci.rpc';
-import { status, rescan } from 'nuci.app.minidlna';
+import { status, service, rescan } from 'nuci.app.minidlna';
 
 return {
 	'nuci.minidlna': methods({
@@ -19,6 +20,10 @@ return {
 				bus?.disconnect();
 				return res;
 			}
+		},
+		service: {
+			args: { action: 'start' },
+			call: (args) => service(null, args.action)
 		},
 		rescan: { call: () => rescan({ uci: cursor() }) }
 	})

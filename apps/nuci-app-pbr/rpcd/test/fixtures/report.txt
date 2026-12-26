@@ -1,12 +1,18 @@
-
-pbr - environment
-pbr 1.2.2-r20 on OpenWrt 25.12.0 r32713-f919e7899d.
+===== pbr - environment =====
+pbr 1.2.4-r4 on OpenWrt 25.12.7 r33553-be3d18fc70.
 Uplink (IPv4): wan/eth1/10.0.2.2.
-
+Uplink (IPv6): wan6/eth1/fe80::2.
+===== dnsmasq version =====
 Dnsmasq version 2.93  Copyright (c) 2000-2026 Simon Kelley
 Compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack no-ipset no-nftset no-auth no-DNSSEC no-ID loop-detect inotify dumpfile
-
+===== pbr nft main file =====
 pbr fw4 nft file: /usr/share/nftables.d/ruleset-post/30-pbr.nft
+define pbr_fw_mark = 0x00ff0000
+define pbr_fw_mask = 0xff00ffff
+define pbr_wan_chain = pbr_mark_0x010000
+define pbr_wan6_chain = pbr_mark_0x010000
+define pbr_vpn_office_amsterdam_chain = pbr_mark_0x020000
+
 add chain inet fw4 pbr_dstnat {}
 add chain inet fw4 pbr_forward {}
 add chain inet fw4 pbr_output {}
@@ -21,56 +27,92 @@ add rule inet fw4 pbr_forward meta mark & 0x00ff0000 != 0 return
 add rule inet fw4 pbr_output meta mark & 0x00ff0000 != 0 return
 add rule inet fw4 pbr_prerouting meta mark & 0x00ff0000 != 0 return
 add chain inet fw4 pbr_mark_0x010000
-add rule inet fw4 pbr_mark_0x010000  meta mark set (meta mark & 0xff00ffff) | 0x010000
+add rule inet fw4 pbr_mark_0x010000 meta mark set (meta mark & 0xff00ffff) | 0x010000
 add rule inet fw4 pbr_mark_0x010000 return
 add chain inet fw4 pbr_mark_0x020000
-add rule inet fw4 pbr_mark_0x020000  meta mark set (meta mark & 0xff00ffff) | 0x020000
+add rule inet fw4 pbr_mark_0x020000 meta mark set (meta mark & 0xff00ffff) | 0x020000
 add rule inet fw4 pbr_mark_0x020000 return
-add rule inet fw4 pbr_prerouting ip saddr { 192.168.1.77 }  goto pbr_mark_0x020000 comment "e2e"
+add rule inet fw4 pbr_prerouting ip daddr { 10.0.0.0/24, 10.0.1.0/24, 192.168.100.0/24, 192.168.1.0/24 } return comment "Ignore Local Requests"
+add rule inet fw4 pbr_prerouting ether saddr { aa:bb:cc:dd:ee:ff } ip daddr { 203.0.113.0/24 } tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ether saddr { aa:bb:cc:dd:ee:ff } ip daddr { 203.0.113.0/24 } udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ether saddr { aa:bb:cc:dd:ee:ff } ip6 daddr { 2001:db8:85a3:8d3:1319:8a2e:370:7348 } tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ether saddr { aa:bb:cc:dd:ee:ff } ip6 daddr { 2001:db8:85a3:8d3:1319:8a2e:370:7348 } udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ip saddr { 192.168.1.77, 192.168.1.128/25 } ip daddr { 203.0.113.0/24 } tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ip saddr { 192.168.1.77, 192.168.1.128/25 } ip daddr { 203.0.113.0/24 } udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!"
+add rule inet fw4 pbr_prerouting ip saddr { 192.168.1.9 } goto pbr_mark_0x010000 comment "icmp only"
+add rule inet fw4 pbr_dstnat ip saddr { 192.168.1.78 } meta nfproto ipv4 tcp dport 53 dnat ip to 9.9.9.9:5353 comment "Kids tablet"
+add rule inet fw4 pbr_dstnat ip saddr { 192.168.1.78 } meta nfproto ipv4 udp dport 53 dnat ip to 9.9.9.9:5353 comment "Kids tablet"
+add rule inet fw4 pbr_dstnat ip6 saddr { 2001:db8::78 } meta nfproto ipv6 tcp dport 53 dnat ip6 to [2620:fe::fe]:5353 comment "Kids tablet"
+add rule inet fw4 pbr_dstnat ip6 saddr { 2001:db8::78 } meta nfproto ipv6 udp dport 53 dnat ip6 to [2620:fe::fe]:5353 comment "Kids tablet"
 
-pbr chains - policies
-	chain pbr_forward { # handle 383
-		meta mark & 0x00ff0000 != 0x00000000 return # handle 390
+===== pbr chains - policies =====
+chain pbr_forward { # handle 321
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 744
 	}
-	chain pbr_output { # handle 384
-		meta mark & 0x00ff0000 != 0x00000000 return # handle 391
+chain pbr_output { # handle 322
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 745
 	}
-	chain pbr_prerouting { # handle 385
-		meta mark & 0x00ff0000 != 0x00000000 return # handle 392
-		ip saddr 192.168.1.77 goto pbr_mark_0x020000 comment "e2e" # handle 399
+chain pbr_prerouting { # handle 323
+		meta mark & 0x00ff0000 != 0x00000000 return # handle 746
+		ip daddr { 10.0.0.0/23, 192.168.1.0/24, 192.168.100.0/24 } return comment "Ignore Local Requests" # handle 752
+		ether saddr aa:bb:cc:dd:ee:ff ip daddr 203.0.113.0/24 tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 754
+		ether saddr aa:bb:cc:dd:ee:ff ip daddr 203.0.113.0/24 udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 756
+		ether saddr aa:bb:cc:dd:ee:ff ip6 daddr 2001:db8:85a3:8d3:1319:8a2e:370:7348 tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 758
+		ether saddr aa:bb:cc:dd:ee:ff ip6 daddr 2001:db8:85a3:8d3:1319:8a2e:370:7348 udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 760
+		ip saddr { 192.168.1.77, 192.168.1.128/25 } ip daddr 203.0.113.0/24 tcp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 763
+		ip saddr { 192.168.1.77, 192.168.1.128/25 } ip daddr 203.0.113.0/24 udp dport { 443, 8000-8100 } goto pbr_mark_0x020000 comment "Conference room television and streaming boxes via Amsterdam VPN!" # handle 766
+		ip saddr 192.168.1.9 goto pbr_mark_0x010000 comment "icmp only" # handle 767
 	}
-	chain pbr_dstnat { # handle 382
+chain pbr_dstnat { # handle 320
+		ip saddr 192.168.1.78 meta nfproto ipv4 tcp dport 53 dnat ip to 9.9.9.9:5353 comment "Kids tablet" # handle 768
+		ip saddr 192.168.1.78 meta nfproto ipv4 udp dport 53 dnat ip to 9.9.9.9:5353 comment "Kids tablet" # handle 769
+		ip6 saddr 2001:db8::78 meta nfproto ipv6 tcp dport 53 dnat ip6 to [2620:fe::fe]:5353 comment "Kids tablet" # handle 770
+		ip6 saddr 2001:db8::78 meta nfproto ipv6 udp dport 53 dnat ip6 to [2620:fe::fe]:5353 comment "Kids tablet" # handle 771
 	}
-
-pbr chains - marking
-	chain pbr_mark_0x010000 { # handle 393
-		meta mark set meta mark & 0xff01ffff | 0x00010000 # handle 394
-		return # handle 395
+===== pbr chains - marking =====
+chain pbr_mark_0x010000 { # handle 331
+		meta mark set meta mark & 0xff01ffff | 0x00010000 # handle 747
+		return # handle 748
 	}
-	chain pbr_mark_0x020000 { # handle 396
-		meta mark set meta mark & 0xff02ffff | 0x00020000 # handle 397
-		return # handle 398
+chain pbr_mark_0x020000 { # handle 626
+		meta mark set meta mark & 0xff02ffff | 0x00020000 # handle 749
+		return # handle 750
 	}
-
-pbr nft sets
-
-pbr tables & routing
+===== pbr nft sets =====
+===== pbr tables & routing =====
 IPv4 table main routes:
-    default via 10.0.2.2 dev eth1 proto static src 10.0.2.15 
+default via 10.0.2.2 dev eth1 proto static src 10.0.2.15 
     10.0.2.0/24 dev eth1 proto kernel scope link src 10.0.2.15 
-    10.99.0.0/24 dev pbrv0 proto kernel scope link src 10.99.0.2 
-    192.168.1.0/24 dev br-lan proto kernel scope link src 192.168.1.1 
+    10.99.0.0/24 dev pbrv0 proto kernel scope link src 10.99.0.2 linkdown 
+    192.168.1.0/24 dev br-lan proto kernel scope link src 192.168.1.1
 IPv4 table main rules:
-    29998:	from all lookup main suppress_prefixlength 1
+29998:	from all lookup main suppress_prefixlength 1
     32766:	from all lookup main
-
+===== IPv6 table main =====
+default from fec0::/64 via fe80::2 dev eth1 proto static metric 512 pref medium
+    2001:db8:85a3:8d3::/64 dev pbrv0 proto kernel metric 256 linkdown pref medium
+    fd53:a00:fa32::/64 dev br-lan proto static metric 1024 pref medium
+    unreachable fd53:a00:fa32::/48 dev lo proto static metric 2147483647 pref medium
+    fe80::/64 dev eth1 proto kernel metric 256 pref medium
+    fe80::/64 dev br-lan proto kernel metric 256 pref medium
+    fec0::/64 dev eth1 proto static metric 256 pref medium
+    unreachable fec0::/64 dev lo proto static metric 2147483647 pref medium
+IPv6 table main rules:
+29998:	from all lookup main suppress_prefixlength 1
+    32766:	from all lookup main
 IPv4 table 256 (pbr_wan) routes:
-    default via 10.0.2.2 dev eth1 
+default via 10.0.2.2 dev eth1
 IPv4 table 256 (pbr_wan) rules:
-    30000:	from all fwmark 0x10000/0xff0000 lookup pbr_wan
-
-IPv4 table 257 (pbr_pbrtest) routes:
-    default via 10.99.0.1 dev pbrv0 
-IPv4 table 257 (pbr_pbrtest) rules:
-    29999:	from all fwmark 0x20000/0xff0000 lookup pbr_pbrtest
-
+30000:	from all fwmark 0x10000/0xff0000 lookup pbr_wan
+===== IPv6 table 256 =====
+default via fe80::2 dev eth1 metric 128 pref medium
+IPv6 table 256 rules:
+30000:	from all fwmark 0x10000/0xff0000 lookup pbr_wan
+IPv4 table 257 (pbr_vpn_office_amsterdam) routes:
+unreachable default
+IPv4 table 257 (pbr_vpn_office_amsterdam) rules:
+29999:	from all fwmark 0x20000/0xff0000 lookup pbr_vpn_office_amsterdam
+===== IPv6 table 257 =====
+unreachable default dev lo metric 1024 pref medium
+IPv6 table 257 rules:
+29999:	from all fwmark 0x20000/0xff0000 lookup pbr_vpn_office_amsterdam

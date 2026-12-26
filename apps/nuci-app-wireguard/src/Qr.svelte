@@ -11,13 +11,15 @@
 	);
 </script>
 
+<!-- Fixed colours: scanners need dark modules on a light ground in both themes. -->
 <svg
 	viewBox="0 0 {qr.size} {qr.size}"
-	class="h-64 w-64 rounded bg-white p-1"
+	class="aspect-square w-64 max-w-full shrink-0 rounded"
 	shape-rendering="crispEdges"
 	role="img"
 	aria-label={label}
 	data-testid="wg-qr"
 >
+	<rect width={qr.size} height={qr.size} fill="#fff" />
 	<path d={path} fill="#000" />
 </svg>

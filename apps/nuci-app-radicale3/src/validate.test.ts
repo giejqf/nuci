@@ -1,47 +1,63 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-	parseWebUrl,
-	validateHostPort,
-	validatePath,
-	validateUInt,
-	validateUsername,
+	absolutePath,
+	charset,
+	decimal,
+	hostPort,
+	isVolatile,
+	tlsProtocols,
+	username,
+	webLink,
 } from './validate';
 
+vi.mock('@nuci/ui', async () => ({
+	validators: await import('../../../packages/ui/src/validators.ts'),
+}));
+
+const accepts = (validate: (v: string) => string | null, values: string[]) => {
+	for (const v of values) expect(validate(v), v).toBeNull();
+};
+const refuses = (validate: (v: string) => string | null, key: string, values: string[]) => {
+	for (const v of values) expect(validate(v), v).toBe(`app.radicale3.err.${key}`);
+};
+
 describe('radicale3 validators', () => {
-	it('validates host:port, uint, paths and usernames', () => {
-		expect(validateHostPort('127.0.0.1:5232')).toBeNull();
-		expect(validateHostPort('[::1]:5232')).toBeNull();
-		expect(validateHostPort('0.0.0.0:65535')).toBeNull();
-		expect(validateHostPort('127.0.0.1:0')).toBe('app.radicale3.err.hostPort');
-		expect(validateHostPort('bad')).toBe('app.radicale3.err.hostPort');
-
-		expect(validateUInt('')).toBeNull();
-		expect(validateUInt('20')).toBeNull();
-		expect(validateUInt('-1')).toBe('app.radicale3.err.uint');
-
-		expect(validatePath('/var/radicale3/data')).toBeNull();
-		expect(validatePath('relative/path')).toBe('app.radicale3.err.path');
-		expect(validatePath('/etc/../shadow')).toBe('app.radicale3.err.path');
-
-		expect(validateUsername('alice.1', ['bob'])).toBeNull();
-		expect(validateUsername('', [])).toBe('app.radicale3.err.userRequired');
-		expect(validateUsername('bad user', [])).toBe('app.radicale3.err.userChars');
-		expect(validateUsername('bob', ['bob'])).toBe('app.radicale3.err.userDuplicate');
+	it('checks listen addresses', () => {
+		accepts(hostPort, ['', '127.0.0.1:5232', '[::1]:5232', '0.0.0.0:65535', 'router.lan:80']);
+		refuses(hostPort, 'hostPort', ['127.0.0.1:0', 'bad', '::1:5232', '[1.2.3.4]:80', 'a b:80']);
 	});
 
-	it('derives web interface URL and detects loopback-only listeners', () => {
-		expect(parseWebUrl(['127.0.0.1:5232', '[::1]:5232'], false, 'router.lan')).toEqual({
-			url: null,
-			loopbackOnly: true,
-		});
-		expect(parseWebUrl(['0.0.0.0:5232'], false, '192.168.1.1')).toEqual({
-			url: 'http://192.168.1.1:5232',
-			loopbackOnly: false,
-		});
-		expect(parseWebUrl(['192.168.1.1:5443'], true, '192.168.1.1')).toEqual({
-			url: 'https://192.168.1.1:5443',
-			loopbackOnly: false,
-		});
+	it('checks numbers, paths, TLS versions and character sets', () => {
+		accepts(decimal, ['', '30', '0.5']);
+		refuses(decimal, 'decimal', ['-1', '1,5', 'x', '.']);
+		accepts(absolutePath, ['', '/srv/radicale3', '/mnt/usb disk/a..b']);
+		refuses(absolutePath, 'path', ['relative/path', '/etc/../shadow', '/a\nb']);
+		accepts(tlsProtocols, ['', 'ALL -SSLv3 -TLSv1 -TLSv1.1', 'TLSv1.2 +TLSv1.3']);
+		refuses(tlsProtocols, 'protocol', ['PROTOCOL_TLSv1_2', 'TLSv1.4', 'ALL,-TLSv1']);
+		accepts(charset, ['', 'utf-8', 'iso8859-1']);
+		refuses(charset, 'charset', ['8bit', 'utf 8']);
+	});
+
+	it('checks user names', () => {
+		accepts(username(['bob']), ['alice.1', 'alice@example.org', '_x']);
+		refuses(username([]), 'userChars', ['', 'bad user', 'a:b', '-a', '#a']);
+		refuses(username(['bob']), 'userDuplicate', ['bob']);
+	});
+
+	it('knows which folders are in memory', () => {
+		for (const f of ['', '/var', '/var/radicale3/data', '/tmp/x'])
+			expect(isVolatile(f)).toBe(true);
+		for (const f of ['/srv/radicale3', '/variable']) expect(isVolatile(f)).toBe(false);
+	});
+
+	it('links to the web interface unless it is loopback only', () => {
+		expect(webLink([], false, 'router.lan')).toBeNull();
+		expect(webLink(['127.0.0.1:5232', '[::1]:5232'], false, 'router.lan')).toBeNull();
+		expect(webLink(['0.0.0.0:5232'], false, '192.168.1.1')).toBe('http://192.168.1.1:5232/');
+		expect(webLink(['[::]:5232'], false, '[fd00::1]')).toBe('http://[fd00::1]:5232/');
+		expect(webLink(['127.0.0.1:1', '192.168.1.1:5443'], true, 'x')).toBe(
+			'https://192.168.1.1:5443/',
+		);
 	});
 });

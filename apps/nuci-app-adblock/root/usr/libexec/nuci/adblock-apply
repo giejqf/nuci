@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Bring adblock in line with its applied configuration (run by the
+# nuci-adblock service after every apply).
+
+INIT=/etc/init.d/adblock
+PIDFILE=/var/run/adblock/adblock.pid
+
+# adblock refuses every action while a run is active: wait for its end.
+waited=0
+while [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null && [ "$waited" -lt 600 ]; do
+	sleep 2
+	waited=$((waited + 2))
+done
+
+# Turning adblock on in the UI also lets it start at boot.
+if [ "$(uci -q get adblock.global.adb_enabled)" = 1 ] && ! "$INIT" enabled; then
+	"$INIT" enable
+fi
+
+# adblock leaves an existing nft table alone, also when its options changed or
+# were turned off. The reload adds the rules again if they are still wanted.
+nft delete table inet adblock 2>/dev/null
+
+exec "$INIT" reload

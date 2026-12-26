@@ -39,6 +39,13 @@ run_cycle() {
 		sleep 2
 	else
 		/etc/init.d/softethervpnclient stop >/dev/null 2>&1 || true
+		# The client writes its configuration while it exits.
+		n=0
+		while pgrep vpnclient >/dev/null; do
+			n=$((n + 1))
+			[ "$n" -le 20 ] || { echo "ERROR: the client does not stop" >&2; exit 1; }
+			sleep 1
+		done
 	fi
 	cfg_hash="$(sha256sum /usr/libexec/softethervpn/vpn_client.config | awk '{print $1}')"
 	core_hash="$(sha256sum /etc/config/system /etc/config/network /etc/config/firewall /etc/config/uhttpd | sha256sum | awk '{print $1}')"

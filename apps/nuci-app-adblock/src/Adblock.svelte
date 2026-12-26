@@ -9,15 +9,26 @@
 	import { t } from '@nuci/i18n';
 	import { Pause, Play, RefreshCw, Search } from '@lucide/svelte';
 	import {
+		Alert,
+		Badge,
+		Button,
 		DynamicList,
+		Fields,
+		Form,
+		formatNumber,
 		getNuciContext,
 		ListField,
+		Loading,
+		Output,
 		poll,
 		Section,
 		Select,
 		Stat,
-		Toggle,
+		Tabs,
+		TextArea,
+		TextField,
 		toasts,
+		Toggle,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { adblockApi, validDomain, type AdblockStatus, type Feed, type ListName } from './api';
@@ -36,15 +47,38 @@
 	let lookup = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	let tab = $state('feeds');
 
 	const canWrite = $derived(host.hasAccess('nuci-app-adblock', 'write'));
+	const ready = $derived(uci.isLoaded('adblock') && uci.isLoaded('network'));
 	const running = $derived(st?.job.running || st?.state === 'processing');
-	const selectedFeeds = $derived(
-		uci.isLoaded('adblock') ? toList(uci.get('adblock', 'global', 'adb_feed')) : [],
-	);
+	const chosen = $derived(ready ? toList(uci.get('adblock', 'global', 'adb_feed')) : []);
+	/** The catalogue plus feeds that are still configured but no longer in it. */
+	const feedOptions = $derived([
+		...feeds.map((f) => ({
+			value: f.name,
+			label: t('adblock.feed_label', { name: f.name, descr: f.descr, size: f.size }),
+		})),
+		...chosen
+			.filter((name) => !feeds.some((f) => f.name === name))
+			.map((name) => ({ value: name, label: t('adblock.feed_gone', { name }) })),
+	]);
 	const categoryFeeds = $derived(
-		feeds.filter((f) => f.option && f.categories && selectedFeeds.includes(f.name)),
+		feeds.filter((f) => f.option && f.categories && chosen.includes(f.name)),
 	);
+	/** Devices of the configured interfaces, e.g. "br-lan (lan)". */
+	const devices = $derived.by(() => {
+		const names: Record<string, string[]> = {};
+		for (const s of ready ? uci.sections('network', 'interface') : []) {
+			const device = String(s.device ?? '');
+			if (device && device !== 'lo') (names[device] ??= []).push(s['.name']);
+		}
+		return Object.entries(names).map(([device, ifaces]) => ({
+			value: device,
+			label: `${device} (${ifaces.join(', ')})`,
+		}));
+	});
+	const force = $derived(ready && uci.get('adblock', 'global', 'adb_nftforce') === '1');
 
 	function toList(v: unknown): string[] {
 		return Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(/\s+/) : [];
@@ -54,24 +88,33 @@
 			.split('\n')
 			.map((l) => l.trim().toLowerCase())
 			.filter((l) => l && !l.startsWith('#'));
-	const invalid = (l: ListName) => parse(text[l]).filter((d) => !validDomain(d));
 	const dirty = (l: ListName) => parse(text[l]).join('\n') !== parse(saved[l]).join('\n');
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
 
-	const stateClass = (s: string | null) =>
+	/** The first few lines that are not domains, or null. */
+	function domains(value: string): string | null {
+		const wrong = parse(value).filter((d) => !validDomain(d));
+		return wrong.length
+			? t('adblock.invalid_domains', { domains: wrong.slice(0, 5).join(', ') })
+			: null;
+	}
+	const atLeastOne = (key: string) => (values: string[]) => (values.length ? null : key);
+
+	const stateKind = (s: string | null) =>
 		s === 'enabled'
-			? 'badge-success'
+			? 'success'
 			: s === 'error'
-				? 'badge-error'
+				? 'error'
 				: s === 'processing' || s === 'paused'
-					? 'badge-warning'
-					: 'badge-ghost';
+					? 'warning'
+					: 'neutral';
 
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String((e as Error)?.message ?? e);
+			error = message(e);
 		}
 	}
 
@@ -83,11 +126,10 @@
 
 	async function act(fn: () => Promise<unknown>) {
 		busy = true;
-		error = '';
 		try {
 			await fn();
 		} catch (e) {
-			error = String((e as Error)?.message ?? e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
@@ -104,41 +146,55 @@
 		act(async () => {
 			saving = l;
 			try {
-				const r = await api.setList(l, parse(text[l]));
-				await loadLists();
+				const items = parse(text[l]);
+				const r = await api.setList(l, items);
+				// Only this list: the other one may hold edits that are not saved.
+				saved[l] = text[l] = items.join('\n');
 				toasts.success(r.job ? t('adblock.list_saved') : t('adblock.list_saved_busy'));
 			} finally {
 				saving = null;
 			}
 		});
 
-	const search = () => act(() => api.search(lookup.trim().toLowerCase()));
+	const search = () => void act(() => api.search(lookup.trim().toLowerCase()));
+
+	/** Without a device and a port adblock adds no rules at all. */
+	function forceChanged(on: boolean) {
+		if (!on) return;
+		if (!toList(uci.get('adblock', 'global', 'adb_nftdevforce')).length) {
+			const lan = String(uci.get('network', 'lan', 'device') ?? '');
+			if (lan) uci.set('adblock', 'global', 'adb_nftdevforce', [lan]);
+		}
+		if (!toList(uci.get('adblock', 'global', 'adb_nftportforce')).length)
+			uci.set('adblock', 'global', 'adb_nftportforce', ['53', '853']);
+	}
 
 	onMount(() => {
-		void host.uci.load('adblock');
-		void api
-			.feeds()
+		const fail = (e: unknown) => toasts.error(message(e));
+		host.uci.load('adblock', 'network').catch(fail);
+		api.feeds()
 			.then((f) => {
 				feeds = f.feeds;
 				customFeeds = f.custom;
 			})
-			.catch(() => {});
-		void loadLists().catch(() => {});
+			.catch(fail);
+		loadLists().catch(fail);
 		return poll(refresh, 3000);
 	});
 </script>
 
-{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if !canWrite}<Alert>{t('ui.readonly')}</Alert>{/if}
 
-<Section title={t('adblock.title')} description={t('adblock.help')} testid="adblock-status">
+<Section title={t('adblock.status')} description={t('adblock.help')} testid="adblock-status">
 	{#snippet actions()}
 		{#if st}
-			<span class="badge {stateClass(st.state)}" data-testid="adblock-state"
-				>{st.state ? t(`adblock.state.${st.state}`) : t('adblock.state.none')}</span
+			<Badge kind={stateKind(st.state)} testid="adblock-state"
+				>{t(`adblock.state.${st.state ?? 'none'}`)}</Badge
 			>
 		{/if}
 	{/snippet}
-	{#if uci.isLoaded('adblock')}
+	{#if ready}
 		<Toggle
 			label={t('adblock.enabled')}
 			uci="{G}.adb_enabled"
@@ -146,195 +202,220 @@
 			testid="adblock-enabled"
 		/>
 	{/if}
-	<dl class="max-w-md">
-		<Stat
-			label={t('adblock.blocked')}
-			value={st?.blocked != null ? st.blocked.toLocaleString(host.locale) : null}
-			testid="adblock-blocked"
-		/>
-		<Stat
-			label={t('adblock.active_feeds')}
-			value={st?.feeds.length ? st.feeds.join(', ') : null}
-		/>
-		<Stat
-			label={t('adblock.last_run')}
-			value={st?.last_run
-				? t('adblock.last_run_value', {
+	{#if st}
+		<dl class="max-w-xl">
+			<Stat
+				label={t('adblock.blocked')}
+				value={formatNumber(st.blocked)}
+				testid="adblock-blocked"
+			/>
+			<Stat
+				label={t('adblock.active_feeds')}
+				value={st.feeds.length ? st.feeds.join(', ') : null}
+			/>
+			<Stat
+				label={t('adblock.last_run')}
+				value={st.last_run &&
+					t('adblock.last_run_value', {
 						time: st.last_run.time,
 						seconds: st.last_run.duration,
-					})
-				: null}
-		/>
-		<Stat label={t('adblock.backend')} value={st?.backend ?? null} />
-	</dl>
-	{#if canWrite}
-		<div class="flex flex-wrap gap-2">
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={busy || running}
-				onclick={() => runAction('reload')}
-				data-testid="adblock-reload"
-				><RefreshCw size={16} aria-hidden="true" />{t('adblock.reload')}</button
-			>
-			{#if st?.state === 'paused'}
-				<button
-					type="button"
-					class="btn btn-sm"
+					})}
+			/>
+			<Stat label={t('adblock.backend')} value={st.backend} />
+		</dl>
+		{#if st.state === 'error'}<Alert kind="error">{t('adblock.error_help')}</Alert>{/if}
+		{#if !st.job.running && st.job.rc}<Alert kind="warning">{t('adblock.busy')}</Alert>{/if}
+		{#if canWrite}
+			<div class="flex flex-wrap gap-2">
+				<Button
+					icon={RefreshCw}
 					disabled={busy || running}
-					onclick={() => runAction('resume')}
-					data-testid="adblock-resume"
-					><Play size={16} aria-hidden="true" />{t('adblock.resume')}</button
+					onclick={() => runAction('reload')}
+					testid="adblock-reload">{t('adblock.reload')}</Button
 				>
-			{:else if st?.state === 'enabled'}
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={busy || running}
-					onclick={() => runAction('suspend')}
-					data-testid="adblock-suspend"
-					><Pause size={16} aria-hidden="true" />{t('adblock.suspend')}</button
-				>
-			{/if}
-		</div>
-	{/if}
-	{#if st && !st.job.running && st.job.rc != null && st.job.rc !== 0}
-		<div role="alert" class="alert alert-warning text-sm">{t('adblock.busy')}</div>
+				{#if st.state === 'paused'}
+					<Button
+						icon={Play}
+						disabled={busy || running}
+						onclick={() => runAction('resume')}
+						testid="adblock-resume">{t('adblock.resume')}</Button
+					>
+				{:else}
+					<Button
+						icon={Pause}
+						disabled={busy || running || st.state !== 'enabled'}
+						onclick={() => runAction('suspend')}
+						testid="adblock-suspend">{t('adblock.suspend')}</Button
+					>
+				{/if}
+			</div>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-{#if uci.isLoaded('adblock')}
-	<Section
-		title={t('adblock.feeds')}
-		description={customFeeds ? t('adblock.feeds_custom') : t('adblock.feeds_help')}
-	>
-		{#if feeds.length}
-			<ListField
-				label={t('adblock.feeds_label')}
-				uci="{G}.adb_feed"
-				options={feeds.map((f) => ({
-					value: f.name,
-					label: t('adblock.feed_label', {
-						name: f.name,
-						descr: f.descr,
-						size: f.size,
-					}),
-				}))}
-				testid="adblock-feeds"
-			/>
-		{/if}
-		{#each categoryFeeds as f (f.name)}
-			<ListField
-				label={t('adblock.categories', { feed: f.name })}
-				uci="{G}.{f.option}"
-				options={f.categories ?? []}
-				description={t('adblock.categories_help')}
-			/>
-		{/each}
-	</Section>
-
-	<Section title={t('adblock.settings')}>
-		<Select
-			label={t('adblock.dns')}
-			uci="{G}.adb_dns"
-			options={['dnsmasq', 'unbound', 'named', 'kresd', 'smartdns'].map((v) => ({
-				value: v,
-				label: v,
-			}))}
-			description={t('adblock.dns_help')}
-		/>
-		<Toggle
-			label={t('adblock.safesearch')}
-			uci="{G}.adb_safesearch"
-			default={false}
-			description={t('adblock.safesearch_help')}
-		/>
-		<Toggle
-			label={t('adblock.force')}
-			uci="{G}.adb_nftforce"
-			default={false}
-			description={t('adblock.force_help')}
-		/>
-		<DynamicList
-			label={t('adblock.trigger')}
-			uci="{G}.adb_trigger"
-			description={t('adblock.trigger_help')}
-			validate={(v) => (/^[A-Za-z0-9_.-]+$/.test(v) ? null : 'adblock.trigger_invalid')}
-		/>
-	</Section>
-{/if}
-
-{#each ['block', 'allow'] as const as l (l)}
-	<Section title={t(`adblock.list_${l}`)} description={t(`adblock.list_${l}_help`)}>
-		<label class="fieldset">
-			<span class="fieldset-legend">{t('adblock.domains')}</span>
-			<textarea
-				class="textarea h-36 w-full font-mono text-sm"
-				bind:value={text[l]}
-				readonly={!canWrite}
-				spellcheck="false"
-				autocapitalize="off"
-				placeholder="ads.example.com"
-				data-testid="adblock-list-{l}"></textarea>
-		</label>
-		{#if invalid(l).length}
-			<p class="text-error text-sm" role="alert">
-				{t('adblock.invalid_domains', { domains: invalid(l).slice(0, 5).join(', ') })}
-			</p>
-		{/if}
-		{#if canWrite}
-			<div>
-				<button
-					type="button"
-					class="btn btn-sm btn-primary"
-					disabled={busy || !dirty(l) || invalid(l).length > 0}
-					onclick={() => saveList(l)}
-					data-testid="adblock-save-{l}"
-					>{saving === l ? t('adblock.saving') : t('adblock.save_list')}</button
-				>
-			</div>
-		{/if}
-	</Section>
-{/each}
-
-{#if canWrite}
-	<Section title={t('adblock.lookup')} description={t('adblock.lookup_help')}>
-		<form
-			class="flex flex-wrap items-end gap-2"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void search();
-			}}
-		>
-			<label class="fieldset">
-				<span class="fieldset-legend">{t('adblock.domain')}</span>
-				<input
-					class="input input-sm w-64"
-					bind:value={lookup}
-					spellcheck="false"
-					autocapitalize="off"
-					data-testid="adblock-lookup"
-				/>
-			</label>
-			<button
-				type="submit"
-				class="btn btn-sm"
-				disabled={busy || st?.search.running || !validDomain(lookup.trim().toLowerCase())}
-				data-testid="adblock-lookup-go"
-				><Search size={16} aria-hidden="true" />{t('adblock.lookup_go')}</button
+<Tabs
+	tabs={[
+		{ id: 'feeds', label: t('adblock.feeds') },
+		{ id: 'lists', label: t('adblock.lists') },
+		{ id: 'settings', label: t('adblock.settings') },
+		{ id: 'lookup', label: t('adblock.lookup') },
+	]}
+	bind:active={tab}
+>
+	{#snippet children(active)}
+		{#if active === 'feeds' && ready}
+			<Section
+				title={t('adblock.feeds')}
+				description={customFeeds ? t('adblock.feeds_custom') : t('adblock.feeds_help')}
 			>
-		</form>
-		{#if st?.search.command}
-			{#if st.search.running}<span class="loading loading-dots loading-sm" aria-hidden="true"
-				></span>{/if}
-			<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<pre
-				class="bg-base-200 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-				role="region"
-				tabindex="0"
-				aria-label={t('adblock.lookup')}
-				data-testid="adblock-lookup-result">{st.search.log ?? ''}</pre>
+				{#if feeds.length}
+					<ListField
+						label={t('adblock.feeds_label')}
+						uci="{G}.adb_feed"
+						options={feedOptions}
+						testid="adblock-feeds"
+					/>
+				{/if}
+			</Section>
+			{#each categoryFeeds as f (f.name)}
+				<Section
+					title={t('adblock.categories', { feed: f.name })}
+					description={t('adblock.categories_help')}
+				>
+					<ListField
+						label={t('adblock.categories_label')}
+						uci="{G}.{f.option}"
+						options={f.categories ?? []}
+						validate={atLeastOne('adblock.categories_required')}
+					/>
+				</Section>
+			{/each}
+		{:else if active === 'lists'}
+			{#each ['block', 'allow'] as const as l (l)}
+				<Section title={t(`adblock.list_${l}`)} description={t(`adblock.list_${l}_help`)}>
+					<TextArea
+						label={t('adblock.domains')}
+						bind:value={text[l]}
+						validate={domains}
+						readonly={!canWrite}
+						placeholder="ads.example.com"
+						testid="adblock-list-{l}"
+					/>
+					{#if canWrite}
+						<div>
+							<Button
+								kind="primary"
+								busy={saving === l}
+								disabled={busy || !dirty(l) || !!domains(text[l])}
+								onclick={() => saveList(l)}
+								testid="adblock-save-{l}">{t('adblock.save_list')}</Button
+							>
+						</div>
+					{/if}
+				</Section>
+			{/each}
+		{:else if active === 'settings' && ready}
+			<Section title={t('adblock.settings')}>
+				<Fields>
+					<Select
+						label={t('adblock.dns')}
+						uci="{G}.adb_dns"
+						options={['dnsmasq', 'unbound', 'named', 'kresd', 'smartdns'].map((v) => ({
+							value: v,
+							label: v,
+						}))}
+						description={t('adblock.dns_help')}
+					/>
+					<DynamicList
+						label={t('adblock.trigger')}
+						uci="{G}.adb_trigger"
+						description={t('adblock.trigger_help')}
+						validate={(v) =>
+							/^[A-Za-z0-9_.-]+$/.test(v) ? null : 'adblock.trigger_invalid'}
+					/>
+					<Toggle
+						label={t('adblock.safesearch')}
+						uci="{G}.adb_safesearch"
+						default={false}
+						description={t('adblock.safesearch_help')}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('adblock.force')} description={t('adblock.force_help')}>
+				<Toggle
+					label={t('adblock.force_on')}
+					uci="{G}.adb_nftforce"
+					default={false}
+					onchange={forceChanged}
+					testid="adblock-force"
+				/>
+				{#if force}
+					<Fields>
+						<ListField
+							label={t('adblock.force_devices')}
+							uci="{G}.adb_nftdevforce"
+							options={devices}
+							description={t('adblock.force_devices_help')}
+							validate={atLeastOne('adblock.force_devices_required')}
+							testid="adblock-force-devices"
+						/>
+						<ListField
+							label={t('adblock.force_ports')}
+							uci="{G}.adb_nftportforce"
+							options={[
+								{ value: '53', label: t('adblock.port_53') },
+								{ value: '853', label: t('adblock.port_853') },
+								{ value: '5353', label: t('adblock.port_5353') },
+							]}
+							description={t('adblock.force_ports_help')}
+							validate={atLeastOne('adblock.force_ports_required')}
+							testid="adblock-force-ports"
+						/>
+					</Fields>
+				{/if}
+			</Section>
+		{:else if active === 'lookup'}
+			<Section title={t('adblock.lookup')} description={t('adblock.lookup_help')}>
+				{#if canWrite}
+					<Form onsubmit={search} class="flex flex-col gap-3">
+						<Fields>
+							<TextField
+								label={t('adblock.domain')}
+								bind:value={lookup}
+								placeholder="ads.example.com"
+								validate={(v) =>
+									validDomain(v.trim().toLowerCase())
+										? null
+										: 'adblock.domain_invalid'}
+								testid="adblock-lookup"
+							/>
+						</Fields>
+						<div>
+							<Button
+								type="submit"
+								icon={Search}
+								busy={st?.search.running}
+								disabled={busy}
+								testid="adblock-lookup-go">{t('adblock.lookup_go')}</Button
+							>
+						</div>
+					</Form>
+				{/if}
+				{#if st?.search.command}
+					<Output
+						text={st.search.log ?? ''}
+						label={t('adblock.lookup')}
+						empty={st.search.running
+							? t('adblock.lookup_running')
+							: t('adblock.lookup_empty')}
+						testid="adblock-lookup-result"
+					/>
+				{/if}
+			</Section>
+		{:else}
+			<Loading />
 		{/if}
-	</Section>
-{/if}
+	{/snippet}
+</Tabs>

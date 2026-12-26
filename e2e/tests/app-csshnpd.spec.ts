@@ -2,7 +2,6 @@
 import { expect, test } from '@playwright/test';
 import { createServer, type Socket, type AddressInfo } from 'node:net';
 import { generateKeyPairSync, randomBytes, createCipheriv } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-csshnpd/src/api';
 import { appChecks } from '../lib/app-coverage';
@@ -74,40 +73,70 @@ test('csshnpd: native keys and directory connection, staged restart and bounded 
 			.toBe(false);
 		expect((await status()).job.rc).toBe(0);
 	}
+	const edit = () => page.getByRole('button', { name: /^Edit / }).click();
 	try {
 		await action('stop');
+		if (before[section]!.enabled !== '0') {
+			await rpc.uci.set('sshnpd', section, { enabled: '0' });
+			await rpc.uci.apply(false);
+		}
 		await exec('/bin/mkdir', ['-p', '-m', '700', `${home}/.atsign/keys`]);
 		await rpc.file.write(keypath, keys());
 		await exec('/bin/chmod', ['600', keypath]);
 		await login(page, 'network/csshnpd');
-		await page.getByTestId('cssh-0-atsign').fill('@nucitest');
-		await page.getByTestId('cssh-0-manager').fill('@nucimanager');
-		await page.getByTestId('cssh-0-device').fill('nucitest');
-		await page.getByTestId('cssh-0-home').fill(home);
-		await page
-			.getByTestId('cssh-0-args')
-			.fill(`--root-domain=10.0.2.2:${port} --permit-open=localhost:22`);
-		await page.getByTestId('cssh-0-otp').fill('ABC123');
-		await page.getByLabel('Enabled', { exact: true }).check();
+		await expect(page.getByTestId('cssh-none')).toBeVisible();
+		await expect(page.getByTestId('cssh-start')).toBeDisabled();
+		const editor = page.getByTestId('cssh-devices-editor');
+		await edit();
+		await editor.getByTestId('cssh-atsign').fill('@nucitest');
+		await editor.getByTestId('cssh-manager').fill('@nucimanager');
+		await editor.getByTestId('cssh-device').fill('nucitest');
+		await editor.getByTestId('cssh-home').fill(home);
+		await editor.getByTestId('cssh-otp').fill('ABC123');
+		await editor.getByTestId('cssh-enabled').check();
+		// The daemon refuses more than 64 cached decisions; Done does so first.
+		const args = editor.getByTestId('cssh-args');
+		await args.fill('--policy-cache-size=65');
+		await page.getByTestId('cssh-devices-done').click();
+		await expect(args).toHaveAttribute('aria-invalid', 'true');
+		await args.fill(
+			`--root-domain=10.0.2.2:${port} --permit-open=localhost:22 --policy-cache-size=4 --client-key-check-secs=30`,
+		);
+		await page.getByTestId('cssh-devices-done').click();
+		await expect(editor).toBeHidden();
 		expect(await rpc.uci.get('sshnpd', section, 'atsign')).toBe(before[section]!.atsign);
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		expect(await rpc.uci.get('sshnpd', section, 'home')).toBe(home);
-		await expect(page.getByTestId('cssh-0-keys')).toHaveText('Key file present');
-		await expect(page.getByTestId('cssh-0-enroll')).toBeDisabled();
+		await expect(page.getByTestId('cssh-state')).toHaveText('Stopped');
+		await expect(page.getByTestId('cssh-keys')).toHaveCount(0);
+		await page.getByTestId('cssh-enroll-open').click();
+		const enroll = page.getByTestId('cssh-enroll');
+		await expect(enroll).toBeDisabled();
+		const dialog = page.getByTestId('cssh-enroll-dialog');
+		await expect(dialog).toContainText('already has its keys');
+		await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 		await page.getByTestId('cssh-start').click();
 		await expect.poll(() => received, { timeout: slow(30000) }).toBeGreaterThan(0);
 		await expect
 			.poll(async () => (await status()).instances[0]?.running, { timeout: slow(30000) })
 			.toBe(true);
-		await expect(page.getByTestId('cssh-0-running')).toHaveText('Running');
+		await expect(page.getByTestId('cssh-state')).toHaveText('Running');
+		await expect(page.getByTestId('cssh-stale')).toHaveCount(0);
+		expect((await status()).restart_needed).toBe(false);
 		const metadata = JSON.stringify(await status());
 		expect(metadata).not.toContain('ABC123');
 		expect(metadata).not.toContain('selfEncryptionKey');
-		await page.getByTestId('cssh-0-device').fill('nucitest2');
+		await edit();
+		await editor.getByTestId('cssh-device').fill('nucitest2');
+		await page.getByTestId('cssh-devices-done').click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await action('restart');
+		// The init script has no reload trigger: the page says so until the restart.
+		await expect(page.getByTestId('cssh-stale')).toBeVisible({ timeout: slow(15000) });
+		await page.getByTestId('cssh-restart').click();
+		await expect(page.getByTestId('cssh-stale')).toHaveCount(0, { timeout: slow(30000) });
+		await expect(page.getByTestId('cssh-failed')).toHaveCount(0);
 		await expect
 			.poll(async () => {
 				const s = await rpc.client.call<
@@ -118,25 +147,29 @@ test('csshnpd: native keys and directory connection, staged restart and bounded 
 				);
 			})
 			.toBe(true);
-		writeFileSync(
-			'/tmp/nuci-csshnpd-target-status.json',
-			JSON.stringify(await status(), null, 2),
-		);
 		await action(initial.boot ? 'disable' : 'enable');
 		expect((await status()).boot).toBe(!initial.boot);
 		await action('stop');
 		for (const socket of sockets) socket.destroy();
 		closeQuickly = true;
 		await exec('/bin/rm', ['-f', keypath]);
-		await expect(page.getByTestId('cssh-0-enroll')).toBeEnabled({ timeout: slow(15000) });
+		await expect(page.getByTestId('cssh-keys')).toHaveText('Not enrolled', {
+			timeout: slow(15000),
+		});
+		await page.getByTestId('cssh-enroll-open').click();
+		await expect(page.getByTestId('cssh-approve')).toHaveText(
+			'at_activate approve -a @nucitest --arx noports --drx nucitest2',
+		);
 		const previous = received;
-		await page.getByTestId('cssh-0-enroll').click();
+		await enroll.click();
 		await expect.poll(() => received, { timeout: slow(30000) }).toBeGreaterThan(previous);
 		await expect
 			.poll(async () => (await status()).enrollment.running, { timeout: slow(30000) })
 			.toBe(false);
 		expect((await status()).enrollment.rc).not.toBe(0);
-		await expect(page.getByTestId('cssh-enrollment-result')).toContainText('Enrollment failed');
+		await expect(page.getByTestId('cssh-enrollment-result')).toContainText(
+			'The enrollment failed',
+		);
 		expect((await status()).instances[0]?.has_keys).toBe(false);
 		await expect(
 			rpc.client.call('nuci.csshnpd', 'enroll', { section: '../other' }),
@@ -157,7 +190,7 @@ appChecks({
 	id: 'csshnpd',
 	route: 'network/csshnpd',
 	username: 'e2ecsshview',
-	ready: 'cssh-0-atsign',
+	ready: 'cssh-running',
 	control: { object: 'nuci.csshnpd', method: 'service', args: { action: 'stop' } },
 	extraDenied: [{ object: 'nuci.csshnpd', method: 'enroll', args: { section: 'config' } }],
 	config: { name: 'sshnpd', section: '@sshnpd[0]', option: 'device', value: 'forbidden' },

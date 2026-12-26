@@ -101,6 +101,14 @@ function opTouches(o: Op, config: string, section: string): boolean {
 	return o.config === config && 'section' in o && o.section === section;
 }
 
+/** `o` with placeholder section names replaced by those in `names`. */
+function renamed(o: Op, names: ReadonlyMap<string, string>): Op {
+	const real = (n: string) => names.get(n) ?? n;
+	return o.op === 'order'
+		? { ...o, sections: o.sections.map(real) }
+		: { ...o, section: real(o.section) };
+}
+
 function sorted(sections: Record<string, Section>): Section[] {
 	return Object.values(sections).sort((a, b) => (a['.index'] ?? 0) - (b['.index'] ?? 0));
 }
@@ -378,20 +386,19 @@ export class UciModel {
 						values: options(v),
 					});
 			}
-			const baseOrder = sorted(base)
+			// save() appends new sections in the order of the view. Anything else needs
+			// an order call, also a new section that was moved ahead of older ones.
+			const names = sorted(view)
 				.map((s) => s['.name'])
-				.filter((n) => view[n]);
-			const viewOrder = sorted(view)
-				.map((s) => s['.name'])
-				.filter((n) => base[n]);
-			if (!sameValue(baseOrder, viewOrder))
-				out.push({
-					kind: 'order',
-					config: c,
-					sections: sorted(view)
-						.map((s) => s['.name'])
-						.filter((n) => !this.isDraft(c, n)),
-				});
+				.filter((n) => !this.isDraft(c, n));
+			const appended = [
+				...sorted(base)
+					.map((s) => s['.name'])
+					.filter((n) => view[n]),
+				...names.filter((n) => !base[n]),
+			];
+			if (!sameValue(appended, names))
+				out.push({ kind: 'order', config: c, sections: names });
 		}
 		return out;
 	}
@@ -416,13 +423,19 @@ export class UciModel {
 
 	// --- Save ----------------------------------------------------------------
 
-	/** Push local edits into the rpcd session delta, then reload the mirror. */
+	/**
+	 * Push local edits into the rpcd session delta, then reload the mirror.
+	 * Edits made meanwhile stay local. Rejects with the first error; configs
+	 * that failed keep their local edits, the others are saved.
+	 */
 	async save(): Promise<void> {
 		const changes = this.changes();
-		const configs = [...new Set(changes.map((c) => ('config' in c ? c.config : '')))].filter(
-			Boolean,
+		const configs = [...new Set(changes.map((c) => c.config))];
+		// Drafts (an add dialog still open) survive a save untouched.
+		const saved = new Set(
+			this.#ops.filter((o) => !('section' in o && this.isDraft(o.config, o.section))),
 		);
-		await Promise.all(
+		const results = await Promise.allSettled(
 			configs.map((c) =>
 				this.#saveConfig(
 					c,
@@ -430,18 +443,41 @@ export class UciModel {
 				),
 			),
 		);
-		// Drafts (an add dialog still open) survive a save untouched.
-		this.#ops = this.#ops.filter(
-			(o) =>
-				!configs.includes(o.config) ||
-				('section' in o && this.isDraft(o.config, o.section)),
-		);
-		await this.reload(configs);
-		await this.refreshPending();
+		results.forEach((r, i) => {
+			if (r.status === 'rejected') return;
+			this.#ops = this.#ops
+				.filter((o) => o.config !== configs[i] || !saved.has(o))
+				.map((o) => (o.config === configs[i] ? renamed(o, r.value) : o));
+		});
+		const failed = results.find((r) => r.status === 'rejected');
+		try {
+			await this.reload(configs);
+			await this.refreshPending();
+		} catch (e) {
+			throw failed ? failed.reason : e;
+		}
+		if (failed) throw failed.reason;
 	}
 
-	async #saveConfig(config: string, changes: Change[]): Promise<void> {
+	/** Save one config; resolves to the names rpcd gave to new sections. */
+	async #saveConfig(config: string, changes: Change[]): Promise<Map<string, string>> {
 		const names = new Map<string, string>();
+		try {
+			await this.#pushChanges(config, changes, names);
+		} catch (e) {
+			// A repeated save adds the sections again: take back those that were
+			// added. Everything else is compared with the reloaded config first.
+			await Promise.allSettled([...names.values()].map((n) => this.api.delete(config, n)));
+			throw e;
+		}
+		return names;
+	}
+
+	async #pushChanges(
+		config: string,
+		changes: Change[],
+		names: Map<string, string>,
+	): Promise<void> {
 		// 1. adds (sequential: rpcd assigns names in order)
 		for (const ch of changes) {
 			if (ch.kind !== 'add') continue;

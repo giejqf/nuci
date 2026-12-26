@@ -92,7 +92,7 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 		await page.getByTestId('aria2-group').selectOption('rpc');
 		await page.getByTestId('aria2-field-rpc_listen_port').fill('80');
 		await page.getByTestId('aria2-done').click();
-		await expect(page.getByTestId('aria2-editor')).toBeVisible();
+		await expect(page.getByTestId('aria2-error')).toBeVisible();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		await page.getByTestId('aria2-field-rpc_listen_port').fill('16800');
 		await page.getByTestId('aria2-generate').click();
@@ -100,6 +100,17 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 		await page.getByTestId('aria2-group').selectOption('bt');
 		for (const key of ['enable_dht', 'enable_dht6', 'bt_enable_lpd'])
 			await page.getByTestId('aria2-field-' + key).selectOption('false');
+		await page.getByTestId('aria2-group').selectOption('general');
+		await page.getByTestId('aria2-field-user').fill('-e x');
+		await page.getByTestId('aria2-done').click();
+		await expect(page.getByTestId('aria2-error')).toBeVisible();
+		await page.getByTestId('aria2-field-user').fill('aria2');
+		await page.getByTestId('aria2-group').selectOption('http');
+		await page
+			.getByTestId('aria2-field-header')
+			.getByRole('textbox')
+			.last()
+			.fill('X-Nuci-Test: private-header');
 		await page.getByTestId('aria2-group').selectOption('advanced');
 		const extras = page.getByTestId('aria2-field-extra_settings');
 		await extras.getByRole('textbox').last().fill('rpc-listen-all=false');
@@ -110,7 +121,7 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await run('restart');
-		await expect(page.getByTestId('aria2-state')).toHaveText('Running', {
+		await expect(page.getByTestId('aria2-running')).toHaveText('Running', {
 			timeout: slow(60000),
 		});
 		const config = await rpc.client.call<Report>('nuci.aria2', 'report', {
@@ -121,17 +132,20 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 		expect(config.text).toContain('enable-dht6=false');
 		expect(config.text).toContain('rpc-listen-port=16800');
 		expect(config.text).not.toContain(token);
+		expect(config.text).not.toContain('private-header');
 		await expect(async () => {
 			const options = await native<Record<string, string>>('aria2.getGlobalOption');
 			expect(options['enable-dht']).toBe('false');
 			expect(options['enable-dht6']).toBe('false');
+			// Not `"X-Nuci-Test: …"`, as the init script writes the list `header`.
+			expect(options.header?.trim()).toBe('X-Nuci-Test: private-header');
 		}).toPass({ timeout: slow(60000), intervals: [500, 1000, 2000] });
 		const gid = await native<string>('aria2.addUri', [
 			['http://127.0.0.1/nuci/index.html?private-test-token=hidden'],
 			{ pause: 'true', out: 'index.html' },
 		]);
 		await native('aria2.saveSession');
-		await page.getByTestId('aria2-report-session').click();
+		await page.getByTestId('aria2-report-kind').selectOption('session');
 		await expect(page.getByTestId('aria2-report')).toBeVisible();
 		const saved = await rpc.client.call<Report>('nuci.aria2', 'report', {
 			instance: 'main',
@@ -150,10 +164,10 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 		expect(await rpc.file.read(base + '/downloads/index.html')).toBe(
 			await (await page.request.get(origin + '/nuci/index.html')).text(),
 		);
-		await page.getByTestId('aria2-report-config').click();
+		await page.getByTestId('aria2-report-kind').selectOption('config');
 		await expect(page.getByTestId('aria2-report')).toContainText('enable-dht=false');
 		await expect(page.getByTestId('aria2-report')).not.toContainText(token);
-		await page.getByTestId('aria2-report-log').click();
+		await page.getByTestId('aria2-report-kind').selectOption('log');
 		await expect(page.getByTestId('aria2-report')).toBeVisible();
 		expect(
 			(
@@ -209,12 +223,14 @@ test('aria2: local drafts apply to native settings, disable DHT and download thr
 			const file = await rpc.file.stat(path);
 			expect(file.mode & 0o777).toBe(0o600);
 		}
-		await page.getByTestId('aria2-enable').click();
-		await expect.poll(async () => (await status()).enabled).toBe(true);
-		await page.getByTestId('aria2-disable').click();
-		await expect.poll(async () => (await status()).enabled).toBe(false);
+		// The page offers the action that changes the state: both, from either one.
+		for (let i = 0; i < 2; i++) {
+			const enabled = (await status()).enabled;
+			await page.getByTestId(enabled ? 'aria2-disable' : 'aria2-enable').click();
+			await expect.poll(async () => (await status()).enabled).toBe(!enabled);
+		}
 		await page.getByTestId('aria2-stop').click();
-		await expect(page.getByTestId('aria2-state')).toHaveText('Stopped', {
+		await expect(page.getByTestId('aria2-running')).toHaveText('Stopped', {
 			timeout: slow(60000),
 		});
 	} finally {

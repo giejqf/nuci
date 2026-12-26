@@ -22,6 +22,9 @@ export interface Image {
 	release: string;
 	variant: string;
 }
+export interface Catalog extends Job {
+	images: Image[];
+}
 export interface Configuration {
 	text: string;
 	revision: string;
@@ -29,7 +32,7 @@ export interface Configuration {
 
 export const lxcApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.lxc', 'status'),
-	details: () => host.call<{ job: Job; catalog: Job }>('nuci.lxc', 'details'),
+	details: () => host.call<{ job: Job; catalog: Catalog }>('nuci.lxc', 'details'),
 	catalog: () => host.call<Job>('nuci.lxc', 'catalog'),
 	action: (name: string, action: Action) =>
 		host.call<Job>('nuci.lxc', 'action', { name, action }),

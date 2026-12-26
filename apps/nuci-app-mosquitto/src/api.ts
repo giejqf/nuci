@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
 
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -33,5 +33,5 @@ export interface Status {
 
 export const mosquittoApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.mosquitto', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.mosquitto', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.mosquitto', 'service', { action }),
 });

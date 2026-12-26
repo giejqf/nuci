@@ -32,7 +32,9 @@ const ACTIONS = {
 	start: [ INIT, 'start' ],
 	stop: [ INIT, 'stop' ],
 	restart: [ INIT, 'restart' ],
-	reload: [ INIT, 'reload' ],
+	// The init script's reload only rewrites the generated files; occtl makes the
+	// running server read them, without dropping its sessions.
+	reload: [ '/bin/sh', '-c', `${INIT} reload && ${OCCTL} reload` ],
 	enable: [ INIT, 'enable' ],
 	disable: [ INIT, 'disable' ]
 };
@@ -71,13 +73,19 @@ function normalize_occtl_status(obj) {
 		active_sessions: type(obj['Active sessions']) == 'int' ? obj['Active sessions'] : 0,
 		total_sessions: type(obj['Total sessions']) == 'int' ? obj['Total sessions'] : 0,
 		auth_failures: type(obj['Total authentication failures']) == 'int' ? obj['Total authentication failures'] : 0,
-		banned_ips: type(obj['IPs in ban list']) == 'int' ? obj['IPs in ban list'] : 0,
-		rx: type(obj.RX) == 'string' ? obj.RX : '0 bytes',
-		tx: type(obj.TX) == 'string' ? obj.TX : '0 bytes'
+		banned_ips: type(obj['IPs in ban list']) == 'int' ? obj['IPs in ban list'] : 0
 	};
 }
 
-function normalize_user(entry) {
+// occtl lists no traffic per session; the session's tunnel device counts it.
+function device_bytes(c, device, counter) {
+	if (type(device) != 'string' || length(device) > 15 || !match(device, /^[A-Za-z0-9_-]+$/s))
+		return null;
+	let raw = readfile(`${c.root}/sys/class/net/${device}/statistics/${counter}`, 32);
+	return raw != null && match(trim(raw), /^[0-9]+$/s) ? +trim(raw) : null;
+}
+
+function normalize_user(c, entry) {
 	if (type(entry) != 'object')
 		return null;
 	let id = type(entry.ID) == 'int' ? entry.ID : int(entry.ID);
@@ -87,46 +95,30 @@ function normalize_user(entry) {
 		id,
 		username: '' + (entry.Username ?? entry.User ?? ''),
 		group: '' + (entry.Groupname ?? entry.Group ?? ''),
-		vpn_ipv4: '' + (entry['vpn-ipv4'] ?? entry.vpn_ip ?? entry.IPv4 ?? ''),
-		vpn_ipv6: '' + (entry['vpn-ipv6'] ?? entry.vpn_ip6 ?? entry.IPv6 ?? ''),
+		vpn_ipv4: '' + (entry.IPv4 ?? ''),
+		vpn_ipv6: '' + (entry.IPv6 ?? ''),
 		remote_ip: '' + (entry['Remote IP'] ?? ''),
 		device: '' + (entry.Device ?? ''),
-		connected_at: '' + (entry['_Connected at'] ?? entry['Connected at'] ?? ''),
-		cipher: '' + (entry.Cipher ?? entry['TLS ciphersuite'] ?? ''),
-		status: '' + (entry.Status ?? entry.State ?? ''),
-		rx: '' + (entry._RX ?? entry.RX ?? entry.rx ?? ''),
-		tx: '' + (entry._TX ?? entry.TX ?? entry.tx ?? '')
+		connected_at: type(entry.raw_connected_at) == 'int' ? entry.raw_connected_at : null,
+		cipher: '' + (entry['TLS ciphersuite'] ?? ''),
+		status: '' + (entry.State ?? ''),
+		rx_bytes: device_bytes(c, entry.Device, 'rx_bytes'),
+		tx_bytes: device_bytes(c, entry.Device, 'tx_bytes')
 	};
 }
 
-function parse_occtl_users(raw) {
+function parse_occtl_users(c, raw) {
 	let parsed = parse_json_safe(raw);
 	let list = type(parsed) == 'array' ? parsed : (type(parsed?.users) == 'array' ? parsed.users : []);
 	let out = [];
 	for (let entry in list) {
 		if (length(out) >= MAX_USERS)
 			break;
-		let u = normalize_user(entry);
+		let u = normalize_user(c, entry);
 		if (u)
 			push(out, u);
 	}
 	return out;
-}
-
-function read_zones(c) {
-	let zones = [];
-	let seen = {};
-	try {
-		c.uci?.foreach('firewall', 'zone', (s) => {
-			if (type(s?.name) == 'string' && length(s.name) > 0 && !seen[s.name]) {
-				seen[s.name] = true;
-				push(zones, s.name);
-			}
-		});
-	} catch (e) {
-		// Firewall config may be absent on minimal setups.
-	}
-	return zones;
 }
 
 function status(ctx) {
@@ -145,7 +137,7 @@ function status(ctx) {
 	let users = [];
 	if (running) {
 		occtl = normalize_occtl_status(parse_json_safe(c.run([ OCCTL, '--json', 'show', 'status' ])));
-		users = parse_occtl_users(c.run([ OCCTL, '--json', 'show', 'users' ]));
+		users = parse_occtl_users(c, c.run([ OCCTL, '--json', 'show', 'users' ]));
 	}
 	let ca = read_regular_file(`${c.root}${CA_PATH}`, MAX_CA_BYTES);
 	let job = job_status(c, 'ocserv');
@@ -156,7 +148,6 @@ function status(ctx) {
 		running,
 		pid,
 		has_ipv6: !!stat(`${c.root}/proc/net/ipv6_route`),
-		zones: read_zones(c),
 		occtl,
 		users,
 		ca_pem: ca ? ca.content : '',
@@ -187,7 +178,7 @@ function write_template(ctx, content) {
 	let st = lstat(target);
 	if (st && st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
-	let normalized = replace(trim(content), /\r\n/g, '\n') + '\n';
+	let normalized = replace(trim(content), /\r\n/gs, '\n') + '\n';
 	if (length(normalized) > MAX_TEMPLATE_BYTES)
 		return STATUS.INVALID_ARGUMENT;
 	let tmp = `${target}.nuci.tmp`;
@@ -219,7 +210,7 @@ function disconnect(ctx, id) {
 }
 
 function valid_username(name) {
-	return type(name) == 'string' && length(name) > 0 && length(name) <= 64 && !!match(name, /^[A-Za-z0-9._-]+$/);
+	return type(name) == 'string' && length(name) > 0 && length(name) <= 64 && !!match(name, /^[A-Za-z0-9_][A-Za-z0-9._@-]*$/s);
 }
 
 function valid_password(pw) {

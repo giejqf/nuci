@@ -1,8 +1,8 @@
 {
 	"object": "nuci.https-dns-proxy",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -19,12 +19,72 @@
 			"result": {
 				"enabled": true,
 				"running": false,
+				"instances": [
+					{
+						"name": "instance1",
+						"running": false,
+						"pid": null,
+						"resolver": "https://doh.invalid/dns-query",
+						"listen_addr": "127.0.0.1",
+						"listen_port": 5053,
+						"bootstrap": "192.168.1.250",
+						"force_dns": true
+					}
+				],
+				"force_dns": true,
+				"dnsmasq": [
+					{
+						"section": "cfg01411c",
+						"doh_servers": [
+							"127.0.0.1#5053"
+						],
+						"stale": [
+							"127.0.0.1#5053"
+						],
+						"noresolv": true
+					}
+				],
+				"job": {
+					"name": "https-dns-proxy",
+					"running": false,
+					"command": "/etc/init.d/https-dns-proxy stop",
+					"started": 1798189370,
+					"log": "",
+					"finished": 1798189371,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "https-dns-proxy",
+				"running": true,
+				"command": "/etc/init.d/https-dns-proxy stop",
+				"started": 1798190836,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"enabled": true,
+				"running": false,
 				"instances": [],
 				"force_dns": false,
 				"dnsmasq": [
 					{
 						"section": "cfg01411c",
 						"doh_servers": [],
+						"stale": [
+							"127.0.0.1#5053"
+						],
 						"noresolv": false
 					}
 				],
@@ -32,12 +92,19 @@
 					"name": "https-dns-proxy",
 					"running": false,
 					"command": "/etc/init.d/https-dns-proxy stop",
-					"started": 1791939291,
+					"started": 1798190836,
 					"log": "",
-					"finished": 1791939292,
+					"finished": 1798190842,
 					"rc": 0
 				}
 			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start\nreboot"
+			},
+			"status": 2
 		}
 	]
 }

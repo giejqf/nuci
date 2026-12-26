@@ -1,147 +1,280 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → NoPorts: the sshnpd daemon, one uci section per device, and its enrollment. -->
 <script lang="ts">
-	import type { HostContext } from '@nuci/app-sdk';
+	import type { HostContext, UciSection } from '@nuci/app-sdk';
+	import { KeyRound } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, TextField, Toggle, poll } from '@nuci/ui';
+	import {
+		Alert,
+		Badge,
+		Button,
+		Fields,
+		getNuciContext,
+		Loading,
+		Modal,
+		Output,
+		poll,
+		Section,
+		SectionList,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { csshnpdApi, type Action, type Status } from './api';
-	import { fields, validate } from './validate';
+	import { csshnpdApi, type Status } from './api';
+	import { args, atsign, device, managers, otp, path, user } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(csshnpdApi(host)),
-		canRun = $derived(host.hasAccess('nuci-app-csshnpd', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false);
-	const working = $derived(busy || uci.busy || !!st?.job.running || !!st?.enrollment.running);
-	const sections = $derived(uci.sections('sshnpd', 'sshnpd'));
+	const uci = getNuciContext().uci;
+	const api = $derived(csshnpdApi(host));
+	const canRun = $derived(host.hasAccess('nuci-app-csshnpd', 'write'));
+	const writable = $derived(host.uci.canWrite('sshnpd'));
+	const loaded = $derived(uci.isLoaded('sshnpd'));
+
+	let st = $state<Status | null>(null);
+	let error = $state('');
+	let busy = $state(false);
+	/** The device whose enrollment dialog is open. */
+	let enrolling = $state<string | null>(null);
+
+	const working = $derived(busy || uci.busy || !!st?.job.running);
+	const someEnabled = $derived(!!st?.instances.some((i) => i.enabled));
+	const instance = (id: string) => st?.instances.find((i) => i.name === id);
+	const target = $derived(enrolling ? instance(enrolling) : undefined);
+	const enrollment = $derived(
+		st && enrolling && st.enrollment.section === enrolling ? st.enrollment : null,
+	);
+
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String(e);
+			error = String((e as Error).message ?? e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('sshnpd').catch((e: unknown) => (loadError = String(e)));
+		host.uci.load('sshnpd').catch((e) => (error = String((e as Error).message ?? e)));
 		return poll(refresh, 3000);
 	});
-	async function run(action: Action) {
+
+	async function act(call: Promise<unknown>) {
 		busy = true;
 		try {
-			await api.service(action);
+			await call;
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
-	async function enroll(section: string) {
-		busy = true;
-		try {
-			await api.enroll(section);
-			await refresh();
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
-		}
-	}
-	function pending(section: string) {
-		return fields.some(
-			(f) =>
-				JSON.stringify(uci.get('sshnpd', section, f.key)) !==
-				JSON.stringify(uci.getBase('sshnpd', section, f.key)),
+	const run = (action: ServiceAction) => act(api.service(action));
+	const name = (id: string) =>
+		String(uci.get('sshnpd', id, 'device') || uci.get('sshnpd', id, 'atsign') || id);
+	/** Enrollment reads the applied settings. */
+	const pending = (id: string) =>
+		(['atsign', 'device', 'otp', 'user', 'home', 'args'] as (keyof UciSection & string)[]).some(
+			(o) => uci.get('sshnpd', id, o) !== uci.getBase('sshnpd', id, o),
 		);
-	}
 </script>
 
-<Section title={t('csshnpd.nav')} description={t('csshnpd.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{error || loadError}</p>{/if}
-	{#if !host.uci.canWrite('sshnpd')}<p>{t('csshnpd.read_only')}</p>{/if}
+{#if loaded && !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('csshnpd.help')}>
 	{#if st}
-		<span class="badge" data-testid="cssh-boot"
-			>{t(st.boot ? 'csshnpd.boot_on' : 'csshnpd.boot_off')}</span
-		>
-		<div class="flex flex-wrap gap-2">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					data-testid="cssh-{a}"
-					disabled={!canRun || working}
-					onclick={() => run(a as Action)}>{t(`csshnpd.${a}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.rc}<p role="alert">{t('csshnpd.failed', { code: st.job.rc })}</p>{/if}
-		{#if st.enrollment.rc != null && !st.enrollment.running}<p
-				role="status"
-				data-testid="cssh-enrollment-result"
-			>
-				{t(st.enrollment.rc === 0 ? 'csshnpd.enroll_done' : 'csshnpd.enroll_failed', {
-					code: st.enrollment.rc,
-				})}
-			</p>{/if}
-	{:else if !error}<span
-			role="status"
-			aria-label={t('csshnpd.loading')}
-			class="loading loading-spinner"
-		></span>{/if}
+		<ServiceControls
+			testid="cssh"
+			running={st.instances.some((i) => i.running)}
+			enabled={st.boot}
+			canControl={canRun}
+			busy={working}
+			blocked={!someEnabled || !st.config_valid}
+			rc={st.job.rc}
+			onaction={run}
+		/>
+		{#if !someEnabled}
+			<Alert testid="cssh-none">{t('csshnpd.none_enabled')}</Alert>
+		{:else if !st.config_valid}
+			<Alert kind="warning" testid="cssh-invalid">{t('csshnpd.config_invalid')}</Alert>
+		{:else if st.restart_needed && !working}
+			<Alert kind="warning" testid="cssh-stale">{t('csshnpd.restart_needed')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
-{#if uci.isLoaded('sshnpd')}
-	{#each sections as s, i (s['.name'])}
-		{@const name = s['.name']}
-		{@const instance = st?.instances.find((v) => v.name === name)}
-		<Section title={t('csshnpd.instance', { name })}>
-			<div class="flex flex-wrap gap-2">
-				<span class="badge" data-testid="cssh-{i}-running"
-					>{t(instance?.running ? 'csshnpd.running' : 'csshnpd.stopped')}</span
-				><span class="badge" data-testid="cssh-{i}-keys"
-					>{t(instance?.has_keys ? 'csshnpd.keys_present' : 'csshnpd.keys_missing')}</span
-				>
-			</div>
-			{#each fields as f (f.key)}
-				{#if f.kind === 'bool'}<Toggle
-						label={t(`csshnpd.field_${f.key}`)}
-						uci={`sshnpd.${name}.${f.key}`}
+
+{#if loaded}
+	<Section title={t('csshnpd.devices')} description={t('csshnpd.devices_help')}>
+		<SectionList
+			config="sshnpd"
+			type="sshnpd"
+			testid="cssh-devices"
+			addLabel={t('csshnpd.add')}
+			editTitle={t('csshnpd.edit')}
+			empty={t('csshnpd.empty')}
+			defaults={{ enabled: '1' }}
+			columns={[
+				{ option: 'device', label: t('csshnpd.device') },
+				{ option: 'atsign', label: t('csshnpd.atsign') },
+				{ option: 'manager', label: t('csshnpd.manager') },
+				{ option: 'enabled', label: t('csshnpd.state') },
+			]}
+		>
+			{#snippet cell(column, id, text)}
+				{#if column.option === 'enabled'}
+					{@const i = instance(id)}
+					<span class="flex flex-wrap gap-1">
+						{#if i?.running}<Badge kind="success" testid="cssh-state"
+								>{t('csshnpd.running')}</Badge
+							>
+						{:else}<Badge testid="cssh-state"
+								>{t(i?.enabled ? 'csshnpd.stopped' : 'csshnpd.off')}</Badge
+							>{/if}
+						{#if i && !i.has_keys}<Badge kind="warning" testid="cssh-keys"
+								>{t('csshnpd.no_keys')}</Badge
+							>{/if}
+					</span>
+				{:else}
+					{text}
+				{/if}
+			{/snippet}
+			{#snippet rowActions(id)}
+				{#if canRun}
+					<Button
+						kind="ghost"
+						size="xs"
+						icon={KeyRound}
+						label={t('csshnpd.enroll_entry', { name: name(id) })}
+						testid="cssh-enroll-open"
+						onclick={() => (enrolling = id)}
 					/>
-				{:else}<TextField
-						label={t(`csshnpd.field_${f.key}`)}
-						uci={`sshnpd.${name}.${f.key}`}
-						type={f.kind === 'otp' ? 'password' : 'text'}
-						autocomplete={f.kind === 'otp' ? 'new-password' : undefined}
-						validate={(v) => validate(f.kind, v)}
-						testid={`cssh-${i}-${f.key}`}
-					/>{/if}
-			{/each}
-			<h3 class="text-lg font-semibold">{t('csshnpd.enrollment')}</h3>
-			<p>{t('csshnpd.enroll_help')}</p>
-			{#if instance?.enroll_ready && !pending(name)}<pre class="overflow-x-auto"><code
-						>at_activate approve -a {instance.atsign} --arx noports --drx {instance.device}</code
-					></pre>{:else if !instance?.has_keys}<p>{t('csshnpd.not_ready')}</p>{/if}
-			<div class="flex flex-wrap gap-2">
-				<button
-					type="button"
-					class="btn btn-sm"
-					data-testid="cssh-{i}-enroll"
-					disabled={!canRun || working || !instance?.enroll_ready || pending(name)}
-					onclick={() => enroll(name)}>{t('csshnpd.enroll')}</button
-				><button
-					type="button"
-					class="btn btn-sm btn-error"
-					disabled={!host.uci.canWrite('sshnpd') || working}
-					onclick={() => uci.remove('sshnpd', name)}>{t('csshnpd.remove')}</button
-				>
-			</div>
-		</Section>
-	{/each}
-	<button
-		type="button"
-		class="btn btn-sm"
-		disabled={!host.uci.canWrite('sshnpd') || working}
-		onclick={() => uci.add('sshnpd', 'sshnpd', undefined, { enabled: '0' })}
-		>{t('csshnpd.add')}</button
-	>
+				{/if}
+			{/snippet}
+			{#snippet editor(id)}
+				{@const at = `sshnpd.${id}`}
+				<Fields>
+					<Toggle
+						label={t('csshnpd.enabled')}
+						uci="{at}.enabled"
+						default={true}
+						testid="cssh-enabled"
+					/>
+					<TextField
+						label={t('csshnpd.device')}
+						uci="{at}.device"
+						placeholder="router"
+						validate={device}
+						testid="cssh-device"
+					/>
+					<TextField
+						label={t('csshnpd.atsign')}
+						uci="{at}.atsign"
+						placeholder="@router"
+						validate={atsign}
+						testid="cssh-atsign"
+					/>
+					<TextField
+						label={t('csshnpd.manager')}
+						uci="{at}.manager"
+						placeholder="@alice,@bob"
+						description={t('csshnpd.manager_help')}
+						validate={managers}
+						testid="cssh-manager"
+					/>
+					<TextField
+						label={t('csshnpd.otp')}
+						uci="{at}.otp"
+						type="password"
+						autocomplete="new-password"
+						description={t('csshnpd.otp_help')}
+						validate={otp}
+						testid="cssh-otp"
+					/>
+					<TextField
+						label={t('csshnpd.user')}
+						uci="{at}.user"
+						placeholder="root"
+						description={t('csshnpd.user_help')}
+						validate={user}
+						testid="cssh-user"
+					/>
+					<TextField
+						label={t('csshnpd.home')}
+						uci="{at}.home"
+						placeholder="/root"
+						description={t('csshnpd.home_help')}
+						validate={path}
+						testid="cssh-home"
+					/>
+					<TextField
+						label={t('csshnpd.pidfile')}
+						uci="{at}.pidfile"
+						validate={path}
+						testid="cssh-pidfile"
+					/>
+				</Fields>
+				<TextField
+					label={t('csshnpd.args')}
+					uci="{at}.args"
+					description={t('csshnpd.args_help')}
+					validate={args}
+					testid="cssh-args"
+				/>
+			{/snippet}
+		</SectionList>
+	</Section>
 {/if}
+
+<Modal
+	bind:open={() => enrolling !== null, (open) => !open && (enrolling = null)}
+	title={t('csshnpd.enroll_title')}
+	testid="cssh-enroll-dialog"
+>
+	{#if target && enrolling}
+		{#if target.has_keys}
+			<Alert kind="success">{t('csshnpd.enroll_has_keys')}</Alert>
+		{:else if !target.enroll_ready || pending(enrolling)}
+			<Alert testid="cssh-not-ready">{t('csshnpd.enroll_not_ready')}</Alert>
+		{:else}
+			<div class="flex flex-col gap-3">
+				<p class="text-sm">{t('csshnpd.enroll_help')}</p>
+				<Output
+					label={t('csshnpd.enroll_command')}
+					text="at_activate approve -a {target.atsign} --arx noports --drx {target.device}"
+					testid="cssh-approve"
+				/>
+			</div>
+		{/if}
+		{#if enrollment?.running}
+			<div class="mt-3"><Alert>{t('csshnpd.enroll_running')}</Alert></div>
+		{:else if enrollment?.rc != null && !busy}
+			<div class="mt-3">
+				{#if enrollment.rc === 0}
+					<Alert kind="success" testid="cssh-enrollment-result"
+						>{t('csshnpd.enroll_done')}</Alert
+					>
+				{:else if !target.has_keys}
+					<Alert kind="error" testid="cssh-enrollment-result"
+						>{t('csshnpd.enroll_failed', { code: enrollment.rc })}</Alert
+					>
+				{/if}
+			</div>
+		{/if}
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (enrolling = null)}>{t('ui.close')}</Button>
+		<Button
+			kind="primary"
+			testid="cssh-enroll"
+			busy={busy || !!st?.enrollment.running}
+			disabled={!target?.enroll_ready || !enrolling || pending(enrolling)}
+			onclick={() => enrolling && act(api.enroll(enrolling))}>{t('csshnpd.enroll')}</Button
+		>
+	{/snippet}
+</Modal>

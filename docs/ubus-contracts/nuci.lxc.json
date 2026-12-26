@@ -164,11 +164,426 @@
 				"catalog": {
 					"name": "lxc-catalog",
 					"running": false,
-					"command": "/usr/libexec/nuci/lxc-job catalog",
 					"started": 1795862379,
-					"log": "/usr/share/lxc/templates/lxc-download: line 209: mountpoint: not found\nDownloading the image index\n\n---\nDIST             RELEASE     ARCH   VARIANT  BUILD         \n---\nalmalinux        10          arm64  cloud    20261117_23:08\nalmalinux        10          arm64  default  20261117_23:08\nalmalinux        8           arm64  cloud    20261117_23:08\nalmalinux        8           arm64  default  20261117_23:08\nalmalinux        9           arm64  cloud    20261117_23:08\nalmalinux        9           arm64  default  20261117_23:08\nalpine           3.21        arm64  cloud    20261109_13:02\nalpine           3.21        arm64  default  20261109_13:01\nalpine           3.21        arm64  tinycloud  20261109_13:00\nalpine           3.22        arm64  cloud    20261117_13:00\nalpine           3.22        arm64  default  20261117_13:01\nalpine           3.22        arm64  tinycloud  20261117_13:00\nalpine           3.23        arm64  cloud    20261117_13:00\nalpine           3.23        arm64  default  20261117_13:02\nalpine           3.23        arm64  tinycloud  20261117_13:00\nalpine           3.24        arm64  cloud    20261117_13:00\nalpine           3.24        arm64  default  20261117_13:01\nalpine           3.24        arm64  tinycloud  20261117_13:01\nalpine           edge        arm64  cloud    20261117_13:00\nalpine           edge        arm64  default  20261117_13:00\nalpine           edge        arm64  tinycloud  20261117_13:00\nalt              Sisyphus    arm64  default  20261118_01:17\nalt              p11         arm64  default  20261118_01:17\narchlinux        current     arm64  default  20261118_04:18\nbusybox          1.38.0      arm64  default  20261128_06:00\ncentos           10-Stream   arm64  cloud    20261117_07:36\ncentos           10-Stream   arm64  default  20261117_07:36\ncentos           9-Stream    arm64  cloud    20261117_07:36\ncentos           9-Stream    arm64  default  20261117_07:36\ndebian           bookworm    arm64  cloud    20261118_05:24\ndebian           bookworm    arm64  default  20261118_05:24\ndebian           forky       arm64  cloud    20261118_05:24\ndebian           forky       arm64  default  20261118_05:24\ndebian           trixie      arm64  cloud    20261118_05:24\ndebian           trixie      arm64  default  20261118_05:24\ndevuan           daedalus    arm64  cloud    20261127_11:50\ndevuan           daedalus    arm64  default  20261127_11:50\ndevuan           excalibur   arm64  default  20261127_11:50\nfedora           43          arm64  cloud    20261117_20:33\nfedora           43          arm64  default  20261117_20:33\nfedora           44          arm64  cloud    20261117_20:33\nfedora           44          arm64  default  20261117_21:56\nfedora           45          arm64  cloud    20261117_20:33\nfedora           45          arm64  default  20261117_20:33\ngentoo           current     arm64  openrc   20261117_16:07\ngentoo           current     arm64  systemd  20261117_16:07\nkali             current     arm64  cloud    20261127_17:14\nkali             current     arm64  default  20261127_17:14\nnixos            26.05       arm64  default  20261128_04:38\nnixos            26.11       arm64  default  20261128_04:45\nnixos            unstable    arm64  default  20261128_04:47\nopeneuler        24.03       arm64  cloud    20261117_15:48\nopeneuler        24.03       arm64  default  20261117_15:48\nopensuse         16.0        arm64  cloud    20261118_04:20\nopensuse         16.0        arm64  default  20261118_04:20\nopensuse         16.1        arm64  cloud    20261118_04:20\nopensuse         16.1        arm64  default  20261118_04:20\nopensuse         tumbleweed  arm64  cloud    20261118_04:20\nopensuse         tumbleweed  arm64  default  20261118_04:20\nopenwrt          25.12       arm64  default  20261117_11:57\nopenwrt          snapshot    arm64  default  20261117_11:57\noracle           10          arm64  cloud    20261112_09:02\noracle           10          arm64  default  20261112_09:02\noracle           8           arm64  cloud    20261112_09:02\noracle           8           arm64  default  20261112_09:02\noracle           9           arm64  cloud    20261112_09:02\noracle           9           arm64  default  20261112_09:02\nrockylinux       10          arm64  cloud    20261118_02:06\nrockylinux       10          arm64  default  20261118_02:06\nrockylinux       8           arm64  cloud    20261118_02:06\nrockylinux       8           arm64  default  20261118_02:06\nrockylinux       9           arm64  cloud    20261118_02:06\nrockylinux       9           arm64  default  20261118_02:06\nubuntu           jammy       arm64  cloud    20261118_07:42\nubuntu           jammy       arm64  default  20261118_07:42\nubuntu           noble       arm64  cloud    20261118_07:42\nubuntu           noble       arm64  default  20261118_07:42\nubuntu           resolute    arm64  cloud    20261118_07:42\nubuntu           resolute    arm64  default  20261118_07:42\nubuntu           stonking    arm64  cloud    20261118_07:42\nubuntu           stonking    arm64  default  20261118_07:42\nvoidlinux        current     arm64  default  20261127_17:10\nvoidlinux        current     arm64  musl     20261127_17:10\n---\n",
 					"finished": 1795862392,
-					"rc": 0
+					"rc": 0,
+					"images": [
+						{
+							"distribution": "almalinux",
+							"release": "10",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "almalinux",
+							"release": "10",
+							"variant": "default"
+						},
+						{
+							"distribution": "almalinux",
+							"release": "8",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "almalinux",
+							"release": "8",
+							"variant": "default"
+						},
+						{
+							"distribution": "almalinux",
+							"release": "9",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "almalinux",
+							"release": "9",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.21",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.21",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.21",
+							"variant": "tinycloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.22",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.22",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.22",
+							"variant": "tinycloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.23",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.23",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.23",
+							"variant": "tinycloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.24",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.24",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "3.24",
+							"variant": "tinycloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "edge",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "alpine",
+							"release": "edge",
+							"variant": "default"
+						},
+						{
+							"distribution": "alpine",
+							"release": "edge",
+							"variant": "tinycloud"
+						},
+						{
+							"distribution": "alt",
+							"release": "Sisyphus",
+							"variant": "default"
+						},
+						{
+							"distribution": "alt",
+							"release": "p11",
+							"variant": "default"
+						},
+						{
+							"distribution": "archlinux",
+							"release": "current",
+							"variant": "default"
+						},
+						{
+							"distribution": "busybox",
+							"release": "1.38.0",
+							"variant": "default"
+						},
+						{
+							"distribution": "centos",
+							"release": "10-Stream",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "centos",
+							"release": "10-Stream",
+							"variant": "default"
+						},
+						{
+							"distribution": "centos",
+							"release": "9-Stream",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "centos",
+							"release": "9-Stream",
+							"variant": "default"
+						},
+						{
+							"distribution": "debian",
+							"release": "bookworm",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "debian",
+							"release": "bookworm",
+							"variant": "default"
+						},
+						{
+							"distribution": "debian",
+							"release": "forky",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "debian",
+							"release": "forky",
+							"variant": "default"
+						},
+						{
+							"distribution": "debian",
+							"release": "trixie",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "debian",
+							"release": "trixie",
+							"variant": "default"
+						},
+						{
+							"distribution": "devuan",
+							"release": "daedalus",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "devuan",
+							"release": "daedalus",
+							"variant": "default"
+						},
+						{
+							"distribution": "devuan",
+							"release": "excalibur",
+							"variant": "default"
+						},
+						{
+							"distribution": "fedora",
+							"release": "43",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "fedora",
+							"release": "43",
+							"variant": "default"
+						},
+						{
+							"distribution": "fedora",
+							"release": "44",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "fedora",
+							"release": "44",
+							"variant": "default"
+						},
+						{
+							"distribution": "fedora",
+							"release": "45",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "fedora",
+							"release": "45",
+							"variant": "default"
+						},
+						{
+							"distribution": "gentoo",
+							"release": "current",
+							"variant": "openrc"
+						},
+						{
+							"distribution": "gentoo",
+							"release": "current",
+							"variant": "systemd"
+						},
+						{
+							"distribution": "kali",
+							"release": "current",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "kali",
+							"release": "current",
+							"variant": "default"
+						},
+						{
+							"distribution": "nixos",
+							"release": "26.05",
+							"variant": "default"
+						},
+						{
+							"distribution": "nixos",
+							"release": "26.11",
+							"variant": "default"
+						},
+						{
+							"distribution": "nixos",
+							"release": "unstable",
+							"variant": "default"
+						},
+						{
+							"distribution": "openeuler",
+							"release": "24.03",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "openeuler",
+							"release": "24.03",
+							"variant": "default"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "16.0",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "16.0",
+							"variant": "default"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "16.1",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "16.1",
+							"variant": "default"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "tumbleweed",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "opensuse",
+							"release": "tumbleweed",
+							"variant": "default"
+						},
+						{
+							"distribution": "openwrt",
+							"release": "25.12",
+							"variant": "default"
+						},
+						{
+							"distribution": "openwrt",
+							"release": "snapshot",
+							"variant": "default"
+						},
+						{
+							"distribution": "oracle",
+							"release": "10",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "oracle",
+							"release": "10",
+							"variant": "default"
+						},
+						{
+							"distribution": "oracle",
+							"release": "8",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "oracle",
+							"release": "8",
+							"variant": "default"
+						},
+						{
+							"distribution": "oracle",
+							"release": "9",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "oracle",
+							"release": "9",
+							"variant": "default"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "10",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "10",
+							"variant": "default"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "8",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "8",
+							"variant": "default"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "9",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "rockylinux",
+							"release": "9",
+							"variant": "default"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "jammy",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "jammy",
+							"variant": "default"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "noble",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "noble",
+							"variant": "default"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "resolute",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "resolute",
+							"variant": "default"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "stonking",
+							"variant": "cloud"
+						},
+						{
+							"distribution": "ubuntu",
+							"release": "stonking",
+							"variant": "default"
+						},
+						{
+							"distribution": "voidlinux",
+							"release": "current",
+							"variant": "default"
+						},
+						{
+							"distribution": "voidlinux",
+							"release": "current",
+							"variant": "musl"
+						}
+					]
 				}
 			}
 		},

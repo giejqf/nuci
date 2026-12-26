@@ -1,637 +1,476 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The directory view. Every change takes effect at once; nothing is staged. -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import {
+		ChevronLeft,
+		ChevronRight,
+		Copy,
+		CornerLeftUp,
+		Download,
+		File as FileIcon,
+		FilePlus,
+		FileSymlink,
+		Folder,
+		FolderOpen,
+		FolderPlus,
+		FolderSymlink,
+		PencilLine,
+		RefreshCw,
+		SlidersHorizontal,
+		SquarePen,
+		Trash2,
+		Upload,
+	} from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		Section,
-		TextField,
-		Select,
-		Modal,
-		ResizePanel,
-		ResizeHeader,
+		Alert,
+		Button,
 		formatBytes,
+		Loading,
+		ResizeHeader,
+		ResizePanel,
+		Section,
+		Select,
+		TextField,
+		toasts,
+		Toggle,
 	} from '@nuci/ui';
-	import {
-		filemanagerApi,
-		base64,
-		decode,
-		CHUNK,
-		MAX_FILE,
-		type Entry,
-		type Listing,
-	} from './api';
-	import { name, path, join, mode } from './validate';
-	let {
-		host,
-		prefs,
-		onedit,
-		refresh,
-	}: {
+	import { onMount, tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { filemanagerApi, type Entry, type Listing } from './api';
+	import { EDIT_MAX, type Layout } from './editor';
+	import EntryDialog from './EntryDialog.svelte';
+	import { saveAs, Transfer } from './transfer.svelte';
+	import TransferDialog from './TransferDialog.svelte';
+	import UploadDialog from './UploadDialog.svelte';
+	import { compare, folder, join, mode, path, SORTS } from './validate';
+
+	interface Props {
 		host: HostContext;
-		prefs: import('./editor').Layout;
-		onedit: (file: string, asHex: boolean) => void;
-		refresh: number;
-	} = $props();
-	const api = $derived(filemanagerApi(host)),
-		canWrite = $derived(host.hasAccess('nuci-filemanager-write', 'write'));
-	let listing = $state<Listing | null>(null),
-		location = $state('/'),
-		error = $state(''),
-		busy = $state(false),
-		selection = $state<File[]>([]),
-		replace = $state(false),
-		newMode = $state(''),
-		progress = $state(''),
-		cancelled = $state(false),
-		activeId = $state('');
-	let dialog = $state<
-			'mkdir' | 'rename' | 'remove' | 'properties' | 'duplicate' | 'newfile' | 'batch' | null
-		>(null),
-		selected = $state<Entry | null>(null),
-		newName = $state(''),
-		confirm = $state(false);
-	let selectedNames = $state<string[]>([]),
-		sort = $state('name'),
-		descending = $state(false),
-		propMode = $state('600'),
-		uid = $state('0'),
-		gid = $state('0'),
-		copyId = $state(''),
-		copyBusy = $state(false),
-		accounts = $state<{
-			users: { name: string; id: number }[];
-			groups: { name: string; id: number }[];
-		}>({ users: [], groups: [] });
-	let picker: HTMLInputElement | undefined = $state();
-	let mounted = true;
-	let currentCursor = $state('');
-	let cursors = $state<string[]>([]);
+		prefs: Layout;
+		onedit: (file: string) => void;
+	}
+	let { host, prefs = $bindable(), onedit }: Props = $props();
+	const api = $derived(filemanagerApi(host));
+	const canWrite = $derived(host.hasAccess('nuci-filemanager-write', 'write'));
+	const transfer = new Transfer();
+	/** Below this width rows are stacked: then the page scrolls, not a panel inside it. */
+	const wide = new MediaQuery('width >= 75rem', true);
+
+	// Raw: up to a thousand entries that never change in place.
+	let listing = $state.raw<Listing | null>(null);
+	let location = $state('/');
+	let error = $state('');
+	let loading = $state(false);
+	let uploading = $state(false);
+	let sort = $state('name');
+	let selected = $state<string[]>([]);
+	/** Where the shown page and the pages before it start. */
+	let cursor = $state('');
+	let previous = $state<string[]>([]);
+	/** A listing holds up to a thousand entries: too many rows for a phone. */
+	const PART = 200;
+	let part = $state(0);
+	let region: HTMLElement | undefined = $state();
+	let dialog: EntryDialog | undefined = $state();
+
+	const busy = $derived(loading || transfer.running);
 	const rows = $derived(
 		(listing?.entries ?? [])
 			.filter((e) => prefs.hidden || !e.name.startsWith('.'))
-			.toSorted(
-				(a, b) =>
-					Number(b.directory) - Number(a.directory) ||
-					(descending ? -1 : 1) *
-						(sort === 'size'
-							? a.size - b.size
-							: sort === 'modified'
-								? a.mtime - b.mtime
-								: a.name.localeCompare(b.name, host.locale)),
-			),
+			.toSorted(compare(sort, host.locale)),
 	);
-	async function load(destination: string, cursor = '') {
-		if (path(destination)) {
-			error = t('filemanager.invalid_path');
-			return;
-		}
-		busy = true;
+	const lastPart = $derived(Math.max(0, Math.ceil(rows.length / PART) - 1));
+	const at = $derived(Math.min(part, lastPart));
+	const shown = $derived(rows.slice(at * PART, (at + 1) * PART));
+	const selectable = $derived(canWrite ? shown.filter((e) => e.writable) : []);
+	const chosen = $derived(selectable.filter((e) => selected.includes(e.name)));
+	const text = (e: unknown) => String((e as Error)?.message ?? e);
+
+	async function load(directory: string, from = '', before: string[] = [], end = false) {
+		loading = true;
 		try {
-			listing = await api.list(destination, cursor);
-			selectedNames = [];
-			currentCursor = cursor;
-			if (!cursor) cursors = [];
+			listing = await api.list(directory, from);
 			location = listing.path;
+			cursor = from;
+			previous = before;
+			part = end ? Infinity : 0;
+			selected = [];
 			error = '';
 		} catch (e) {
-			error = String(e);
+			error = text(e);
 		} finally {
-			busy = false;
+			loading = false;
 		}
 	}
-	$effect(() => {
-		if (refresh) untrack(() => void load(listing?.path ?? '/'));
-	});
+	export const reload = () => load(listing?.path ?? '/');
+	/** The next or previous rows, from this listing or another request. */
+	async function turn(step: 1 | -1) {
+		const path = listing?.path ?? '/';
+		if (at + step >= 0 && at + step <= lastPart) {
+			part = at + step;
+			selected = [];
+		} else if (step > 0) await load(path, listing?.next ?? '', [...previous, cursor]);
+		else await load(path, previous.at(-1), previous.slice(0, -1), true);
+		await tick();
+		region?.scrollIntoView({ block: 'start' });
+	}
+
 	onMount(() => {
 		void load('/');
-		void api
-			.accounts()
-			.then((v) => (accounts = v))
-			.catch(() => {});
-		return () => {
-			cancelled = true;
-			mounted = false;
-		};
+		return transfer.leave;
 	});
-	function openDialog(
-		kind: 'mkdir' | 'rename' | 'remove' | 'properties' | 'duplicate' | 'newfile' | 'batch',
-		entry: Entry | null = null,
-	) {
-		dialog = kind;
-		error = '';
-		selected = entry;
-		newName =
-			kind === 'rename'
-				? (entry?.name ?? '')
-				: kind === 'duplicate'
-					? (entry?.name ?? '') + '.copy'
-					: '';
-		propMode = entry ? mode(entry.mode & 511) : '600';
-		uid = String(entry?.uid ?? 0);
-		gid = String(entry?.gid ?? 0);
-		confirm = false;
-	}
-	async function mutate() {
-		if (!listing || !canWrite) return;
-		busy = true;
-		try {
-			if (dialog === 'properties' && selected)
-				await api.properties(
-					join(listing.path, selected.name),
-					selected.version,
-					propMode,
-					Number(uid),
-					Number(gid),
-				);
-			else if (dialog === 'newfile') {
-				const u = await api.begin(join(listing.path, newName), 0, false, '600');
-				await api.finish(u.id);
-			} else if (dialog === 'batch' && confirm) {
-				for (const entry of rows.filter((v) => selectedNames.includes(v.name)))
-					await api.remove(join(listing.path, entry.name), entry.version);
-			} else if (dialog === 'duplicate' && selected) {
-				const u = await api.duplicate(
-					join(listing.path, selected.name),
-					join(listing.path, newName),
-					selected.version,
-				);
-				copyId = u.id;
-				copyBusy = true;
-				progress = t('filemanager.copy_pending');
-				dialog = null;
-				await waitCopy();
-			} else if (dialog === 'mkdir') await api.mkdir(join(listing.path, newName));
-			else if (selected && dialog === 'rename')
-				await api.rename(
-					join(listing.path, selected.name),
-					join(listing.path, newName),
-					selected.version,
-				);
-			else if (selected && dialog === 'remove' && confirm)
-				await api.remove(join(listing.path, selected.name), selected.version);
-			dialog = null;
-			await load(listing.path);
-			error = '';
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
-		}
-	}
-	async function upload() {
-		if (!listing || !canWrite || !selection.length) return;
-		const destination = listing.path;
-		busy = true;
-		cancelled = false;
-		error = '';
-		try {
-			for (const file of selection) {
-				if (cancelled) break;
-				if (name(file.name) || file.size > MAX_FILE)
-					throw Error(t('filemanager.upload_limit'));
-				if (!replace && listing.entries.some((e) => e.name === file.name))
-					throw Error(t('filemanager.exists', { name: file.name }));
-				const begun = await api.begin(
-					join(destination, file.name),
-					file.size,
-					replace,
-					newMode,
-				);
-				activeId = begun.id;
-				let offset = 0;
-				while (offset < file.size && !cancelled) {
-					const bytes = new Uint8Array(
-						await file.slice(offset, offset + CHUNK).arrayBuffer(),
-					);
-					const result = await api.chunk(activeId, offset, base64(bytes));
-					if (result.offset !== offset + bytes.length)
-						throw Error(t('filemanager.transfer_failed'));
-					offset = result.offset;
-					progress = t('filemanager.progress', {
-						name: file.name,
-						done: formatBytes(offset),
-						size: formatBytes(file.size),
-					});
-				}
-				if (cancelled) {
-					await api.abort(activeId);
-					activeId = '';
-					break;
-				}
-				await api.finish(activeId);
-				activeId = '';
-			}
-			selection = [];
-			if (picker) picker.value = '';
-			await load(destination);
-			progress = cancelled ? t('filemanager.cancelled') : t('filemanager.complete');
-		} catch (e) {
-			if (activeId) await api.abort(activeId).catch(() => {});
-			activeId = '';
-			error = String(e);
-			await load(destination).catch(() => {});
-			error = String(e);
-		} finally {
-			busy = false;
-		}
-	}
-	async function download(entry: Entry) {
+
+	async function download(e: Entry) {
 		if (!listing) return;
-		busy = true;
-		cancelled = false;
-		error = '';
+		const from = join(listing.path, e.name);
 		try {
-			const metadata = await api.stat(join(listing.path, entry.name));
-			if (metadata.type !== 'file' || metadata.size > MAX_FILE)
-				throw Error(t('filemanager.upload_limit'));
-			const chunks: Uint8Array<ArrayBuffer>[] = [];
-			let offset = 0;
-			do {
-				if (cancelled) break;
-				const result = await api.read(metadata.path, offset, metadata.version),
-					bytes = decode(result.data);
-				if (
-					result.offset !== offset + bytes.length ||
-					result.size !== metadata.size ||
-					(!bytes.length && offset < metadata.size)
-				)
-					throw Error(t('filemanager.transfer_failed'));
-				chunks.push(Uint8Array.from(bytes));
-				offset = result.offset;
-				progress = t('filemanager.progress', {
-					name: entry.name,
-					done: formatBytes(offset),
-					size: formatBytes(metadata.size),
-				});
-				if (result.done) break;
-			} while (offset < metadata.size);
-			if (cancelled) {
-				progress = t('filemanager.cancelled');
-				return;
-			}
-			if (offset !== metadata.size) throw Error(t('filemanager.transfer_failed'));
-			const url = URL.createObjectURL(new Blob(chunks, { type: 'application/octet-stream' })),
-				a = document.createElement('a');
-			a.href = url;
-			a.download = entry.name;
-			a.click();
-			setTimeout(() => URL.revokeObjectURL(url), 30000);
-			progress = t('filemanager.complete');
-		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
+			const blob = await transfer.run(() => transfer.fetch(api, from, e.name));
+			if (blob) saveAs(blob, e.name);
+			else toasts.info(t('filemanager.cancelled'));
+		} catch (failure) {
+			toasts.error(text(failure));
 		}
 	}
-	async function waitCopy() {
-		try {
-			while (copyId && mounted) {
-				await new Promise((resolve) => setTimeout(resolve, 400));
-				const result = await api.copyStatus(copyId);
-				if (result.finished) {
-					progress = t(
-						result.cancelled
-							? 'filemanager.cancelled'
-							: result.ok
-								? 'filemanager.copy_complete'
-								: 'filemanager.copy_failed',
-					);
-					copyId = '';
-					break;
-				}
-			}
-		} finally {
-			copyBusy = false;
-		}
+	function copied(failure: string | null) {
+		if (failure) toasts.error(failure);
+		else if (transfer.cancelled) toasts.info(t('filemanager.cancelled'));
+		else toasts.success(t('filemanager.copy_complete'));
 	}
-	const validDialog = () =>
-		dialog === 'properties'
-			? !/^[0-7]{3}$/.test(propMode) ||
-				![uid, gid].every((v) => /^[0-9]{1,10}$/.test(v) && Number(v) <= 2147483647)
-			: dialog === 'remove' || dialog === 'batch'
-				? !confirm
-				: !!name(newName);
-	const date = (seconds: number) =>
-		new Intl.DateTimeFormat(host.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-			new Date(seconds * 1000),
-		);
+
+	const icon = (e: Entry) =>
+		e.type === 'link'
+			? folder(e)
+				? FolderSymlink
+				: FileSymlink
+			: folder(e)
+				? Folder
+				: FileIcon;
+	const dates = new Intl.DateTimeFormat(
+		untrack(() => host.locale),
+		{
+			dateStyle: 'medium',
+			timeStyle: 'short',
+		},
+	);
+	const date = (seconds: number) => dates.format(new Date(seconds * 1000));
+	const column = (key: string) => t(`filemanager.column.${key}`);
 </script>
 
-<Section title={t('filemanager.nav')} description={t('filemanager.browser_help')}>
-	<p>{t('filemanager.privileged')}</p>
-	<p>{t('filemanager.protected')}</p>
-	{#if !canWrite}<p data-testid="filemanager-read-only">{t('filemanager.read_only')}</p>{/if}
-	{#if error}<p role="alert" class="text-error" data-testid="filemanager-error">{error}</p>{/if}
+{#snippet rowActions(e: Entry)}
+	{#if !e.directory && e.readable}
+		{#if e.size <= EDIT_MAX}
+			<Button
+				kind="ghost"
+				size="xs"
+				icon={SquarePen}
+				label={t(canWrite && e.writable ? 'ui.edit_entry' : 'ui.view_entry', {
+					name: e.name,
+				})}
+				disabled={busy}
+				onclick={() => onedit(join(listing?.path ?? '/', e.name))}
+			/>
+		{/if}
+		<Button
+			kind="ghost"
+			size="xs"
+			icon={Download}
+			label={t('filemanager.download_entry', { name: e.name })}
+			disabled={busy}
+			onclick={() => download(e)}
+		/>
+	{/if}
+	{#if canWrite && e.writable}
+		<Button
+			kind="ghost"
+			size="xs"
+			icon={PencilLine}
+			label={t('filemanager.rename_entry', { name: e.name })}
+			disabled={busy}
+			onclick={() => dialog?.ask('rename', [e])}
+		/>
+		{#if listing?.writable && ['file', 'directory', 'link'].includes(e.type)}
+			<Button
+				kind="ghost"
+				size="xs"
+				icon={Copy}
+				label={t('filemanager.duplicate_entry', { name: e.name })}
+				disabled={busy}
+				onclick={() => dialog?.ask('duplicate', [e])}
+			/>
+		{/if}
+		{#if e.type === 'file' || e.type === 'directory'}
+			<Button
+				kind="ghost"
+				size="xs"
+				icon={SlidersHorizontal}
+				label={t('filemanager.properties_entry', { name: e.name })}
+				disabled={busy}
+				onclick={() => dialog?.ask('properties', [e])}
+			/>
+		{/if}
+		<Button
+			kind="ghost-danger"
+			size="xs"
+			icon={Trash2}
+			label={t('ui.delete_entry', { name: e.name })}
+			disabled={busy}
+			onclick={() => dialog?.ask('remove', [e])}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet table()}
+	<!-- Scrollable table: focusable so keyboard users can scroll it. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div
+		bind:this={region}
+		class="scroll-mt-20 overflow-x-auto {wide.current ? 'px-3' : ''}"
+		role="region"
+		aria-label={t('ui.table.region')}
+		tabindex="0"
+	>
+		<!-- eslint-disable-next-line nuci/no-raw-elements, nuci/no-component-classes -- DataTable has no resizable columns or row selection -->
+		<table class="table-sm nuci-stack table" data-testid="filemanager-table">
+			<caption class="sr-only">{t('filemanager.files')}</caption>
+			<thead>
+				<tr>
+					<ResizeHeader bind:width={prefs.nameWidth} label={t('filemanager.name_width')}
+						>{column('name')}</ResizeHeader
+					>
+					<ResizeHeader bind:width={prefs.sizeWidth} label={t('filemanager.size_width')}
+						>{column('size')}</ResizeHeader
+					>
+					<th scope="col">{column('modified')}</th>
+					<th scope="col">{column('mode')}</th>
+					<th scope="col"><span class="sr-only">{column('actions')}</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each shown as e (e.name)}
+					{@const Icon = icon(e)}
+					<tr data-testid={`filemanager-row-${e.name}`}>
+						<td data-label={column('name')}>
+							<span class="inline-flex min-w-0 items-baseline gap-2">
+								{#if canWrite}
+									<!-- eslint-disable nuci/no-raw-elements, nuci/no-component-classes -- marks a row; Toggle is a switch with its own label -->
+									<input
+										type="checkbox"
+										class="checkbox checkbox-sm self-start"
+										aria-label={t('filemanager.select_entry', { name: e.name })}
+										value={e.name}
+										bind:group={selected}
+										disabled={busy || !e.writable}
+									/>
+									<!-- eslint-enable nuci/no-raw-elements, nuci/no-component-classes -->
+								{/if}
+								<Icon
+									size={16}
+									class="mt-0.5 shrink-0 self-start opacity-70"
+									aria-hidden="true"
+								/>
+								{#if e.directory && e.readable}
+									<!-- eslint-disable-next-line nuci/no-raw-elements -- a name wraps like text, a button cannot -->
+									<button
+										type="button"
+										class="link link-hover text-left font-medium wrap-anywhere"
+										disabled={busy}
+										onclick={() => load(join(listing?.path ?? '/', e.name))}
+										>{e.name}</button
+									>
+								{:else}
+									<span class="wrap-anywhere">{e.name}</span>
+								{/if}
+							</span>
+						</td>
+						<td data-label={column('size')}
+							>{e.type === 'file'
+								? formatBytes(e.size)
+								: t(`filemanager.type.${e.type}`)}</td
+						>
+						<td class="whitespace-nowrap" data-label={column('modified')}
+							>{date(e.mtime)}</td
+						>
+						<td data-label={column('mode')}><code>{mode(e.mode)}</code></td>
+						<td class="text-right {wide.current ? 'whitespace-nowrap' : ''}"
+							><div>{@render rowActions(e)}</div></td
+						>
+					</tr>
+				{:else}
+					<tr>
+						<td colspan="5" class="text-base-content/70 py-6 text-center"
+							>{t('filemanager.empty')}</td
+						>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+{/snippet}
+
+{#if !canWrite}
+	<Alert testid="filemanager-read-only">{t('filemanager.read_only')}</Alert>
+{/if}
+{#if error}<Alert kind="error" testid="filemanager-error">{error}</Alert>{/if}
+
+<Section title={listing?.path ?? '/'} description={t('filemanager.browser_help')}>
+	{#snippet actions()}
+		<Button kind="ghost" icon={RefreshCw} busy={loading} disabled={busy} onclick={reload}
+			>{t('ui.refresh')}</Button
+		>
+		{#if canWrite}
+			<Button
+				icon={Upload}
+				disabled={busy || !listing?.writable}
+				onclick={() => (uploading = true)}
+				testid="filemanager-upload-open">{t('filemanager.upload')}</Button
+			>
+			<Button
+				icon={FilePlus}
+				disabled={busy || !listing?.writable}
+				onclick={() => dialog?.ask('newfile')}
+				testid="filemanager-newfile">{t('filemanager.newfile')}</Button
+			>
+			<Button
+				icon={FolderPlus}
+				disabled={busy || !listing?.writable}
+				onclick={() => dialog?.ask('mkdir')}
+				testid="filemanager-mkdir">{t('filemanager.mkdir')}</Button
+			>
+		{/if}
+	{/snippet}
 	<form
+		class="flex flex-wrap items-end gap-2"
 		onsubmit={(e) => {
 			e.preventDefault();
-			void load(location);
+			if (!path(location)) void load(location);
 		}}
 	>
-		<TextField
-			label={t('filemanager.path')}
-			bind:value={location}
-			validate={path}
-			testid="filemanager-path"
-		/><button class="btn btn-sm" disabled={busy || !!path(location)}
-			>{t('filemanager.go')}</button
-		>
-	</form>
-	<div class="flex flex-wrap gap-2 my-3">
-		<button
-			class="btn btn-sm"
-			disabled={busy || !listing || listing.path === '/'}
-			onclick={() => load(listing?.parent ?? '/')}>{t('filemanager.parent')}</button
-		><button class="btn btn-sm" disabled={busy} onclick={() => load(listing?.path ?? '/')}
-			>{t('filemanager.refresh')}</button
-		><button
-			class="btn btn-sm"
-			data-testid="filemanager-mkdir"
-			disabled={busy || !canWrite || !listing?.writable}
-			onclick={() => openDialog('mkdir')}>{t('filemanager.mkdir')}</button
-		>
-	</div>
-	<div class="flex gap-2 flex-wrap my-3">
-		<button
-			class="btn btn-sm"
-			disabled={busy || !canWrite || !listing?.writable}
-			onclick={() => openDialog('newfile')}
-			data-testid="filemanager-newfile">{t('filemanager.newfile')}</button
-		><button
-			class="btn btn-sm"
-			disabled={busy || !canWrite || !selectedNames.length}
-			onclick={() => openDialog('batch')}
-			data-testid="filemanager-batch">{t('filemanager.batch')}</button
-		><button
-			class="btn btn-sm"
-			disabled={busy}
-			onclick={() => (selectedNames = rows.filter((e) => e.writable).map((e) => e.name))}
-			>{t('filemanager.select_all')}</button
-		><button
-			class="btn btn-sm"
-			disabled={busy}
-			onclick={() =>
-				(selectedNames = rows
-					.filter((e) => e.writable && !selectedNames.includes(e.name))
-					.map((e) => e.name))}>{t('filemanager.invert')}</button
-		>
-	</div>
-	<div class="flex gap-3">
-		<Select
-			label={t('filemanager.sort')}
-			bind:value={sort}
-			options={['name', 'size', 'modified'].map((value) => ({
-				value,
-				label: t(`filemanager.column.${value}`),
-			}))}
-		/><label class="flex gap-2 items-center"
-			><input type="checkbox" class="checkbox" bind:checked={descending} />{t(
-				'filemanager.descending',
-			)}</label
-		>
-	</div>
-	<label class="flex gap-2 items-center my-3"
-		><input class="checkbox" type="checkbox" bind:checked={prefs.hidden} />{t(
-			'filemanager.hidden',
-		)}</label
-	>
-	<p role="status" aria-live="polite" data-testid="filemanager-progress">{progress}</p>
-	{#if busy}<button
-			class="btn btn-sm"
-			onclick={() => {
-				cancelled = true;
-			}}>{t('filemanager.cancel')}</button
-		>{/if}
-	{#if copyBusy}<button class="btn btn-sm" onclick={() => api.copyCancel(copyId)}
-			>{t('filemanager.cancel_copy')}</button
-		>{/if}
-	{#if listing}<p data-testid="filemanager-ready">{listing.path}</p>
-		<ResizePanel bind:height={prefs.height} label={t('filemanager.browser_height')}>
-			<!-- Scrollable table: focusable so keyboard users can scroll it. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				role="region"
-				aria-label={t('ui.table.region')}
-				tabindex="0"
-				class="overflow-x-auto"
+		<div class="min-w-0 flex-1 basis-56">
+			<TextField
+				label={t('filemanager.path')}
+				bind:value={location}
+				validate={path}
+				autocomplete="off"
+				testid="filemanager-path"
+			/>
+		</div>
+		<div class="flex gap-2 pb-2">
+			<Button
+				type="submit"
+				icon={FolderOpen}
+				disabled={busy || !!path(location)}
+				testid="filemanager-open">{t('filemanager.go')}</Button
 			>
-				<table class="table" data-testid="filemanager-table">
-					<caption class="sr-only">{t('filemanager.files')}</caption><thead
-						><tr
-							><th scope="col">{t('filemanager.selection')}</th><ResizeHeader
-								bind:width={prefs.nameWidth}
-								label={t('filemanager.name_width')}
-								>{t('filemanager.column.name')}</ResizeHeader
-							><th scope="col">{t('filemanager.column.type')}</th><ResizeHeader
-								bind:width={prefs.sizeWidth}
-								label={t('filemanager.size_width')}
-								>{t('filemanager.column.size')}</ResizeHeader
-							>{#each ['modified', 'mode', 'actions'] as column (column)}<th
-									scope="col">{t(`filemanager.column.${column}`)}</th
-								>{/each}</tr
-						></thead
-					><tbody>
-						{#each rows as entry (entry.name)}<tr
-								data-testid={`filemanager-row-${entry.name}`}
-								><td
-									><input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										aria-label={t('filemanager.select_entry', {
-											name: entry.name,
-										})}
-										value={entry.name}
-										bind:group={selectedNames}
-										disabled={busy || !canWrite || !entry.writable}
-									/></td
-								><th scope="row"
-									>{#if entry.directory}<button
-											class="link"
-											disabled={busy || !entry.readable}
-											onclick={() =>
-												load(join(listing?.path ?? '/', entry.name))}
-											>{entry.name}</button
-										>{:else}{entry.name}{/if}</th
-								><td>{t(`filemanager.type.${entry.type}`)}</td><td
-									>{entry.type === 'file' ? formatBytes(entry.size) : '—'}</td
-								><td>{date(entry.mtime)}</td><td><code>{mode(entry.mode)}</code></td
-								><td
-									><div class="flex gap-2 flex-wrap">
-										<button
-											class="btn btn-xs"
-											disabled={busy ||
-												entry.directory ||
-												!entry.readable ||
-												entry.size > 1048576}
-											onclick={(e) =>
-												onedit(
-													join(listing?.path ?? '/', entry.name),
-													e.altKey,
-												)}>{t('filemanager.edit')}</button
-										><button
-											class="btn btn-xs"
-											disabled={busy ||
-												!canWrite ||
-												!entry.writable ||
-												entry.type === 'link'}
-											onclick={() => openDialog('properties', entry)}
-											>{t('filemanager.properties')}</button
-										><button
-											class="btn btn-xs"
-											disabled={busy ||
-												copyBusy ||
-												!canWrite ||
-												!entry.writable ||
-												!listing?.writable}
-											onclick={() => openDialog('duplicate', entry)}
-											>{t('filemanager.duplicate')}</button
-										>
-										{#if !entry.directory}<button
-												class="btn btn-xs"
-												disabled={busy || !entry.readable}
-												onclick={() => download(entry)}
-												>{t('filemanager.download')}</button
-											>{/if}<button
-											class="btn btn-xs"
-											disabled={busy || !canWrite || !entry.writable}
-											onclick={() => openDialog('rename', entry)}
-											>{t('filemanager.rename')}</button
-										><button
-											class="btn btn-xs"
-											disabled={busy || !canWrite || !entry.writable}
-											onclick={() => openDialog('remove', entry)}
-											>{t('filemanager.remove')}</button
-										>
-									</div></td
-								></tr
-							>{/each}
-					</tbody>
-				</table>
-			</div>
-		</ResizePanel>
-		<div class="flex gap-2 my-3">
-			<button
-				class="btn btn-sm"
-				disabled={busy || !cursors.length}
-				onclick={() => {
-					const previous = cursors.pop() ?? '';
-					void load(listing?.path ?? '/', previous);
-				}}>{t('filemanager.previous_entries')}</button
-			><button
-				class="btn btn-sm"
-				disabled={busy || !listing.next}
-				onclick={() => {
-					if (listing?.next) {
-						cursors.push(currentCursor);
-						void load(listing.path, listing.next);
-					}
-				}}>{t('filemanager.next_entries')}</button
+			<Button
+				icon={CornerLeftUp}
+				disabled={busy || !listing || listing.path === '/'}
+				onclick={() => load(listing?.parent ?? '/')}
+				testid="filemanager-parent">{t('filemanager.parent')}</Button
 			>
 		</div>
-		{#if !rows.length}<p>{t('filemanager.empty')}</p>{/if}{#if listing.truncated}<p
-				role="status"
-			>
-				{t('filemanager.truncated')}
-			</p>{/if}
+	</form>
+	{#if listing}
+		{#if canWrite && !listing.writable}
+			<Alert testid="filemanager-protected">{t('filemanager.protected')}</Alert>
+		{/if}
+		<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+			<div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+				<div class="w-52">
+					<Select
+						label={t('filemanager.sort')}
+						bind:value={sort}
+						options={SORTS.map((value) => ({
+							value,
+							label: t(`filemanager.sort.${value}`),
+						}))}
+						testid="filemanager-sort"
+					/>
+				</div>
+				<div class="pb-2">
+					<Toggle label={t('filemanager.hidden')} bind:checked={prefs.hidden} />
+				</div>
+			</div>
+			{#if selectable.length}
+				<div class="flex flex-wrap gap-2 pb-2">
+					<Button
+						kind="ghost"
+						disabled={busy}
+						onclick={() =>
+							(selected =
+								chosen.length === selectable.length
+									? []
+									: selectable.map((e) => e.name))}
+						>{t(
+							chosen.length === selectable.length
+								? 'filemanager.select_none'
+								: 'filemanager.select_all',
+						)}</Button
+					>
+					<Button
+						kind="ghost"
+						disabled={busy}
+						onclick={() =>
+							(selected = selectable
+								.filter((e) => !selected.includes(e.name))
+								.map((e) => e.name))}>{t('filemanager.invert')}</Button
+					>
+					<Button
+						kind="ghost-danger"
+						icon={Trash2}
+						disabled={busy || !chosen.length}
+						onclick={() => dialog?.ask('remove', chosen)}
+						testid="filemanager-batch">{t('filemanager.batch')}</Button
+					>
+				</div>
+			{/if}
+		</div>
+		{#if wide.current}
+			<div>
+				<ResizePanel bind:height={prefs.height} label={t('filemanager.browser_height')}>
+					{@render table()}
+				</ResizePanel>
+			</div>
+		{:else}
+			{@render table()}
+		{/if}
+		{#if previous.length || listing.next || lastPart}
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					icon={ChevronLeft}
+					disabled={busy || (!at && !previous.length)}
+					onclick={() => turn(-1)}>{t('filemanager.previous_entries')}</Button
+				>
+				<Button
+					icon={ChevronRight}
+					disabled={busy || (at === lastPart && !listing.next)}
+					onclick={() => turn(1)}>{t('filemanager.next_entries')}</Button
+				>
+				<span class="text-base-content/70 text-sm">{t('filemanager.paged')}</span>
+			</div>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
-<Section title={t('filemanager.upload')} description={t('filemanager.upload_help')}>
-	<div
-		role="region"
-		aria-label={t('filemanager.drop')}
-		ondragover={(e) => e.preventDefault()}
-		ondrop={(e) => {
-			e.preventDefault();
-			if (canWrite && !busy) selection = Array.from(e.dataTransfer?.files ?? []);
-		}}
-		class="border border-dashed border-base-300 rounded-box p-3"
-	>
-		<p>{t('filemanager.drop')}</p>
-		<label class="block my-3"
-			><span class="label text-base-content">{t('filemanager.choose')}</span><input
-				bind:this={picker}
-				class="file-input w-full"
-				type="file"
-				multiple
-				disabled={busy || !canWrite || !listing?.writable}
-				data-testid="filemanager-files"
-				onchange={(e) => {
-					selection = Array.from(e.currentTarget.files ?? []);
-				}}
-			/></label
-		>
-	</div>
-	<p>{selection.map((f) => f.name).join(', ')}</p>
-	<Select
-		label={t('filemanager.new_mode')}
-		bind:value={newMode}
-		readonly={busy || !canWrite}
-		options={['', '600', '644', '755'].map((value) => ({
-			value,
-			label: t(`filemanager.permissions.${value || 'preserve'}`),
-		}))}
-	/>
-	<label class="flex gap-2 items-center my-3"
-		><input
-			class="checkbox"
-			type="checkbox"
-			disabled={busy || !canWrite}
-			bind:checked={replace}
-			data-testid="filemanager-replace"
-		/>{t('filemanager.replace')}</label
-	>
-	<button
-		class="btn btn-sm"
-		disabled={busy || !canWrite || !listing?.writable || !selection.length}
-		data-testid="filemanager-upload"
-		onclick={upload}>{t('filemanager.upload')}</button
-	>
-</Section>
-<Modal
-	open={dialog !== null}
-	onclose={() => {
-		if (!busy) dialog = null;
-	}}
-	title={dialog ? t(`filemanager.${dialog}`) : ''}
->
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if dialog === 'remove' || dialog === 'batch'}<p>
-			{t('filemanager.remove_help', {
-				name: dialog === 'batch' ? selectedNames.join(', ') : (selected?.name ?? ''),
-			})}
-		</p>
-		<label class="flex gap-2 my-3"
-			><input class="checkbox" type="checkbox" bind:checked={confirm} />{t(
-				'filemanager.confirm_remove',
-			)}</label
-		>
-	{:else if dialog === 'properties'}<TextField
-			label={t('filemanager.permissions')}
-			bind:value={propMode}
-			testid="filemanager-prop-mode"
-		/><TextField
-			label={t('filemanager.uid')}
-			bind:value={uid}
-			testid="filemanager-prop-uid"
-		/><TextField label={t('filemanager.gid')} bind:value={gid} testid="filemanager-prop-gid" />
-		<p>{accounts.users.map((v) => v.name + ': ' + v.id).join(', ')}</p>
-		<p>{accounts.groups.map((v) => v.name + ': ' + v.id).join(', ')}</p>{:else}<TextField
-			label={t('filemanager.new_name')}
-			bind:value={newName}
-			validate={name}
-			testid="filemanager-new-name"
+
+{#if canWrite}
+	{#if listing}<UploadDialog
+			bind:open={uploading}
+			{api}
+			{listing}
+			{transfer}
+			onuploaded={reload}
 		/>{/if}
-	{#snippet actions()}<button
-			class="btn"
-			disabled={busy}
-			onclick={() => {
-				dialog = null;
-			}}>{t('filemanager.cancel')}</button
-		><button
-			class="btn btn-primary"
-			data-testid="filemanager-confirm"
-			disabled={busy || !canWrite || validDialog()}
-			onclick={mutate}>{t('filemanager.confirm')}</button
-		>{/snippet}
-</Modal>
+	<EntryDialog
+		bind:this={dialog}
+		{api}
+		{listing}
+		{transfer}
+		onchanged={reload}
+		oncopied={copied}
+	/>
+{/if}
+
+<TransferDialog {transfer} />

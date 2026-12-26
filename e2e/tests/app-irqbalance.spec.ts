@@ -8,6 +8,7 @@ import type { Status } from '../../apps/nuci-app-irqbalance/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 function ssh(script: string) {
@@ -33,7 +34,7 @@ test('irqbalance: staged native settings, real CPU/IRQ exclusions and affinity c
 	const status = () => rpc.client.call<Status>('nuci.irqbalance', 'status'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-irqbalance-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.irqbalance');
 	expect(initial.cpus).toEqual([0, 1]);
 	expect(initial.rows.find((r) => r.id === 46)?.name).toContain('virtio0');
 	expect(initial.rows.find((r) => r.id === 47)?.name).toContain('virtio1');
@@ -44,7 +45,7 @@ test('irqbalance: staged native settings, real CPU/IRQ exclusions and affinity c
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('irqbalance-ready')).toBeVisible();
+		await expect(page.getByTestId('irqbalance-running')).toBeVisible();
 	}
 	const affinity = async (id: number) => (await status()).rows.find((r) => r.id === id)?.affinity;
 	try {
@@ -53,8 +54,8 @@ test('irqbalance: staged native settings, real CPU/IRQ exclusions and affinity c
 		);
 		const before = await rpc.uci.getAll('irqbalance');
 		await login(page, 'services/irqbalance');
-		await expect(page.getByTestId('irqbalance-ready')).toBeVisible();
-		await expect(page.getByTestId('irqbalance-snapshot')).toHaveValue(/CPU1/);
+		await expect(page.getByTestId('irqbalance-running')).toBeVisible();
+		await expect(page.getByTestId('irqbalance-snapshot')).toContainText('CPU1');
 		await expect(page.getByTestId('irqbalance-row-46')).toContainText('virtio0');
 		await expect(page.getByTestId('irqbalance-start')).toBeDisabled();
 		await page.getByTestId('irqbalance-enabled').check();
@@ -96,6 +97,8 @@ test('irqbalance: staged native settings, real CPU/IRQ exclusions and affinity c
 		await apply();
 		await expect.poll(async () => (await status()).pid).not.toBe(firstPid);
 		await expect.poll(() => affinity(47), { timeout: slow(20000) }).toBe('0');
+		// The page offers one of enable / disable: start from a known state.
+		await run('disable');
 		await page.getByTestId('irqbalance-enable').click();
 		await expect.poll(async () => (await status()).boot).toBe(true);
 		await page.getByTestId('irqbalance-disable').click();
@@ -119,7 +122,7 @@ appChecks({
 	id: 'irqbalance',
 	route: 'services/irqbalance',
 	username: 'nucivirqbal',
-	ready: 'irqbalance-ready',
+	ready: 'irqbalance-running',
 	readonlyControls: [
 		'irqbalance-start',
 		'irqbalance-stop',

@@ -119,6 +119,24 @@ describe('staging', () => {
 		expect(() => model.add('wireless', 'wifi iface')).toThrow();
 	});
 
+	it('keeps the place of a new section that is moved before it is saved', () => {
+		const a = model.add('network', 'interface', undefined, { proto: 'none' });
+		const b = model.add('network', 'interface', undefined, { proto: 'dhcp' });
+		const old = model
+			.sections('network')
+			.map((s) => s['.name'])
+			.filter((n) => n !== a && n !== b);
+		// New sections go to the end by themselves, in the order shown.
+		model.order('network', [...old, b, a]);
+		expect(model.changes('network').map((c) => c.kind)).toEqual(['add', 'add']);
+		model.order('network', [a, ...old, b]);
+		expect(model.changes('network').at(-1)).toEqual({
+			kind: 'order',
+			config: 'network',
+			sections: [a, ...old, b],
+		});
+	});
+
 	it('rejects invalid option names and unknown sections', () => {
 		expect(() => model.set('network', 'lan', '.type', 'x')).toThrow();
 		expect(() => model.set('network', 'nope', 'proto', 'x')).toThrow();
@@ -157,6 +175,49 @@ describe('save', () => {
 		expect(model.get('system', '@system[0]', 'hostname')).toBe('router');
 		expect(model.pendingCount).toBeGreaterThan(0);
 		expect(model.pending.system).toBeDefined();
+	});
+
+	it('keeps edits made while it runs', async () => {
+		const anon = model.add('network', 'route', undefined, { target: '10.0.0.0/8' });
+		const draft = model.add('network', 'rule', undefined, {}, { draft: true });
+		model.set('system', '@system[0]', 'hostname', 'one');
+		const saving = model.save();
+		model.set('system', '@system[0]', 'hostname', 'two');
+		model.set('network', anon, 'interface', 'lan');
+		model.confirmDraft('network', draft);
+		await saving;
+
+		expect(model.changes()).toMatchObject([
+			{ kind: 'set', section: 'cfg000001', option: 'interface', to: 'lan' },
+			{ kind: 'add', config: 'network', type: 'rule' },
+			{ kind: 'set', config: 'system', option: 'hostname', from: 'one', to: 'two' },
+		]);
+		await model.save();
+		expect(model.dirty).toBe(false);
+		expect(model.sections('network', 'route')).toHaveLength(1);
+	});
+
+	it('adds nothing twice when it is repeated after a failure', async () => {
+		model.set('system', '@system[0]', 'hostname', 'router');
+		model.add('network', 'route', undefined, { target: '10.0.0.0/8' });
+		model.set('network', 'lan', 'ipaddr', '192.168.2.1');
+		const set = rpcd.set.bind(rpcd);
+		rpcd.set = async (config, section, values) => {
+			if (config === 'network') throw new Error('refused');
+			return set(config, section, values);
+		};
+		await expect(model.save()).rejects.toThrow('refused');
+		// `system` is saved, `network` is still to be saved, in full.
+		expect(model.changes().map((c) => [c.config, c.kind])).toEqual([
+			['network', 'set'],
+			['network', 'add'],
+		]);
+		expect(model.pending.system).toBeDefined();
+
+		rpcd.set = set;
+		await model.save();
+		expect(model.dirty).toBe(false);
+		expect(model.sections('network', 'route')).toHaveLength(1);
 	});
 
 	it('revertPending discards the session delta', async () => {

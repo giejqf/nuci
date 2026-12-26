@@ -53,6 +53,8 @@ test('data: a past period by its start date; anything else is rejected', () => {
 	eq([ d.period, d.clients, d.protocols ], [ '2026-09-01', [], [] ]);
 	eq(data(ctx({}), '2026-09-01; reboot'), 2);
 	eq(data(ctx({}), '-c commit'), 2);
+	eq(data(ctx({}), '2026-09-01\n'), 2);
+	eq(data(ctx({}), '2026-09-01\n-c'), 2);
 });
 
 test('periods: newest first, junk dropped', () => {

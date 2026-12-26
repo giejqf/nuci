@@ -20,7 +20,9 @@
 	aria-label={label}
 >
 	<div class="text-base-content/70 text-sm max-sm:min-h-10">{label}</div>
-	<div class="mt-1 text-2xl leading-tight font-medium tabular-nums sm:mt-2 sm:text-3xl">
+	<div
+		class="mt-1 text-2xl leading-tight font-medium break-keep tabular-nums sm:mt-2 sm:text-3xl"
+	>
 		{value}
 	</div>
 	{#if pct !== null}

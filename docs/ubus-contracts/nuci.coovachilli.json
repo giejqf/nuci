@@ -1,8 +1,8 @@
 {
 	"object": "nuci.coovachilli",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -26,9 +26,9 @@
 			},
 			"status": 0,
 			"result": {
-				"running": false,
-				"boot": false,
-				"config_valid": true,
+				"running": true,
+				"boot": true,
+				"config_valid": false,
 				"instances": [
 					{
 						"id": "cfg011cfa",
@@ -36,11 +36,25 @@
 						"disabled": true,
 						"clients": [],
 						"truncated": false
+					},
+					{
+						"id": "guest",
+						"running": true,
+						"disabled": false,
+						"clients": [],
+						"truncated": false
+					},
+					{
+						"id": "conference_hotspot_second_floor",
+						"running": false,
+						"disabled": false,
+						"clients": [],
+						"truncated": false
 					}
 				],
 				"job": {
 					"running": false,
-					"rc": 0
+					"rc": null
 				}
 			}
 		},

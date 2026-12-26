@@ -1,22 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export interface WeechatInstanceStatus {
-	name: string;
-	running: boolean;
-	pid: number | null;
-}
+import type { ServiceAction } from '@nuci/ui';
 
 export interface WeechatJob {
-	name: string;
-	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	name?: string;
+	running?: boolean;
+	rc?: number | null;
 }
 
-export interface WeechatCertInfo {
+export interface WeechatCert {
 	path: string;
+	/** Under /etc/weechat/tls, where NuCI can create it. */
 	managed: boolean;
 	exists: boolean;
 	has_cert: boolean;
@@ -30,37 +24,24 @@ export interface WeechatStatus {
 	running: boolean;
 	version: string;
 	has_generator: boolean;
-	cert: WeechatCertInfo;
-	instances: WeechatInstanceStatus[];
+	cert: WeechatCert;
+	instances: { name: string; running: boolean; pid: number | null }[];
 	job: WeechatJob;
 }
 
-export type WeechatAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
-export function getStatus(host: HostContext): Promise<WeechatStatus> {
-	return host.call<WeechatStatus>('nuci.weechat', 'status');
-}
-
-export function getCertStatus(host: HostContext, path: string): Promise<WeechatCertInfo> {
-	return host.call<WeechatCertInfo>('nuci.weechat', 'cert_status', { path });
-}
-
-export function generateCert(
-	host: HostContext,
-	cn: string,
-	san: string,
-	path: string,
-): Promise<{ ok: boolean; path?: string; error?: string; cert?: WeechatCertInfo }> {
-	return host.call<{ ok: boolean; path?: string; error?: string; cert?: WeechatCertInfo }>(
-		'nuci.weechat',
-		'generate_cert',
-		{ cn, san, path },
-	);
-}
-
-export function runService(
-	host: HostContext,
-	action: WeechatAction,
-): Promise<{ name: string; running: boolean }> {
-	return host.call<{ name: string; running: boolean }>('nuci.weechat', 'service', { action });
-}
+export const weechatApi = (host: HostContext) => ({
+	status: () => host.call<WeechatStatus>('nuci.weechat', 'status'),
+	cert: (path: string) => host.call<WeechatCert>('nuci.weechat', 'cert_status', { path }),
+	generate: (cn: string, san: string, path: string) =>
+		host.call<{ ok: boolean; path: string; cert: WeechatCert }>(
+			'nuci.weechat',
+			'generate_cert',
+			{
+				cn,
+				san,
+				path,
+			},
+		),
+	service: (action: ServiceAction) =>
+		host.call<WeechatJob>('nuci.weechat', 'service', { action }),
+});

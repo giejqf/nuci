@@ -8,6 +8,7 @@ import {
 	memoryChart,
 	mountName,
 	pingChart,
+	plotted,
 	trafficChart,
 } from './graphs';
 
@@ -126,5 +127,30 @@ describe('other charts', () => {
 		expect(mountName('root')).toBe('/');
 		expect(mountName('tmp')).toBe('/tmp');
 		expect(mountName('sys-firmware-efi-efivars')).toBe('/sys/firmware/efi/efivars');
+	});
+});
+
+describe('plotted', () => {
+	const mem = (values: (number | null)[]) =>
+		memoryChart(data('memory', '', [row('memory', 'used', values)]), tr);
+
+	it('draws bytes in the unit of the largest value', () => {
+		const p = plotted(mem([512 * 1024 ** 2, null, 100 * 1024 ** 2]));
+		expect(p.prefix).toBe('M');
+		expect(p.series[0]!.values).toEqual([512, null, 100]);
+		expect(100 * p.divisor).toBe(100 * 1024 ** 2);
+		expect(plotted(mem([0, null, 1000])).prefix).toBe('');
+		expect(plotted(mem([1024 ** 3, 1, 1])).prefix).toBe('G');
+	});
+
+	it('draws rates in bits and leaves other units alone', () => {
+		const rate = trafficChart(
+			data('interface', 'eth0', [row('if_octets', '', [125, null, 0], 'rx')]),
+			tr,
+			false,
+		);
+		expect(plotted(rate).series[0]!.values).toEqual([1000, null, 0]);
+		const load = loadChart(data('load', '', [row('load', '', [1, 2, 3], 'shortterm')]), tr);
+		expect(plotted(load).series).toBe(load.series);
 	});
 });

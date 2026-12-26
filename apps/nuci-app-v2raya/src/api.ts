@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface V2rayaInstanceStatus {
 	name: string;
@@ -10,9 +11,9 @@ export interface V2rayaInstanceStatus {
 export interface V2rayaJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
+	started?: number | null;
+	finished?: number | null;
 }
 
 export interface V2rayaStatus {
@@ -28,8 +29,6 @@ export interface V2rayaLog {
 	content: string;
 }
 
-export type V2rayaAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
 export function getStatus(host: HostContext): Promise<V2rayaStatus> {
 	return host.call<V2rayaStatus>('nuci.v2raya', 'status');
 }
@@ -40,7 +39,7 @@ export function getLog(host: HostContext): Promise<V2rayaLog> {
 
 export function runService(
 	host: HostContext,
-	action: V2rayaAction,
+	action: ServiceAction,
 ): Promise<{ name: string; running: boolean }> {
 	return host.call<{ name: string; running: boolean }>('nuci.v2raya', 'service', { action });
 }

@@ -51,7 +51,7 @@ test('OpenConnect VPN: staged settings, hashed ocpasswd user, live ocserv listen
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('ocserv-ready')).toBeVisible();
+		await expect(page.getByTestId('ocserv-running')).toBeVisible();
 	}
 
 	try {
@@ -66,32 +66,41 @@ uci commit ocserv
 `);
 
 		await login(page, 'services/ocserv');
-		await expect(page.getByTestId('ocserv-ready')).toBeVisible();
+		await expect(page.getByTestId('ocserv-running')).toBeVisible();
 
 		// Stage general settings, DNS server, and route.
 		await page.getByTestId('ocserv-port').fill('4444');
 		await page.getByTestId('ocserv-max-clients').fill('12');
 		await page.getByTestId('ocserv-dpd').fill('90');
-		await page.getByTestId('ocserv-ipaddr').fill('192.168.120.1');
+		await page.getByRole('tab', { name: 'Addresses and routes', exact: true }).click();
+		await page.getByTestId('ocserv-ipaddr').fill('192.168.120.0');
+		await page.getByTestId('ocserv-netmask').fill('255.0.255.0');
+		await expect(page.getByText('Enter a netmask such as 255.255.255.0.')).toBeVisible();
 		await page.getByTestId('ocserv-netmask').fill('255.255.255.0');
-		await page.getByTestId('ocserv-dns-input').fill('1.1.1.1');
 		await page.getByTestId('ocserv-dns-add').click();
-		await expect(page.getByTestId('ocserv-dns-table')).toContainText('1.1.1.1');
+		await page.getByTestId('ocserv-dns-ip').fill('1.1.1.1');
+		await page.getByTestId('ocserv-dns-done').click();
+		await expect(page.getByTestId('ocserv-dns')).toContainText('1.1.1.1');
 
+		await page.getByTestId('ocserv-routes-add').click();
 		await page.getByTestId('ocserv-route-ip').fill('10.10.0.0');
 		await page.getByTestId('ocserv-route-mask').fill('255.255.0.0');
-		await page.getByTestId('ocserv-route-add').click();
-		await expect(page.getByTestId('ocserv-routes-table')).toContainText('10.10.0.0');
+		await page.getByTestId('ocserv-routes-done').click();
+		await expect(page.getByTestId('ocserv-routes')).toContainText('10.10.0.0');
 
 		// Add a user whose plaintext password is hashed via ocpasswd RPC before staging.
-		await page.getByRole('tab', { name: 'Users & Sessions', exact: true }).click();
-		await page.getByTestId('ocserv-user-name').fill('alice');
+		await page.getByRole('tab', { name: 'Accounts and sessions', exact: true }).click();
+		await page.getByTestId('ocserv-users-add').click();
+		await page.getByTestId('ocserv-user-name').fill('-alice');
 		await page.getByTestId('ocserv-user-group').fill('staff');
 		await page.getByTestId('ocserv-user-password').fill('s3cr3t-ocserv-pw');
-		await page.getByTestId('ocserv-user-add').click();
-		await expect(page.getByTestId('ocserv-users-table')).toContainText('alice');
-		await expect(page.getByTestId('ocserv-users-table')).toContainText('staff');
-		await expect(page.getByTestId('ocserv-users-table')).toContainText('Hashed password set');
+		await page.getByTestId('ocserv-users-done').click();
+		await expect(page.getByTestId('ocserv-users-editor').getByRole('alert')).toBeVisible();
+		await page.getByTestId('ocserv-user-name').fill('alice');
+		await page.getByTestId('ocserv-users-done').click();
+		const account = page.getByTestId('ocserv-users').locator('tr', { hasText: 'alice' });
+		await expect(account).toContainText('staff');
+		await expect(account).toContainText('Set');
 
 		await apply();
 
@@ -109,6 +118,7 @@ uci commit ocserv
 [ "$(uci get ocserv.config.nuci_unknown)" = "preserved" ]
 grep -q '^tcp-port = 4444$' /var/etc/ocserv.conf
 grep -q '^max-clients = 12$' /var/etc/ocserv.conf
+grep -q '^ipv4-network = 192.168.120.0$' /var/etc/ocserv.conf
 grep -q '^dns = 1.1.1.1$' /var/etc/ocserv.conf
 grep -q '^route = 10.10.0.0/255.255.0.0$' /var/etc/ocserv.conf
 grep -qE '^alice:staff:\\$[0-9a-zA-Z]+\\$' /var/etc/ocpasswd
@@ -130,8 +140,10 @@ exit 1
 		expect(verify).toContain('LISTEN_OK');
 
 		// CA Certificate tab shows public PEM.
-		await page.getByRole('tab', { name: 'CA Certificate', exact: true }).click();
-		await expect(page.getByTestId('ocserv-ca-pem')).toHaveValue(/-----BEGIN CERTIFICATE-----/);
+		await page.getByRole('tab', { name: 'CA certificate', exact: true }).click();
+		await expect(page.getByTestId('ocserv-ca-pem')).toContainText(
+			'-----BEGIN CERTIFICATE-----',
+		);
 
 		// Template tab loads, saves, and preserves mode 600.
 		await page.getByRole('tab', { name: 'Template', exact: true }).click();
@@ -148,6 +160,13 @@ ls -l /etc/ocserv/ocserv.conf.template | grep -q '^-rw-------'
 echo "TMPL_OK"
 `);
 		expect(tmplCheck).toContain('TMPL_OK');
+
+		// A reload reaches the running server without restarting it.
+		const pid = (await status()).pid;
+		await page.getByTestId('ocserv-reload').click();
+		await waitJob();
+		expect((await status()).pid).toBe(pid);
+		await ssh('logread -e ocserv | tail -n 5 | grep -q "main: reloading configuration"');
 
 		// Boot enable/disable and stop controls.
 		await page.getByTestId('ocserv-disable').click();
@@ -177,7 +196,7 @@ appChecks({
 	id: 'ocserv',
 	route: 'services/ocserv',
 	username: 'nuciocservview',
-	ready: 'ocserv-ready',
+	ready: 'ocserv-running',
 	control: { object: 'nuci.ocserv', method: 'service', args: { action: 'restart' } },
 	config: { name: 'ocserv', section: 'config', option: 'dpd', value: '120' },
 });

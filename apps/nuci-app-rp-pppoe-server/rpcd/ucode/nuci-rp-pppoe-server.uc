@@ -15,8 +15,8 @@ return {
 			call: () => status({ uci: cursor(), ubus: bus })
 		},
 		service: {
-			args: { target: 'server', action: 'start' },
-			call: (args) => service(null, args.target, args.action)
+			args: { action: 'start' },
+			call: (args) => service(null, args.action)
 		}
 	})
 };

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createSocket } from 'node:dgram';
+import type { AddressInfo } from 'node:net';
 import { dnsAnswer } from './doh-stub';
 
-/** A local upstream resolver so DNS-blocker tests never use public DNS. */
+/**
+ * A local upstream resolver so DNS-blocker tests never use public DNS. It listens
+ * on a free port of the host, so labs next to each other do not clash.
+ */
 export async function startDnsStub(
-	port: number,
 	records: Record<string, string>,
-): Promise<{ close(): Promise<void> }> {
+): Promise<{ port: number; close(): Promise<void> }> {
 	const socket = createSocket('udp4');
 	socket.on('message', (query, peer) => {
 		const answer = dnsAnswer(query, records);
@@ -14,7 +17,10 @@ export async function startDnsStub(
 	});
 	await new Promise<void>((resolve, reject) => {
 		socket.once('error', reject);
-		socket.bind(port, '0.0.0.0', resolve);
+		socket.bind(0, '0.0.0.0', resolve);
 	});
-	return { close: () => new Promise((resolve) => socket.close(resolve)) };
+	return {
+		port: (socket.address() as AddressInfo).port,
+		close: () => new Promise((resolve) => socket.close(resolve)),
+	};
 }

@@ -144,7 +144,10 @@ uhttpd compiles handlers in **template mode** (wrap the code in `{% %}`);
 every stream ends itself before `script_timeout - 5` s (or
 `nuci.main.sse_lifetime`) with an `end` event and the client reconnects; each
 stream holds one `max_requests` slot, so `nuci-base` raises `max_requests` to 6
-and the client keeps one EventSource per visible tab; uhttpd kills the handler
+and lifts uhttpd's limit per address (`max_requests_per_source` 0 when unset),
+the handler refuses a stream with 503 unless two slots stay free for
+`/nuci/probe` and `/nuci/transfer` (that window polls), and the client keeps one
+EventSource per visible tab; uhttpd kills the handler
 when the client disconnects, so it never pins a worker.
 
 **Stock ubus objects we rely on** (verify method lists on the target with
@@ -188,7 +191,7 @@ First-party apps ship their own objects (plugin + lib + ACL inside
 
 | Object (app) | Methods | Backing |
 |--------|---------|---------|
-| `nuci.wireguard` (wireguard) | `status` (no private keys; preshared keys as a flag), `genkey`, `genpsk`, `pubkey` | `wg show all dump`, `wg genkey/genpsk/pubkey` (key on stdin) |
+| `nuci.wireguard` (wireguard) | `status` (no private keys; preshared keys as a flag), `genkey` (with its public key), `genpsk` | `wg show all dump`, `wg genkey/genpsk/pubkey` (key on stdin) |
 | `nuci.ddns` (ddns) | `providers`, `status`, `log`, `update` (job: `/etc/init.d/ddns restart`), `update_status` | `/usr/share/ddns/{default,custom}`, `/var/run/ddns`, `/var/log/ddns` |
 | `nuci.upnp` (upnp) | `status` (procd state, active mappings) | `service list`, miniupnpd lease file |
 | `nuci.sqm` (sqm) | `status` (root qdiscs egress/ingress) | `tc -s qdisc` on the device and `ifb4<dev>` |
@@ -208,13 +211,13 @@ First-party apps ship their own objects (plugin + lib + ACL inside
 | `nuci.antiblock` (antiblock) | `status` (listener, devices, service/job state, statistics, host routes), `service` (job), `report` (bounded log/statistics), `domains`, `write_domains` (dedicated managed lists) | AntiBlock, procd, `/proc/net/route`, `/etc/antiblock`, `/tmp/antiblock` |
 | `nuci.advanced-reboot` (advanced-reboot) | `status` (device, banks, image labels, jobs), `inspect` (bounded image metadata job), `select` (confirmed, guarded bank switch), `reboot`, `poweroff` (confirmed jobs) | known device facts, `/proc/mtd`, U-Boot/system environments, bootconfig/selector bytes, stock flash tools, SquashFS reader |
 | `nuci.adguardhome` (adguardhome) | `status` (procd state and job), `service` (job) | `service list`, `/etc/init.d/adguardhome` |
-| `nuci.adblock-fast` (adblock-fast) | `status` (procd data, jobs), `service` (job, including bounded pause), `check` (validated domain, job) | `service list`, `/etc/init.d/adblock-fast` |
+| `nuci.adblock-fast` (adblock-fast) | `status` (procd data, jobs), `service` (job, including bounded pause), `check` (validated domain, job) | `service list`, `/etc/init.d/adblock-fast`; the `nuci-adblock-fast` service loads or unloads the lists after an apply |
 | `nuci.adblock` (adblock) | `status`, `feeds`, `lists`, `set_list` (allow/block list, then reload), `run` (reload/restart/suspend/resume), `search` (jobs) | `/var/run/adblock/adblock.runtime.json`, `/etc/adblock/*`, `/etc/init.d/adblock` |
 | `nuci.https-dns-proxy` (https-dns-proxy) | `status` (instances from procd, dnsmasq servers), `service` (start/stop/restart/enable/disable, job) | `service list`, uci `dhcp`, `/etc/init.d/https-dns-proxy` |
 | `nuci.wol` (wol) | `interfaces` (Ethernet-type devices), `wake` (MAC, interface, broadcast, SecureOn password) | `/sys/class/net`, `etherwake` |
 | `nuci.frps` (frps) | `status` (procd state and job), `service` (start/stop/restart/enable/disable, job) | `service list`, `/etc/rc.d`, `/etc/init.d/frps` |
 | `nuci.frpc` (frpc) | `status` (procd, proxies from frpc's admin API, log), `service` (job) | `service list`, `http://127.0.0.1:<admin_port>/api/status`, `logread`, `/etc/init.d/frpc` |
-| `nuci.minidlna` (minidlna) | `status` (library counts, players), `rescan` (job: stop, drop the database, start) | minidlna's status page, `/etc/init.d/minidlna` |
+| `nuci.minidlna` (minidlna) | `status` (library counts, players), `rescan` (job: stop, drop the database, start), `service` (job) | minidlna's status page, `/etc/init.d/minidlna` |
 | `nuci.uhttpd` (uhttpd) | `status` (listeners from procd, certificate details, generator), `regenerate` (job) | `service list`, X.509 reader over `/etc/uhttpd.crt`, `/etc/init.d/uhttpd` |
 | `nuci.filebrowser` (filebrowser) | `list`, `stat`, `read`, `upload_begin/chunk/finish/abort`, `mkdir`, `rename`, `remove` | bounded privileged filesystem access and session-owned atomic binary transfers (ADR-0013) |
 | `nuci.filemanager` (filemanager) | shared browser/transfer methods, `accounts`, `edit_begin`, `properties`, `duplicate`, `copy_status`, `copy_cancel` | shared File Browser policy, timed descriptor-checked metadata writes and detached recursive copies (ADR-0014) |
@@ -223,7 +226,7 @@ First-party apps ship their own objects (plugin + lib + ACL inside
 | `nuci.lxc` (lxc) | `status`, `details`, `catalog`, `create`, `action`, `config_get`, `config_set` | native LXC tools, detached catalog and lifecycle jobs, root-only native configuration edits |
 | `nuci.mosquitto` (mosquitto) | `status`, `service` | native Mosquitto 2.0 via thin umask-077 rc.common adapter (ADR-0017 pattern), key-free status and detached service jobs |
 | `nuci.natmap` (natmap) | `status`, `service` | native natmap procd instances, bounded per-PID `/var/run/natmap` JSON mapping reads and detached service jobs |
-| `nuci.nextdns` (nextdns) | `status`, `log`, `service` | native NextDNS procd state, bounded `logread -e nextdns` lines and detached service jobs |
+| `nuci.nextdns` (nextdns) | `status`, `log`, `service` | native NextDNS procd state, bounded `logread -e nextdns` lines and detached service jobs; the `nuci-nextdns` service restarts a running NextDNS after an apply |
 | `nuci.nut` (nut) | `status`, `service` | native NUT 2.8.4 procd state, `/lib/nut` drivers, live `upsc` telemetry and detached server/monitor/cgi jobs |
 | `nuci.ocserv` (ocserv) | `status`, `template`, `write_template`, `service`, `disconnect`, `hash_password` | native ocserv 1.4.1 procd/occtl/ocpasswd, public CA PEM, bounded mode-0600 template editor and detached service jobs |
 | `nuci.olsr` (olsr) | `status`, `info`, `service` | native olsrd/olsrd6 procd state, jsoninfo loopback queries, nameservice hosts lookup and detached per-daemon jobs |
@@ -231,39 +234,40 @@ First-party apps ship their own objects (plugin + lib + ACL inside
 | `nuci.olsr-viz` (olsr-viz) | `graph` | read-only structured parser over loopback `olsrd_txtinfo` `/all` for SVG mesh topology |
 | `nuci.omcproxy` (omcproxy) | `status`, `service` | native omcproxy procd state, active proxy command rules, logical network list and detached service jobs |
 | `nuci.openwisp` (openwisp) | `status`, `service` | native openwisp-config procd state (command-line secrets omitted), network/device lists and detached service jobs |
+| `nuci.openlist` (openlist) | `status` (`allowed`: an administrator exists), `log`, `setup`, `service` | native openlist procd state and data directory; a fresh OpenList lets the first visitor create the administrator, `setup` does that from NuCI; the `nuci-openlist` service restarts a running OpenList after an apply, which the stock reload does not |
 | `nuci.p910nd` (p910nd) | `status`, `service` | native p910nd procd instances, `/dev/lp*` + `/dev/usb/lp*` discovery, interface addresses and detached service jobs |
 | `nuci.pagekitec` (pagekitec) | `status`, `service` | native pagekitec procd state (command-line secrets omitted), sanitized `/tmp/pagekite.status.json` summary and detached service jobs |
-| `nuci.privoxy` (privoxy) | `status`, `log`, `service` | native privoxy 4.0.0 pidfile+`/proc` check, bounded symlink-safe log tail reader and detached service jobs |
+| `nuci.privoxy` (privoxy) | `status`, `log`, `service` | native privoxy 4.0.0 pidfile+`/proc` check, bounded symlink-safe log tail only from `/var/log`, `/tmp` or `/mnt` and detached service jobs |
 | `nuci.qos` (qos) | `status`, `service` | native qos-scripts `/usr/bin/qos-start`/`qos-stop`, DHCP host hints, active `tc qdisc` summary and detached jobs |
 | `nuci.qosify` (qosify) | `status`, `rules`, `write_rules`, `service` | native qosify procd/ubus status/stats/dump (2s timeout, skipped while job runs), symlink-safe `/etc/qosify/00-defaults.conf` editor and detached jobs |
 | `nuci.radicale3` (radicale3) | `status`, `encrypt`, `service` | native radicale3 procd state, `/lib/apk/db/installed` capability detection, direct `/usr/libexec/rpcd/rad3-enc` pipe (no rpcd re-entrancy) and detached jobs |
-| `nuci.rp-pppoe-server` (rp-pppoe-server) | `status`, `service` | native pppoe-server/pppoe-relay procd state, logical network enumeration and detached per-daemon jobs |
+| `nuci.rp-pppoe-server` (rp-pppoe-server) | `status`, `service` | native pppoe-server procd state, logical network enumeration and detached jobs (the feeds have no pppoe-relay) |
 | `nuci.rustdesk-server` (rustdesk-server) | `status`, `log`, `service`, `regenerate_key` | app-owned procd init/wrappers for hbbs/hbbr, public-key-only reader, symlink-safe keypair rotation, bounded `logread` and detached jobs |
 | `nuci.samba4` (samba4) | `status`, `template`, `write_template`, `service` | native samba4-server procd/`smbd -V`, symlink-safe `/etc/samba/smb.conf.template` editor and detached jobs |
 | `nuci.ser2net` (ser2net) | `status`, `service` | native ser2net procd state, `/dev/tty*` and `/sys/class/leds` discovery and detached jobs |
 | `nuci.sfp-info` (sfp-info) | `list` | read-only `ethtool --json -m` scanner over physical `/sys/class/net/*/device` interfaces with SFP/QSFP DOM telemetry |
 | `nuci.smartdns` (smartdns) | `status`, `get_file`, `write_file`, `service` | native smartdns procd/dnsmasq-forward state, allowlisted symlink-safe `/etc/smartdns/*` editors and detached service/updatefiles jobs |
-| `nuci.snmpd` (snmpd) | `status`, `mib`, `service` | native snmpd procd/SSL-variant state, symlink-safe `/usr/share/snmp/mibs` reader and detached service jobs |
-| `nuci.softether` (softether) | `status`, `nic_create`, `nic_delete`, `service` | native `softethervpn5-client` procd state, live `vpncmd` CSV account/session/NIC management and detached service jobs |
+| `nuci.snmpd` (snmpd) | `status`, `mib`, `service` | native snmpd procd/SSL-variant state, symlink-safe `/usr/share/snmp/mibs` reader and detached service jobs; the `nuci-snmpd` service restarts a running snmpd after an apply |
+| `nuci.softether` (softether) | `status`, `account`, `nic_create`, `nic_delete`, `service` | native `softethervpn5-client` procd state, live `vpncmd` CSV account/session/NIC management (one asynchronous run for the whole status) and detached service jobs |
 | `nuci.squid` (squid) | `status`, `get_file`, `write_file`, `service` | native squid procd/`squid -v` capability detection, symlink-safe `/etc/squid/*` editors and detached service jobs |
 | `nuci.sshtunnel` (sshtunnel) | `status`, `generate_key`, `service` | native sshtunnel procd instances, public-key-only `/root/.ssh` discovery, safe ED25519 keygen, `known_hosts` and detached service jobs |
-| `nuci.strongswan-swanctl` (strongswan-swanctl) | `status`, `service` | native swanctl/charon procd state, live `swanmon` VICI JSON telemetry (`version`, `stats`, `list-sas`) and detached service jobs |
-| `nuci.tailscale-community` (tailscale-community) | `status`, `apply_prefs`, `action`, `service` | native tailscaled procd state, `tailscale status --json`/`debug prefs`, validated `tailscale set`/up/down/logout and detached service jobs |
+| `nuci.strongswan-swanctl` (strongswan-swanctl) | `status`, `service` | native swanctl/charon procd state, live `swanmon` VICI JSON telemetry (`version`, `stats`, `list-sas`) and detached service jobs; the `nuci-swanctl` service makes `/var/swanctl` 0700 before the generator writes pre-shared keys there |
+| `nuci.tailscale-community` (tailscale-community) | `status`, `login_url`, `apply_prefs`, `action`, `service` | native tailscaled procd state; every CLI call runs through `/usr/libexec/nuci/tailscale-cli`, which limits its time (rpcd is single-threaded); the sign-in address needs write access; validated `tailscale set`/up/down/logout and detached service jobs |
 | `nuci.tinyproxy` (tinyproxy) | `status`, `service` | native tinyproxy procd state, structured loopback statistics parser (no raw HTML) and detached service jobs |
 | `nuci.tor` (tor) | `status`, `get_custom`, `write_custom`, `service` | native tor/tor-hs procd state, `.onion` hostname discovery, symlink-safe `/etc/tor/torrc_custom` editor and detached jobs |
 | `nuci.transmission` (transmission) | `status`, `service` | native transmission-daemon procd state, web UI/RPC port detection and detached service jobs |
-| `nuci.travelmate` (travelmate) | `status`, `log`, `setup`, `service` | native travelmate procd state, `/tmp/trm_runtime.json`, bounded `logread`, validated uplink setup wizard and detached jobs |
+| `nuci.travelmate` (travelmate) | `status`, `log`, `service` | native travelmate procd state, `/tmp/trm_runtime.json`, bounded `logread` and detached jobs; the page stages the uplink interface itself, native setup would commit network and firewall outside the rollback protocol |
 | `nuci.ttyd` (ttyd) | `status`, `service` | native ttyd procd multi-instance state and detached service jobs |
 | `nuci.udpxy` (udpxy) | `status`, `service` | native udpxy procd multi-instance state and detached service jobs |
 | `nuci.unbound` (unbound) | `status`, `service`, `stats`, `read_file`, `write_file` | native unbound procd state, bounded unbound-control stats/logs, symlink-safe config file editor and detached jobs |
 | `nuci.usteer` (usteer) | `status`, `service` | live usteer ubus local/remote/client/config snapshot, procd state and detached service jobs |
 | `nuci.ustreamer` (ustreamer) | `status`, `service` | native ustreamer version, V4L2 device discovery, procd state and detached service jobs |
 | `nuci.v2raya` (v2raya) | `status`, `log`, `service` | native v2raya procd state, symlink-safe bounded log tail and detached service jobs |
-| `nuci.vnstat2` (vnstat2) | `status`, `graph`, `remove_iface`, `reset_iface`, `service` | native vnstat2 JSON statistics, vnstati base64 PNG graph renderer, DB maintenance and detached jobs |
+| `nuci.vnstat2` (vnstat2) | `status`, `traffic`, `graph`, `remove_iface`, `reset_iface`, `service` | native vnstat2 JSON statistics, vnstati base64 PNG graph renderer, DB maintenance and detached jobs |
 | `nuci.watchcat` (watchcat) | `status`, `service` | native watchcat procd multi-instance state and detached service jobs |
 | `nuci.weechat` (weechat) | `status`, `cert_status`, `generate_cert`, `service` | native weechat-headless procd state, version, key-free TLS cert inspection/EC P-256 generation and detached jobs |
-| `nuci.wifihistory` (wifihistory) | `status`, `poll`, `clear`, `service` | app-owned procd collector (`/etc/init.d/nuci-wifihistory`, `/usr/libexec/nuci/wifihistory-poll`) via `iwinfo` + `/tmp/dhcp.leases`, bounded JSON history store and detached jobs |
-| `nuci.wifischedule` (wifischedule) | `status`, `service` | native `wifischedule` (`/usr/bin/wifi_schedule.sh`), `/etc/crontabs/root` entries, bounded `/var/log/wifi_schedule.log` tail and detached jobs |
+| `nuci.wifihistory` (wifihistory) | `status`, `poll` (job), `clear`, `service` | app-owned procd collector (`/etc/init.d/nuci-wifihistory`, `/usr/libexec/nuci/wifihistory-poll`) via `iwinfo` (served by rpcd, so never called from a method) + `/tmp/dhcp.leases`, newest 500 stations in memory |
+| `nuci.wifischedule` (wifischedule) | `status`, `action` | native `wifischedule` (`/usr/bin/wifi_schedule.sh`), `/etc/crontabs/root` entries, bounded `/var/log/wifi_schedule.log` tail and detached jobs; the `nuci-wifischedule` service writes the cron entries and switches the radios after an apply |
 | `nuci.xfrpc` (xfrpc) | `status`, `service` | native `xfrpc` procd state, version, redacted `/var/etc/xfrpc.ini` preview and detached jobs |
 | `nuci.xinetd` (xinetd) | `status`, `service` | native `xinetd` procd state, `/etc/xinetd.d/*` drop-in inspection and detached jobs |
 
@@ -289,7 +293,12 @@ names and addresses. https-dns-proxy rewrites dnsmasq's `server` list in
 uci while it runs and restores it on stop; frpc's init script writes INI
 (deprecated by frp, still accepted in 0.66); minidlna indexes JPEG pictures
 only; procd keeps a disabled service's reload trigger only from boot (a
-manual `stop` removes it, so an apply no longer starts it). rpcd runs with
+manual `stop` removes it, so an apply no longer starts it). procd also keeps
+a process whose command line did not change: when the init script only
+rewrites a file, an apply does not reach the daemon. The app then needs a
+`nuci-<name>` service that restarts it if it runs (snmpd, NextDNS, OpenList,
+Chrony, fwknopd) or says that a restart is needed (Transmission, csshnpd).
+rpcd runs with
 `-t 30`: a `file exec` call is killed after 30 s, so anything slow runs as a
 job (see ADR-0007 for owut). The probe also checks uhttpd's committed
 listeners (ADR-0002 amendment), so `uhttpd` changes get the rollback
@@ -346,6 +355,9 @@ apps/nuci-app-<id>            first-party apps (UI, manifest, optional rpcd plug
   (`<TextField>`, `<Select>`, `<Toggle>`, `<ListField>`, `<DynamicList>`),
   `<DataTable>`, `<Tabs>`, `<Modal>`, `<Toast>`, `<ApplyBar>`. Fields can bind
   directly to a uci option: `<TextField uci="network.lan.ipaddr" />`.
+  It owns every control (ADR-0018): pages and apps use `<Button>`, `<Badge>`,
+  `<Alert>`, `<Fields>`, `<ServiceControls>` and so on, never raw elements with
+  component classes.
   Icons: `@lucide/svelte` only; no other icon packs.
 - `apps/web` — shell (`<Sidebar>`, `<Topbar>`, theme switch), login, route table,
   v1 pages. Pages are thin: they compose `@nuci/ui` + `@nuci/uci` + `@nuci/rpc`.
@@ -363,7 +375,8 @@ apps/nuci-app-<id>            first-party apps (UI, manifest, optional rpcd plug
 - `@nuci/app-kit` — how first-party apps are built: Svelte 5 + `@nuci/ui`
   bundled into the app (pages stay islands), fields bound to `host.uci`
   through `HostUciStore`, `@nuci/i18n` aliased to the host's translator,
-  toasts forwarded to the host, CSS without preflight/themes, Vite config.
+  toasts forwarded to the host, utilities-only CSS limited to the app's root
+  (component styles and themes come from the host, ADR-0018), Vite config.
   Apps live in `apps/nuci-app-<id>/` and are packaged by `feed/nuci-app.mk`.
 
 ### 3.3 Cross-cutting
@@ -402,7 +415,8 @@ apps/nuci-app-<id>            first-party apps (UI, manifest, optional rpcd plug
 - **Bundle budget:** ≤ 120 KB gzipped for shell + login + Status overview;
   each page chunk ≤ 20 KB gzipped (tightened from 250/80 KB in ADR-0003);
   each first-party app entry ≤ 60 KB gzipped including its own Svelte
-  runtime (ADR-0004). CI fails over budget.
+  runtime, each part it loads later with `import()` ≤ 20 KB (ADR-0004). CI
+  fails over budget.
 - **Request size:** uhttpd-mod-ubus rejects `/ubus` bodies over 64 KiB
   (`UH_UBUS_MAX_POST_SIZE`), and rpcd's `file.read` refuses files ≥ 256 KiB.
   `@nuci/rpc` splits batches below the limit. Backups, restores and firmware
@@ -486,13 +500,26 @@ buildroot, the SDK and the Image Builder. `PKG_RELEASE` must be a plain integer
   `@tailwindcss/vite`. Prefer DaisyUI component classes over custom CSS; custom
   CSS lives in `packages/ui` only.
 - **Icons:** `import { Wifi } from '@lucide/svelte'`. Never inline SVG icons.
+  Size them with `size={14|16|18|28}`, not with classes.
+- **UI drift (ADR-0018):** `pnpm lint` rejects raw controls, component classes,
+  fixed colours, inline styles, field grids without `<Fields>` and direct
+  network access in pages and apps (`tools/eslint/nuci-ui.js`). Missing
+  something? Extend the component in `packages/ui`. A real exception is an
+  inline disable with a reason.
+- **Versions:** an app's feed Makefile, `manifest.json` and `package.json` carry
+  the same version, and live files name only the release in
+  `tools/openwrt-version` (`tools/check-versions.mjs`, part of `pnpm lint`).
 - **Formatting/lint:** Prettier + ESLint (`eslint-plugin-svelte`), `svelte-check`
   must pass. ucode files are checked with `ucode -c` (syntax) in CI.
 - **ucode:** host checks/tests use the router's ucode revision
   (`tools/install-ucode.sh`). 25.12's ucode rejects `export function f() {}`
   without a trailing `;` — declare functions normally and end modules with an
   `export { … };` list. Shared libs live in `rpcd/lib/nuci/*.uc` →
-  `/usr/share/ucode/nuci/` and are imported as `nuci.<name>`.
+  `/usr/share/ucode/nuci/` and are imported as `nuci.<name>`. Every regex
+  literal carries the `s` flag (`tools/ucode-regex.mjs`, run by
+  `tools/check-ucode.sh`): without it ucode matches line by line, so `^...$`
+  accepts text after a newline. Older ucode had the flag the other way round,
+  hence the libucode floor in `feed/rpcd-mod-nuci`.
 - **Commits:** Conventional Commits (`feat(network): ...`, `fix(rpc): ...`,
   `feed: ...`). One logical change per PR.
 - **i18n:** never hard-code user-visible strings in pages; add keys to
@@ -536,14 +563,14 @@ on the router; no reboot needed).
 Scripts live in `tools/qemu/`. All of them are idempotent and non-interactive.
 
 - `fetch.sh [version]` — downloads
-  `openwrt-<version>-x86-64-generic-squashfs-combined.img.gz` (default 25.12.6 from `tools/openwrt-version`)
+  `openwrt-<version>-x86-64-generic-squashfs-combined.img.gz` (default from `tools/openwrt-version`)
   from `downloads.openwrt.org`, verifies `sha256sums`, decompresses to
   `tools/qemu/images/base-<version>.img`.
 - `start.sh [--version V] [--name N] [--fresh]` — boots a disposable qcow2
   overlay on top of the base image so every run starts pristine:
 
   ```sh
-  qemu-img create -f qcow2 -F raw -b images/base-25.12.6.img run/N.qcow2
+  qemu-img create -f qcow2 -F raw -b images/base-<version>.img run/N.qcow2
   qemu-system-x86_64 -M q35 -m 512 -display none \
     -drive file=run/N.qcow2,format=qcow2,if=virtio \
     -nic user,model=virtio-net-pci,net=192.168.1.0/24,host=192.168.1.2,dhcpstart=192.168.1.100,hostfwd=tcp:127.0.0.1:8080-192.168.1.1:80,hostfwd=tcp:127.0.0.1:2222-192.168.1.1:22 \
@@ -579,9 +606,10 @@ Scripts live in `tools/qemu/`. All of them are idempotent and non-interactive.
 - `stop.sh` — graceful `system quit` via the monitor.
 - `test-stock-install.sh` — install only the three core APKs on a fresh guest
   before provisioning. Check the SPA, probe and anonymous board call without
-  manual service restarts. On 25.12.6 the August uhttpd from the image fails
-  to load the November ucode module from the feeds. Keep the minimum versions
-  in `feed/nuci-base/Makefile` and `tools/qemu/packages.txt` in sync. The core
+  manual service restarts. Images before 25.12.7 have an August uhttpd that
+  cannot load the November ucode module from the feeds. Keep the minimum
+  versions in `feed/nuci-base/Makefile`, `feed/rpcd-mod-nuci/Makefile` and
+  `tools/qemu/packages.txt` in sync. The core
   ACL is installed after rpcd starts and needs a synchronized reload.
 
 **CI image (Phase 6):** `tools/imagebuilder/build.sh` runs the 25.12 Image
@@ -593,7 +621,7 @@ radios, so e2e doesn't depend on network package installs. No secrets go
 into the image (rule 10).
 The standard image uses `tools/imagebuilder/apps.txt` for both package selection
 and the app specs run with `NUCI_E2E_IMAGE=1`. Dedicated app labs can run the
-other specs. The 25.12.6 ARM64 and x86/64 feeds lacked `antiblock` on 2026-12-12.
+other specs. The ARM64 feed still lacked `antiblock` with 25.12.7.
 
 **armsr/armv8** (Phase 6): `NUCI_TARGET=armsr/armv8` switches `fetch.sh`/
 `start.sh` to `qemu-system-aarch64 -M virt` with the
@@ -1365,24 +1393,15 @@ next phase's pages before the previous phase's exit criteria are met.
   binary replacement while running remain untested.
 
 
-- Example verified 2026-11-12: provide an independent SDK teaching app,
-  rather than LuCI framework code. Five views demonstrate host-staged forms,
-  committed public fields, typed RPC, a read-only table and grouped sections.
-  Use isolated `nuci_example` UCI with a declared conffile. `nuci.example`
-  exposes a selected counter projection, a mixed-type dataset and a bounded
-  literal echo with invalid-argument handling; no daemon or shell execution.
-  Demo password values stay masked in the form and are excluded from RPC/public
-  projections. The demo config's read ACL still permits reading its plaintext
-  values; use synthetic data, never production credentials. Three ucode and two
-  frontend tests, four installed-APK browser tests and a real package preservation
-  cycle pass. All five views, staged/apply round trip, custom values, zero values,
-  RPC refresh, literal markup escaping, handled errors and each view's accessibility
-  pass. German/Chinese and read-only UCI denials pass. Six installed files match
-  source after restoring defaults, and production config hashes are unchanged.
-  Custom config survives package removal/reinstallation byte-for-byte. Repeat with
-  tools/qemu/test-example-package.sh; the authoring guide links this reference.
-  Entry: 34.8 KiB gzip. Repository tests: 212 frontend and 336 ucode. YAML loading
-  is not included; this example demonstrates typed JSON.
+- Example verified 2026-11-12, rewritten for 0.6: an independent SDK teaching app,
+  not LuCI framework code. Three tabs show fields and a list of sections
+  (Settings), a table (Devices) and an own ubus object with polling and error
+  handling (From the router). It uses the isolated `nuci_example` UCI config, a
+  declared conffile; `nuci.example` has `devices` and a bounded literal `echo`, no
+  daemon and no shell. Password values stay masked in the form, but the config's
+  read ACL still permits reading them: use synthetic data. Custom config survives
+  package removal and reinstallation; repeat with
+  tools/qemu/test-example-package.sh. The authoring guide links this reference.
 
 
 - File Browser verified 2026-11-12 (ADR-0013): the upstream app browses the
@@ -1404,6 +1423,36 @@ next phase's pages before the previous phase's exit criteria are met.
   are removed. Entry: 32.5 KiB gzip. Repository tests: 214 frontend and 346 ucode.
   Files cap at 256 MiB; Blob downloads use client memory and are not snapshots.
   External parent moves can require manual reserved-stage cleanup.
+
+### Phase 25 — OpenWrt 25.12.7 and one set of components (0.6)
+- Target 25.12.7 (`tools/openwrt-version`); all packages are 0.6.0-r1.
+  `rpcd-mod-nuci` requires the ucode library of 25.12.7 (regex flag, §5), which
+  `apk` upgrades on older 25.12 images.
+- Every app and core page was reviewed against its 25.12.7 backend, moved to
+  the shared components (ADR-0018) and looked at in zoomed screenshots (390,
+  768 and 1440 px, light and dark, English and German).
+- Guards against drift: ESLint rules (`tools/eslint/nuci-ui.js`),
+  `tools/check-versions.mjs`, `tools/ucode-regex.mjs`, and
+  `e2e/tests/layout.spec.ts`, which opens every page of the menu and fails on
+  overflow, cut or squeezed text and missing icons.
+- Findings that apply to every app:
+  - Installing a package starts and enables its daemon. Specs begin with
+    `stopService()` (`e2e/lib/service.ts`) or list the service in
+    `tools/qemu/files/etc/uci-defaults/99-nuci-lab`.
+  - A versioned dependency on a library carries its ABI name
+    (`libucode20230711`), and a virtual one (`ip`) no package at all; the
+    build service only knows real, unversioned names (`nuci-app-asu`
+    translates them).
+  - rpcd runs with umask 077, procd with 022. `run-job` switches to 022 for
+    init scripts and `apk`: a stock script's `mkdir -p` would otherwise lock a
+    daemon with its own user out of its directory. All other jobs keep 077.
+  - Installing *or upgrading* a backend starts its stock service again, also
+    next to an app's own controller (`/etc/init.d/nuci-*`). Start has to
+    retire the stock service, not refuse (ADR-0016, ADR-0017 apps do).
+  - `time()` and file times are whole seconds: "changed after the start"
+    needs a second of tolerance.
+- **Status:** see [HANDOVER.md](HANDOVER.md) for what was tested and what was
+  not. Verified on armsr/armv8 only.
 
 ---
 

@@ -7,13 +7,38 @@ nuci_repo="$(cd "$(dirname "$0")/../.." && pwd)"
 nuci_apk="$nuci_repo/dist/feed/nuci-app-librespeed-0.6.0-r1.apk"
 [ -f "$nuci_apk" ]
 lab_put /tmp "$nuci_apk"
-lab_ssh 'sh -s' <<'NUCI_LIBRESPEED_PACKAGE'
+# librespeed-common r9 measures over a real interface and refuses loopback, so
+# the server runs on this machine: 10.0.2.2 on the router's wan.
+nuci_port="${NUCI_LIBRESPEED_PORT:-8989}"
+node --input-type=module - "$nuci_port" <<'NUCI_LIBRESPEED_SERVER' &
+import { createServer } from 'node:http';
+const block = Buffer.alloc(1 << 20, 0x5a);
+createServer((req, res) => {
+	const url = new URL(req.url, 'http://x');
+	for (const stream of [req, res]) stream.on('error', () => {});
+	if (url.pathname === '/servers.json')
+		return res.end(JSON.stringify([{ id: 1, name: 'NuCI Local LibreSpeed', server: `http://${req.headers.host}/`, dlURL: 'garbage', ulURL: 'empty', pingURL: 'empty', getIpURL: 'getIP' }]));
+	if (url.pathname === '/garbage') {
+		let left = Number(url.searchParams.get('ckSize') ?? 4);
+		const more = () => {
+			while (left-- > 0) if (!res.write(block)) return void res.once('drain', more);
+			res.end();
+		};
+		return more();
+	}
+	if (url.pathname === '/getIP') return res.end('{"processedString":"local"}');
+	req.resume();
+	req.on('end', () => res.end());
+}).listen(Number(process.argv[2]), '127.0.0.1');
+NUCI_LIBRESPEED_SERVER
+nuci_server=$!
+trap 'kill "$nuci_server" 2>/dev/null || true' EXIT
+
+lab_ssh "NUCI_SERVER=http://10.0.2.2:$nuci_port sh -s" <<'NUCI_LIBRESPEED_PACKAGE'
 set -eu
 umask 077
 nuci_home=/tmp/nuci-librespeed-package
-nuci_web=/www/nuci-librespeed-package.json
 [ ! -e "$nuci_home" ]
-[ ! -e "$nuci_web" ]
 [ "$(ubus call librespeed status | jsonfilter -e '@.running')" = false ]
 mkdir -m 700 "$nuci_home"
 cp -p /etc/config/librespeed "$nuci_home/config"
@@ -33,18 +58,13 @@ cleanup() {
  /etc/init.d/cron restart >/dev/null
  rm -rf /tmp/librespeed
  if [ -d "$nuci_home/state" ];then cp -pr "$nuci_home/state" /tmp/librespeed;fi
- rm -f "$nuci_web"
  rm -rf "$nuci_home"
 }
 trap cleanup EXIT INT TERM
-cat > "$nuci_web" <<'JSON'
-[{"id":1,"name":"NuCI Local LibreSpeed","server":"http://127.0.0.1:8989/","dlURL":"garbage","ulURL":"empty","pingURL":"empty","getIpURL":"getIP"}]
-JSON
-chmod 644 "$nuci_web"
-uci set librespeed.main.interface=loopback
+uci set librespeed.main.interface=wan
 uci set librespeed.main.server=1
 uci set librespeed.main.scheme=http
-uci set librespeed.main.server_list=http://127.0.0.1/nuci-librespeed-package.json
+uci set librespeed.main.server_list="$NUCI_SERVER/servers.json"
 uci set librespeed.schedule.enabled=0
 uci set librespeed.history.enabled=1
 uci set librespeed.history.path="$nuci_home/history.jsonl"

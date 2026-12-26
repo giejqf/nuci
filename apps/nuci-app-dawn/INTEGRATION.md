@@ -4,19 +4,23 @@ Independent NuCI page for OpenWrt 25.12, using the native `dawn` daemon and init
 script. No LuCI source is copied and no LuCI runtime is required.
 
 Primary contracts: [OpenWrt package](https://github.com/openwrt/packages/tree/openwrt-25.12/net/dawn),
-[DAWN configuration](https://github.com/berlin-open-wireless-lab/DAWN/blob/fbe90b8bcb3e1bcc2df5e8dcc4069d4c1f514c7c/CONFIGURE.md),
-[UCI reader](https://github.com/berlin-open-wireless-lab/DAWN/blob/fbe90b8bcb3e1bcc2df5e8dcc4069d4c1f514c7c/src/utils/dawn_uci.c),
-[native ubus reports](https://github.com/berlin-open-wireless-lab/DAWN/blob/fbe90b8bcb3e1bcc2df5e8dcc4069d4c1f514c7c/src/utils/ubus.c),
-and [peer message handling](https://github.com/berlin-open-wireless-lab/DAWN/blob/fbe90b8bcb3e1bcc2df5e8dcc4069d4c1f514c7c/src/utils/msghandler.c).
+[DAWN configuration](https://github.com/berlin-open-wireless-lab/DAWN/blob/b8eea638d698ddf35053f7c7cb78ff6da5636bfd/CONFIGURE.md),
+[UCI reader](https://github.com/berlin-open-wireless-lab/DAWN/blob/b8eea638d698ddf35053f7c7cb78ff6da5636bfd/src/utils/dawn_uci.c),
+[native ubus reports](https://github.com/berlin-open-wireless-lab/DAWN/blob/b8eea638d698ddf35053f7c7cb78ff6da5636bfd/src/utils/ubus.c),
+and [peer message handling](https://github.com/berlin-open-wireless-lab/DAWN/blob/b8eea638d698ddf35053f7c7cb78ff6da5636bfd/src/utils/msghandler.c).
 
-Network → DAWN has 74 controls: logging; UDP broadcast/multicast and TCP peer
-transport; optional encryption; hostapd socket directory and managed SSIDs;
-nine timers; global steering behavior and neighbor reports; and separate
-2.4/5 GHz scores. Fields use the host staging/apply protocol. Unknown settings,
+Network → DAWN has 93 controls in four tabs besides the reports: logging; UDP
+broadcast/multicast and TCP peer transport; optional encryption; hostapd socket
+directory and managed SSIDs; ten timers; global steering behavior and neighbor
+reports; and separate 2.4/5/6 GHz scores (the metric section named `802_11ax` is
+the 6 GHz band, not every 802.11ax radio; the packaged configuration has none).
+Fields use the host staging/apply protocol. Unknown settings,
 other sections and unused `bandwidth`/`collision_domain` options are preserved.
 Deprecated band score fields remain editable and labelled as deprecated.
 An absent supported section can be staged explicitly. The service uses the first
-local/network/hostapd/times section and the named global/802_11g/802_11a metrics.
+local/network/hostapd/times section and the named global/802_11g/802_11a/802_11ax metrics.
+`remove_kick_request` (3600 s, 0 = never) and `max_kick_requests` (3, 0 = no
+limit) are new in 2026.12.20: DAWN leaves clients alone that ignore its requests.
 
 Native behavior in the tested revision:
 
@@ -45,19 +49,16 @@ do not call back into rpcd. Controls use fixed init-script argv in detached jobs
 configuration and actions are validated server-side. Read-only ACLs permit reports
 and configuration reads but deny UCI writes and controls.
 
-The ARM lab has no radios. Its peer fixture speaks the real unencrypted DAWN TCP
-protocol over loopback (four-byte total frame length, JSON envelope with a JSON
-string payload and a trailing NUL). Native DAWN ingests AP/client and probe
+The browser test's peer fixture speaks the real unencrypted DAWN TCP protocol
+over loopback (four-byte total frame length, JSON envelope with a JSON string
+payload and a trailing NUL). Native DAWN ingests AP/client and probe
 announcements; the UI displays its real reports, and an applied band score change
 is checked in the daemon's calculated score. Report expiry is checked after the
-peer stops. This tests the protocol without claiming a physical wireless link.
+peer stops. It expects a lab without active radios.
+
+Checked by hand on 25.12.7 with two simulated radios (mac80211_hwsim): DAWN
+reports the router's own hostapd access point (BSSID, channel 6, 2437 MHz) and
+the associated client with its signal, score and measurement support.
 
 Physical radios/client steering, mDNS discovery, multicast/broadcast, encrypted
 peer sessions and interoperability with another hardware AP remain untested.
-
-Verified 2026-11-11: six backend tests, two frontend tests and four final
-installed-APK Chromium checks pass (50.6 s). All six immutable payload files match
-source. The native service is stopped with boot start disabled and configuration
-values restored. Full repository: 194 unit/component and 292 ucode tests pass.
-Entry: 37.5 KiB gzip. APK SHA-256:
-`2a300e8e9f8e6a4d254df4ecdf6667f249217dfab7ada87815dcd64501bfd570`.

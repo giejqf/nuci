@@ -2,7 +2,9 @@
 'use strict';
 
 import { test, eq, ok, done } from 'harness';
-import { parse_dump, status, genkey, pubkey } from 'nuci.app.wireguard';
+import { mkdir, readfile, rmdir, unlink } from 'fs';
+import { uci_stub } from 'stubs';
+import { parse_dump, status, genkey, genpsk, sync, valid_key } from 'nuci.app.wireguard';
 
 const PRIV = 'cGVyc29uYWwga2V5IGZvciB0ZXN0aW5nIG9ubHkhIUE=';
 const PUB = 'aGVsbG8gd29ybGQgdGhpcyBpcyBhIHB1YmxpYyBrZXk=';
@@ -30,13 +32,52 @@ test('status runs wg show all dump', () => {
 	eq(ran, [ [ 'wg', 'show', 'all', 'dump' ] ]);
 });
 
-test('keys: genkey derives the public key via stdin, invalid keys are refused', () => {
+test('keys: genkey passes no key as an argument; anything but keys is refused', () => {
 	let ran = [];
-	let run = (argv) => (push(ran, argv), argv[0] == 'wg' ? `${PRIV}\n` : `${PUB}\n`);
+	let run = (argv) => (push(ran, argv), `${PRIV}\n${PUB}\n`);
 	eq(genkey({ run }), { private_key: PRIV, public_key: PUB });
-	eq(ran[1], [ 'sh', '-c', 'printf "%s" "$1" | wg pubkey', 'sh', PRIV ]);
-	eq(pubkey({ run }, 'not-a-key; reboot'), 2);
+	eq(length(ran), 1);
+	ok(index(sprintf('%J', ran), PRIV) < 0, 'no key in the command');
 	eq(genkey({ run: () => 'garbage' }), 8);
+	eq(genkey({ run: () => `${PRIV}\n` }), 8);
+	eq(genpsk({ run: () => `${PRIV}\n` }), { preshared_key: PRIV });
+	eq(genpsk({ run: () => null }), 8);
+	eq(valid_key(`${PRIV}\nPostUp = reboot`), false);
+});
+
+test('sync renews only running tunnels whose peers changed', () => {
+	let root = trim(readfile('/proc/sys/kernel/random/uuid'));
+	root = `/tmp/nuci-wg-test-${root}`;
+	for (let d in [ '', '/var', '/var/run' ]) mkdir(root + d, 0700);
+	let peer = { '.type': 'wireguard_wg0', public_key: PUB, allowed_ips: [ '10.9.0.2' ] };
+	let data = { network: {
+		wg0: { '.type': 'interface', proto: 'wireguard' },
+		down: { '.type': 'interface', proto: 'wireguard' },
+		p1: peer,
+		p2: { '.type': 'wireguard_down', public_key: PUB },
+	} };
+	let psk = '(none)', renewed = [];
+	let run = (argv) => {
+		if (argv[0] == 'ubus') return push(renewed, argv), '';
+		if (argv[2] == 'interfaces') return 'wg0\n';
+		return argv[2] == 'wg0' ? `${PUB}\t${psk}\n` : null;
+	};
+	let go = () => sync({ root, run, uci: uci_stub(data) });
+	eq(go(), [], 'first run only records');
+	eq(go(), [], 'unchanged');
+	peer.endpoint_host = '192.0.2.9';
+	eq(go(), [ 'wg0' ], 'a new endpoint is applied');
+	eq(renewed, [ [ 'ubus', 'call', 'network.interface.wg0', 'renew' ] ]);
+	eq(go(), [], 'once');
+	peer.preshared_key = PRIV;
+	eq(go(), [ 'wg0' ], 'a new preshared key is applied');
+	psk = PRIV;
+	eq(go(), []);
+	ok(index(readfile(`${root}/var/run/nuci/wireguard-wg0`), PRIV) < 0, 'no secret in the state file');
+	peer.disabled = '1';
+	eq(go(), [ 'wg0' ], 'a disabled peer is dropped');
+	unlink(`${root}/var/run/nuci/wireguard-wg0`);
+	for (let d in [ '/var/run/nuci', '/var/run', '/var', '' ]) rmdir(root + d);
 });
 
 done();

@@ -2,6 +2,7 @@
 // Typed wrappers for nuci.pbr (AGENTS.md rule 5; fixture: docs/ubus-contracts/nuci.pbr.json).
 
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Gateway {
 	name: string;
@@ -23,6 +24,7 @@ export interface Message {
 export interface Job {
 	name: string;
 	running: boolean;
+	command?: string;
 	log?: string;
 	rc?: number | null;
 }
@@ -34,8 +36,6 @@ export interface Status {
 	/** The init script is enabled (starts at boot). */
 	boot: boolean;
 	running: boolean;
-	/** "strict" while only the policies' gateways may carry matching traffic. */
-	mode: string | null;
 	gateways: Gateway[];
 	errors: Message[];
 	warnings: Message[];
@@ -45,13 +45,13 @@ export interface Status {
 	job: Job;
 }
 export interface Report {
+	/** The router is still writing it; `output` is empty until then. */
+	running: boolean;
 	output: string;
 	truncated: boolean;
 }
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
 export const pbrApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.pbr', 'status'),
-	report: () => host.call<Report>('nuci.pbr', 'report'),
-	service: (action: Action) => host.call<Job>('nuci.pbr', 'service', { action }),
+	report: (refresh: boolean) => host.call<Report>('nuci.pbr', 'report', { refresh }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.pbr', 'service', { action }),
 });

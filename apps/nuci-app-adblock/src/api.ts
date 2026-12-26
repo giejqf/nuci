@@ -50,6 +50,6 @@ export const adblockApi = (host: HostContext) => ({
 });
 
 /** Same rule as the router (nuci.app.adblock valid_domain). */
-const LABEL = '[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?';
-const DOMAIN_RE = new RegExp(`^(${LABEL}\\.)*${LABEL}$`);
+const LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+const DOMAIN_RE = new RegExp(`^(${LABEL}\\.)*[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`);
 export const validDomain = (d: string) => d.length <= 253 && DOMAIN_RE.test(d);

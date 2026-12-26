@@ -4,65 +4,73 @@
 // the interfaces its policies can target, its status report and the service
 // actions as a detached job.
 //
-// Where the facts come from (pbr 1.2.x on OpenWrt 25.12, checked on the lab):
-//  - procd keeps the last run's data on the "main" instance of the service:
-//    gateways, errors, warnings, mode (`ubus call service list`);
-//  - "running" is pbr's own test: its lock file plus the pbr_prerouting chain
-//    in the fw4 table;
-//  - `/etc/init.d/pbr status` prints a human report (nft chains, routing
+// Where the facts come from (pbr 1.2.4 on OpenWrt 25.12.7, checked on the lab):
+//  - procd keeps the last run's data on the service itself: version, gateways,
+//    errors, warnings, interfaces (`ubus call service list`; before 1.2.4 it
+//    sat on the "main" instance);
+//  - "running" is the lock file plus the pbr_prerouting chain in the fw4 table;
+//  - `/etc/init.d/pbr status -d` prints a human report (nft chains, routing
 //    tables); it is returned as text for display.
 
 'use strict';
 
-import { glob, stat } from 'fs';
+import { glob, open, stat } from 'fs';
 import { context, lines, read } from 'nuci.util';
-import { start, status as job_status } from 'nuci.job';
+import { JOBS, start, status as job_status } from 'nuci.job';
 import { STATUS } from 'nuci.rpc';
 
 const NAME = 'pbr';
+const REPORT = 'pbr-report';
 const INIT = '/etc/init.d/pbr';
 const UCI = '/sbin/uci';
 const LOCK = '/var/run/pbr.lock';
 const REPORT_LIMIT = 128 * 1024;
-// Fixed command lines: the action only selects one. Enable and disable also
-// keep pbr's own `enabled` option in step, as pbr's init script expects.
+// Fixed command lines: the action only selects one. pbr refuses to start while
+// its own `enabled` option is 0, which is how the package ships, with the boot
+// link in place. Starting it by hand turns the option on and takes the link
+// away, so the service still starts at boot only when that was asked for.
+const SWITCH_ON = `[ "$(${UCI} -q get pbr.config.enabled)" = 1 ] || ` +
+	`{ ${INIT} disable; ${UCI} set pbr.config.enabled=1 && ${UCI} commit pbr; } && `;
 const ACTIONS = {
-	start: [ INIT, 'start' ],
+	start: [ '/bin/sh', '-c', `${SWITCH_ON}${INIT} start` ],
 	stop: [ INIT, 'stop' ],
-	restart: [ INIT, 'restart' ],
+	restart: [ '/bin/sh', '-c', `${SWITCH_ON}${INIT} restart` ],
 	reload: [ INIT, 'reload' ],
 	enable: [ '/bin/sh', '-c',
-		`${UCI} set pbr.config.enabled=1 && ${UCI} commit pbr && ${INIT} enable && ${INIT} start` ],
-	disable: [ '/bin/sh', '-c',
-		`${INIT} stop; ${INIT} disable; ${UCI} set pbr.config.enabled=0 && ${UCI} commit pbr` ],
+		`${UCI} set pbr.config.enabled=1 && ${UCI} commit pbr && ${INIT} enable` ],
+	disable: [ INIT, 'disable' ],
 };
 // Protocols (and device name prefixes) pbr treats as tunnels: they are
 // offered as policy targets without being listed in supported_interface.
-const TUNNEL_PROTO = /^(wireguard|l2tp|openconnect|pptp|dslite|openvpn)/;
-const TUNNEL_DEV = /^(tun|tap|wt|tailscale|vpn_)/;
+const TUNNEL_PROTO = /^(wireguard|l2tp|openconnect|pptp|dslite|openvpn|xfrm)/s;
+const TUNNEL_DEV = /^(tun|tap|wt|tailscale|vpn_)/s;
 
 function as_list(v) {
 	if (type(v) == 'array')
 		return v;
 
-	return (type(v) == 'string' && length(trim(v))) ? split(trim(v), /[ \t]+/) : [];
+	return (type(v) == 'string' && length(trim(v))) ? split(trim(v), /[ \t]+/s) : [];
 }
 
 function word_in(list, w) {
 	return index(list, w) >= 0;
 }
 
-// Interfaces a policy can send traffic through: pbr's is_supported_interface
-// over the network config (not LAN, not disabled; listed explicitly, or
-// uplink / wan-named / tunnel, unless ignored), plus the explicit extras.
-function interfaces(ctx) {
+// Interfaces a policy can send traffic through. A running service publishes
+// its own list; otherwise this is pbr's is_supported_interface over the network
+// config: not LAN, not disabled; listed explicitly, or uplink / wan-named /
+// tunnel unless ignored. Explicit entries that are no network interface
+// (xray_1080) come on top.
+function interfaces(ctx, published) {
 	let c = context(ctx);
-	let supported = as_list(c.uci?.get('pbr', 'config', 'supported_interface'));
-	let ignored = as_list(c.uci?.get('pbr', 'config', 'ignored_interface'));
-	let lan = as_list(c.uci?.get('pbr', 'config', 'lan_device'));
-	let ipv6 = c.uci?.get('pbr', 'config', 'ipv6_enabled') == '1';
-	let up4 = c.uci?.get('pbr', 'config', 'uplink_interface') ?? 'wan';
-	let up6 = ipv6 ? (c.uci?.get('pbr', 'config', 'uplink_interface6') ?? 'wan6') : null;
+	let option = (name) => c.uci?.get('pbr', 'config', name);
+	let supported = as_list(option('supported_interface'));
+	let ignored = as_list(option('ignored_interface'));
+	let lan = as_list(option('lan_device') ?? 'br-lan');
+	let ipv6 = option('ipv6_enabled') == '1';
+	let up4 = option('uplink_interface') ?? 'wan';
+	let up6 = ipv6 ? (option('uplink_interface6') ?? 'wan6') : null;
+	let known = {};
 	let out = [];
 
 	c.uci?.foreach('network', 'interface', (s) => {
@@ -70,30 +78,35 @@ function interfaces(ctx) {
 		let dev = `${s.device ?? s.ifname ?? ''}`;
 		let proto = s.proto ?? '';
 
+		known[name] = true;
+
 		if (name == 'loopback' || s.disabled == '1' || word_in(lan, dev))
 			return;
 
-		// With IPv6 on, a separate IPv6 uplink is not a policy target.
-		if (ipv6 && up4 != up6 && name == up6)
-			return;
-
-		let wan6named = !!match(name, /^wan.*6$/) || !!match(name, /wan6$/);
+		let wan6named = !!match(name, /wan.*6$/s);
 		let wan = (name == up4 || name == up6) ||
-			(wan6named ? ipv6 : (!!match(name, /^wan/) || !!match(name, /wan$/)));
+			(wan6named ? ipv6 : !!match(name, /wan/s));
 		// A WireGuard interface with a listen port is a server, not a gateway.
 		let tunnel = (!!match(proto, TUNNEL_PROTO) || !!match(dev, TUNNEL_DEV)) &&
-			!(match(proto, /^wireguard/) && length(s.listen_port ?? '') > 0);
+			!(match(proto, /^wireguard/s) && length(s.listen_port ?? '') > 0);
 
 		if (word_in(supported, name) || (!word_in(ignored, name) && (wan || tunnel)))
 			push(out, name);
 	});
 
-	for (let name in supported)
-		if (!word_in(out, name))
-			push(out, name);
+	if (type(published) == 'array' && length(published))
+		out = filter(published, (n) => type(n) == 'string');
+	else {
+		if (!word_in(ignored, 'tor') && (stat(`${c.root}/etc/tor/torrc`)?.size ?? 0) > 0)
+			push(out, 'tor');
 
-	if (c.uci?.get('pbr', 'config', 'webui_show_ignore_target') == '1')
+		// Leaves matching traffic to the normal routing.
 		push(out, 'ignore');
+	}
+
+	for (let name in supported)
+		if (!known[name] && !word_in(out, name))
+			push(out, name);
 
 	return out;
 }
@@ -101,10 +114,10 @@ function interfaces(ctx) {
 // Dnsmasq's compile time options line: "... no-ipset nftset no-auth ...".
 function dnsmasq_features(text) {
 	for (let l in lines(text)) {
-		let m = match(l, /^Compile time options:(.*)$/);
+		let m = match(l, /^Compile time options:(.*)$/s);
 
 		if (m)
-			return split(trim(m[1]), /[ \t]+/);
+			return split(trim(m[1]), /[ \t]+/s);
 	}
 
 	return null;
@@ -122,10 +135,11 @@ function platform(ctx) {
 	};
 }
 
-function version(c) {
-	let m = match(read(c, INIT) ?? '', /\nreadonly PKG_VERSION='([^']+)'/);
+// The service publishes its version while it runs; else ask its sources.
+function version(c, published) {
+	let m = match(read(c, '/lib/pbr/pkg.uc') ?? '', /version: '([^']+)'/s);
 
-	return m ? m[1] : null;
+	return published ?? (m ? m[1] : null);
 }
 
 function items(list) {
@@ -133,11 +147,7 @@ function items(list) {
 
 	for (let i in (type(list) == 'array') ? list : [])
 		if (type(i) == 'object')
-			// info is one string, or a list of values for messages with several.
-			push(out, {
-				code: `${i.code ?? ''}`,
-				info: (type(i.info) == 'array') ? join(', ', i.info) : `${i.info ?? ''}`,
-			});
+			push(out, { code: `${i.code ?? ''}`, info: trim(`${i.info ?? ''}`) });
 
 	return out;
 }
@@ -165,7 +175,7 @@ function gateways(list) {
 function status(ctx) {
 	let c = context(ctx);
 	let installed = read(c, INIT) != null;
-	let data = c.ubus?.call('service', 'list', { name: NAME })?.[NAME]?.instances?.main?.data;
+	let data = c.ubus?.call('service', 'list', { name: NAME })?.[NAME]?.data;
 	let chain = (installed && read(c, LOCK) != null)
 		? c.run([ '/usr/sbin/nft', 'list', 'chain', 'inet', 'fw4', 'pbr_prerouting' ])
 		: null;
@@ -173,31 +183,42 @@ function status(ctx) {
 
 	return {
 		installed,
-		version: version(c),
+		version: version(c, data?.version),
 		// pbr's own switch: the service refuses to start while it is 0.
 		enabled: c.uci?.get('pbr', 'config', 'enabled') == '1',
-		boot: length(glob(`${c.root}/etc/rc.d/S*${NAME}`) ?? []) > 0,
+		boot: length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]${NAME}`) ?? []) > 0,
 		running,
-		mode: data?.mode ?? null,
 		gateways: running ? gateways(data?.gateways) : [],
 		errors: items(data?.errors),
 		warnings: items(data?.warnings),
-		interfaces: interfaces(c),
+		interfaces: interfaces(c, running ? data?.interfaces : null),
 		platform: platform(c),
 		job: job_status(c, NAME),
 	};
 }
 
-// `/etc/init.d/pbr status` without colours, bounded.
-function report(ctx) {
+// `/etc/init.d/pbr status -d` without colours, bounded. Without -d, pbr 1.2.4
+// prints only its mode and file name. It walks the whole ruleset, which takes
+// seconds on a slow router, so it runs as a job: `refresh` starts a new one,
+// and the output is empty until it is done.
+function report(ctx, refresh) {
 	let c = context(ctx);
-	let text = replace(c.run([ INIT, 'status' ]) ?? '', /\x1b\[[0-9;]*m/g, '');
-	let truncated = length(text) > REPORT_LIMIT;
+	let rc = refresh ? start(c, REPORT, [ INIT, 'status', '-d' ]) : null;
 
-	if (truncated)
-		text = substr(text, 0, REPORT_LIMIT);
+	// 6: the previous report is still being written.
+	if (type(rc) == 'int' && rc != STATUS.PERMISSION_DENIED)
+		return rc;
 
-	return { output: text, truncated };
+	let running = job_status(c, REPORT).running;
+	let f = running ? null : open(`${c.root}${JOBS}/${REPORT}/log`, 'r');
+	let text = f?.read(REPORT_LIMIT + 1) ?? '';
+	f?.close();
+
+	return {
+		running,
+		output: replace(substr(text, 0, REPORT_LIMIT), /\x1b\[[0-9;]*m/gs, ''),
+		truncated: length(text) > REPORT_LIMIT,
+	};
 }
 
 function service(ctx, action) {

@@ -40,6 +40,8 @@ test('PageKite: staged kite configuration, running daemon with secret redaction 
 	const status = () => rpc.client.call<Status>('nuci.pagekitec', 'status');
 	const initial = await status();
 	const home = '/tmp/nuci-e2e-pagekitec-' + Date.now();
+	// The client looks for the public PageKite relays: keep the test on the router.
+	const fence = 'nuci_e2e_pagekitec';
 
 	async function waitJob() {
 		await expect
@@ -51,7 +53,6 @@ test('PageKite: staged kite configuration, running daemon with secret redaction 
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('pagekitec-ready')).toBeVisible();
 	}
 
 	try {
@@ -61,12 +62,23 @@ mkdir -m 700 '${home}'
 cp -p /etc/config/pagekitec '${home}/config'
 for c in network firewall dhcp uhttpd; do sha256sum "/etc/config/$c"; done > '${home}/core.sha'
 /etc/init.d/pagekitec stop >/dev/null 2>&1 || true
+for key in kitename kitesecret static simple_http simple_ssh simple_ws; do uci -q delete pagekitec.pagekitec.$key || true; done
 uci set pagekitec.pagekitec.nuci_unknown='preserved'
 uci commit pagekitec
+nft -f - <<'NFT'
+table inet ${fence} {
+	chain output {
+		type filter hook output priority -150;
+		oifname != "lo" ct state new meta l4proto { tcp, udp } counter reject
+	}
+}
+NFT
 `);
 
 		await login(page, 'services/pagekitec');
-		await expect(page.getByTestId('pagekitec-ready')).toBeVisible();
+		// Without a kite the native client exits at once, so it cannot be started.
+		await expect(page.getByTestId('pagekitec-incomplete')).toBeVisible();
+		await expect(page.getByTestId('pagekitec-start')).toBeDisabled();
 
 		await page.getByTestId('pagekitec-kitename').fill('nuci-lab.pagekite.me');
 		await page.getByTestId('pagekitec-kitesecret').fill('nuci-kite-secret-42');
@@ -81,6 +93,13 @@ uci commit pagekitec
 			.poll(async () => (await status()).running, { timeout: slow(30000) })
 			.toBe(true);
 		await expect(page.getByTestId('pagekitec-running')).toContainText('Running');
+		await expect(page.getByTestId('pagekitec-incomplete')).toHaveCount(0);
+
+		// The state comes from the summary file of the running process.
+		await expect
+			.poll(async () => (await status()).runtime?.state, { timeout: slow(30000) })
+			.toMatch(/^(startup|connecting|updating_dns|problems|no_network)$/);
+		await expect(page.getByTestId('pagekitec-runtime')).toBeVisible();
 
 		const st = await status();
 		expect(JSON.stringify(st)).not.toContain('nuci-kite-secret-42');
@@ -94,18 +113,20 @@ echo "PAGEKITEC_OK"
 `);
 		expect(check).toContain('PAGEKITEC_OK');
 
-		await page.getByTestId('pagekitec-disable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).enabled).toBe(false);
-		await page.getByTestId('pagekitec-enable').click();
-		await waitJob();
-		await expect.poll(async () => (await status()).enabled).toBe(true);
+		// The page offers the action that changes the state: both, from either one.
+		for (let i = 0; i < 2; i++) {
+			const enabled = (await status()).enabled;
+			await page.getByTestId(enabled ? 'pagekitec-disable' : 'pagekitec-enable').click();
+			await waitJob();
+			await expect.poll(async () => (await status()).enabled).toBe(!enabled);
+		}
 		await page.getByTestId('pagekitec-stop').click();
 		await waitJob();
 		await expect.poll(async () => (await status()).running).toBe(false);
 	} finally {
 		await ssh(`set -eu
 /etc/init.d/pagekitec stop >/dev/null 2>&1 || true
+nft delete table inet ${fence} 2>/dev/null || true
 if [ -f '${home}/config' ]; then cp -p '${home}/config' /etc/config/pagekitec; fi
 if [ -f '${home}/core.sha' ]; then sha256sum -c '${home}/core.sha' >/dev/null; fi
 /etc/init.d/pagekitec ${initial.enabled ? 'enable' : 'disable'} >/dev/null 2>&1 || true
@@ -120,7 +141,7 @@ appChecks({
 	id: 'pagekitec',
 	route: 'services/pagekitec',
 	username: 'nucipagekiteview',
-	ready: 'pagekitec-ready',
+	ready: 'pagekitec-running',
 	control: { object: 'nuci.pagekitec', method: 'service', args: { action: 'restart' } },
 	config: { name: 'pagekitec', section: 'pagekitec', option: 'simple_http', value: '1' },
 });

@@ -13,7 +13,6 @@ import { nuciContextMap, toasts, type NuciContext } from '@nuci/ui';
 import { getContext, mount, unmount, type Component } from 'svelte';
 
 const HOST = Symbol('nuci-app-host');
-const injected = new Set<string>();
 
 /** The HostContext inside an app component tree. */
 export function getHost(): HostContext {
@@ -23,7 +22,7 @@ export function getHost(): HostContext {
 }
 
 export interface MountOptions {
-	/** App id; scopes the injected stylesheet. */
+	/** App id; names the injected stylesheet. */
 	id: string;
 	/** The app's compiled CSS (import css from './app.css?inline'). */
 	css?: string;
@@ -31,13 +30,18 @@ export interface MountOptions {
 	messages?: Record<string, Record<string, string>>;
 }
 
-function injectCss(id: string, css: string | undefined): void {
-	if (!css || injected.has(id) || typeof document === 'undefined') return;
+/**
+ * Add the app's stylesheet while its page is mounted. It only matches inside
+ * an app's element (app.css), and a second app's rules must not outlive its
+ * page: the later stylesheet would win over the next app's responsive ones.
+ */
+function injectCss(id: string, css: string | undefined): () => void {
+	if (!css || typeof document === 'undefined') return () => {};
 	const style = document.createElement('style');
 	style.dataset.nuciApp = id;
 	style.textContent = css;
 	document.head.append(style);
-	injected.add(id);
+	return () => style.remove();
 }
 
 /** Mount a Svelte component as an app page; returns the unmount function. */
@@ -51,7 +55,7 @@ export function mountApp(
 	toasts.forward = (kind, message) => host.notify(kind, message);
 	for (const [locale, messages] of Object.entries(opts.messages ?? {}))
 		host.addMessages(locale, messages);
-	injectCss(opts.id, opts.css);
+	const removeCss = injectCss(opts.id, opts.css);
 
 	const store = new HostUciStore(host.uci);
 	const ctx: NuciContext = { uci: store, canWrite: (c) => host.uci.canWrite(c) };
@@ -61,6 +65,7 @@ export function mountApp(
 	return () => {
 		void unmount(app);
 		store.dispose();
+		removeCss();
 	};
 }
 

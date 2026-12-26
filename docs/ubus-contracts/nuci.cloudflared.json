@@ -1,8 +1,8 @@
 {
 	"object": "nuci.cloudflared",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -18,11 +18,12 @@
 			"status": 0,
 			"result": {
 				"running": true,
-				"boot": false,
+				"boot": true,
+				"enabled": true,
 				"config_valid": true,
 				"job": {
 					"running": false,
-					"rc": 0
+					"rc": null
 				}
 			}
 		},

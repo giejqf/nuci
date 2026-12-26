@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createSocket } from 'node:dgram';
+import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-natmap/src/api';
@@ -30,10 +31,9 @@ function ssh(script: string) {
 
 /** Minimal RFC 5389 UDP STUN Binding responder for isolated target tests. */
 async function startStunStub(
-	port: number,
 	mappedIp: [number, number, number, number],
 	mappedPort: number,
-): Promise<{ close(): Promise<void> }> {
+): Promise<{ port: number; close(): Promise<void> }> {
 	const sock = createSocket('udp4');
 	sock.on('message', (msg, rinfo) => {
 		// Binding Request: type 0x0001, magic cookie 0x2112A442 at offset 4.
@@ -56,9 +56,12 @@ async function startStunStub(
 	});
 	await new Promise<void>((resolve, reject) => {
 		sock.once('error', reject);
-		sock.bind(port, '0.0.0.0', resolve);
+		sock.bind(0, '0.0.0.0', resolve);
 	});
-	return { close: () => new Promise((resolve) => sock.close(resolve)) };
+	return {
+		port: (sock.address() as AddressInfo).port,
+		close: () => new Promise((resolve) => sock.close(resolve)),
+	};
 }
 
 test('NATMap: staged rule creation, validation, live STUN mapping, notify script and service/boot controls', async ({
@@ -70,8 +73,7 @@ test('NATMap: staged rule creation, validation, live STUN mapping, notify script
 	const status = () => rpc.client.call<Status>('nuci.natmap', 'status');
 	const initial = await status();
 	const home = '/tmp/nuci-e2e-natmap-' + Date.now();
-	const stunPort = 13478;
-	const stun = await startStunStub(stunPort, [203, 0, 113, 42], 45678);
+	const stun = await startStunStub([203, 0, 113, 42], 45678);
 
 	async function waitJob() {
 		await expect
@@ -83,7 +85,7 @@ test('NATMap: staged rule creation, validation, live STUN mapping, notify script
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('natmap-ready')).toBeVisible();
+		await expect(page.getByTestId('natmap-running')).toBeVisible();
 	}
 
 	try {
@@ -98,37 +100,43 @@ printf '%s %s %s %s\n' "$1" "$2" "$4" "$5" > '${home}/notified'
 SCRIPT
 chmod 755 '${home}/notify.sh'
 /etc/init.d/natmap stop >/dev/null 2>&1 || true
+/etc/init.d/natmap enable >/dev/null 2>&1 || true
 `);
 
 		await login(page, 'services/natmap');
-		await expect(page.getByTestId('natmap-ready')).toBeVisible();
-		const initialRows = await page.locator('[data-testid^="natmap-row-"]').count();
+		await expect(page.getByTestId('natmap-running')).toBeVisible();
+		const rows = page.getByTestId('natmap').locator('tr[data-section]');
+		const add = page.getByTestId('natmap-add');
+		const editor = page.getByTestId('natmap-editor');
+		await expect(add).toBeVisible();
+		const initialRows = await rows.count();
 
 		// Cancel stages nothing.
-		await page.getByTestId('natmap-add').click();
+		await add.click();
 		await page.getByTestId('natmap-field-port').fill('19999');
-		await page.getByTestId('natmap-cancel').click();
-		expect(await page.locator('[data-testid^="natmap-row-"]').count()).toBe(initialRows);
+		await editor.getByRole('button', { name: 'Cancel' }).click();
+		await expect(rows).toHaveCount(initialRows);
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 
 		// Invalid bind port is rejected before staging.
-		await page.getByTestId('natmap-add').click();
-		await page.getByTestId('natmap-field-stun').fill(`10.0.2.2:${stunPort}`);
+		await add.click();
+		await page.getByTestId('natmap-field-stun').fill(`10.0.2.2:${stun.port}`);
 		await page.getByTestId('natmap-field-port').fill('70000');
 		await page.getByTestId('natmap-done').click();
-		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(editor.getByRole('alert')).toBeVisible();
 
 		// Valid UDP rule with local STUN stub, forward target and notify script.
 		await page.getByTestId('natmap-field-family').selectOption('ipv4');
 		await page.getByTestId('natmap-field-port').fill('18088');
 		await page.getByTestId('natmap-field-interval').fill('10');
 		await page.getByTestId('natmap-field-stun-cycle').fill('1');
-		await page.getByTestId('natmap-field-forward-mode').check();
 		await page.getByTestId('natmap-field-forward-target').fill('127.0.0.1');
 		await page.getByTestId('natmap-field-forward-port').fill('18089');
 		await page.getByTestId('natmap-field-forward-timeout').fill('30');
 		await page.getByTestId('natmap-field-notify').fill(`${home}/notify.sh`);
 		await page.getByTestId('natmap-done').click();
-		expect(await page.locator('[data-testid^="natmap-row-"]').count()).toBe(initialRows + 1);
+		await expect(editor).toBeHidden();
+		await expect(rows).toHaveCount(initialRows + 1);
 
 		await apply();
 		await page.getByTestId('natmap-start').click();
@@ -144,8 +152,7 @@ chmod 755 '${home}/notify.sh'
 			)
 			.toBe(true);
 
-		await expect(page.getByTestId('natmap-table')).toContainText('203.0.113.42');
-		await expect(page.getByTestId('natmap-table')).toContainText('45678');
+		await expect(rows.filter({ hasText: 'UDP 18088' })).toContainText('203.0.113.42:45678');
 
 		const notified = ssh(`cat '${home}/notified'`);
 		expect(notified.trim()).toBe('203.0.113.42 45678 18088 udp');
@@ -178,7 +185,7 @@ appChecks({
 	id: 'natmap',
 	route: 'services/natmap',
 	username: 'nucinatmapview',
-	ready: 'natmap-ready',
+	ready: 'natmap-running',
 	control: { object: 'nuci.natmap', method: 'service', args: { action: 'restart' } },
 	config: { name: 'natmap', section: '@natmap[0]', option: 'enable', value: '1' },
 });

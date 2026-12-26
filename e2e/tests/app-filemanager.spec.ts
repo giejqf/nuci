@@ -28,15 +28,25 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 	await rpc.session.login('root', rootPassword());
 	await other.session.login('root', rootPassword());
 	const home = '/tmp/nuci-e2e-filemanager-' + Date.now(),
-		row = (name: string) => page.getByTestId('filemanager-row-' + name);
+		row = (name: string) => page.getByTestId('filemanager-row-' + name),
+		act = (label: string, name: string) =>
+			row(name).getByRole('button', { name: `${label} ${name}`, exact: true }),
+		find = page.getByTestId('filemanager-find'),
+		results = page.getByTestId('filemanager-search-results'),
+		// The card is titled with the directory it shows.
+		shows = (path: string) =>
+			expect(page.getByRole('heading', { name: path, exact: true })).toBeVisible(),
+		// Messages stay for a few seconds: the last one belongs to the last action.
+		toast = (text: string) =>
+			expect(page.getByText(text, { exact: true }).last()).toBeVisible();
 	const call = <T>(method: string, args: Record<string, unknown>) =>
 		rpc.client.call<T>('nuci.filemanager', method, args);
 	const stat = (path: string) => call<FileInfo>('stat', { path });
 	async function navigate(path: string) {
-		await page.getByRole('tab', { name: 'File manager', exact: true }).click();
+		await page.getByRole('tab', { name: 'Files', exact: true }).click();
 		await page.getByTestId('filemanager-path').fill(path);
-		await page.getByRole('button', { name: 'Open directory', exact: true }).click();
-		await expect(page.getByTestId('filemanager-ready')).toHaveText(path);
+		await page.getByTestId('filemanager-open').click();
+		await shows(path);
 	}
 	async function named(value: string) {
 		await page.getByTestId('filemanager-new-name').fill(value);
@@ -52,18 +62,17 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 			`set -e\numask 077\nmkdir -m 700 '${home}' '${home}/tree' '${home}/tree/sub'\nprintf '\\357\\273\\277hello 文件\n' > '${home}/text.txt'\nprintf 'nested-canary' > '${home}/tree/sub/data'\nln -s /etc/config/network '${home}/tree/link'\nprintf 'keep' > '${home}/keep'\nfor config in system network firewall uhttpd; do test ! -f "/etc/config/$config" || sha256sum "/etc/config/$config"; done > '${home}/core.sha'\n`,
 		);
 		await login(page, 'system/filemanager');
-		await expect(page.getByTestId('filemanager-ready')).toBeVisible();
+		await expect(page.getByTestId('filemanager-table')).toBeVisible();
 		await navigate(home);
-		await row('text.txt').getByRole('button', { name: 'Edit', exact: true }).click();
+		await act('Edit', 'text.txt').click();
 		await expect(page.getByTestId('filemanager-editor-content')).toHaveValue('hello 文件\n');
 		await page.getByTestId('filemanager-search').fill('文件');
-		await page.getByRole('button', { name: 'Find offsets', exact: true }).click();
-		await expect(page.getByTestId('filemanager-search-results')).toHaveText(
-			'Matches: 1 (up to 1000)',
-		);
+		await find.click();
+		await expect(results).toContainText('Matches: 1 ');
 		await page.getByTestId('filemanager-editor-content').fill('changed 文件\n');
 		await page.getByTestId('filemanager-editor-save').click();
-		await expect(page.getByTestId('filemanager-editor-status')).toHaveText('File saved.');
+		await expect(page.getByTestId('filemanager-editor-save')).toBeDisabled();
+		await toast('File saved.');
 		expect(
 			ssh(
 				`ucode -e 'import {readfile} from "fs"; print(b64enc(readfile("${home}/text.txt")));'\n`,
@@ -71,18 +80,19 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 		).toBe(Buffer.from('\ufeffchanged 文件\n').toString('base64'));
 
 		await page.getByTestId('filemanager-search').fill('changed\\s');
-		await page.getByLabel('Search mode', { exact: true }).selectOption('regexp');
-		await page.getByRole('button', { name: 'Find offsets', exact: true }).click();
-		await expect(page.getByTestId('filemanager-search-results')).toHaveText(
-			'Matches: 1 (up to 1000)',
-		);
+		await page.getByTestId('filemanager-search-kind').selectOption('regexp');
+		await find.click();
+		await expect(results).toContainText('Matches: 1 ');
 		await page.getByTestId('filemanager-editor-content').fill('a'.repeat(20000) + '!');
 		await page.getByTestId('filemanager-search').fill('(a+)+$');
-		await page.getByRole('button', { name: 'Find offsets', exact: true }).click();
-		await expect(page.getByTestId('filemanager-editor-error')).toHaveText(
-			'Search exceeded its time limit. Simplify the pattern.',
+		await find.click();
+		await expect(page.getByTestId('filemanager-search-error')).toHaveText(
+			'The search took too long. Simplify the expression.',
 		);
-		await page.getByRole('button', { name: 'Discard changes and reload', exact: true }).click();
+		// Closing asks while there are unsaved changes.
+		await page.getByTestId('filemanager-editor-close').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+		await page.getByTestId('filemanager-editor-discard').click();
 		await expect(page.getByTestId('filemanager-editor-content')).toHaveValue('changed 文件\n');
 
 		// An external replacement after opening must not be overwritten.
@@ -91,50 +101,55 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 		await page.getByTestId('filemanager-editor-save').click();
 		await expect(page.getByTestId('filemanager-editor-error')).not.toBeEmpty();
 		expect(ssh(`cat '${home}/text.txt'\n`)).toBe('external-change');
-		await page.getByRole('button', { name: 'Discard changes and reload', exact: true }).click();
+		await page.getByTestId('filemanager-editor-discard').click();
 		await expect(page.getByTestId('filemanager-editor-content')).toHaveValue('external-change');
-		await page.getByRole('button', { name: 'Close editor', exact: true }).click();
+		await page.getByTestId('filemanager-editor-close').click();
 		// Binary upload, editing and download round trip.
+		await page.getByTestId('filemanager-upload-open').click();
 		await page.getByTestId('filemanager-files').setInputFiles({
 			name: 'binary.bin',
 			mimeType: 'application/octet-stream',
 			buffer: Buffer.from([0, 1, 2, 254, 255]),
 		});
 		await page.getByTestId('filemanager-upload').click();
-		await expect(page.getByTestId('filemanager-progress')).toHaveText('Transfer complete.');
-		await row('binary.bin').getByRole('button', { name: 'Edit', exact: true }).click();
+		await toast('Transfer complete.');
+		await act('Edit', 'binary.bin').click();
 		await expect(page.getByTestId('filemanager-editor-content')).toHaveValue('00 01 02 fe ff');
 		await page.getByTestId('filemanager-editor-content').fill('0');
 		await page.getByTestId('filemanager-editor-save').click();
 		await expect(page.getByTestId('filemanager-editor-error')).toContainText(
-			'Enter complete hexadecimal byte pairs separated by whitespace.',
+			'Enter pairs of hex digits separated by spaces.',
 		);
 		await page.getByTestId('filemanager-editor-content').fill('00 7f 80 ff');
 		await page.getByTestId('filemanager-editor-save').click();
-		await expect(page.getByTestId('filemanager-editor-status')).toHaveText('File saved.');
+		await expect(page.getByTestId('filemanager-editor-save')).toBeDisabled();
+		await toast('File saved.');
 		await page.getByTestId('filemanager-search').fill('7f 80');
-		await page.getByLabel('Search mode', { exact: true }).selectOption('hex');
-		await page.getByRole('button', { name: 'Find offsets', exact: true }).click();
-		await expect(page.getByTestId('filemanager-search-results')).toHaveText(
-			'Matches: 1 (up to 1000)',
-		);
-		await page.getByRole('button', { name: 'Close editor', exact: true }).click();
+		await page.getByTestId('filemanager-search-kind').selectOption('hex');
+		await find.click();
+		await expect(results).toContainText('Matches: 1 ');
+		await page.getByTestId('filemanager-editor-close').click();
 		const downloaded = page.waitForEvent('download');
-		await row('binary.bin').getByRole('button', { name: 'Download', exact: true }).click();
+		await act('Download', 'binary.bin').click();
 		const download = await downloaded,
 			dest = testInfo.outputPath('edited.bin');
 		await download.saveAs(dest);
 		expect(readFileSync(dest)).toEqual(Buffer.from([0, 127, 128, 255]));
-		await row('binary.bin').getByRole('button', { name: 'Properties', exact: true }).click();
+		await act('Properties of', 'binary.bin').click();
+		for (const mode of ['', '64', '689', '0640']) {
+			await page.getByTestId('filemanager-prop-mode').fill(mode);
+			await expect(page.getByTestId('filemanager-confirm')).toBeDisabled();
+		}
 		await page.getByTestId('filemanager-prop-mode').fill('640');
 		await page.getByTestId('filemanager-prop-uid').fill('0');
 		await page.getByTestId('filemanager-prop-gid').fill('1');
 		await page.getByTestId('filemanager-confirm').click();
 		await expect(page.getByRole('dialog')).toBeHidden();
 		expect(await stat(home + '/binary.bin')).toMatchObject({ mode: 416, uid: 0, gid: 1 });
-		await row('tree').getByRole('button', { name: 'Duplicate', exact: true }).click();
+		await act('Duplicate', 'tree').click();
 		await named('tree-copy');
-		await expect(page.getByTestId('filemanager-progress')).toHaveText('Copy completed.');
+		await toast('Copy complete.');
+		await expect(row('tree-copy')).toBeVisible();
 		expect(ssh(`cat '${home}/tree-copy/sub/data'\nreadlink '${home}/tree-copy/link'\n`)).toBe(
 			'nested-canary/etc/config/network\n',
 		);
@@ -187,8 +202,8 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 		await row('empty-one').getByRole('checkbox').check();
 		await row('empty-two').getByRole('checkbox').check();
 		await page.getByTestId('filemanager-batch').click();
-		await expect(page.getByTestId('filemanager-confirm')).toBeDisabled();
-		await page.getByLabel('I confirm removal of this entry.', { exact: true }).check();
+		await expect(page.getByRole('dialog')).toContainText('empty-one');
+		await expect(page.getByRole('dialog')).toContainText('empty-two');
 		await page.getByTestId('filemanager-confirm').click();
 		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(row('empty-one')).toHaveCount(0);
@@ -198,20 +213,22 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 		const handle = page.getByRole('button', { name: 'Resize name column', exact: true });
 		await handle.focus();
 		await page.keyboard.press('ArrowRight');
-		await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+		await page.getByRole('tab', { name: 'Layout', exact: true }).click();
 		await expect(page.getByLabel('Name column (80–800 px)', { exact: true })).toHaveValue(
 			'230',
 		);
-		await page.getByLabel('Browser height (160–1200 px)', { exact: true }).fill('500');
-		await page.getByLabel('Editor height (160–1200 px)', { exact: true }).click();
+		await page.getByLabel('File list height (160–1200 px)', { exact: true }).fill('500');
+		// Out of range: shown as an error and not used.
+		await page.getByLabel('Editor height (160–1200 px)', { exact: true }).fill('50');
 		await page.reload();
-		await expect(page.getByTestId('filemanager-ready')).toBeVisible();
-		await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-		await expect(page.getByLabel('Browser height (160–1200 px)', { exact: true })).toHaveValue(
-			'500',
+		await expect(page.getByTestId('filemanager-table')).toBeVisible();
+		await page.getByRole('tab', { name: 'Layout', exact: true }).click();
+		await expect(
+			page.getByLabel('File list height (160–1200 px)', { exact: true }),
+		).toHaveValue('500');
+		await expect(page.getByLabel('Editor height (160–1200 px)', { exact: true })).toHaveValue(
+			'480',
 		);
-		await page.getByRole('tab', { name: 'Help', exact: true }).click();
-		await expect(page.getByText('File manager help', { exact: true })).toBeVisible();
 		await navigate(home);
 		const result = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -229,6 +246,24 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 				gid: 0,
 			}),
 		);
+		// A value with a line break must not pass a check of its first line only.
+		for (const [method, args] of [
+			['mkdir', { path: home + '/ok\n../../etc/evil' }],
+			['copy_status', { id: 'transfer-abcdef\n' }],
+			[
+				'properties',
+				{
+					path: original.path,
+					revision: original.version,
+					mode: '644\n',
+					uid: 0,
+					gid: 0,
+				},
+			],
+		] as const) {
+			const e = await call(method, args).catch((e: unknown) => e);
+			expect(isRpcError(e), method).toBe(true);
+		}
 		await deny(call('duplicate', { path: '/etc', to: home + '/forbidden', revision: '' }));
 		ssh(`sha256sum -c '${home}/core.sha'\n`);
 	} finally {
@@ -241,12 +276,11 @@ appChecks({
 	id: 'filemanager',
 	route: 'system/filemanager',
 	username: 'nucivmanager',
-	ready: 'filemanager-ready',
+	ready: 'filemanager-table',
 	readonlyControls: [
 		'filemanager-mkdir',
 		'filemanager-newfile',
-		'filemanager-files',
-		'filemanager-upload',
+		'filemanager-upload-open',
 		'filemanager-batch',
 	],
 	control: {

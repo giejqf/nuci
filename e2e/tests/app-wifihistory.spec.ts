@@ -49,17 +49,39 @@ EOF_HIST
 		await expect(page.getByTestId('wifihistory-table')).toContainText('nuci-lab-sta');
 
 		await page.getByTestId('wifihistory-start').click();
-		await expect(page.getByTestId('wifihistory-stop')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('wifihistory-stop')).toBeEnabled({ timeout: 15000 });
 
 		const st = await rpc.client.call<WifiHistoryStatus>('nuci.wifihistory', 'status');
 		expect(st.running).toBe(true);
 		expect(st.history.some((s) => s.mac === 'AA:BB:CC:DD:EE:99')).toBe(true);
 
+		// A check runs as a job of its own: rpcd keeps answering meanwhile.
+		await page.getByTestId('wifihistory-poll').click();
+		await expect
+			.poll(async () => {
+				const { check } = await rpc.client.call<WifiHistoryStatus>(
+					'nuci.wifihistory',
+					'status',
+				);
+				return check.running ? 'running' : check.rc;
+			})
+			.toBe(0);
+		await expect(page.getByTestId('wifihistory-table')).toContainText('nuci-lab-sta');
+
+		await page.getByTestId('wifihistory-show').selectOption('connected');
+		await expect(page.getByTestId('wifihistory-table')).not.toContainText('nuci-lab-sta');
+		await page.getByTestId('wifihistory-show').selectOption('all');
+
 		await page.getByTestId('wifihistory-clear').click();
-		await expect(page.getByTestId('wifihistory-empty')).toBeVisible({ timeout: 10000 });
+		await expect(page.getByTestId('wifihistory-table')).toContainText('nuci-lab-sta');
+		await page.getByTestId('wifihistory-clear-confirm').click();
+		await expect(page.getByTestId('wifihistory-table')).toContainText(
+			'No devices recorded yet.',
+			{ timeout: 10000 },
+		);
 
 		await page.getByTestId('wifihistory-stop').click();
-		await expect(page.getByTestId('wifihistory-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('wifihistory-start')).toBeEnabled({ timeout: 15000 });
 	} finally {
 		await ssh(`
 			/etc/init.d/nuci-wifihistory stop >/dev/null 2>&1 || true
@@ -73,10 +95,11 @@ appChecks({
 	id: 'wifihistory',
 	route: 'status/wifihistory',
 	username: 'nuciwifihistoryview',
-	ready: 'wifihistory-refresh',
+	ready: 'wifihistory-running',
 	control: {
 		object: 'nuci.wifihistory',
 		method: 'clear',
 		args: {},
 	},
+	extraDenied: [{ object: 'nuci.wifihistory', method: 'poll', args: {} }],
 });

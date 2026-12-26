@@ -1,30 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import {
-	bindIpOk,
-	devicePathOk,
-	normalizeMdnsCmd,
-	normalizeMdnsProduct,
-	portIndexOk,
-} from './validate';
+import { devicePath, freePort, ieeeCommands, ieeeProduct } from './validate';
 
 describe('p910nd validators', () => {
-	it('validates device paths, port indices and bind IPs', () => {
-		expect(devicePathOk('/dev/usb/lp0')).toBe(true);
-		expect(devicePathOk('/dev/../etc/passwd')).toBe(false);
-		expect(portIndexOk('0')).toBe(true);
-		expect(portIndexOk('9')).toBe(true);
-		expect(portIndexOk('10')).toBe(false);
-		expect(bindIpOk('')).toBe(true);
-		expect(bindIpOk('127.0.0.1')).toBe(true);
-		expect(bindIpOk('fd00::1')).toBe(true);
-		expect(bindIpOk('999.0.0.1')).toBe(false);
+	it('accepts absolute device paths the init script passes on unchanged', () => {
+		for (const ok of ['', '/dev/usb/lp0', '/dev/lp0', '/dev/usb/by-id/usb-HP_LaserJet-if00'])
+			expect(devicePath(ok), ok).toBeNull();
+		for (const bad of ['dev/lp0', '/dev/../etc/passwd', '/dev/usb/lp 0', '/dev/lp0;reboot'])
+			expect(devicePath(bad), bad).toBe('p910nd.err_device');
 	});
 
-	it('normalizes mDNS product parentheses and IEEE1284 command list', () => {
-		expect(normalizeMdnsProduct('LaserJet 2025')).toBe('(LaserJet 2025)');
-		expect(normalizeMdnsProduct('(LaserJet 2025)')).toBe('(LaserJet 2025)');
-		expect(normalizeMdnsProduct('()')).toBe('');
-		expect(normalizeMdnsCmd('PS, PCL, PS, PDF')).toBe('PCL,PDF,PS');
+	it('offers the first free port to a new printer', () => {
+		expect(freePort([])).toBe('0');
+		expect(freePort(['', '1', '3'])).toBe('2');
+		expect(freePort(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])).toBe('0');
+	});
+
+	it('checks the mDNS product and IEEE 1284 command set as clients expect them', () => {
+		expect(ieeeProduct('')).toBeNull();
+		expect(ieeeProduct('(LaserJet 2025)')).toBeNull();
+		expect(ieeeProduct('LaserJet 2025')).toBe('p910nd.err_product');
+		expect(ieeeProduct('()')).toBe('p910nd.err_product');
+		expect(ieeeCommands('PCL,PS,PDF')).toBeNull();
+		expect(ieeeCommands('PS, PCL')).toBe('p910nd.err_cmd');
+		expect(ieeeCommands('PS,,PCL')).toBe('p910nd.err_cmd');
 	});
 });

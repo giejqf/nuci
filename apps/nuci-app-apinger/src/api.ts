@@ -5,7 +5,6 @@ export interface Job {
 	name: string;
 	running: boolean;
 	rc?: number | null;
-	log?: string;
 }
 export interface TargetStatus {
 	instance: string;
@@ -24,12 +23,15 @@ export interface Status {
 	targets: TargetStatus[];
 	truncated: boolean;
 	interfaces: string[];
+	/** Targets the start script gives a source address apinger refuses. */
+	unusable: { target: string; interface: string; address: string }[];
 	enabled: boolean;
 	rrdtool: boolean;
 	config_valid: boolean;
 	job: Job;
 }
 export interface History {
+	/** `loss` in percent, `delay` in milliseconds. */
 	rows: { time: number; loss: number | null; delay: number | null }[];
 	truncated: boolean;
 	updated: number | null;

@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'sshtunnel',
 	path: 'services/sshtunnel',
-	title: 'SSH Tunnels',
+	title: 'SSH tunnels',
 	titleKey: 'app.sshtunnel.nav',
 	component: Page,
 	css,

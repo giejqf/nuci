@@ -277,8 +277,8 @@
 			"max": 128
 		},
 		{
-			"key": "le",
-			"label": "Maximum destination length",
+			"key": "src_eq",
+			"label": "Source length equals",
 			"kind": "uint",
 			"min": 0,
 			"max": 128
@@ -291,8 +291,15 @@
 			"max": 128
 		},
 		{
-			"key": "src_eq",
-			"label": "Source length equals",
+			"key": "src_ge",
+			"label": "Minimum source length",
+			"kind": "uint",
+			"min": 0,
+			"max": 128
+		},
+		{
+			"key": "le",
+			"label": "Maximum destination length",
 			"kind": "uint",
 			"min": 0,
 			"max": 128
@@ -300,13 +307,6 @@
 		{
 			"key": "src_le",
 			"label": "Maximum source length",
-			"kind": "uint",
-			"min": 0,
-			"max": 128
-		},
-		{
-			"key": "src_ge",
-			"label": "Minimum source length",
 			"kind": "uint",
 			"min": 0,
 			"max": 128

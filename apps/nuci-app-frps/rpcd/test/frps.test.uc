@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
-import { readfile } from 'fs';
+import { mkdir, mkdtemp, readfile, rmdir, unlink, writefile } from 'fs';
 import { test, eq, here, done } from 'harness';
 import { ubus_stub } from 'stubs';
 import { status, service } from 'nuci.app.frps';
@@ -19,6 +19,22 @@ test('status: procd running flag, absent service and stopped instances', () => {
 	eq(status(ctx(svc)).running, true);
 	eq(status(ctx({})), { enabled: false, running: false, job: { name: 'frps', running: false } });
 	eq(status(ctx({ frps: { instances: { one: { running: false } } } })).running, false);
+});
+test('status: only its own boot link counts', () => {
+	let root = mkdtemp('/tmp/nuci-frps-test-XXXXXX');
+	let dirs = [ `${root}/etc`, `${root}/etc/rc.d` ];
+	for (let d in dirs)
+		mkdir(d);
+	let c = { ...ctx({}), root };
+
+	writefile(`${root}/etc/rc.d/S99xfrps`, '');
+	eq(status(c).enabled, false);
+	writefile(`${root}/etc/rc.d/S99frps`, '');
+	eq(status(c).enabled, true);
+	for (let f in [ 'S99xfrps', 'S99frps' ])
+		unlink(`${root}/etc/rc.d/${f}`);
+	for (let d in [ dirs[1], dirs[0], root ])
+		rmdir(d);
 });
 test('service: allowlist only, no argument or command injection', () => {
 	let spawned = [];

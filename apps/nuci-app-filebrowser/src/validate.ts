@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { Entry } from './api';
 export function name(value: string): string | null {
 	return value !== '.' &&
 		value !== '..' &&
@@ -27,3 +28,6 @@ export function join(dir: string, value: string): string {
 export function mode(value: number): string {
 	return (value & 4095).toString(8).padStart(3, '0');
 }
+
+/** A directory or a link to one. `directory` alone is false for those that may not be opened. */
+export const folder = (e: Entry) => e.directory || e.type === 'directory';

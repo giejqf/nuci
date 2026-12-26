@@ -18,12 +18,16 @@
 		formatPercent,
 		formatRate,
 		LineChart,
+		Loading,
 		Meter,
 		Page,
+		poll,
 		Section,
+		Select,
 		Tabs,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
+	import { fixed } from '../../lib/number';
 	import { rpc } from '../../lib/services';
 	import { Ring } from '../../lib/ring.svelte';
 
@@ -106,24 +110,14 @@
 	// Connection table: refreshed every 5 s while the tab is open and visible.
 	$effect(() => {
 		if (tab !== 'connections') return;
-		let gone = false;
-		let timer: ReturnType<typeof setTimeout>;
-		const loop = async () => {
-			if (document.visibilityState === 'visible') {
-				try {
-					const list = await rpc.nuci.status.conntrack();
-					connections = list.sort((a, b) => b.bytes - a.bytes).slice(0, 200);
-				} catch {
-					connections = [];
-				}
+		return poll(async () => {
+			try {
+				const list = await rpc.nuci.status.conntrack();
+				connections = list.sort((a, b) => b.bytes - a.bytes).slice(0, 200);
+			} catch {
+				connections = [];
 			}
-			if (!gone) timer = setTimeout(loop, 5000);
-		};
-		void loop();
-		return () => {
-			gone = true;
-			clearTimeout(timer);
-		};
+		}, 5000);
 	});
 
 	const devices = $derived(
@@ -164,7 +158,7 @@
 							testid="chart-load"
 							title={t('realtime.load')}
 							times={stats.times}
-							format={(v) => v.toFixed(2)}
+							format={(v) => fixed(v, 2)}
 							series={[
 								{
 									id: 'l1',
@@ -195,7 +189,7 @@
 							yMaxAtLeast={100}
 							area
 							format={(v) => formatPercent(v / 100)}
-							tickFormat={(v) => `${v}%`}
+							tickFormat={(v) => formatPercent(v / 100)}
 							series={[
 								{
 									id: 'cpu',
@@ -207,18 +201,17 @@
 						/>
 					</Section>
 				</div>
+			{:else if active === 'traffic' && !devices.length}
+				<Loading />
 			{:else if active === 'traffic'}
 				<div class="flex flex-col gap-4">
-					<label class="flex items-center gap-2 text-sm">
-						<span>{t('realtime.interface')}</span>
-						<select
-							class="select select-sm w-48"
-							bind:value={device}
-							data-testid="traffic-device"
-						>
-							{#each devices as d (d)}<option value={d}>{d}</option>{/each}
-						</select>
-					</label>
+					<Select
+						inline
+						label={t('realtime.interface')}
+						bind:value={device}
+						options={devices.map((d) => ({ value: d, label: d }))}
+						testid="traffic-device"
+					/>
 					<Section title={t('realtime.traffic_on', { device })}>
 						<LineChart
 							testid="chart-traffic"
@@ -280,28 +273,31 @@
 			{:else if active === 'wireless'}
 				{#if !radios.length}
 					<Section
-						><p class="text-base-content/70" data-testid="wireless-empty">
+						><p class="text-base-content/70 text-sm" data-testid="wireless-empty">
 							{t('overview.no_wireless')}
 						</p></Section
 					>
 				{:else}
 					<div class="flex flex-col gap-4">
-						<label class="flex items-center gap-2 text-sm">
-							<span>{t('realtime.radio')}</span>
-							<select class="select select-sm w-48" bind:value={radio}>
-								{#each radios as r (r)}<option value={r}
-										>{r}
-										{latestWifi[r]?.ssid
-											? `(${latestWifi[r]?.ssid})`
-											: ''}</option
-									>{/each}
-							</select>
-							<span class="text-base-content/70"
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<Select
+								inline
+								label={t('realtime.radio')}
+								bind:value={radio}
+								options={radios.map((r) => ({
+									value: r,
+									label: latestWifi[r]?.ssid
+										? `${r} (${latestWifi[r]?.ssid})`
+										: r,
+								}))}
+								testid="wireless-radio"
+							/>
+							<span class="text-base-content/70 text-sm"
 								>{t('realtime.stations', {
 									count: latestWifi[radio]?.stations ?? 0,
 								})}</span
 							>
-						</label>
+						</div>
 						<div class="grid gap-4 xl:grid-cols-2">
 							<Section title={t('realtime.signal')}>
 								<LineChart
@@ -331,7 +327,7 @@
 									testid="chart-bitrate"
 									title={t('realtime.bitrate')}
 									times={wifi.times}
-									format={(v) => `${v.toFixed(1)} Mbit/s`}
+									format={(v) => `${fixed(v, 1)} Mbit/s`}
 									series={[
 										{
 											id: 'rate',
@@ -403,6 +399,12 @@
 									align: 'right',
 									sortable: true,
 								},
+								{
+									key: 'packets',
+									label: t('realtime.col.packets'),
+									align: 'right',
+									sortable: true,
+								},
 							]}
 						>
 							{#snippet cell(row, col)}
@@ -415,9 +417,9 @@
 										>{fmtEndpoint(row.dst, row.dport)}</span
 									>
 								{:else if col.key === 'bytes'}
-									{formatBytes(row.bytes)} · {row.packets}
+									{formatBytes(row.bytes)}
 								{:else}
-									{row[col.key as 'protocol' | 'state'] ?? '—'}
+									{row[col.key as 'protocol' | 'state' | 'packets'] ?? '—'}
 								{/if}
 							{/snippet}
 						</DataTable>

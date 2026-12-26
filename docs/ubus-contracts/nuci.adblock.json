@@ -1,8 +1,8 @@
 {
 	"object": "nuci.adblock",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -26,33 +26,33 @@
 			"args": {},
 			"status": 0,
 			"result": {
-				"state": "disabled",
+				"state": "enabled",
 				"blocked": 0,
 				"feeds": [],
-				"backend": "dnsmasq (2.93-r1)",
-				"version": "4.5.8-r3",
+				"backend": "dnsmasq (2.93-r6)",
+				"version": "4.5.11-r2",
 				"last_run": {
 					"mode": "reload",
-					"time": "2026-10-13 18:50:09",
-					"duration": 2
+					"time": "2026-12-25 09:51:46",
+					"duration": 3
 				},
 				"autostart": true,
 				"job": {
 					"name": "adblock",
 					"running": false,
 					"command": "/etc/init.d/adblock reload",
-					"started": 1791917411,
+					"started": 1798192292,
 					"log": "",
-					"finished": 1791917411,
+					"finished": 1798192293,
 					"rc": 0
 				},
 				"search": {
 					"name": "adblock-search",
 					"running": false,
-					"command": "/etc/init.d/adblock search ads.nuci-e2e.test",
-					"started": 1791917402,
-					"log": ":::\n::: domain 'ads.nuci-e2e.test' in active blocklist\n:::\n  + ads.nuci-e2e.test\n\n:::\n::: domain 'nuci-e2e.test' in active blocklist\n:::\n  + ads.nuci-e2e.test\n\n:::\n::: domain 'test' in active blocklist\n:::\n  + ads.nuci-e2e.test\n\n:::\n::: domain 'ads.nuci-e2e.test' in backups and in local block-/allowlist\n:::\n  + adblock.blocklist             ads.nuci-e2e.test\n",
-					"finished": 1791917402,
+					"command": "/etc/init.d/adblock search ads.adblock.nuci.example",
+					"started": 1798192267,
+					"log": ":::\n::: domain 'ads.adblock.nuci.example' in active blocklist\n:::\n  + ads.adblock.nuci.example\n\n:::\n::: domain 'adblock.nuci.example' in active blocklist\n:::\n  + ads.adblock.nuci.example\n\n:::\n::: domain 'nuci.example' in active blocklist\n:::\n  + ads.adblock.nuci.example\n\n:::\n::: domain 'example' in active blocklist\n:::\n  + ads.adblock.nuci.example\n\n:::\n::: domain 'ads.adblock.nuci.example' in backups and in local block-/allowlist\n:::\n  + adblock.blocklist             ads.adblock.nuci.example\n",
+					"finished": 1798192268,
 					"rc": 0
 				}
 			}
@@ -64,23 +64,6 @@
 			"result": {
 				"custom": false,
 				"feeds": [
-					{
-						"name": "1hosts",
-						"descr": "compilation",
-						"size": "VAR",
-						"host": "raw.githubusercontent.com",
-						"option": "adb_hst_feed",
-						"categories": [
-							{
-								"value": "Lite/domains.wildcards",
-								"label": "lite"
-							},
-							{
-								"value": "Xtra/domains.wildcards",
-								"label": "xtra"
-							}
-						]
-					},
 					{
 						"name": "adguard",
 						"descr": "general",
@@ -94,12 +77,6 @@
 						"host": "raw.githubusercontent.com"
 					},
 					{
-						"name": "android_tracking",
-						"descr": "tracking",
-						"size": "S",
-						"host": "raw.githubusercontent.com"
-					},
-					{
 						"name": "andryou",
 						"descr": "compilation",
 						"size": "L",
@@ -109,12 +86,6 @@
 						"name": "anti_ad",
 						"descr": "compilation",
 						"size": "L",
-						"host": "raw.githubusercontent.com"
-					},
-					{
-						"name": "anudeep",
-						"descr": "compilation",
-						"size": "M",
 						"host": "raw.githubusercontent.com"
 					},
 					{
@@ -150,12 +121,6 @@
 					{
 						"name": "doh_blocklist",
 						"descr": "doh_server",
-						"size": "S",
-						"host": "raw.githubusercontent.com"
-					},
-					{
-						"name": "firetv_tracking",
-						"descr": "tracking",
 						"size": "S",
 						"host": "raw.githubusercontent.com"
 					},
@@ -327,40 +292,14 @@
 							{
 								"value": "wildcard/social-onlydomains.txt",
 								"label": "social"
-							},
-							{
-								"value": "domains/dga7.txt",
-								"label": "dga-7days"
-							},
-							{
-								"value": "domains/dga14.txt",
-								"label": "dga-14days"
-							},
-							{
-								"value": "domains/dga30.txt",
-								"label": "dga-30days"
-							},
-							{
-								"value": "domains/nrd7.txt",
-								"label": "nrd-7days"
-							},
-							{
-								"value": "domains/nrd14-8.txt",
-								"label": "nrd-14days"
-							},
-							{
-								"value": "domains/nrd21-15.txt",
-								"label": "nrd-21days"
-							},
-							{
-								"value": "domains/nrd28-22.txt",
-								"label": "nrd-28days"
-							},
-							{
-								"value": "domains/nrd35-29.txt",
-								"label": "nrd-35days"
 							}
 						]
+					},
+					{
+						"name": "hagezi_nrd",
+						"descr": "newly registered domain (dga-based)",
+						"size": "XXL",
+						"host": "raw.githubusercontent.com"
 					},
 					{
 						"name": "hblock",
@@ -386,6 +325,10 @@
 							{
 								"value": "doh/domains.txt",
 								"label": "doh"
+							},
+							{
+								"value": "dynamic-dns/domains.txt",
+								"label": "dynamic-dns"
 							},
 							{
 								"value": "gambling/domains.txt",
@@ -428,8 +371,16 @@
 								"label": "streaming"
 							},
 							{
+								"value": "url-shorteners/domains.txt",
+								"label": "url-shorteners"
+							},
+							{
 								"value": "violence/domains.txt",
 								"label": "violence"
+							},
+							{
+								"value": "vpn-proxies/domains.txt",
+								"label": "vpn-proxies"
 							}
 						]
 					},
@@ -466,12 +417,6 @@
 					{
 						"name": "smarttv_tracking",
 						"descr": "tracking",
-						"size": "S",
-						"host": "raw.githubusercontent.com"
-					},
-					{
-						"name": "spam404",
-						"descr": "general",
 						"size": "S",
 						"host": "raw.githubusercontent.com"
 					},

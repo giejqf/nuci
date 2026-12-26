@@ -43,9 +43,9 @@ test('SNMPd: staged system/port settings, live SNMPv2c UDP GET sysName.0 respons
 
 	async function waitJob() {
 		await expect
-			.poll(async () => (await status()).job?.running ?? false, { timeout: slow(30000) })
+			.poll(async () => (await status()).job.running, { timeout: slow(30000) })
 			.toBe(false);
-		expect((await status()).job?.rc ?? 0).toBe(0);
+		expect((await status()).job.rc ?? 0).toBe(0);
 	}
 
 	async function apply() {
@@ -85,40 +85,41 @@ uci commit snmpd
 		await waitJob();
 		await expect.poll(async () => (await status()).running).toBe(true);
 
-		// Send a real SNMPv2c GetRequest for sysName.0 (1.3.6.1.2.1.1.5.0) to 127.0.0.1:1161
-		const snmpReply = (
-			await ssh(`python3 - <<'PY'
-import socket, time
-# Minimal ASN.1 BER SNMPv2c GetRequest: community="public", req-id=1, OID=1.3.6.1.2.1.1.5.0
-pkt = bytes.fromhex(
-    '3029'
-    '020101'
-    '04067075626c6963'
-    'a01c'
-    '020400000001'
-    '020100'
-    '020100'
-    '300e'
-    '300c'
-    '06082b06010201010500'
-    '0500'
-)
-for _ in range(20):
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.settimeout(1.5)
-        s.sendto(pkt, ('127.0.0.1', 1161))
-        data, _ = s.recvfrom(1024)
-        s.close()
-        print(data.decode('latin1'))
-        raise SystemExit(0)
-    except Exception:
-        time.sleep(0.3)
-print('FAILED')
-raise SystemExit(1)
-PY`)
-		).trim();
+		// Ask the daemon itself, on the new port and with the stock community.
+		const snmpReply = await ssh(`set -eu
+command -v snmpget >/dev/null || apk add snmp-utils >/dev/null 2>&1
+for i in 1 2 3 4 5; do
+	MIBS= snmpget -v2c -c public -t 2 -r 1 -Ovq 127.0.0.1:1161 1.3.6.1.2.1.1.5.0 2>&1 && exit 0
+	sleep 1
+done
+exit 1`);
 		expect(snmpReply).toContain('NuCI-SNMP-Lab');
+
+		// A read-only community for one network, added in its dialog: invalid input stays there.
+		await page.getByRole('tab', { name: 'Communities' }).click();
+		await page.getByTestId('snmpd-host-add').click();
+		await page.getByTestId('snmpd-host-name').fill('127.0.0.1 -V all');
+		await page.getByTestId('snmpd-community').fill('nuci-e2e-synthetic');
+		await page.getByTestId('snmpd-host-done').click();
+		await expect(page.getByTestId('snmpd-host-editor')).toBeVisible();
+		await page.getByTestId('snmpd-host-name').fill('127.0.0.1');
+		await page.getByTestId('snmpd-host-done').click();
+		await expect(page.getByTestId('snmpd-host-editor')).toBeHidden();
+		await expect(page.getByTestId('snmpd-host')).not.toContainText('nuci-e2e-synthetic');
+		await apply();
+		const ask = () =>
+			ssh(
+				'MIBS= snmpget -v2c -c nuci-e2e-synthetic -t 1 -r 0 -Ovq 127.0.0.1:1161 1.3.6.1.2.1.1.5.0 2>&1 || true',
+			);
+		// The running daemon takes the change over, and forgets a deleted community.
+		await expect.poll(ask, { timeout: slow(30000) }).toContain('NuCI-SNMP-Lab');
+		await page
+			.getByTestId('snmpd-host')
+			.getByRole('button', { name: 'Delete 127.0.0.1' })
+			.click();
+		await apply();
+		await expect.poll(ask, { timeout: slow(30000) }).toContain('No Response');
+		await expect.poll(async () => (await status()).running).toBe(true);
 
 		// Boot toggle & stop
 		const bootBtn = page.getByTestId(initial.enabled ? 'snmpd-disable' : 'snmpd-enable');
@@ -146,7 +147,7 @@ appChecks({
 	id: 'snmpd',
 	route: 'services/snmpd',
 	username: 'nucisnmpview',
-	ready: 'snmpd-start',
+	ready: 'snmpd-running',
 	control: { object: 'nuci.snmpd', method: 'service', args: { action: 'restart' } },
 	config: {
 		name: 'snmpd',

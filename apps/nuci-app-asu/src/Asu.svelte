@@ -6,22 +6,41 @@
 -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
+	import { Download, HardDriveUpload, List, RefreshCw } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { DataTable, formatBytes, Modal, poll, Section, Select, TextField } from '@nuci/ui';
+	import {
+		Alert,
+		Button,
+		DataTable,
+		Fields,
+		formatBytes,
+		getNuciContext,
+		Modal,
+		Output,
+		poll,
+		Section,
+		Select,
+		TextField,
+		Toggle,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { asuApi, type AsuStatus } from './api';
+	import { newerReleases, serverUrl } from './releases';
 
 	let { host }: { host: HostContext } = $props();
+	const uci = getNuciContext().uci;
 	const api = $derived(asuApi(host));
 
 	let st = $state<AsuStatus | null>(null);
 	let target = $state('');
 	let accepted = $state(false);
 	let confirmOpen = $state(false);
+	let changesOpen = $state(false);
 	let phase = $state<'idle' | 'installing' | 'restarting' | 'timeout'>('idle');
 	let error = $state('');
 
 	const running = $derived(st?.job.running ?? false);
+	const idle = $derived(phase === 'idle' && !running);
 	const check = $derived(st?.check ?? null);
 	const failed = $derived(!running && st?.job.rc != null && st.job.rc !== 0);
 	const imageReady = $derived(
@@ -29,33 +48,11 @@
 	);
 	const canWrite = $derived(host.hasAccess('nuci-app-asu', 'write'));
 
-	// Dotted release numbers; "-rcN" sorts before the release, snapshots are not offered.
-	function cmp(a: string, b: string): number {
-		const parse = (v: string) => {
-			const [num = '', rc] = v.split('-rc');
-			return [...num.split('.').map(Number), rc === undefined ? Infinity : Number(rc)];
-		};
-		const x = parse(a);
-		const y = parse(b);
-		for (let i = 0; i < Math.max(x.length, y.length); i++) {
-			const d = (x[i] ?? 0) - (y[i] ?? 0);
-			if (d) return d;
-		}
-		return 0;
-	}
-	const newer = $derived.by(() => {
-		const from = check?.from?.version;
-		if (!check || !from) return [];
-		const all = Object.values(check.branches).flatMap((b) => b.versions);
-		return all
-			.filter((v) => !v.includes('SNAPSHOT') && cmp(v, from) > 0)
-			.sort((a, b) => cmp(b, a));
-	});
+	const newer = $derived(newerReleases(check));
 
 	async function refresh() {
 		try {
 			st = await api.status();
-			if (!target && st.check?.to) target = st.check.to.version;
 			error = '';
 		} catch (e) {
 			error = String((e as Error)?.message ?? e);
@@ -74,6 +71,7 @@
 
 	// Hide the previous result (or image) at once: it no longer applies.
 	const runCheck = () => {
+		accepted = false;
 		if (st) st = { ...st, check: null, image: null };
 		return step(() => api.check(target || undefined));
 	};
@@ -124,69 +122,63 @@
 	}
 
 	onMount(() => {
-		void host.uci.load('attendedsysupgrade');
+		uci.load('attendedsysupgrade').catch((e) => (error = String((e as Error)?.message ?? e)));
 		return poll(() => (phase === 'idle' ? refresh() : undefined), 3000);
 	});
 </script>
 
 {#if phase !== 'idle'}
-	<div
-		role="status"
-		aria-live="polite"
-		class="alert {phase === 'timeout' ? 'alert-warning' : 'alert-info'}"
-		data-testid="asu-phase"
+	<Alert kind={phase === 'timeout' ? 'warning' : 'info'} testid="asu-phase"
+		>{t(`asu.phase.${phase}`)}</Alert
 	>
-		{#if phase !== 'timeout'}<span class="loading loading-spinner" aria-hidden="true"
-			></span>{/if}
-		{t(`asu.phase.${phase}`)}
-	</div>
 {/if}
-{#if error}<div role="alert" class="alert alert-error">{error}</div>{/if}
+{#if !canWrite}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-<Section title={t('asu.title')} description={t('asu.help')}>
+<Section title={t('asu.release')} description={t('asu.help')}>
 	{#if check?.from}
 		<p class="text-sm" data-testid="asu-current">
 			{t('asu.current', { version: check.from.version, revision: check.from.revision ?? '' })}
 		</p>
 	{/if}
-	<div class="flex flex-wrap items-end gap-2">
+	{#if canWrite}
 		{#if newer.length}
-			<div class="w-56">
+			<Fields>
 				<Select
 					label={t('asu.target')}
-					options={newer.map((v) => ({ value: v, label: v }))}
-					value={target}
-					onchange={(v) => (target = v)}
+					options={[
+						{ value: '', label: t('asu.target_newest') },
+						...newer.map((v) => ({ value: v, label: `OpenWrt ${v}` })),
+					]}
+					bind:value={target}
 					testid="asu-target"
 				/>
-			</div>
+			</Fields>
 		{/if}
-		{#if canWrite}
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={running || phase !== 'idle'}
+		<div>
+			<Button
+				kind={check?.ok ? 'default' : 'primary'}
+				icon={RefreshCw}
+				busy={running && st?.job.command?.includes('asu check')}
+				disabled={!idle}
 				onclick={runCheck}
-				data-testid="asu-check">{t('asu.check')}</button
+				testid="asu-check">{t('asu.check')}</Button
 			>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </Section>
 
 {#if running || failed}
 	<Section
-		title={running ? t('asu.job_running') : t('asu.job_failed')}
+		title={t(running ? 'asu.job_running' : 'asu.job_failed')}
 		testid={running ? 'asu-job' : 'asu-job-failed'}
 	>
-		{#if running}<span class="loading loading-dots loading-sm" aria-hidden="true"></span>{/if}
-		<!-- Scrollable region: focusable so keyboard users can scroll it. -->
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<pre
-			class="bg-base-200 max-h-64 overflow-auto rounded p-2 text-xs whitespace-pre-wrap"
-			role="region"
-			tabindex="0"
-			aria-label={t('asu.job_running')}
-			data-testid="asu-log">{st?.job.log ?? ''}</pre>
+		<Output
+			label={t('asu.log')}
+			text={st?.job.log ?? ''}
+			empty={t('asu.log_empty')}
+			testid="asu-log"
+		/>
 	</Section>
 {/if}
 
@@ -200,96 +192,92 @@
 					: t('asu.upgrade_to', { from: check.from.version, to: check.to.version })}
 			</p>
 		{/if}
-		{#each check.errors as e, i (i)}
-			<div role="alert" class="alert alert-error text-sm">{e}</div>
-		{/each}
-		{#each check.warnings as w, i (i)}
-			<div role="alert" class="alert alert-warning text-sm" data-testid="asu-warning">
-				{w}
-			</div>
-		{/each}
+		{#each check.errors as e, i (i)}<Alert kind="error" testid="asu-error">{e}</Alert>{/each}
 		{#if check.missing.length}
-			<p class="text-error text-sm">
-				{t('asu.missing', { packages: check.missing.join(', ') })}
-			</p>
+			<Alert kind="error" testid="asu-missing"
+				>{t('asu.missing', { packages: check.missing.join(', ') })}</Alert
+			>
 		{/if}
-		{#if check.changes.length}
-			<details>
-				<summary class="cursor-pointer text-sm"
-					>{t('asu.changes', { count: check.changes.length })}</summary
-				>
-				<DataTable
-					testid="asu-changes"
-					rows={check.changes}
-					rowKey={(c) => c.name}
-					filter
-					columns={[
-						{ key: 'name', label: t('asu.col.package'), sortable: true },
-						{ key: 'from', label: t('asu.col.from') },
-						{ key: 'to', label: t('asu.col.to') },
-					]}
-				/>
-			</details>
+		{#each check.warnings as w, i (i)}
+			<Alert kind="warning" testid="asu-warning">{w}</Alert>
+		{/each}
+		{#if canWrite && check.ok && check.to && check.warnings.length}
+			<Toggle label={t('asu.accept_warnings')} bind:checked={accepted} testid="asu-accept" />
 		{/if}
-		{#if canWrite && check.ok && check.to}
-			{#if check.warnings.length}
-				<label class="label cursor-pointer justify-start gap-2">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm"
-						bind:checked={accepted}
-						data-testid="asu-accept"
-					/>
-					<span class="text-sm">{t('asu.accept_warnings')}</span>
-				</label>
-			{/if}
-			<div class="flex flex-wrap gap-2">
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={phase !== 'idle' || (check.warnings.length > 0 && !accepted)}
+		<div class="flex flex-wrap gap-2">
+			{#if canWrite && check.ok && check.to}
+				<Button
+					kind={imageReady ? 'default' : 'primary'}
+					icon={Download}
+					disabled={!idle || (check.warnings.length > 0 && !accepted)}
 					onclick={runDownload}
-					data-testid="asu-download"
-					>{t('asu.download', { version: check.to.version })}</button
+					testid="asu-download">{t('asu.download', { version: check.to.version })}</Button
 				>
 				{#if imageReady}
-					<button
-						type="button"
-						class="btn btn-primary btn-sm"
-						disabled={phase !== 'idle'}
+					<Button
+						kind="primary"
+						icon={HardDriveUpload}
+						disabled={!idle}
 						onclick={() => (confirmOpen = true)}
-						data-testid="asu-install"
+						testid="asu-install"
 						>{t('asu.install', {
 							version: st!.image!.version,
 							size: formatBytes(st!.image!.size),
-						})}</button
+						})}</Button
 					>
 				{/if}
-			</div>
-		{/if}
+			{/if}
+			{#if check.changes.length}
+				<Button
+					kind="ghost"
+					icon={List}
+					onclick={() => (changesOpen = true)}
+					testid="asu-changes-open"
+					>{t('asu.show_changes', { count: check.changes.length })}</Button
+				>
+			{/if}
+		</div>
 	</Section>
 {/if}
 
-{#if host.uci.isLoaded('attendedsysupgrade')}
+{#if uci.isLoaded('attendedsysupgrade')}
 	<Section title={t('asu.server')}>
 		<TextField
 			label={t('asu.server_url')}
 			uci="attendedsysupgrade.server.url"
 			description={t('asu.server_help')}
 			placeholder="https://sysupgrade.openwrt.org"
+			validate={serverUrl}
 			testid="asu-server"
 		/>
 	</Section>
 {/if}
 
+<Modal bind:open={changesOpen} title={t('asu.changes')} testid="asu-changes">
+	{#if changesOpen && check}
+		<DataTable
+			rows={check.changes}
+			rowKey={(c) => c.name}
+			filter={check.changes.length > 10}
+			caption={t('asu.changes')}
+			columns={[
+				{ key: 'name', label: t('asu.col.package'), sortable: true },
+				{ key: 'from', label: t('asu.col.from'), mono: true },
+				{ key: 'to', label: t('asu.col.to'), mono: true },
+			]}
+		/>
+	{/if}
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (changesOpen = false)}>{t('ui.close')}</Button>
+	{/snippet}
+</Modal>
+
 <Modal bind:open={confirmOpen} title={t('asu.confirm_title')} testid="asu-confirm">
 	<p class="text-sm">{t('asu.confirm_text')}</p>
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (confirmOpen = false)}
-			>{t('asu.cancel')}</button
-		>
-		<button type="button" class="btn btn-primary" onclick={install} data-testid="asu-confirm-go"
-			>{t('asu.confirm_go')}</button
+		<Button kind="ghost" onclick={() => (confirmOpen = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={install} testid="asu-confirm-go"
+			>{t('asu.confirm_go')}</Button
 		>
 	{/snippet}
 </Modal>

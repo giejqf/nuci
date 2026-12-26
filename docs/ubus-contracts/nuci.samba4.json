@@ -1,49 +1,63 @@
 {
 	"object": "nuci.samba4",
-	"app": "nuci-app-samba4",
-	"methods": {
-		"status": {
-			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"version": "string | null",
-				"has_nmbd": "boolean",
-				"has_ad_dc": "boolean",
-				"has_winbind": "boolean",
-				"custom_smb_conf": "boolean",
-				"networks": "string[]",
-				"job": "object"
-			}
-		},
-		"template": {
-			"args": {},
-			"returns": {
-				"path": "string",
-				"content": "string",
-				"size": "integer",
-				"truncated": "boolean"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"template": {},
 		"write_template": {
-			"args": {
-				"content": "string (1..65536, no NUL)"
-			},
-			"returns": {
-				"ok": "boolean",
-				"size": "integer"
-			}
+			"content": "String"
 		},
 		"service": {
-			"args": {
-				"action": "start | stop | restart | reload | enable | disable"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 4333,
+				"version": "Version 4.22.7",
+				"has_nmbd": true,
+				"has_ad_dc": false,
+				"has_winbind": false,
+				"custom_smb_conf": false,
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "samba4",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "template",
+			"args": {},
+			"status": 0,
+			"result": {
+				"path": "/etc/samba/smb.conf.template",
+				"content": "[global]\n\tnetbios name = |NAME| \n\tinterfaces = |INTERFACES|\n\tserver string = |DESCRIPTION|\n\tunix charset = |CHARSET|\n\tworkgroup = |WORKGROUP|\n\n\t## This global parameter allows the Samba admin to limit what interfaces on a machine will serve SMB requests.\n\tbind interfaces only = yes\n\n\t## time for inactive connections to-be closed in minutes\n\tdeadtime = 15\n\n\t## disable core dumps\n\tenable core files = no\n\n\t## set security (auto, user, domain, ads)\n\tsecurity = user\n\n\t## This parameter controls whether a remote client is allowed or required to use SMB encryption.\n\t## It has different effects depending on whether the connection uses SMB1 or SMB2 and newer:\n    ## If the connection uses SMB1, then this option controls the use of a Samba-specific extension to the SMB protocol introduced in Samba 3.2 that makes use of the Unix extensions.\n\t## If the connection uses SMB2 or newer, then this option controls the use of the SMB-level encryption that is supported in SMB version 3.0 and above and available in Windows 8 and newer. \n\t## (default/auto,desired,required,off)\n\t#smb encrypt = default\n\n\t## set invalid users\n\tinvalid users = root\n\n\t## map unknow users to guest\n\tmap to guest = Bad User\n\n\t## allow client access to accounts that have null passwords. \n\tnull passwords = yes\n\n\t## The old plaintext passdb backend. Some Samba features will not work if this passdb backend is used. (NOTE: enabled for size reasons)\n\t## (tdbsam,smbpasswd,ldapsam)\n\tpassdb backend = smbpasswd\n\n\t## Set location of smbpasswd ('smbd -b' will show default compiled location)\n\t#smb passwd file = /etc/samba/smbpasswd \n\n\t## LAN (IPTOS_LOWDELAY TCP_NODELAY) WAN (IPTOS_THROUGHPUT) WiFi (SO_KEEPALIVE) try&error for buffer sizes (SO_RCVBUF=65536 SO_SNDBUF=65536)\n\tsocket options = IPTOS_LOWDELAY TCP_NODELAY\n\n\t## If this integer parameter is set to a non-zero value, Samba will read from files asynchronously when the request size is bigger than this value.\n\t## Note that it happens only for non-chained and non-chaining reads and when not using write cache.\n\t## The only reasonable values for this parameter are 0 (no async I/O) and 1 (always do async I/O).\n\t## (1/0)\n\t#aio read size = 0\n\t#aio write size = 0\n\n\t## If Samba has been built with asynchronous I/O support, Samba will not wait until write requests are finished before returning the result to the client for files listed in this parameter.\n\t## Instead, Samba will immediately return that the write request has been finished successfully, no matter if the operation will succeed or not.\n\t## This might speed up clients without aio support, but is really dangerous, because data could be lost and files could be damaged. \n\t#aio write behind = /*.tmp/\n\n\t## lower CPU useage if supported and aio is disabled (aio read size = 0 ; aio write size = 0)\n\t## is this still broken? issue is from 2019 (NOTE: see https://bugzilla.samba.org/show_bug.cgi?id=14095 )\n\t## (no, yes)\n\t#use sendfile = yes\n\n\t## samba will behave as previous versions of Samba would and will fail the lock request immediately if the lock range cannot be obtained.\n\t#blocking locks = No\n\n\t## disable loading of all printcap printers by default (iprint, cups, lpstat)\n\tload printers = No\n\tprintcap name = /dev/null\n\n\t## Enabling this parameter will disable Samba's support for the SPOOLSS set of MS-RPC's.\n\tdisable spoolss = yes\n\n\t## This parameters controls how printer status information is interpreted on your system.\n\t## (BSD, AIX, LPRNG, PLP, SYSV, HPUX, QNX, SOFTQ)\n\tprinting = bsd\n\n\t## Disable that nmbd is acting as a WINS server for unknow netbios names\n\t#dns proxy = No\n\n\t## win/unix user mapping backend\n\t#idmap config * : backend = tdb\n\n\t## Allows the server name that is advertised through MDNS to be set to the hostname rather than the Samba NETBIOS name.\n\t## This allows an administrator to make Samba registered MDNS records match the case of the hostname rather than being in all capitals.\n\t## (netbios, mdns)\n\tmdns name = mdns\n\n\t## Clients that only support netbios won't be able to see your samba server when netbios support is disabled.\n\t#disable netbios = Yes\n\n\t## Setting this value to no will cause nmbd never to become a local master browser.\n\t#local master = no\n\n\t## (auto, yes) If this is set to yes, on startup, nmbd will force an election, and it will have a slight advantage in winning the election. It is recommended that this parameter is used in conjunction with domain master = yes, so that nmbd can guarantee becoming a domain master. \n\t#preferred master = yes\n\n\t## (445 139) Specifies which ports the server should listen on for SMB traffic.\n\t## 139 is netbios/nmbd\n\t#smb ports = 445 139\n\n\t## This is a list of files and directories that are neither visible nor accessible.\n\t## Each entry in the list must be separated by a '/', which allows spaces to be included in the entry. '*' and '?' can be used to specify multiple files or directories as in DOS wildcards.\n\tveto files = /Thumbs.db/.DS_Store/._.DS_Store/.apdisk/\n\n\t## If a directory that is to be deleted contains nothing but veto files this deletion will fail unless you also set the delete veto files parameter to yes.\n\tdelete veto files = yes\n\n################ Filesystem and creation rules ################\n\t## reported filesystem type (NTFS,Samba,FAT)\n\t#fstype = FAT\n\n\t## Allows a user who has write access to the file (by whatever means, including an ACL permission) to modify the permissions (including ACL) on it.\n\t#dos filemode = Yes\n\n\t## file/dir creating rules\n\t#create mask = 0666\n\t#directory mask = 0777\n\t#force group = root\n\t#force user = root\n\t#inherit owner = windows and unix\n################################################################\n",
+				"size": 5653,
+				"truncated": false
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

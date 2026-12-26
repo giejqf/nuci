@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
+import { validators, type Validator } from '@nuci/ui';
 
-const KITE_RE =
-	/^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+/** Public host name; a single label is no kite. */
+export const kitename: Validator = (v) =>
+	v === '' || (validators.hostname(v) === null && v.includes('.')) ? null : 'pagekitec.err_name';
 
-export function kitenameOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	return KITE_RE.test(s);
-}
+/** The init script passes the secret unquoted: a space or wildcard would split it. */
+export const kitesecret: Validator = (v) =>
+	v === '' || /^[!-~]{1,128}$/.test(v.replace(/[*?[\]\\]/g, ' ')) ? null : 'pagekitec.err_secret';
 
-export function wsPortOk(v: string): boolean {
-	const s = v.trim();
-	if (!s || s === '0') return true;
-	if (!/^\d{1,5}$/.test(s)) return false;
-	const n = Number(s);
-	return n >= 1 && n <= 65535;
+/** Port, or 0 for "off" as in the init script. */
+export const wsPort: Validator = (v) => (v === '0' ? null : validators.port(v));
+
+/** Why the client would exit right after its start, if it would. */
+export function missing(get: (key: string) => string): 'need_kite' | 'need_service' | null {
+	if (!get('kitename') || !get('kitesecret')) return 'need_kite';
+	const on = (key: string) => ['1', 'on', 'true', 'yes', 'enabled'].includes(get(key));
+	return on('simple_http') || on('simple_ssh') || Number(get('simple_ws')) > 0
+		? null
+		: 'need_service';
 }

@@ -1,228 +1,398 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → OpenList: the service's uci options. Accounts, storage providers
+	and shares live in OpenList's own web interface.
+-->
 <script lang="ts">
+	import { ExternalLink } from '@lucide/svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		Form,
+		Alert,
+		asString,
+		Button,
+		Fields,
 		getNuciContext,
-		Modal,
+		Loading,
+		Output,
 		poll,
 		Section,
-		Stat,
-		TextField,
-		Toggle,
 		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
 	} from '@nuci/ui';
-	import { onMount } from 'svelte';
-	import { openlistApi, type Action, type Status, type Log } from './api';
-	import { groups, webUrl } from './settings';
+	import { onMount, untrack } from 'svelte';
+	import { openlistApi, type Log, type Status } from './api';
+	import { isListening, path, siteUrl, socketMode, tablePrefix, url, webUrl } from './settings';
+
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(openlistApi(host));
-	let st = $state<Status | null>(null),
-		logs = $state<Log | null>(null);
-	let error = $state(''),
-		loadError = $state(''),
-		busy = $state(false),
-		open = $state(false),
-		showLog = $state(false);
-	let draft = $state<Record<string, string>>({});
-	let form = $state<{ reveal(): boolean }>();
-	const canEdit = $derived(host.uci.canWrite('openlist'));
-	const canRun = $derived(host.hasAccess('nuci-app-openlist', 'write'));
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	// Use committed values so an unapplied port edit never points to a dead listener.
-	let link = $state<string | null>(null);
+
+	let status = $state<Status | null>(null);
+	let initialized = $state<boolean | null>(null);
+	let log = $state<Log | null>(null);
+	let error = $state('');
+	let busy = $state(false);
+	let rounds = 0;
+	let tab = $state('access');
+
+	const writable = $derived(host.uci.canWrite('openlist'));
+	const locked = $derived(!writable || uci.busy);
+	const staged = (option: string) => asString(uci.get('openlist', 'config', option));
+	const http = $derived(isListening(staged('listen_http_port'), '5244'));
+	const https = $derived(isListening(staged('listen_https_port'), '-1'));
+	const database = $derived(staged('db_type') || 'sqlite3');
+	// From the applied configuration: a staged port has no listener yet.
+	const web = $derived(
+		status &&
+			webUrl(
+				window.location.hostname,
+				status.listener.http,
+				status.listener.https,
+				status.listener.force_https,
+			),
+	);
+
 	async function refresh() {
 		try {
-			st = await api.status();
-			link = webUrl(
-				window.location.hostname,
-				st.listener.http,
-				st.listener.https,
-				st.listener.force_https,
-			);
-			if (showLog) logs = await api.log();
+			status = await api.status();
+			// Every question is a line in OpenList's log: ask rarely, and never again
+			// once there is an administrator.
+			if (!status.running) initialized = null;
+			else if (initialized === null || (!initialized && ++rounds % 5 === 0))
+				initialized = (await api.setup()).initialized;
+			if (tab === 'log') log = await api.log();
 			error = '';
 		} catch (e) {
 			error = String((e as Error).message ?? e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('openlist').catch((e: unknown) => {
-			loadError = String(e);
-		});
+		host.uci.load('openlist').catch((e) => (error = String((e as Error).message ?? e)));
 		return poll(refresh, 3000);
 	});
-	async function run(action: Action) {
+
+	// The log is read only while it is on screen: do not wait for the next round.
+	$effect(() => {
+		if (tab === 'log') untrack(() => void refresh());
+	});
+
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
 			await refresh();
 		} catch (e) {
-			error = String((e as Error).message ?? e);
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
-	function edit() {
-		draft = Object.fromEntries(
-			groups
-				.flatMap((g) => g.fields)
-				.map((f) => [f.key, String(uci.get('openlist', 'config', f.key) ?? '')]),
-		);
-		open = true;
-	}
-	function done() {
-		if (!canEdit) {
-			open = false;
-			return;
-		}
-		if (!form?.reveal()) return;
-		for (const g of groups)
-			for (const f of g.fields) {
-				const v = draft[f.key] ?? '';
-				if (v !== String(uci.get('openlist', 'config', f.key) ?? ''))
-					uci.set('openlist', 'config', f.key, v || null);
-			}
-		open = false;
-	}
+
+	const listen = (option: string, port: string) => uci.set('openlist', 'config', option, port);
 </script>
 
-<Section title={t('openlist.nav')} description={t('openlist.help')}>
-	{#if st?.running && link}<a
-			class="btn btn-sm"
-			href={link}
-			target="_blank"
-			rel="noopener noreferrer"
-			data-testid="ol-web">{t('openlist.open_web')}</a
-		>{/if}
-	{#if error || loadError}<p role="alert" class="text-error">{loadError || error}</p>{/if}
-	{#if !canEdit}<p>{t('openlist.read_only')}</p>{/if}
-	{#if st}
-		<dl>
-			<Stat
-				label={t('openlist.state')}
-				value={st.running ? t('openlist.running') : t('openlist.stopped')}
-				testid="ol-state"
-			/><Stat
-				label={t('openlist.boot')}
-				value={st.enabled ? t('openlist.on') : t('openlist.off')}
-				testid="ol-boot"
-			/>
-		</dl>
-		{#if canRun}<div class="flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(a as Action)}
-						data-testid="ol-{a}">{t(`openlist.${a}`)}</button
-					>{/each}
-			</div>{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('openlist.failed', { code: st.job.rc })}
-			</p>{/if}
-	{/if}
-</Section>
-{#if uci.isLoaded('openlist')}
-	<Section title={t('openlist.settings')}>
-		<p>{t('openlist.credentials')}</p>
-		<dl>
-			<Stat
-				label={t('openlist.listen_addr')}
-				value={String(uci.get('openlist', 'config', 'listen_addr') ?? '')}
-				testid="ol-address"
-			/><Stat
-				label={t('openlist.listen_http_port')}
-				value={String(uci.get('openlist', 'config', 'listen_http_port') ?? '')}
-				testid="ol-port"
-			/>
-		</dl>
-		<button
-			type="button"
-			class="btn btn-sm"
-			disabled={working}
-			onclick={edit}
-			data-testid="ol-edit">{canEdit ? t('openlist.edit') : t('openlist.view')}</button
-		>
-	</Section>
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if initialized === false}
+	<Alert kind="warning" testid="ol-setup">
+		{t('openlist.setup')}
+		{#snippet actions()}
+			{#if web}
+				<Button href={web} external icon={ExternalLink}>{t('openlist.setup_open')}</Button>
+			{/if}
+		{/snippet}
+	</Alert>
 {/if}
-<Section title={t('openlist.log')}>
-	<button
-		type="button"
-		class="btn btn-sm"
-		onclick={() => {
-			showLog = !showLog;
-			if (showLog) void refresh();
-		}}
-		data-testid="ol-show-log"
-		aria-expanded={showLog}>{showLog ? t('openlist.hide_log') : t('openlist.show_log')}</button
-	>
-	{#if showLog && logs}
-		{#if logs.truncated}<p>{t('openlist.truncated')}</p>{/if}
-		{#if !logs.exists}<p>{t('openlist.no_log')}</p>{:else if !logs.text}<p>
-				{t('openlist.empty_log')}
-			</p>{:else}<pre
-				class="max-h-96 overflow-auto whitespace-pre-wrap break-all"
-				data-testid="ol-log">{logs.text}</pre>{/if}
+
+<Section title={t('ui.service.title')} description={t('openlist.help')}>
+	{#if status}
+		<ServiceControls
+			testid="ol"
+			running={status.running}
+			enabled={status.enabled}
+			canControl={host.hasAccess('nuci-app-openlist', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			blocked={!status.allowed}
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#if status.running && web}
+				<Button href={web} external icon={ExternalLink} testid="ol-web"
+					>{t('openlist.open_web')}</Button
+				>
+			{/if}
+		</ServiceControls>
+		{#if !status.allowed}
+			<Alert testid="ol-off">{t('openlist.switched_off')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
-<Modal bind:open title={t('openlist.settings')} testid="ol-modal">
-	{#if open}
-		<Form bind:this={form} onsubmit={done} class="grid gap-4">
-			{#each groups as group (group.id)}
-				<fieldset class="fieldset">
-					<legend class="fieldset-legend">{t(`openlist.${group.id}`)}</legend>
-					{#each group.fields as field (field.key)}
-						{#if field.kind === 'toggle'}
-							<Toggle
-								label={t(`openlist.${field.key}`)}
-								checked={draft[field.key] === '1'}
-								onchange={(v) => {
-									draft[field.key] = v ? '1' : '0';
-								}}
-								readonly={!canEdit}
-								testid="ol-{field.key}"
-							/>
-						{:else if field.kind === 'database'}
-							<Select
-								label={t('openlist.db_type')}
-								bind:value={draft[field.key]}
-								options={['sqlite3', 'mysql', 'postgres'].map((value) => ({
-									value,
-									label: value,
-								}))}
-								readonly={!canEdit}
-								testid="ol-{field.key}"
-							/>
-						{:else}
-							<TextField
-								label={t(`openlist.${field.key}`)}
-								bind:value={draft[field.key]}
-								type={field.kind === 'password' ? 'password' : 'text'}
-								validate={field.validate}
-								placeholder={field.placeholder}
-								readonly={!canEdit}
-								testid="ol-{field.key}"
-							/>
-						{/if}
-					{/each}
-				</fieldset>
-			{/each}
-		</Form>
-	{/if}
-	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-ghost"
-			onclick={() => {
-				open = false;
-			}}
-			data-testid="ol-cancel">{t('openlist.cancel')}</button
-		>
-		<button type="button" class="btn btn-primary" onclick={done} data-testid="ol-done"
-			>{t('openlist.done')}</button
-		>
-	{/snippet}
-</Modal>
+
+{#if uci.isLoaded('openlist')}
+	<Tabs
+		bind:active={tab}
+		tabs={['access', 'site', 'database', 'log'].map((id) => ({
+			id,
+			label: t(`openlist.tab.${id}`),
+		}))}
+	>
+		{#if tab === 'access'}
+			<Section title={t('openlist.general')}>
+				<Toggle
+					label={t('openlist.enabled')}
+					uci="openlist.config.enabled"
+					description={t('openlist.enabled_help')}
+					testid="ol-enabled"
+				/>
+				<Fields>
+					<TextField
+						label={t('openlist.listen_addr')}
+						uci="openlist.config.listen_addr"
+						placeholder="0.0.0.0"
+						validate={validators.ipaddr}
+						description={t('openlist.listen_addr_help')}
+						testid="ol-listen_addr"
+					/>
+				</Fields>
+			</Section>
+			<Section title="HTTP">
+				<Toggle
+					label={t('openlist.http')}
+					checked={http}
+					readonly={locked}
+					testid="ol-http"
+					onchange={(on) => listen('listen_http_port', on ? '5244' : '-1')}
+				/>
+				{#if http}
+					<Fields>
+						<TextField
+							label={t('openlist.port')}
+							uci="openlist.config.listen_http_port"
+							placeholder="5244"
+							validate={validators.port}
+							testid="ol-listen_http_port"
+						/>
+					</Fields>
+				{/if}
+			</Section>
+			<Section title="HTTPS">
+				<Toggle
+					label={t('openlist.https')}
+					checked={https}
+					readonly={locked}
+					testid="ol-https"
+					onchange={(on) => listen('listen_https_port', on ? '5245' : '-1')}
+				/>
+				{#if https}
+					<Fields>
+						<TextField
+							label={t('openlist.port')}
+							uci="openlist.config.listen_https_port"
+							validate={validators.all(validators.required, validators.port)}
+							testid="ol-listen_https_port"
+						/>
+					</Fields>
+					<Fields>
+						<TextField
+							label={t('openlist.listen_cert_file')}
+							uci="openlist.config.listen_cert_file"
+							placeholder="/etc/ssl/openlist.crt"
+							validate={validators.all(validators.required, path)}
+							description={t('openlist.pem')}
+							testid="ol-listen_cert_file"
+						/>
+						<TextField
+							label={t('openlist.listen_key_file')}
+							uci="openlist.config.listen_key_file"
+							placeholder="/etc/ssl/openlist.key"
+							validate={validators.all(validators.required, path)}
+							description={t('openlist.pem')}
+							testid="ol-listen_key_file"
+						/>
+					</Fields>
+					{#if http}
+						<Toggle
+							label={t('openlist.listen_force_https')}
+							uci="openlist.config.listen_force_https"
+						/>
+					{/if}
+				{/if}
+			</Section>
+			<Section title={t('openlist.socket')} description={t('openlist.socket_help')}>
+				<Fields>
+					<TextField
+						label={t('openlist.listen_unix_file')}
+						uci="openlist.config.listen_unix_file"
+						placeholder="/var/run/openlist/openlist.sock"
+						validate={path}
+					/>
+					<TextField
+						label={t('openlist.listen_unix_file_perm')}
+						uci="openlist.config.listen_unix_file_perm"
+						placeholder="660"
+						validate={socketMode}
+						description={t('openlist.listen_unix_file_perm_help')}
+					/>
+				</Fields>
+			</Section>
+		{:else if tab === 'site'}
+			<Section title={t('openlist.site')}>
+				<Fields>
+					<TextField
+						label={t('openlist.site_url')}
+						uci="openlist.config.site_url"
+						placeholder="https://files.example.org"
+						validate={siteUrl}
+						description={t('openlist.site_url_help')}
+						testid="ol-site_url"
+					/>
+					<TextField
+						label={t('openlist.site_cdn')}
+						uci="openlist.config.site_cdn"
+						validate={url}
+						description={t('openlist.site_cdn_help')}
+					/>
+					<TextField
+						label={t('openlist.site_login_expire')}
+						uci="openlist.config.site_login_expire"
+						placeholder="48"
+						validate={validators.integer(1, 2147483647)}
+						testid="ol-site_login_expire"
+					/>
+					<TextField
+						label={t('openlist.site_max_connections')}
+						uci="openlist.config.site_max_connections"
+						placeholder="0"
+						validate={validators.integer(0, 2147483647)}
+						description={t('openlist.site_max_connections_help')}
+						testid="ol-site_max_connections"
+					/>
+				</Fields>
+				<Toggle
+					label={t('openlist.site_tls_insecure')}
+					uci="openlist.config.site_tls_insecure"
+					description={t('openlist.site_tls_insecure_help')}
+				/>
+			</Section>
+		{:else if tab === 'database'}
+			<Section title={t('openlist.database')} description={t('openlist.database_help')}>
+				<Fields>
+					<Select
+						label={t('openlist.db_type')}
+						uci="openlist.config.db_type"
+						default="sqlite3"
+						options={[
+							{ value: 'sqlite3', label: t('openlist.sqlite') },
+							{ value: 'mysql', label: 'MySQL' },
+							{ value: 'postgres', label: 'PostgreSQL' },
+						]}
+						testid="ol-db_type"
+					/>
+					<TextField
+						label={t('openlist.db_table_prefix')}
+						uci="openlist.config.db_table_prefix"
+						placeholder="x_"
+						validate={tablePrefix}
+					/>
+				</Fields>
+				{#if database !== 'sqlite3'}
+					<Fields>
+						<TextField
+							label={t('openlist.db_host')}
+							uci="openlist.config.db_host"
+							placeholder="127.0.0.1"
+							testid="ol-db_host"
+						/>
+						<TextField
+							label={t('openlist.db_port')}
+							uci="openlist.config.db_port"
+							placeholder={database === 'mysql' ? '3306' : '5432'}
+							validate={validators.integer(0, 65535)}
+							testid="ol-db_port"
+						/>
+						<TextField
+							label={t('openlist.db_user')}
+							uci="openlist.config.db_user"
+							autocomplete="off"
+						/>
+						<TextField
+							label={t('openlist.db_pass')}
+							uci="openlist.config.db_pass"
+							type="password"
+							autocomplete="new-password"
+						/>
+						<TextField label={t('openlist.db_name')} uci="openlist.config.db_name" />
+						<TextField
+							label={t('openlist.db_ssl_mode')}
+							uci="openlist.config.db_ssl_mode"
+							placeholder={database === 'mysql' ? 'false' : 'disable'}
+							description={t(`openlist.db_ssl_mode_${database}`)}
+						/>
+					</Fields>
+				{/if}
+			</Section>
+		{:else}
+			<Section title={t('openlist.logging')}>
+				<Toggle
+					label={t('openlist.log_enable')}
+					uci="openlist.config.log_enable"
+					default={true}
+					testid="ol-log_enable"
+				/>
+				<Fields columns={3}>
+					<TextField
+						label={t('openlist.log_max_size')}
+						uci="openlist.config.log_max_size"
+						placeholder="5"
+						validate={validators.integer(1, 2147483647)}
+					/>
+					<TextField
+						label={t('openlist.log_max_backups')}
+						uci="openlist.config.log_max_backups"
+						placeholder="1"
+						validate={validators.integer(0, 2147483647)}
+					/>
+					<TextField
+						label={t('openlist.log_max_age')}
+						uci="openlist.config.log_max_age"
+						placeholder="15"
+						validate={validators.integer(0, 2147483647)}
+					/>
+				</Fields>
+				<Toggle
+					label={t('openlist.debug')}
+					uci="openlist.config.debug"
+					description={t('openlist.debug_help')}
+					testid="ol-debug"
+				/>
+			</Section>
+			<Section
+				title={t('openlist.log')}
+				description={log?.truncated ? t('openlist.truncated') : undefined}
+			>
+				{#if log}
+					<Output
+						text={log.text}
+						label={t('openlist.log')}
+						empty={t(log.exists ? 'openlist.empty_log' : 'openlist.no_log')}
+						testid="ol-log"
+					/>
+				{:else}
+					<Loading />
+				{/if}
+			</Section>
+		{/if}
+	</Tabs>
+{:else if !error}
+	<Loading />
+{/if}

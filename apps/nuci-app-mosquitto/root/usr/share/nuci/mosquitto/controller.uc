@@ -22,6 +22,12 @@ function wait_dead(pid) {
 	return !lstat('/proc/' + pid);
 }
 
+// Installing or upgrading the mosquitto package starts the stock service again.
+function retire_native() {
+	let former = engine(ctx, 'mosquitto');
+	return run([ native, 'disable' ]) && (!former.present || (run([ native, 'stop' ]) && (!former.pid || wait_dead(former.pid))));
+}
+
 if (ARGV[0] == 'prepare') {
 	let bad = use_uci(ctx) && length(issues(ctx)) > 0;
 	exit(!engine(ctx, 'mosquitto').present && !foreign(ctx) && !bad && secure(ctx) ? 0 : 2);
@@ -32,8 +38,12 @@ if (ARGV[0] == 'service') {
 	if (index([ 'start', 'stop', 'restart', 'enable', 'disable' ], action) < 0)
 		exit(2);
 	let bad = use_uci(ctx) && length(issues(ctx)) > 0;
-	if (index([ 'start', 'restart' ], action) >= 0 && (foreign(ctx) || engine(ctx, 'mosquitto').running || bad))
-		exit(2);
+	if (index([ 'start', 'restart' ], action) >= 0) {
+		if (foreign(ctx) || bad)
+			exit(2);
+		if (!retire_native())
+			exit(9);
+	}
 	exit(run([ adapter, action ]) ? 0 : 9);
 }
 
@@ -70,9 +80,7 @@ if (first) {
 	let native_boot = length(glob('/etc/rc.d/S[0-9][0-9]mosquitto') ?? []) > 0 ? '1\n' : '0\n';
 	if (!private_write(ctx, state, native_boot))
 		exit(9);
-	if (!run([ native, 'disable' ]))
-		exit(9);
-	if (old.present && (!run([ native, 'stop' ]) || (old.pid && !wait_dead(old.pid))))
+	if (!retire_native())
 		exit(9);
 }
 let source = readfile('/usr/share/nuci/mosquitto/controller');

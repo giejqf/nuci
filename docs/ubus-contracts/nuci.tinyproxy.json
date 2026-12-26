@@ -1,23 +1,81 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.tinyproxy",
 	"description": "Tinyproxy procd state, structured loopback stats parser, and detached service lifecycle.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "tinyproxy-1.11.1-r3"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"port": "integer",
-				"stats": "array<{ label: string, value: string }>",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 18024,
+				"port": 8888,
+				"stats": [
+					{
+						"label": "Open connections",
+						"value": "1"
+					},
+					{
+						"label": "Bad connections",
+						"value": "0"
+					},
+					{
+						"label": "Denied connections",
+						"value": "0"
+					},
+					{
+						"label": "Refused (high load)",
+						"value": "0"
+					},
+					{
+						"label": "Total requests",
+						"value": "31"
+					}
+				],
+				"job": {
+					"name": "tinyproxy",
+					"running": false,
+					"command": "/etc/init.d/tinyproxy reload",
+					"started": 1798182164,
+					"finished": 1798182165,
+					"rc": 0
+				}
 			}
 		},
-		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "reload"
+			},
+			"status": 0,
+			"result": {
+				"name": "tinyproxy",
+				"running": true,
+				"command": "/etc/init.d/tinyproxy reload",
+				"started": 1798182335,
+				"log": ""
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

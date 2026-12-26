@@ -101,7 +101,7 @@ function write_template(ctx, content) {
 	let st = lstat(target);
 	if (st && st.type != 'file')
 		return STATUS.PERMISSION_DENIED;
-	let normalized = replace(trim(content), /\r\n/g, '\n') + '\n';
+	let normalized = replace(trim(content), /\r\n/gs, '\n') + '\n';
 	if (length(normalized) > MAX_TEMPLATE_BYTES)
 		return STATUS.INVALID_ARGUMENT;
 	let tmp = `${target}.nuci.tmp`;

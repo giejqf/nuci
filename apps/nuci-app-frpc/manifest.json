@@ -3,7 +3,7 @@
 	"title": "frp client",
 	"icon": "Waypoints",
 	"entry": "apps/frpc/index.js",
-	"version": "0.5.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "services",
 		"order": 60

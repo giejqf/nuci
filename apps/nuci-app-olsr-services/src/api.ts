@@ -5,7 +5,9 @@ export interface AnnouncedService {
 	url: string;
 	protocol: string;
 	description: string;
+	/** Address of the router that offers it; empty for this router. */
 	source: string;
+	own: boolean;
 	proto: 'ipv4' | 'ipv6';
 }
 

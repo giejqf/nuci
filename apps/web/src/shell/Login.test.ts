@@ -25,7 +25,7 @@ describe('Login', () => {
 		await fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'nope' } });
 		await fireEvent.submit(screen.getByTestId('login-form'));
 		await waitFor(() =>
-			expect(screen.getByTestId('login-error').textContent).toBe(
+			expect(screen.getByTestId('login-error').textContent?.trim()).toBe(
 				'Wrong username or password.',
 			),
 		);
@@ -39,7 +39,7 @@ describe('Login', () => {
 		render(Login);
 		await fireEvent.submit(screen.getByTestId('login-form'));
 		await waitFor(() =>
-			expect(screen.getByTestId('login-error').textContent).toBe(
+			expect(screen.getByTestId('login-error').textContent?.trim()).toBe(
 				'The device cannot be reached.',
 			),
 		);

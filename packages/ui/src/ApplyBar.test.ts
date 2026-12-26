@@ -46,6 +46,24 @@ describe('ApplyBar', () => {
 		await waitFor(() => expect(screen.queryByTestId('apply-bar')).toBeNull());
 	});
 
+	it('does not apply while a field on the page shows an error', async () => {
+		render(Toaster);
+		host({
+			ctx: { uci: store, apply: { probe: async () => true, holdoffMs: 0, settleMs: 0 } },
+			component: ApplyBar,
+		});
+		store.set('system', '@system[0]', 'hostname', 'router');
+		// As an app island renders it: outside this bundle's form registry.
+		const main = document.createElement('main');
+		main.innerHTML = '<input data-uci="app.main.port" aria-invalid="true" />';
+		document.body.append(main);
+		await fireEvent.click(await screen.findByTestId('apply-apply'));
+		expect(screen.getByText('Correct the marked field first.')).toBeTruthy();
+		expect(document.activeElement).toBe(main.firstChild);
+		expect(rpcd.committed.system?.cfg01e48a?.hostname).toBe('OpenWrt');
+		main.remove();
+	});
+
 	it('closes the review when the route changes', async () => {
 		host({ ctx: { uci: store, apply: { probe: async () => true } }, component: ApplyBar });
 		store.set('system', '@system[0]', 'hostname', 'x');

@@ -1,0 +1,4 @@
+dns:
+  address: 0.0.0.0:1
+http:
+  address: "127.0.0.1:8053"

@@ -4,7 +4,7 @@
 	"wol.no_program": "etherwake ist nicht installiert, daher können keine Pakete gesendet werden.",
 	"wol.wake_title": "Gerät aufwecken",
 	"wol.known_host": "Bekanntes Gerät",
-	"wol.pick_host": "Ein Gerät wählen, das der Router gesehen hat",
+	"wol.pick_host": "Gerät wählen",
 	"wol.mac": "MAC-Adresse",
 	"wol.mac_invalid": "Eine MAC-Adresse wie aa:bb:cc:dd:ee:ff eingeben.",
 	"wol.interface": "Senden über",
@@ -24,11 +24,16 @@
 	"wol.device": "Gerät",
 	"wol.name": "Name",
 	"wol.on_boot": "Beim Start des Routers aufwecken",
+	"wol.on_boot_short": "Beim Start des Routers",
 	"wol.on_boot_help": "Wird beim Booten vom etherwake-Dienst über die Standardschnittstelle gesendet.",
 	"wol.yes": "Ja",
 	"wol.no": "Nein",
 	"wol.settings": "Einstellungen",
 	"wol.default_interface": "Standardschnittstelle",
-	"wol.default_interface_help": "Für gespeicherte Geräte und beim Booten.",
-	"wol.auto": "Automatisch"
+	"wol.default_interface_help": "Für gespeicherte Geräte und beim Booten. Mit „Automatisch“ sendet diese Seite über {name}, die Pakete beim Booten gehen aber über eth0 hinaus.",
+	"wol.auto": "Automatisch",
+	"wol.no_saved": "Keine gespeicherten Geräte.",
+	"wol.password_saved_help": "Nur für Netzwerkkarten, die eines verlangen: 4 oder 6 Bytes hexadezimal, ohne Trennzeichen.",
+	"wol.password_saved_invalid": "8 oder 12 Hexadezimalziffern ohne Trennzeichen eingeben.",
+	"wol.broadcast_setup_help": "Für gespeicherte Geräte und beim Booten. Manche Netzwerkkarten reagieren nur auf ein Paket an alle."
 }

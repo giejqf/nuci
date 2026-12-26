@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
-
-export type Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Job {
 	name: string;
@@ -22,5 +21,5 @@ export interface Status {
 
 export const openwispApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.openwisp', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.openwisp', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.openwisp', 'service', { action }),
 });

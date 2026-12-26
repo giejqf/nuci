@@ -1,49 +1,75 @@
 {
 	"object": "nuci.smartdns",
-	"app": "nuci-app-smartdns",
-	"methods": {
-		"status": {
-			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"dnsmasq_forwarded": "boolean | null",
-				"job": "object"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
 		"get_file": {
-			"args": {
-				"name": "custom | address | blacklist | forwarding | block"
-			},
-			"returns": {
-				"name": "string",
-				"path": "string",
-				"content": "string",
-				"size": "integer",
-				"truncated": "boolean"
-			}
+			"name": "String"
 		},
 		"write_file": {
-			"args": {
-				"name": "custom | address | blacklist | forwarding | block",
-				"content": "string (0..65536, no NUL)"
-			},
-			"returns": {
-				"ok": "boolean",
-				"name": "string",
-				"size": "integer"
-			}
+			"name": "String",
+			"content": "String"
 		},
 		"service": {
-			"args": {
-				"action": "start | stop | restart | reload | enable | disable | updatefiles"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"dnsmasq_forwarded": null,
+				"job": {
+					"name": "smartdns",
+					"running": false
+				}
+			}
+		},
+		{
+			"method": "get_file",
+			"args": {
+				"name": "custom"
+			},
+			"status": 0,
+			"result": {
+				"name": "custom",
+				"path": "/etc/smartdns/custom.conf",
+				"content": "# Add custom settings here.\n# please read https://pymumu.github.io/smartdns/config/basic-config/\n",
+				"size": 97,
+				"truncated": false
+			}
+		},
+		{
+			"method": "get_file",
+			"args": {
+				"name": "../passwd"
+			},
+			"status": 2
+		},
+		{
+			"method": "write_file",
+			"args": {
+				"name": "../passwd",
+				"content": ""
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

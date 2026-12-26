@@ -10,6 +10,13 @@ const INIT = '/etc/init.d/ustreamer';
 const DAEMON = '/usr/bin/ustreamer';
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 
+// The value after one of ustreamer's own options. The command also holds the
+// password, so nothing else of it leaves the router.
+function argument(command, name) {
+	let i = index(command ?? [], name);
+	return i > 0 && type(command[i + 1]) == 'string' ? command[i + 1] : null;
+}
+
 function status(ctx) {
 	let c = context(ctx);
 	let installed = !!(stat(`${c.root}${INIT}`) && stat(`${c.root}${DAEMON}`));
@@ -37,7 +44,9 @@ function status(ctx) {
 		push(instances, {
 			name,
 			running: up,
-			pid: type(inst?.pid) == 'int' ? inst.pid : null
+			pid: type(inst?.pid) == 'int' ? inst.pid : null,
+			device: argument(inst?.command, '--device'),
+			port: argument(inst?.command, '--port')
 		});
 	}
 	let job = job_status(c, 'ustreamer');

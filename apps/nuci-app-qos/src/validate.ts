@@ -1,64 +1,43 @@
 // SPDX-License-Identifier: Apache-2.0
+//
+// Rules for /etc/config/qos values, as /usr/lib/qos/generate.sh reads them.
+// It pastes rule options into shell commands, so nothing unusual may pass.
 
-const IFACE_RE = /^[A-Za-z0-9_]{1,32}$/;
-const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(\/\d{1,2})?$/;
-const IPV6_RE = /^[0-9a-fA-F:]+(\/\d{1,3})?$/;
-const PROTO_RE = /^[A-Za-z0-9_-]{1,16}$/;
+/** Bandwidth in kbit/s; 0 would divide by zero in tcrules.awk. */
+export const speed = (v: string): string | null =>
+	v === '' || /^[1-9][0-9]{0,8}$/.test(v) ? null : 'qos.err_speed';
 
-export function ifaceNameOk(v: string): boolean {
-	return IFACE_RE.test(v.trim());
-}
-
-export function positiveIntOk(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	if (!/^\d{1,9}$/.test(s)) return false;
-	return Number(s) >= 1;
-}
-
-export function uintOk(v: string, allowEmpty = true): boolean {
-	const s = v.trim();
-	if (!s) return allowEmpty;
-	return /^\d{1,12}$/.test(s);
-}
-
-export function hostIpOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	const m = IPV4_RE.exec(s);
-	if (m) {
-		const okOctets = [m[1], m[2], m[3], m[4]].every((o) => Number(o) <= 255);
-		if (!okOctets) return false;
-		if (m[5]) {
-			const mask = Number(m[5].slice(1));
-			return mask >= 0 && mask <= 32;
-		}
-		return true;
+/** "22,53,5000-6000": iptables multiport takes 15 ports, a range counts as two. */
+export function ports(v: string): string | null {
+	if (v === '') return null;
+	let used = 0;
+	for (const item of v.split(',')) {
+		const m = /^([0-9]{1,5})(?:-([0-9]{1,5}))?$/.exec(item);
+		if (!m) return 'qos.err_ports';
+		const from = Number(m[1]);
+		const to = m[2] === undefined ? from : Number(m[2]);
+		if (from < 1 || to > 65535 || from > to) return 'qos.err_ports';
+		used += m[2] === undefined ? 1 : 2;
 	}
-	if (s.includes(':') && IPV6_RE.test(s)) {
-		const [addr, mask] = s.split('/');
-		if (!addr || addr.split('::').length > 2) return false;
-		if (mask !== undefined) {
-			const p = Number(mask);
-			if (p < 0 || p > 128) return false;
-		}
-		return true;
-	}
-	return false;
+	return used <= 15 ? null : 'qos.err_ports_many';
 }
 
-export function protoOk(v: string): boolean {
-	const s = v.trim();
-	return !s || PROTO_RE.test(s);
+/** Port matches need TCP or UDP; the generator drops the whole rule otherwise. */
+export const portsFor =
+	(proto: string) =>
+	(v: string): string | null =>
+		v !== '' && !['', 'tcp', 'udp'].includes(proto.toLowerCase())
+			? 'qos.err_ports_proto'
+			: ports(v);
+
+/** Bytes a connection has transferred: "100000" (or more) or "0-100000". */
+export function connbytes(v: string): string | null {
+	if (v === '') return null;
+	const m = /^([0-9]{1,15})(?:-([0-9]{1,15}))?$/.exec(v);
+	if (!m || (m[2] !== undefined && Number(m[1]) > Number(m[2]))) return 'qos.err_bytes';
+	return null;
 }
 
-export function portsListOk(v: string): boolean {
-	const s = v.trim();
-	if (!s) return true;
-	return s.split(',').every((item) => {
-		const p = item.trim();
-		if (!/^\d{1,5}$/.test(p)) return false;
-		const n = Number(p);
-		return n >= 1 && n <= 65535;
-	});
-}
+/** The comment ends up between single quotes in a shell script. */
+export const comment = (v: string): string | null =>
+	/^[^'\\\p{Cc}]{0,200}$/u.test(v) ? null : 'qos.err_comment';

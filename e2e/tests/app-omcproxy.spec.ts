@@ -51,7 +51,7 @@ test('omcproxy: staged proxy instances, live procd active rules and service/boot
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('omcproxy-ready')).toBeVisible();
+		await expect(page.getByTestId('omcproxy-proxies')).toBeVisible();
 	}
 
 	try {
@@ -65,14 +65,34 @@ uci commit omcproxy
 `);
 
 		await login(page, 'services/omcproxy');
-		await expect(page.getByTestId('omcproxy-ready')).toBeVisible();
+		const proxies = page.getByTestId('omcproxy-proxies');
+		const editor = page.getByTestId('omcproxy-proxies-editor');
+		const downlink = page.getByTestId('omcproxy-downlink');
 
-		// Add a site-local proxy instance and apply.
+		// Add a site-local proxy; one without a downlink would be skipped and is refused.
+		await page.getByTestId('omcproxy-proxies-add').click();
 		await page.getByTestId('omcproxy-scope').selectOption('site');
 		await page.getByTestId('omcproxy-uplink').selectOption('wan');
-		await page.getByTestId('omcproxy-downlink').fill('lan');
-		await page.getByTestId('omcproxy-add').click();
-		await expect(page.getByTestId('omcproxy-table')).toContainText('Site-local');
+		await downlink.getByLabel('lan', { exact: true }).uncheck();
+		await page.getByTestId('omcproxy-proxies-done').click();
+		await expect(editor.getByRole('alert')).toBeVisible();
+		await downlink.getByLabel('lan', { exact: true }).check();
+		await page.getByTestId('omcproxy-proxies-done').click();
+		await expect(editor).toBeHidden();
+		await expect(proxies).toContainText('Site');
+
+		// Edit an existing one: its uplink cannot stay among the downlinks.
+		await proxies
+			.locator('tr[data-section]')
+			.nth(1)
+			.getByRole('button', { name: /^Edit/ })
+			.click();
+		await downlink.getByLabel('wan', { exact: true }).check();
+		await page.getByTestId('omcproxy-uplink').selectOption('wan');
+		await expect(downlink.getByLabel('wan', { exact: true })).toHaveCount(0);
+		await page.getByTestId('omcproxy-scope').selectOption('organization');
+		await page.getByTestId('omcproxy-proxies-done').click();
+		await expect(proxies).toContainText('Organization');
 
 		await apply();
 
@@ -85,10 +105,12 @@ uci commit omcproxy
 		await expect(page.getByTestId('omcproxy-active')).toContainText('scope=site', {
 			timeout: slow(20000),
 		});
+		await expect(page.getByTestId('omcproxy-active')).toContainText('scope=organization');
 
 		const check = await ssh(`set -eu
 [ "$(uci get omcproxy.@proxy[0].nuci_unknown)" = "preserved" ]
 uci show omcproxy | grep -q "scope='site'"
+[ "$(uci get omcproxy.@proxy[1].downlink)" = lan ]
 echo "OMCPROXY_OK"
 `);
 		expect(check).toContain('OMCPROXY_OK');
@@ -120,7 +142,7 @@ appChecks({
 	id: 'omcproxy',
 	route: 'services/omcproxy',
 	username: 'nuciomcproxyview',
-	ready: 'omcproxy-ready',
+	ready: 'omcproxy-proxies',
 	control: { object: 'nuci.omcproxy', method: 'service', args: { action: 'restart' } },
 	config: { name: 'omcproxy', section: '@proxy[0]', option: 'scope', value: 'site' },
 });

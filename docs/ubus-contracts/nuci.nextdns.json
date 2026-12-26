@@ -1,9 +1,11 @@
 {
 	"object": "nuci.nextdns",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "armsr/armv8"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "nextdns-1.50.2-r2",
+		"fixture": "The log is shortened to a few lines of a lookup against a local stub."
 	},
 	"signature": {
 		"status": {},
@@ -25,10 +27,24 @@
 					"name": "nextdns",
 					"running": false,
 					"command": "/etc/init.d/nextdns stop",
-					"started": 1796594220,
-					"finished": 1796594220,
+					"started": 1798189652,
+					"finished": 1798189653,
 					"rc": 0
 				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "nextdns",
+				"running": true,
+				"command": "/etc/init.d/nextdns stop",
+				"started": 1798189652,
+				"log": ""
 			}
 		},
 		{
@@ -37,8 +53,10 @@
 			"status": 0,
 			"result": {
 				"lines": [
-					"Sun Dec  6 21:56:54 2026 daemon.notice nextdns[29881]: Starting NextDNS 1.50.2/linux on :53",
-					"Sun Dec  6 21:56:55 2026 daemon.notice nextdns[29881]: Query 127.0.0.1:38353 UDP/53 127.0.0.1 A probe.nuci.example. none (qry=36/res=52) 7ms UDP"
+					"Fri Dec 25 09:09:28 2026 daemon.notice nextdns[25081]: Starting NextDNS 1.50.2/linux on localhost:53",
+					"Fri Dec 25 09:09:58 2026 daemon.notice nextdns[25284]: Starting NextDNS 1.50.2/linux on 127.0.0.1:5344",
+					"Fri Dec 25 09:10:02 2026 daemon.notice nextdns[25284]: Query 127.0.0.1:41825 UDP/5344 127.0.0.1 A probe.nuci.example. none (qry=36/res=52) 88ms UDP",
+					"Fri Dec 25 09:10:02 2026 daemon.notice nextdns[25284]: Query 127.0.0.1:41825 UDP/5344 127.0.0.1 AAAA probe.nuci.example. none (qry=36/res=36) 46ms UDP"
 				],
 				"truncated": false
 			}

@@ -1,30 +1,58 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.travelmate",
-	"description": "Travelmate procd state, runtime JSON status, bounded syslog viewer, uplink setup wizard, and detached service controls.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"log": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"runtime": "object | null",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"active": false,
+				"iface": "",
+				"runtime": null,
+				"scripts": [
+					"/etc/travelmate/generic-user-pass.login",
+					"/etc/travelmate/telekom.login",
+					"/etc/travelmate/vodafone.login",
+					"/etc/travelmate/wifibahn.login"
+				],
+				"job": {
+					"name": "travelmate",
+					"running": false
+				}
 			}
 		},
-		"log": {
+		{
+			"method": "log",
 			"args": {},
-			"result": { "lines": "array<string>" }
+			"status": 0,
+			"result": {
+				"lines": [
+					"Fri Dec 25 12:30:45 2026 user.info trm-2.4.9-r8[4490]: get ntp time sync (stratum: 3)"
+				]
+			}
 		},
-		"setup": {
-			"args": { "iface": "string", "zone": "string", "metric": "string" },
-			"result": { "name": "string", "running": "boolean" }
-		},
-		"service": {
-			"args": { "action": "start | stop | restart | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

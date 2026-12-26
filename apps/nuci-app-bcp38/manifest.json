@@ -1,6 +1,6 @@
 {
 	"id": "bcp38",
-	"title": "BCP38",
+	"title": "BCP38 filter",
 	"icon": "ShieldCheck",
 	"entry": "apps/bcp38/index.js",
 	"version": "0.6.0",

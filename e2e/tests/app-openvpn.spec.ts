@@ -11,10 +11,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRpc } from '../../packages/rpc/src/index.ts';
+import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
 import { restoreConfig } from '../lib/uci';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 
 const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 
@@ -46,11 +47,6 @@ const files = async (rpc: Rpc) =>
 	(await rpc.client.call<{ files: VpnFile[] }>('nuci.openvpn', 'files', {})).files;
 const write = (rpc: Rpc, name: string, content: string) =>
 	rpc.client.call('nuci.openvpn', 'file_write', { name, content });
-
-async function apply(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
 
 async function addListEntry(page: Page, testid: string, label: string, value: string) {
 	const list = page.getByTestId(testid);
@@ -168,26 +164,28 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 
 		await login(page, 'network/openvpn');
 		await expect(page.getByRole('heading', { name: 'OpenVPN', level: 1 })).toBeVisible();
-		await expect(page.getByTestId('openvpn-running')).toHaveText('stopped');
+		await expect(page.getByTestId('openvpn-running')).toHaveText('Stopped');
 
 		// --- the server
-		await page.getByTestId('openvpn-add').click();
-		await page.getByTestId('openvpn-new-name').fill('bad name');
+		const editor = page.getByTestId('openvpn-instances-editor');
+		const done = page.getByTestId('openvpn-instances-done');
+		await page.getByTestId('openvpn-instances-add').click();
+		await page.getByTestId('openvpn-instances-name').fill('bad name');
+		await done.click();
 		await expect(page.getByText('Use 1 to 32 letters, digits or underscores.')).toBeVisible();
-		await page.getByTestId('openvpn-new-name').fill('e2e_srv');
-		await page.getByTestId('openvpn-new-role').selectOption('server');
-		await page.getByTestId('openvpn-new-create').click();
-		const editor = page.getByTestId('openvpn-editor');
-		await expect(editor).toBeVisible();
+		await page.getByTestId('openvpn-instances-name').fill('e2e_srv');
+		await page.getByTestId('openvpn-role').selectOption('server');
 		await page.getByTestId('openvpn-enabled').check();
 		await page.getByTestId('openvpn-dev').fill('tun1');
 		await editor.getByRole('tab', { name: 'Network' }).click();
 		await page.getByTestId('openvpn-port').fill('99999');
+		await done.click();
 		await expect(page.getByText('Enter a port between 1 and 65535.')).toBeVisible();
+		await expect(editor).toBeVisible();
 		await page.getByTestId('openvpn-port').fill('11941');
 		await page.getByTestId('openvpn-local').fill('127.0.0.1');
 		await page.getByTestId('openvpn-server').fill('10.99.0.0 255.255.255.0');
-		await editor.getByRole('tab', { name: 'Certificates and encryption' }).click();
+		await editor.getByRole('tab', { name: 'Encryption' }).click();
 		await page.getByTestId('openvpn-ca').fill('/etc/openvpn/e2e-ca.crt');
 		await page.getByTestId('openvpn-cert').fill('/etc/openvpn/e2e-server.crt');
 		await page.getByTestId('openvpn-key').fill('/etc/openvpn/e2e-server.key');
@@ -195,16 +193,14 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 		await addListEntry(
 			page,
 			'openvpn-push',
-			'Options pushed to clients',
+			'Options sent to clients',
 			'route 10.77.0.0 255.255.255.0',
 		);
-		await page.getByTestId('openvpn-editor-done').click();
+		await done.click();
 
 		// --- the client
-		await page.getByTestId('openvpn-add').click();
-		await page.getByTestId('openvpn-new-name').fill('e2e_cli');
-		await page.getByTestId('openvpn-new-create').click();
-		await expect(editor).toBeVisible();
+		await page.getByTestId('openvpn-instances-add').click();
+		await page.getByTestId('openvpn-instances-name').fill('e2e_cli');
 		await page.getByTestId('openvpn-enabled').check();
 		await page.getByTestId('openvpn-dev').fill('tun2');
 		await editor.getByRole('tab', { name: 'Network' }).click();
@@ -214,14 +210,15 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 			.fill('bad host name');
 		await expect(page.getByText(/Enter a host, optionally a port/)).toBeVisible();
 		await addListEntry(page, 'openvpn-remote', 'Servers', '127.0.0.1 11941');
-		await editor.getByRole('tab', { name: 'Certificates and encryption' }).click();
+		await editor.getByRole('tab', { name: 'Encryption' }).click();
 		await page.getByTestId('openvpn-ca').fill('/etc/openvpn/e2e-ca.crt');
 		await page.getByTestId('openvpn-cert').fill('/etc/openvpn/e2e-client.crt');
 		await page.getByTestId('openvpn-key').fill('/etc/openvpn/e2e-client.key');
-		await page.getByTestId('openvpn-editor-done').click();
+		await done.click();
 
 		// Staged only until applied; the files are found, so no warning about them.
-		await apply(page);
+		expect(await rpc.uci.getAll('openvpn')).not.toHaveProperty('e2e_srv');
+		await saveAndApply(page);
 		const uci = await rpc.uci.getAll('openvpn');
 		expect(uci.e2e_srv).toMatchObject({
 			'.type': 'openvpn',
@@ -245,13 +242,13 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 			timeout: slow(30_000),
 		});
 		await page.getByTestId('openvpn-start').click();
-		await expect(page.getByTestId('openvpn-running')).toHaveText('running', {
+		await expect(page.getByTestId('openvpn-running')).toHaveText('Running', {
 			timeout: slow(60_000),
 		});
-		await expect(page.getByTestId('openvpn-state-e2e_srv')).toHaveText('listening', {
+		await expect(page.getByTestId('openvpn-state-e2e_srv')).toHaveText('Listening', {
 			timeout: slow(60_000),
 		});
-		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('connected', {
+		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('Connected', {
 			timeout: slow(90_000),
 		});
 		await expect(page.getByTestId('openvpn-tunnel-e2e_srv')).toContainText('tun1 10.99.0.1/24');
@@ -265,9 +262,10 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 			{ timeout: slow(30_000) },
 		);
 		await page.getByTestId('openvpn-log-modal').getByRole('button', { name: 'Close' }).click();
-		await expect(page.getByTestId('openvpn-clients-table')).toContainText('client', {
-			timeout: slow(120_000),
-		});
+		const clients = page.getByTestId('openvpn-clients-table');
+		await expect(clients).toContainText('client', { timeout: slow(120_000) });
+		await expect(clients).toContainText('10.99.0.2');
+		await expect(clients).not.toContainText('udp4:');
 		const st = await status(rpc);
 		const cli = st.instances.find((i) => i.name === 'e2e_cli')!;
 		expect(cli.error).toBeNull();
@@ -277,28 +275,28 @@ test('openvpn: a server and a client made in the UI connect to each other', asyn
 
 		// --- stop and start one instance
 		await page.getByTestId('openvpn-stop-e2e_cli').click();
-		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('stopped', {
+		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
-		await expect(page.getByTestId('openvpn-state-e2e_srv')).toHaveText('listening');
+		await expect(page.getByTestId('openvpn-state-e2e_srv')).toHaveText('Listening');
 		await page.getByTestId('openvpn-start-e2e_cli').click();
-		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('connected', {
+		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('Connected', {
 			timeout: slow(90_000),
 		});
 
 		// --- a change applies to the running service: the client now names a CA file that is not there
-		await page.getByTestId('openvpn-edit-e2e_cli').click();
-		await editor.getByRole('tab', { name: 'Certificates and encryption' }).click();
+		await page.getByRole('button', { name: 'Edit e2e_cli' }).click();
+		await editor.getByRole('tab', { name: 'Encryption' }).click();
 		await page.getByTestId('openvpn-ca').fill('/etc/openvpn/e2e-nothing.crt');
-		await page.getByTestId('openvpn-editor-done').click();
-		await apply(page);
-		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('stopped', {
+		await done.click();
+		await saveAndApply(page);
+		await expect(page.getByTestId('openvpn-state-e2e_cli')).toHaveText('Stopped', {
 			timeout: slow(90_000),
 		});
 		await expect(page.getByTestId('openvpn-error-e2e_cli')).toContainText(/e2e-nothing\.crt/, {
 			timeout: slow(60_000),
 		});
-		await expect(page.getByTestId('openvpn-missing-e2e_cli')).toContainText('ca');
+		await expect(page.getByTestId('openvpn-missing-e2e_cli')).toContainText('CA certificate');
 	} finally {
 		await cleanup(rpc, before);
 	}
@@ -320,13 +318,14 @@ test('openvpn: configuration files keep inline keys hidden, credential files are
 		// New file from pasted content
 		await page.getByTestId('openvpn-file-new').click();
 		await page.getByTestId('openvpn-file-name').fill('../evil.ovpn');
+		await page.getByTestId('openvpn-file-save').click();
 		await expect(page.getByText(/^Use letters, digits and - _ \./)).toBeVisible();
 		await page.getByTestId('openvpn-file-name').fill('e2e-provider.ovpn');
 		await page.getByTestId('openvpn-file-content').fill(ovpn);
 		await page.getByTestId('openvpn-file-save').click();
 		await expect(page.getByText('e2e-provider.ovpn saved.')).toBeVisible();
 		const row = table.locator('tr', { hasText: 'e2e-provider.ovpn' });
-		await expect(row).toContainText('contains keys');
+		await expect(row).toContainText('Contains keys');
 
 		// Shown without the key; an edit keeps it
 		await page.getByTestId('openvpn-file-edit-e2e-provider.ovpn').click();
@@ -374,7 +373,15 @@ test('openvpn: configuration files keep inline keys hidden, credential files are
 		await expect(table.locator('tr', { hasText: 'e2e-ta.key' })).toHaveCount(0);
 
 		// The router refuses names outside /etc/openvpn, whatever the browser sends.
-		for (const name of ['../etc/passwd', '/etc/passwd', 'a/b.conf', 'x.sh', '.hidden.conf'])
+		for (const name of [
+			'../etc/passwd',
+			'/etc/passwd',
+			'a/b.conf',
+			'x.sh',
+			'.hidden.conf',
+			'a.conf\n/x',
+			'x\na.conf',
+		])
 			await expect(write(rpc, name, 'x\n'), name).rejects.toThrow();
 	} finally {
 		await cleanup(rpc);
@@ -396,27 +403,21 @@ test('openvpn: the instance editor and the file editor have no serious accessibi
 	};
 	const problems: string[] = [];
 	// The package's sample client has every tab of a client.
-	await page.getByTestId('openvpn-edit-sample_client').click();
-	const editor = page.getByTestId('openvpn-editor');
+	await page.getByRole('button', { name: 'Edit sample_client' }).click();
+	const editor = page.getByTestId('openvpn-instances-editor');
+	const close = editor.getByRole('button', { name: 'Cancel' });
 	await expect(editor).toBeVisible();
-	for (const tab of [
-		'General',
-		'Network',
-		'Certificates and encryption',
-		'Routes',
-		'Login',
-		'Advanced',
-	]) {
+	for (const tab of ['General', 'Network', 'Encryption', 'Routes', 'Login', 'Advanced']) {
 		await editor.getByRole('tab', { name: tab }).click();
 		problems.push(...(await serious(`client ${tab}`)));
 	}
-	await page.getByTestId('openvpn-editor-done').click();
-	await page.getByTestId('openvpn-edit-sample_server').click();
+	await close.click();
+	await page.getByRole('button', { name: 'Edit sample_server' }).click();
 	for (const tab of ['Network', 'Routes']) {
 		await editor.getByRole('tab', { name: tab }).click();
 		problems.push(...(await serious(`server ${tab}`)));
 	}
-	await page.getByTestId('openvpn-editor-done').click();
+	await close.click();
 	await page.getByTestId('openvpn-file-new').click();
 	problems.push(...(await serious('new file')));
 	await page.getByRole('button', { name: 'Cancel' }).click();
@@ -424,4 +425,26 @@ test('openvpn: the instance editor and the file editor have no serious accessibi
 	await expect(page.getByTestId('openvpn-log-modal')).toBeVisible();
 	problems.push(...(await serious('log')));
 	expect(problems, problems.join('\n')).toEqual([]);
+});
+
+appChecks({
+	id: 'openvpn',
+	route: 'network/openvpn',
+	username: 'e2eopenvpnview',
+	ready: 'openvpn-running',
+	control: { object: 'nuci.openvpn', method: 'service', args: { action: 'start' } },
+	extraDenied: [
+		{
+			object: 'nuci.openvpn',
+			method: 'file_write',
+			args: { name: 'e2e-denied.conf', content: 'client' },
+		},
+		{ object: 'nuci.openvpn', method: 'file_delete', args: { name: 'e2e-denied.conf' } },
+		{
+			object: 'nuci.openvpn',
+			method: 'genkey',
+			args: { name: 'e2e-denied.key', kind: 'secret' },
+		},
+	],
+	config: { name: 'openvpn', section: 'sample_client', option: 'enabled', value: '1' },
 });

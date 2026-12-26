@@ -2,6 +2,7 @@
 // Typed wrappers for nuci.frpc (AGENTS.md rule 5; fixture: docs/ubus-contracts/nuci.frpc.json).
 
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface Proxy {
 	name: string;
@@ -33,9 +34,8 @@ export interface Status {
 	log: LogLine[];
 	job: Job;
 }
-export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
 
 export const frpcApi = (host: HostContext) => ({
 	status: () => host.call<Status>('nuci.frpc', 'status'),
-	service: (action: Action) => host.call<Job>('nuci.frpc', 'service', { action }),
+	service: (action: ServiceAction) => host.call<Job>('nuci.frpc', 'service', { action }),
 });

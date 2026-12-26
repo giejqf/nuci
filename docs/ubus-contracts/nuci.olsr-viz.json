@@ -1,16 +1,25 @@
 {
 	"object": "nuci.olsr-viz",
-	"package": "nuci-app-olsr-viz",
-	"methods": {
-		"graph": {
-			"access": "read",
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"graph": {}
+	},
+	"calls": [
+		{
+			"method": "graph",
 			"args": {},
-			"returns": {
-				"running": "boolean",
-				"port": "number",
-				"nodes": "object[]",
-				"edges": "object[]"
+			"status": 0,
+			"result": {
+				"running": false,
+				"port": 2006,
+				"nodes": [],
+				"edges": [],
+				"truncated": false
 			}
 		}
-	}
+	]
 }

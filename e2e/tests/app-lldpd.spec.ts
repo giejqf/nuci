@@ -47,29 +47,28 @@ test('LLDP: real native peer, staged settings and custom TLVs, counters and serv
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('lldp-ready')).toBeVisible();
+		await expect(page.getByTestId('lldp-running')).toBeVisible();
 	}
 	try {
 		ssh(
 			`set -eu\numask 077\nmkdir -m 700 '${home}'\ncp -p /etc/config/lldpd '${home}/config'\ntest -S /tmp/nuci-lldpd-lab/peer.socket\nfor c in network firewall dhcp uhttpd;do sha256sum "/etc/config/$c";done > '${home}/core.sha'\nuci set lldpd.config.nuci_unknown=preserved\nuci commit lldpd\n`,
 		);
 		await login(page, 'network/lldp');
-		await expect(page.getByTestId('lldp-ready')).toBeVisible();
+		await expect(page.getByTestId('lldp-running')).toBeVisible();
 		const before = await rpc.uci.getAll('lldpd');
 		await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-		await page.getByTestId('lldp-edit-general').click();
-		await page.getByTestId('lldp-field-lldp_hostname').fill('Cancelled LLDP Name');
-		await page.getByTestId('lldp-cancel').click();
-		expect(await rpc.uci.getAll('lldpd')).toEqual(before);
-		await page.getByTestId('lldp-edit-general').click();
 		await page.getByTestId('lldp-field-lldp_hostname').fill('NuCI LLDP Router');
-		await page.getByTestId('lldp-field-interface').fill('nuci-lld-left');
-		await page.getByTestId('lldp-field-cid_interface').fill('nuci-lld-left');
+		for (const [id, label] of [
+			['lldp-field-interface', 'Listening interfaces'],
+			['lldp-field-cid_interface', 'Chassis ID interfaces'],
+		] as const) {
+			const list = page.getByTestId(id);
+			await list.getByLabel(`New entry for ${label}`).fill('nuci-lld-left');
+			await list.getByRole('button', { name: 'Add entry' }).click();
+		}
 		await page.getByTestId('lldp-field-lldp_tx_interval').fill('0');
-		await page.getByTestId('lldp-done').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'Transmit interval' }),
-		).toBeVisible();
+		await page.getByTestId('lldp-field-lldp_tx_interval').blur();
+		await expect(page.getByText('Enter 1 to 3600 seconds')).toBeVisible();
 		await page.getByTestId('lldp-field-lldp_tx_interval').fill('1');
 		const axe = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -77,7 +76,6 @@ test('LLDP: real native peer, staged settings and custom TLVs, counters and serv
 		expect(
 			axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
 		).toEqual([]);
-		await page.getByTestId('lldp-done').click();
 		expect(await rpc.uci.getAll('lldpd')).toEqual(before);
 		await apply();
 		if (!(await status()).running) await run('start');
@@ -86,12 +84,16 @@ test('LLDP: real native peer, staged settings and custom TLVs, counters and serv
 			.toContain('NuCI LLDP Peer');
 		await page.getByRole('tab', { name: 'Neighbors', exact: true }).click();
 		await expect(page.getByTestId('lldp-neighbors')).toContainText('NuCI LLDP Peer');
-		await page.getByTestId('lldp-search').fill('absent-neighbor');
+		const search = page.getByRole('main').getByRole('searchbox');
+		await search.fill('absent-neighbor');
 		await expect(page.getByTestId('lldp-neighbors')).not.toContainText('NuCI LLDP Peer');
-		await page.getByTestId('lldp-search').fill('');
+		await search.fill('');
 		await page.getByTestId('lldp-neighbor-0').click();
 		await expect(page.getByTestId('lldp-details')).toContainText('Isolated native LLDP peer');
-		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await page
+			.getByTestId('lldp-details')
+			.getByRole('button', { name: 'Close', exact: true })
+			.click();
 		await expect
 			.poll(async () =>
 				Number(
@@ -102,20 +104,20 @@ test('LLDP: real native peer, staged settings and custom TLVs, counters and serv
 				),
 			)
 			.toBeGreaterThan(0);
-		await page.getByRole('tab', { name: 'Interface statistics', exact: true }).click();
+		await page.getByRole('tab', { name: 'Statistics', exact: true }).click();
 		await expect(page.getByTestId('lldp-statistics')).toContainText('nuci-lld-left');
 		await page.getByRole('tab', { name: 'Custom TLVs', exact: true }).click();
-		await page.getByTestId('lldp-add-tlv').click();
-		await page.getByTestId('lldp-tlv-ports').fill('nuci-lld-left');
+		await page.getByTestId('lldp-tlvs-add').click();
+		const ports = page.getByTestId('lldp-tlv-ports');
+		await ports.getByLabel('New entry for Ports').fill('nuci-lld-left');
+		await ports.getByRole('button', { name: 'Add entry' }).click();
 		await page.getByTestId('lldp-tlv-value').fill('oui 00,11,22 subtype 999');
-		await page.getByTestId('lldp-tlv-done').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'Native TLV expression' }),
-		).toBeVisible();
+		await page.getByTestId('lldp-tlvs-done').click();
+		await expect(page.getByText('Enter for example: oui 00,11,22')).toBeVisible();
 		await page
 			.getByTestId('lldp-tlv-value')
 			.fill('replace oui 00,11,22 subtype 254 oui-info aa,bb,cc');
-		await page.getByTestId('lldp-tlv-done').click();
+		await page.getByTestId('lldp-tlvs-done').click();
 		expect(
 			Object.values(await rpc.uci.getAll('lldpd')).some((s) => s['.type'] === 'custom-tlv'),
 		).toBe(false);
@@ -148,9 +150,13 @@ test('LLDP: real native peer, staged settings and custom TLVs, counters and serv
 			(s) => s['.type'] === 'custom-tlv',
 		)!;
 		await page.reload();
-		await expect(page.getByTestId('lldp-ready')).toBeVisible();
+		await expect(page.getByTestId('lldp-running')).toBeVisible();
 		await page.getByRole('tab', { name: 'Custom TLVs', exact: true }).click();
-		await page.getByTestId('lldp-remove-' + section['.name']).click();
+		await page
+			.getByTestId('lldp-tlvs')
+			.locator(`[data-section="${section['.name']}"]`)
+			.getByRole('button', { name: /^Delete/ })
+			.click();
 		await apply();
 		ssh(`sha256sum -c '${home}/core.sha'\n`);
 	} finally {
@@ -167,7 +173,7 @@ appChecks({
 	id: 'lldpd',
 	route: 'network/lldp',
 	username: 'nucivlldp',
-	ready: 'lldp-ready',
+	ready: 'lldp-running',
 	readonlyControls: ['lldp-start', 'lldp-stop', 'lldp-restart', 'lldp-enable', 'lldp-disable'],
 	control: { object: 'nuci.lldpd', method: 'service', args: { action: 'restart' } },
 	config: { name: 'lldpd', section: 'config', option: 'lldp_hostname', value: 'denied' },
@@ -185,15 +191,13 @@ test('LLDP: read-only settings and custom-TLV dialogs', async ({ page }) => {
 	});
 	try {
 		await loginAs(page, username, password, 'network/lldp');
-		await expect(page.getByTestId('lldp-ready')).toBeVisible();
+		await expect(page.getByTestId('lldp-running')).toBeVisible();
 		await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-		await page.getByTestId('lldp-edit-general').click();
 		await expect(page.getByTestId('lldp-field-lldp_hostname')).toHaveAttribute('readonly', '');
 		await expect(page.getByTestId('lldp-field-readonly_mode')).toBeDisabled();
-		await expect(page.getByTestId('lldp-done')).toBeDisabled();
-		await page.getByTestId('lldp-cancel').click();
 		await page.getByRole('tab', { name: 'Custom TLVs', exact: true }).click();
-		await expect(page.getByTestId('lldp-add-tlv')).toBeDisabled();
+		await expect(page.getByTestId('lldp-tlvs')).toBeVisible();
+		await expect(page.getByTestId('lldp-tlvs-add')).toHaveCount(0);
 	} finally {
 		await rpc.nuci.users.delete(username);
 		await rpc.session.logout();

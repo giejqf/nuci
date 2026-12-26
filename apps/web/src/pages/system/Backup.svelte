@@ -8,9 +8,23 @@
 	import { DatabaseBackup, HardDriveUpload, Upload } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
 	import { isRpcError, transfer } from '@nuci/rpc';
-	import { formatBytes, Modal, Page, Section, toasts } from '@nuci/ui';
+	import {
+		Alert,
+		Button,
+		errorText,
+		Fields,
+		FileField,
+		formatBytes,
+		Meter,
+		Modal,
+		Page,
+		Section,
+		toasts,
+		Toggle,
+	} from '@nuci/ui';
 	import { rpc, waitForRestart } from '../../lib/services';
 	import { session } from '../../lib/session.svelte';
+	import RestartStatus from './RestartStatus.svelte';
 
 	const BACKUP = '/tmp/nuci-backup.tar.gz';
 	const FIRMWARE = '/tmp/firmware.bin';
@@ -38,7 +52,7 @@
 
 	const canBackup = $derived(session.acl.canCall('nuci.system', 'backup_create'));
 	const canFlash = $derived(session.acl.canCall('system', 'sysupgrade'));
-	const err = (e: unknown) => toasts.error(isRpcError(e) ? t(e.messageKey) : String(e));
+	const err = (e: unknown) => toasts.error(errorText(e));
 	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 	async function waitBackup() {
@@ -158,140 +172,97 @@
 			err(e);
 		}
 	}
-
-	const picked = (e: Event) => (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
 </script>
 
 <Page title={t('backup.title')} description={t('backup.description')}>
 	{#if restartPhase}
-		<div
-			role="status"
-			aria-live="polite"
-			class="alert {restartPhase === 'timeout' ? 'alert-warning' : 'alert-info'}"
-			data-testid="restart-status"
-		>
-			{#if restartPhase !== 'timeout'}<span class="loading loading-spinner" aria-hidden="true"
-				></span>{/if}{t(`reboot.phase.${restartPhase}`)}
-		</div>
+		<RestartStatus phase={restartPhase} testid="restart-status" />
 	{/if}
 	<div class="grid gap-4 xl:grid-cols-2">
 		<Section title={t('backup.backup')} description={t('backup.backup_help')}>
 			<div>
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!canBackup || backupBusy}
+				<Button
+					icon={DatabaseBackup}
+					busy={backupBusy}
+					disabled={!canBackup}
 					onclick={backup}
-					data-testid="backup-create"
+					testid="backup-create">{t('backup.generate')}</Button
 				>
-					{#if backupBusy}<span
-							class="loading loading-spinner loading-xs"
-							aria-hidden="true"
-						></span>{:else}<DatabaseBackup size={16} aria-hidden="true" />{/if}
-					{t('backup.generate')}
-				</button>
 			</div>
 		</Section>
 
 		<Section title={t('backup.restore')} description={t('backup.restore_help')}>
-			<input
-				type="file"
-				class="file-input file-input-sm w-full"
-				accept=".tar.gz,.tgz,application/gzip"
-				aria-label={t('backup.restore_file')}
-				onchange={(e) => (restoreFile = picked(e))}
-				data-testid="restore-file"
-			/>
-			{#if restoreProgress !== null}<progress
-					class="progress w-full"
-					value={restoreProgress * 100}
-					max="100"
-				></progress>{/if}
+			<Fields>
+				<FileField
+					label={t('backup.restore_file')}
+					accept=".tar.gz,.tgz,application/gzip"
+					disabled={!canBackup || restoreProgress !== null}
+					onfiles={([file]) => (restoreFile = file ?? null)}
+					testid="restore-file"
+				/>
+			</Fields>
+			{#if restoreProgress !== null}
+				<dl><Meter label={t('backup.uploading')} value={restoreProgress} /></dl>
+			{/if}
 			<div>
-				<button
-					type="button"
-					class="btn btn-sm btn-warning"
-					disabled={!restoreFile || !canBackup || restoreProgress !== null}
+				<Button
+					icon={Upload}
+					busy={restoreProgress !== null}
+					disabled={!restoreFile || !canBackup}
 					onclick={() => (restoreConfirm = true)}
-					data-testid="restore-start"
+					testid="restore-start">{t('backup.restore_button')}</Button
 				>
-					<Upload size={16} aria-hidden="true" />{t('backup.restore_button')}
-				</button>
 			</div>
 		</Section>
 
 		<Section title={t('flash.title')} description={t('flash.help')} class="xl:col-span-2">
-			<input
-				type="file"
-				class="file-input file-input-sm w-full max-w-lg"
-				aria-label={t('flash.file')}
-				onchange={(e) => ((fwFile = picked(e)), (validation = null))}
-				data-testid="firmware-file"
-			/>
+			<Fields>
+				<FileField
+					label={t('flash.file')}
+					disabled={!canFlash || fwProgress !== null}
+					onfiles={([file]) => ((fwFile = file ?? null), (validation = null))}
+					testid="firmware-file"
+				/>
+			</Fields>
 			{#if fwProgress !== null}
-				<progress
-					class="progress progress-primary w-full max-w-lg"
-					value={fwProgress * 100}
-					max="100"
-					aria-label={t('flash.uploading')}
-				></progress>
+				<dl><Meter label={t('flash.uploading')} value={fwProgress} /></dl>
 			{/if}
 			<div>
-				<button
-					type="button"
-					class="btn btn-sm"
-					disabled={!fwFile || !canFlash || fwProgress !== null}
+				<Button
+					icon={HardDriveUpload}
+					busy={fwProgress !== null}
+					disabled={!fwFile || !canFlash}
 					onclick={uploadFirmware}
-					data-testid="firmware-upload"
+					testid="firmware-upload">{t('flash.upload')}</Button
 				>
-					<HardDriveUpload size={16} aria-hidden="true" />{t('flash.upload')}
-				</button>
 			</div>
 			{#if validation}
-				<div
-					role="status"
-					class="alert {validation.valid ? 'alert-success' : 'alert-error'} alert-soft"
-					data-testid="firmware-validation"
-				>
-					<div>
-						<p class="font-semibold">
-							{validation.valid ? t('flash.valid') : t('flash.invalid')}
-						</p>
-						{#if validation.error}<p class="text-sm">{validation.error}</p>{/if}
-						<ul class="mt-1 text-sm">
-							{#each Object.entries(validation.tests ?? {}) as [test, ok] (test)}
-								<li>{ok ? '✓' : '✗'} {test}</li>
-							{/each}
-						</ul>
-					</div>
-				</div>
+				<Alert kind={validation.valid ? 'success' : 'error'} testid="firmware-validation">
+					<p class="font-semibold">
+						{validation.valid ? t('flash.valid') : t('flash.invalid')}
+					</p>
+					{#if validation.error}<p>{validation.error}</p>{/if}
+					<ul>
+						{#each Object.entries(validation.tests ?? {}) as [test, ok] (test)}
+							<li>{ok ? '✓' : '✗'} {test}</li>
+						{/each}
+					</ul>
+				</Alert>
 				{#if validation.valid || validation.forceable}
-					<label class="label cursor-pointer gap-2">
-						<input
-							type="checkbox"
-							class="checkbox checkbox-sm"
-							bind:checked={keep}
-							disabled={!validation.allow_backup}
-						/>
-						<span class="text-base-content">{t('flash.keep')}</span>
-					</label>
-					{#if !validation.valid && validation.forceable}
-						<label class="label cursor-pointer gap-2">
-							<input
-								type="checkbox"
-								class="checkbox checkbox-sm checkbox-error"
-								bind:checked={force}
-							/>
-							<span class="text-error">{t('flash.force')}</span>
-						</label>
+					<Toggle
+						label={t('flash.keep')}
+						bind:checked={keep}
+						readonly={!validation.allow_backup}
+					/>
+					{#if !validation.valid}
+						<Toggle label={t('flash.force')} bind:checked={force} />
 					{/if}
 					<div>
-						<button
-							type="button"
-							class="btn btn-error btn-sm"
+						<Button
+							kind="danger"
 							disabled={!validation.valid && !force}
 							onclick={() => (flashConfirm = true)}
-							data-testid="firmware-flash">{t('flash.flash')}</button
+							testid="firmware-flash">{t('flash.flash')}</Button
 						>
 					</div>
 				{/if}
@@ -303,14 +274,9 @@
 <Modal bind:open={restoreConfirm} title={t('backup.restore')}>
 	<p>{t('backup.restore_confirm')}</p>
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (restoreConfirm = false)}
-			>{t('ui.cancel')}</button
-		>
-		<button
-			type="button"
-			class="btn btn-warning"
-			onclick={restore}
-			data-testid="restore-confirm">{t('backup.restore_button')}</button
+		<Button kind="ghost" onclick={() => (restoreConfirm = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={restore} testid="restore-confirm"
+			>{t('backup.restore_button')}</Button
 		>
 	{/snippet}
 </Modal>
@@ -319,9 +285,7 @@
 	<p>{keep ? t('flash.confirm_keep') : t('flash.confirm_reset')}</p>
 	<p class="text-error mt-2 font-semibold">{t('flash.no_power_off')}</p>
 	{#snippet actions()}
-		<button type="button" class="btn btn-ghost" onclick={() => (flashConfirm = false)}
-			>{t('ui.cancel')}</button
-		>
-		<button type="button" class="btn btn-error" onclick={flash}>{t('flash.flash')}</button>
+		<Button kind="ghost" onclick={() => (flashConfirm = false)}>{t('ui.cancel')}</Button>
+		<Button kind="danger" onclick={flash}>{t('flash.flash')}</Button>
 	{/snippet}
 </Modal>

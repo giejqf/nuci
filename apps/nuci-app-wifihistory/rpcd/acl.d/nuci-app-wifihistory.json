@@ -1,6 +1,6 @@
 {
 	"nuci-app-wifihistory": {
-		"description": "Wi-Fi associated station history collector and viewer",
+		"description": "Wi-Fi history: devices seen by the access points",
 		"read": {
 			"ubus": {
 				"nuci.wifihistory": ["status"]

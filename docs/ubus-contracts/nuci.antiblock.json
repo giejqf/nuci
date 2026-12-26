@@ -1,8 +1,8 @@
 {
 	"object": "nuci.antiblock",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -25,6 +25,67 @@
 		{
 			"method": "status",
 			"args": {},
+			"scenario": "antiblock is not installed",
+			"status": 0,
+			"result": {
+				"installed": false,
+				"running": false,
+				"enabled": false,
+				"job": {
+					"name": "antiblock",
+					"running": false
+				},
+				"listen": "192.168.1.1",
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"mwlab0",
+					"mwlab1",
+					"sit0"
+				],
+				"log_enabled": false,
+				"stat_enabled": false,
+				"statistics": {
+					"processed": null,
+					"errors": null,
+					"routes": []
+				},
+				"host_routes": {
+					"rows": [],
+					"truncated": false
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start"
+			},
+			"scenario": "antiblock is not installed",
+			"status": 4
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "write_domains",
+			"args": {
+				"name": "../shadow",
+				"text": "example.net"
+			},
+			"status": 2
+		},
+		{
+			"method": "status",
+			"args": {},
+			"scenario": "recorded on 25.12.0 r32713-f919e7899d with antiblock 2.1.2-r2; the 25.12.7 feeds have no antiblock package; `installed` was added since",
 			"status": 0,
 			"result": {
 				"running": false,
@@ -67,6 +128,7 @@
 			"args": {
 				"kind": "log"
 			},
+			"scenario": "recorded on 25.12.0 r32713-f919e7899d with antiblock 2.1.2-r2; the 25.12.7 feeds have no antiblock package",
 			"status": 0,
 			"result": {
 				"exists": true,
@@ -79,6 +141,7 @@
 			"args": {
 				"kind": "statistics"
 			},
+			"scenario": "recorded on 25.12.0 r32713-f919e7899d with antiblock 2.1.2-r2; the 25.12.7 feeds have no antiblock package",
 			"status": 0,
 			"result": {
 				"exists": true,
@@ -91,6 +154,7 @@
 			"args": {
 				"name": "nuci-contract-missing.txt"
 			},
+			"scenario": "recorded on 25.12.0 r32713-f919e7899d with antiblock 2.1.2-r2; the 25.12.7 feeds have no antiblock package",
 			"status": 0,
 			"result": {
 				"exists": false,
@@ -98,21 +162,6 @@
 				"count": 0,
 				"truncated": false
 			}
-		},
-		{
-			"method": "write_domains",
-			"args": {
-				"name": "../shadow",
-				"text": "example.net"
-			},
-			"status": 2
-		},
-		{
-			"method": "service",
-			"args": {
-				"action": "invalid"
-			},
-			"status": 2
 		}
 	]
 }

@@ -2,6 +2,7 @@
 'use strict';
 
 import { connect } from 'ubus';
+import { cursor } from 'uci';
 import { methods } from 'nuci.rpc';
 import { status, service, stats, read_file, write_file } from 'nuci.app.unbound';
 
@@ -11,7 +12,7 @@ return {
 	'nuci.unbound': methods({
 		status: {
 			args: {},
-			call: () => status({ ubus: bus })
+			call: () => status({ ubus: bus, uci: cursor() })
 		},
 		service: {
 			args: { action: 'start' },

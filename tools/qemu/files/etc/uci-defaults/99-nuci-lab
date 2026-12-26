@@ -9,7 +9,18 @@ uci -q commit adblock
 	uci -q set adblock-fast.config.enabled='0'
 	uci -q commit adblock-fast
 }
-for s in https-dns-proxy frpc frps adblock-fast adguardhome openlist antiblock nuci-antiblock apinger aria2 babeld bmx7 chronyd clamav freshclam clamav-milter nuci-clamav nuci-freshclam cloudflared chilli crowdsec-firewall-bouncer nuci-crowdsec-firewall-bouncer dawn sshnpd nuci-dcwapd nuci-dockerd dockerd containerd dump1090 nuci-dump1090 emailrelay nuci-emailrelay eoip nuci-eoip; do
+SERVICES="
+https-dns-proxy frpc frps adblock-fast adguardhome openlist antiblock
+nuci-antiblock apinger aria2 babeld bmx7 chronyd clamav freshclam
+clamav-milter nuci-clamav nuci-freshclam cloudflared chilli
+crowdsec-firewall-bouncer nuci-crowdsec-firewall-bouncer dawn sshnpd
+nuci-dcwapd nuci-dockerd dockerd containerd dump1090 nuci-dump1090
+emailrelay nuci-emailrelay eoip nuci-eoip fwknopd hd-idle irqbalance
+keepalived ksmbd ipsec nuci-libreswan basicstation nuci-basicstation
+mosquitto nuci-mosquitto natmap nextdns nut-server nut-monitor nut-cgi
+rssileds nuci-rssi
+"
+for s in $SERVICES; do
 	[ -x "/etc/init.d/$s" ] || continue
 	"/etc/init.d/$s" disable
 	"/etc/init.d/$s" stop >/dev/null 2>&1

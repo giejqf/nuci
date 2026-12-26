@@ -5,21 +5,21 @@ import {context} from 'nuci.util';
 import {start,status as job_status} from 'nuci.job';
 import {STATUS} from 'nuci.rpc';
 import {schema} from 'nuci.app.babeld_schema';
-function name_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z_][A-Za-z0-9_]{0,31}$/)!=null;}
-function device_ok(v){return type(v)=='string'&&match(v,/^[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,31}$/)!=null;}
+function name_ok(v){return type(v)=='string'&&length(v)<=32&&match(v,/^[A-Za-z_][A-Za-z0-9_]*$/s)!=null;}
+function device_ok(v){return type(v)=='string'&&length(v)<=32&&match(v,/^[A-Za-z0-9_][A-Za-z0-9_.:@-]*$/s)!=null;}
 function ip_ok(s){
  if(type(s)!='string'||!length(s)||length(s)>45)return false;
- if(index(s,':')<0){let p=split(s,'.');if(length(p)!=4)return false;for(let n in p)if(!match(n,/^(0|[1-9][0-9]{0,2})$/)||+n>255)return false;return true;}
- if(!match(s,/^[0-9A-Fa-f:.]+$/))return false;
+ if(index(s,':')<0){let p=split(s,'.');if(length(p)!=4)return false;for(let n in p)if(!match(n,/^(0|[1-9][0-9]{0,2})$/s)||+n>255)return false;return true;}
+ if(!match(s,/^[0-9A-Fa-f:.]+$/s))return false;
  let halves=split(s,'::');if(length(halves)>2)return false;let groups=[];for(let h in halves)if(length(h))for(let g in split(h,':'))push(groups,g);
- let count=0;for(let i=0;i<length(groups);i++){let g=groups[i];if(index(g,'.')>=0){if(i!=length(groups)-1||!ip_ok(g))return false;count+=2;}else{if(!match(g,/^[0-9A-Fa-f]{1,4}$/))return false;count++;}}
+ let count=0;for(let i=0;i<length(groups);i++){let g=groups[i];if(index(g,'.')>=0){if(i!=length(groups)-1||!ip_ok(g))return false;count+=2;}else{if(!match(g,/^[0-9A-Fa-f]{1,4}$/s))return false;count++;}}
  return length(halves)==2?count<8:count==8;
 }
-function uint(v,lo,hi){return type(v)=='string'&&match(v,/^[0-9]+$/)!=null&&+v>=lo&&+v<=hi;}
+function uint(v,lo,hi){return type(v)=='string'&&match(v,/^[0-9]+$/s)!=null&&+v>=lo&&+v<=hi;}
 function prefix_ok(v){if(type(v)!='string')return false;let p=split(v,'/');return length(p)==2&&ip_ok(p[0])&&uint(p[1],0,index(p[0],':')>=0?128:32);}
-function id_ok(v){return type(v)=='string'&&match(v,/^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2}:){0,2}[0-9A-Fa-f]{2}$/)!=null&&(length(v)==17||length(v)==23);}
+function id_ok(v){return type(v)=='string'&&match(v,/^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2}:){0,2}[0-9A-Fa-f]{2}$/s)!=null&&(length(v)==17||length(v)==23);}
 function action_ok(v,kind){
- if(type(v)!='string'||length(v)>256)return false;let p=split(trim(v),/\s+/);let seen=[];
+ if(type(v)!='string'||length(v)>256)return false;let p=split(trim(v),/\s+/s);let seen=[];
  for(let i=0;i<length(p);i++){
   let k=p[i];if(index(seen,k)>=0)return false;push(seen,k);
   if(k=='allow'||k=='deny'){if(length(p)!=1)return false;continue;}
@@ -34,16 +34,16 @@ function action_ok(v,kind){
 function field_ok(f,v,kind){
  if(v==null||v=='')return true;
  if(f.kind=='tables'){if(type(v)=='string')v=[v];if(type(v)!='array'||length(v)>32)return false;for(let n in v)if(!uint(n,1,255))return false;return true;}
- if(type(v)!='string'||length(v)>1024||index(v,'\u0000')>=0||match(v,/[\r\n]/))return false;
+ if(type(v)!='string'||length(v)>1024||index(v,'\u0000')>=0||match(v,/[\r\n]/s))return false;
  if(f.kind=='enum'){if(f.key=='ignore')return index(['true','1','yes','on','enabled','false','0','no','off','disabled'],v)>=0;return index(f.choices,v)>=0;}
  if(f.kind=='uint')return uint(v,f.min,f.max);
- if(f.kind=='number')return match(v,/^[0-9]+(\.[0-9]+)?$/)!=null&&+v>=f.min&&+v<=f.max;
+ if(f.kind=='number')return match(v,/^[0-9]+(\.[0-9]+)?$/s)!=null&&+v>=f.min&&+v<=f.max;
  if(f.kind=='device')return device_ok(v);
  if(f.kind=='ip'||f.kind=='ipv6')return ip_ok(v)&&(f.kind!='ipv6'||index(v,':')>=0);
  if(f.kind=='prefix')return prefix_ok(v);
  if(f.kind=='id')return id_ok(v);
- if(f.kind=='token')return match(v,/^[A-Za-z0-9_.-]{1,64}$/)!=null;
- if(f.kind=='path')return match(v,/^\/[A-Za-z0-9_./-]+$/)!=null&&index(v,'..')<0;
+ if(f.kind=='token')return length(v)<=64&&match(v,/^[A-Za-z0-9_.-]+$/s)!=null;
+ if(f.kind=='path')return match(v,/^\/[A-Za-z0-9_./-]+$/s)!=null&&index(v,'..')<0;
  if(f.kind=='action')return action_ok(v,kind);
  return false;
 }
@@ -89,7 +89,7 @@ function status(ctx){
  let routes=flatten(info?c.ubus?.call('babeld','get_routes',{}):null,'routes');
  let xroutes=flatten(info?c.ubus?.call('babeld','get_xroutes',{}):null,'xroutes');
  let devices=filter(lsdir(c.root+'/sys/class/net')??[],device_ok);let interfaces=[];c.uci?.foreach('network','interface',s=>{if(device_ok(s['.name']))push(interfaces,s['.name']);});
- return {running,enabled:length(glob(c.root+'/etc/rc.d/S*babeld')??[])>0,available:!!info,info:{version:text(info?.babeld_version),id:text(info?.my_id),host:text(info?.host)},neighbours:neighbours.rows,routes:routes.rows,xroutes:xroutes.rows,truncated:neighbours.truncated||routes.truncated||xroutes.truncated,devices:sort(devices),interfaces:sort(interfaces),config_valid:config_valid(c),job:job_status(c,'babeld')};
+ return {running,enabled:length(glob(c.root+'/etc/rc.d/S[0-9][0-9]babeld')??[])>0,available:!!info,info:{version:text(info?.babeld_version),id:text(info?.my_id),host:text(info?.host)},neighbours:neighbours.rows,routes:routes.rows,xroutes:xroutes.rows,truncated:neighbours.truncated||routes.truncated||xroutes.truncated,devices:sort(devices),interfaces:sort(interfaces),config_valid:config_valid(c),job:job_status(c,'babeld')};
 }
 function service(ctx,action){if(type(action)!='string'||index(['start','stop','restart','enable','disable'],action)<0)return STATUS.INVALID_ARGUMENT;if(index(['start','restart'],action)>=0&&!config_valid(ctx))return STATUS.INVALID_ARGUMENT;return start(ctx,'babeld',['/etc/init.d/babeld',action]);}
 function report(ctx){let c=context(ctx);let out=c.run(['/sbin/logread','-e','babeld','-l','60'])??'';return {text:substr(out,0,32768),truncated:length(out)>32768};}

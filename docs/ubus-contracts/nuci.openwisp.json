@@ -1,30 +1,52 @@
 {
 	"object": "nuci.openwisp",
-	"package": "nuci-app-openwisp",
-	"methods": {
-		"status": {
-			"access": "read",
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "number|null",
-				"exit_code": "number|null",
-				"devices": "string[]",
-				"networks": "string[]",
-				"job": "object"
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"pid": null,
+				"exit_code": null,
+				"devices": [
+					"br-lan",
+					"eth0",
+					"eth1",
+					"hwsim0",
+					"ip6tnl0",
+					"sit0"
+				],
+				"networks": [
+					"lan",
+					"wan",
+					"wan6"
+				],
+				"job": {
+					"name": "openwisp",
+					"running": false
+				}
 			}
 		},
-		"service": {
-			"access": "write",
+		{
+			"method": "service",
 			"args": {
-				"action": "start|stop|restart|reload|enable|disable"
+				"action": "invalid"
 			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"status": 2
 		}
-	}
+	]
 }

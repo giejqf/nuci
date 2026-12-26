@@ -6,7 +6,7 @@
 			"uci": ["minidlna"]
 		},
 		"write": {
-			"ubus": { "nuci.minidlna": ["rescan"] },
+			"ubus": { "nuci.minidlna": ["service", "rescan"] },
 			"uci": ["minidlna"]
 		}
 	}

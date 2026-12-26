@@ -1,6 +1,6 @@
 {
 	"id": "rustdesk-server",
-	"title": "RustDesk Server",
+	"title": "RustDesk server",
 	"icon": "Monitor",
 	"entry": "apps/rustdesk-server/index.js",
 	"version": "0.6.0",

@@ -1,0 +1,4 @@
+-N mwan3_policy_balanced
+-A mwan3_policy_balanced -o eth1 -m mark --mark 0x0/0x3f00 -m comment --comment "out wan6 eth1" -j MARK --set-xmark 0x3f00/0x3f00
+-A mwan3_policy_balanced -m mark --mark 0x0/0x3f00 -m comment --comment unreachable -j MARK --set-xmark 0x3e00/0x3f00
+-A mwan3_rules -m mark --mark 0x0/0x3f00 -j mwan3_policy_balanced

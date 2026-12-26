@@ -12,6 +12,7 @@ const base = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}`;
 const USER = 'e2eview';
 const PW = 'Viewer-pw-1';
 const PW2 = 'Viewer-pw-2';
+const STATUS_USER = 'e2estatus';
 
 async function rpcAs(user: string, pw: string) {
 	const rpc = createRpc({ endpoint: `${base}/ubus`, storage: null });
@@ -28,6 +29,11 @@ async function denied(p: Promise<unknown>) {
 		isRpcError(e) && e.isPermissionDenied,
 		`expected permission denied, got ${String(e)}`,
 	).toBe(true);
+}
+
+/** The session itself is gone, not only one of its rights. */
+async function sessionEnded(p: Promise<unknown>) {
+	await expect(p).rejects.toMatchObject({ kind: 'session' });
 }
 
 /** Buttons whose label means "change something". */
@@ -52,14 +58,14 @@ test.describe.configure({ mode: 'serial' });
 
 test.afterAll(async () => {
 	const root = await rpcAs('root', rootPassword());
-	await root.nuci.users.delete(USER).catch(() => {});
+	for (const u of [USER, STATUS_USER]) await root.nuci.users.delete(u).catch(() => {});
 });
 
 test('root adds a read-only user from System → Users', async ({ page }) => {
 	await login(page, 'system/users');
 	await expect(page.getByTestId('users')).toContainText('root');
 	await expect(page.getByTestId('users').getByRole('row', { name: /root/ })).toContainText(
-		'built-in administrator',
+		'Built-in administrator',
 	);
 	await page.getByTestId('users-add').click();
 	await page.getByTestId('user-name').fill('Bad Name');
@@ -106,6 +112,26 @@ test('the router refuses writes from the read-only user', async () => {
 	expect((await rpc.system.board()).hostname).toBeTruthy();
 });
 
+test('a user with only the Status pages cannot read network settings', async ({ page }) => {
+	const root = await rpcAs('root', rootPassword());
+	await root.nuci.users.create({
+		username: STATUS_USER,
+		password: PW,
+		read: ['nuci-base', 'nuci-uci', 'nuci-status'],
+		write: [],
+	});
+	const rpc = await rpcAs(STATUS_USER, PW);
+	// They hold Wi-Fi keys and PPPoE passwords.
+	for (const config of ['wireless', 'network', 'dhcp']) await denied(rpc.uci.getAll(config));
+	expect((await rpc.nuci.status.realtime()).uptime).toBeGreaterThan(0);
+
+	await loginAs(page, STATUS_USER, PW);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await page.waitForLoadState('networkidle').catch(() => {});
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	await root.nuci.users.delete(STATUS_USER);
+});
+
 test('root changes the role and password, then deletes the user', async ({ page }) => {
 	await login(page, 'system/users');
 	const row = page.getByTestId('users').getByRole('row', { name: new RegExp(USER) });
@@ -119,18 +145,22 @@ test('root changes the role and password, then deletes the user', async ({ page 
 	await op.uci.revert('network');
 	await denied(op.uci.set('system', '@system[0]', { hostname: 'pwned' }));
 
+	// A new password, role or none at all ends the sessions that are open.
 	await row.getByRole('button', { name: `Password of ${USER}` }).click();
 	await page.getByTestId('user-newpw').fill(PW2);
 	await page.getByTestId('user-newpw2').fill(PW2);
 	await page.getByTestId('user-newpw-save').click();
 	await expect(page.getByText(`Password of ${USER} changed.`)).toBeVisible();
+	await sessionEnded(op.system.info());
 	await expect(rpcAs(USER, PW)).rejects.toThrow();
-	await rpcAs(USER, PW2);
+	const last = await rpcAs(USER, PW2);
+	await last.system.info();
 
 	await row.getByRole('button', { name: `Delete ${USER}` }).click();
 	await page.getByTestId('user-delete-confirm').click();
 	await expect(
 		page.getByTestId('users').getByRole('row', { name: new RegExp(USER) }),
 	).toHaveCount(0);
+	await sessionEnded(last.system.info());
 	await expect(rpcAs(USER, PW2)).rejects.toThrow();
 });

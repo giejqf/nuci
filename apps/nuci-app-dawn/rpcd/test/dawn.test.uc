@@ -13,6 +13,15 @@ test('all native field types enforce their bounds and reject command/control inp
  for(let pair in [['tcp_ip','127.0.0.1'],['shared_key','1234567890123456'],['steering_ssid',['Guest Wi-Fi','中文网络']],['neighbors','02:11:22:33:44:55 02:11:22:33:44:66'],['rssi_val','-60'],['rrm_mode','PAT'],['duration','0'],['update_beacon_reports','0']])eq(field_ok(field(pair[0]),pair[1]),true);
  for(let pair in [['tcp_ip','999.1.1.1'],['shared_key','short'],['shared_key','123456789012345\n'],['steering_ssid',['x\u0000y']],['neighbors','bad'],['hostapd_dir','/var/run/../shadow'],['tcp_port','65536'],['update_client','0'],['rrm_mode','pp'],['kicking','4'],['rssi_val','-121']])eq(field_ok(field(pair[0]),pair[1]),false);
 });
+test('the 6 GHz band and the kick request limits are checked like the other options',()=>{
+ for(let pair in [['remove_kick_request','0'],['remove_kick_request','3600'],['max_kick_requests','0'],['max_kick_requests','3']])eq(field_ok(field(pair[0]),pair[1]),true,pair[0]);
+ for(let pair in [['remove_kick_request','-1'],['remove_kick_request','1d'],['max_kick_requests','-3']])eq(field_ok(field(pair[0]),pair[1]),false,pair[0]);
+ data.dawn['802_11ax']={'.type':'metric',initial_score:'110'};eq(config_valid(ctx),true);data.dawn['802_11ax'].initial_score='bad';eq(config_valid(ctx),false);delete data.dawn['802_11ax'];eq(config_valid(ctx),true);
+});
+test('a second line never passes a check',()=>{
+ for(let pair in [['tcp_ip','127.0.0.1\nx'],['tcp_port','1026\n1'],['neighbors','02:11:22:33:44:55\nbad'],['hostapd_dir','/var/run/hostapd\n/etc'],['hostapd_dir','/etc\n/var/run/hostapd'],['rrm_mode','pat\nx'],['duration','0\n']])eq(field_ok(field(pair[0]),pair[1]),false,pair[0]);
+ eq(service(ctx,'start\nreboot'),2);eq(length(spawned),0);
+});
 let b='02:11:22:33:44:55',m='02:AA:BB:CC:DD:EE';
 test('native reports flatten APs, clients and probes and decode signed u32 signals/scores',()=>{
  let r=reports({'Lab':{[b]:{hostname:'peer',iface:'wlan0',freq:5180,[m]:{signal:4294967239,'rrm-caps':'.TAP....'},secret:'hidden'}}},{'Lab':{[m]:{[b]:{signal:4294967239,score:4294967281,freq:5180}}}});

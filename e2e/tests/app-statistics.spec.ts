@@ -9,9 +9,10 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
+import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
-import { login } from '../lib/ui';
+import { saveAndApply, login } from '../lib/ui';
 import { restoreConfig } from '../lib/uci';
 
 const REPO = join(import.meta.dirname, '../..');
@@ -56,11 +57,6 @@ async function api() {
 }
 type Rpc = Awaited<ReturnType<typeof api>>;
 
-async function apply(page: Page) {
-	await page.getByTestId('apply-apply').click();
-	await expect(page.getByText('Configuration applied.')).toBeVisible({ timeout: slow(120_000) });
-}
-
 interface Series {
 	times: number[];
 	step: number;
@@ -68,6 +64,10 @@ interface Series {
 }
 const series = (rpc: Rpc, args: Record<string, unknown>) =>
 	rpc.client.call<Series>('nuci.statistics', 'series', args);
+
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+/** Choose the kind of data the graphs show. */
+const show = (page: Page, label: string) => page.getByTestId('stat-group').selectOption({ label });
 
 test.describe.configure({ mode: 'serial' });
 
@@ -84,10 +84,11 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 	try {
 		await login(page, 'status/statistics');
 		await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
-		await expect(page.getByTestId('stat-running')).toHaveText('stopped');
+		await expect(page.getByTestId('stat-running')).toHaveText('Stopped');
 		await expect(page.getByTestId('stat-nodata')).toBeVisible();
 
 		// --- collection and storage ---
+		await tab(page, 'Collection');
 		const interval = page.getByTestId('stat-interval');
 		await interval.fill('0');
 		await expect(page.getByText('The value is out of range.')).toBeVisible();
@@ -97,11 +98,12 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		await expect(dir).toHaveValue('/tmp/rrd');
 		await dir.fill('/tmp/rrd"');
 		await expect(
-			page.getByText('Enter an absolute path without quotes or backslashes.'),
+			page.getByText('Enter an absolute path of letters, digits and . _ / - only.'),
 		).toBeVisible();
 		await dir.fill('/tmp/rrd');
 
 		// --- plugins ---
+		await tab(page, 'Plugins');
 		for (const p of ['cpu', 'memory', 'load', 'interface', 'df', 'ping'])
 			await page.getByTestId(`stat-plugin-${p}-enable`).check();
 		const ifaces = page.getByTestId('stat-interface-list');
@@ -115,7 +117,7 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		await expect(page.getByTestId('stat-mountpoint-list').locator('input').first()).toHaveValue(
 			'/overlay',
 		);
-		await apply(page);
+		await saveAndApply(page);
 
 		// What the router got: uci, and the config collectd's init script generated from it.
 		const uci = await rpc.uci.getAll('collectd');
@@ -127,10 +129,10 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		// Nothing started collectd (it was stopped and an apply only restarts what runs):
 		// start it from the page.
 		const running = page.getByTestId('stat-running');
-		await expect(running).toHaveText('stopped');
+		await expect(running).toHaveText('Stopped');
 		await expect(page.getByTestId('stat-start')).toBeEnabled();
 		await page.getByTestId('stat-start').click();
-		await expect(running).toHaveText('running', { timeout: slow(60_000) });
+		await expect(running).toHaveText('Running', { timeout: slow(60_000) });
 		const conf = await rpc.file.read('/tmp/collectd.conf');
 		expect(conf).toContain('Interval 5\n');
 		for (const p of ['cpu', 'memory', 'load', 'interface', 'df', 'rrdtool', 'ping'])
@@ -139,10 +141,10 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		expect(conf).toContain('<Plugin ping>\n\tHost "127.0.0.1"\n</Plugin>');
 
 		// --- the graphs ---
+		await tab(page, 'Graphs');
+		await expect(page.getByTestId('stat-group')).toBeVisible({ timeout: slow(120_000) });
 		await page.getByTestId('stat-range').selectOption('600');
-		const cpuTab = page.getByRole('tab', { name: 'CPU' });
-		await expect(cpuTab).toBeVisible({ timeout: slow(120_000) });
-		await cpuTab.click();
+		await show(page, 'CPU');
 		const cpu = page.getByTestId('stat-chart-cpu-0');
 		await expect(cpu).toBeVisible({ timeout: slow(120_000) });
 		// a drawn line (at least two points) and a real value, not the "—" of no data
@@ -156,19 +158,19 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 			page.getByTestId('stat-charts').getByRole('heading', { name: 'CPU 0' }),
 		).toBeVisible();
 
-		await page.getByRole('tab', { name: 'Memory' }).click();
+		await show(page, 'Memory');
 		await expect(page.getByTestId('stat-chart-memory-value-free')).toHaveText(
 			/[1-9]\d* ?(KiB|MiB|GiB)/,
 			{
 				timeout: slow(60_000),
 			},
 		);
-		await page.getByRole('tab', { name: 'Load' }).click();
+		await show(page, 'Load');
 		await expect(page.getByTestId('stat-chart-load-value-shortterm')).toHaveText(/^\d/, {
 			timeout: slow(60_000),
 		});
 
-		await page.getByRole('tab', { name: 'Traffic' }).click();
+		await show(page, 'Traffic');
 		await expect(page.getByTestId('stat-iface')).toHaveValue('br-lan');
 		const traffic = page.getByTestId('stat-chart-traffic-br-lan');
 		await expect(traffic.locator('svg path[stroke="var(--viz-1)"]')).toHaveAttribute(
@@ -190,7 +192,7 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		const moved = octets.series.flatMap((s) => s.values).filter((v) => v !== null && v > 0);
 		expect(moved.length).toBeGreaterThan(0);
 
-		await page.getByRole('tab', { name: 'Latency' }).click();
+		await show(page, 'Latency');
 		const ping = page.getByTestId('stat-chart-ping');
 		await expect(ping.locator('svg path[stroke="var(--viz-1)"]')).toHaveAttribute(
 			'd',
@@ -199,46 +201,53 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 				timeout: slow(120_000),
 			},
 		);
-		await page.getByRole('tab', { name: 'Disk space' }).click();
+		await show(page, 'Disk space');
 		await expect(page.getByTestId('stat-mount')).toHaveValue('overlay');
 		await expect(page.getByTestId('stat-chart-df-overlay-value-used')).toHaveText(
 			/[1-9]\d* ?(KiB|MiB|GiB)/,
 			{ timeout: slow(60_000) },
 		);
 
-		// The status card counts what is stored.
+		// The storage card counts what is stored.
+		await tab(page, 'Collection');
 		await expect(page.getByTestId('stat-datadir-now')).toHaveText('/tmp/rrd');
 		await expect(page.getByTestId('stat-stored')).toHaveText(/^[1-9]\d* files, /);
 
+		await tab(page, 'Log');
+		await expect(page.getByTestId('stat-log')).toContainText('entering read-loop');
+
 		// --- accessibility with graphs on screen (both schemes), and the languages ---
-		await page.getByRole('tab', { name: 'CPU' }).click();
+		await tab(page, 'Graphs');
+		await show(page, 'CPU');
 		await expect(page.getByTestId('stat-chart-cpu-0')).toBeVisible();
 		for (const scheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
 			expect(await serious(page), scheme).toEqual([]);
 		}
-		for (const [locale, title, tab] of [
-			['de', 'Statistik', 'Speicher'],
-			['zh-CN', '统计', '内存'],
+		for (const [locale, title, tabs] of [
+			['de', 'Statistik', ['Diagramme', 'Erfassung', 'Plugins', 'Protokoll']],
+			['zh-CN', '统计', ['图表', '采集', '插件', '日志']],
 		] as const) {
 			await page.evaluate((l) => localStorage.setItem('nuci.locale', l), locale);
 			await page.reload();
 			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-			await expect(page.getByRole('tab', { name: tab, exact: true })).toBeVisible({
-				timeout: slow(60_000),
-			});
 			await expect(page.getByTestId('stat-chart-cpu-0')).toBeVisible({
 				timeout: slow(60_000),
 			});
-			expect(await rawKeys(page), locale).toEqual([]);
+			for (const name of tabs) {
+				await tab(page, name);
+				expect(await rawKeys(page), `${locale} ${name}`).toEqual([]);
+				expect(await serious(page), `${locale} ${name}`).toEqual([]);
+			}
 		}
 		await page.evaluate(() => localStorage.removeItem('nuci.locale'));
 		await page.reload();
 		await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
 
 		// --- turning a plugin off removes it from the generated config ---
+		await tab(page, 'Plugins');
 		await page.getByTestId('stat-plugin-ping-enable').uncheck();
-		await apply(page);
+		await saveAndApply(page);
 		await expect
 			.poll(async () => rpc.file.read('/tmp/collectd.conf'), { timeout: slow(60_000) })
 			.not.toContain('LoadPlugin ping');
@@ -250,6 +259,9 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 			{ plugin: 'cpu', instance: '../..' },
 			{ plugin: 'cpu', instance: '0', since: 1 },
 			{ plugin: 'cpu', instance: '0', type: '../x' },
+			{ plugin: 'cpu\nx', instance: '0' },
+			{ plugin: 'cpu', instance: '0\n../..' },
+			{ plugin: 'cpu', instance: '0', type: 'cpu\nx' },
 		])
 			await expect(rpc.client.call('nuci.statistics', 'series', bad)).rejects.toThrow();
 		await expect(
@@ -258,10 +270,13 @@ test('statistics: configure collectd in the page, collect, and see real data poi
 		await expect(
 			rpc.client.call('nuci.statistics', 'service', { action: 'reboot' }),
 		).rejects.toThrow();
+		await expect(
+			rpc.client.call('nuci.statistics', 'service', { action: 'start\nstop' }),
+		).rejects.toThrow();
 
 		// Stop from the page.
 		await page.getByTestId('stat-stop').click();
-		await expect(page.getByTestId('stat-running')).toHaveText('stopped', {
+		await expect(page.getByTestId('stat-running')).toHaveText('Stopped', {
 			timeout: slow(60_000),
 		});
 	} finally {
@@ -312,7 +327,7 @@ test('statistics: temperatures from a thermal data set are drawn (RRD made like 
 	try {
 		await login(page, 'status/statistics');
 		await page.getByTestId('stat-range').selectOption('600');
-		await page.getByRole('tab', { name: 'Temperature' }).click();
+		await show(page, 'Temperature');
 		const chart = page.getByTestId('stat-chart-thermal-thermal_zone0');
 		await expect(chart.locator('svg path[stroke="var(--viz-1)"]')).toHaveAttribute(
 			'd',
@@ -331,4 +346,14 @@ test('statistics: temperatures from a thermal data set are drawn (RRD made like 
 		await rpc.uci.apply(false);
 		await rpc.file.exec('/bin/rm', ['-rf', '/tmp/rrd']);
 	}
+});
+
+appChecks({
+	id: 'statistics',
+	route: 'status/statistics',
+	username: 'e2estatview',
+	ready: 'stat-running',
+	readonlyControls: ['stat-start', 'stat-stop', 'stat-restart', 'stat-enable', 'stat-disable'],
+	control: { object: 'nuci.statistics', method: 'service', args: { action: 'stop' } },
+	config: { name: 'collectd', section: 'globals', option: 'Interval', value: '7' },
 });

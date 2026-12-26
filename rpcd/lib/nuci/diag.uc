@@ -7,8 +7,8 @@
 
 import { start, status as job_status } from 'nuci.job';
 
-const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})$/;
-const IP_RE = /^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*$/;
+const HOST_RE = /^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})$/s;
+const IP_RE = /^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*$/s;
 
 function valid_host(h) {
 	return type(h) == 'string' && (match(h, HOST_RE) != null || match(h, IP_RE) != null) &&

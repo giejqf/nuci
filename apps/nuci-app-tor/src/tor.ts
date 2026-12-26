@@ -1,33 +1,49 @@
 // SPDX-License-Identifier: Apache-2.0
+//
+// Rules of the tor and tor-hs configuration. Tor refuses its whole
+// configuration, and does not start, over one bad value.
 
-const NAME_RE = /^[A-Za-z0-9_]+$/;
-const PORT_MAPPING_RE = /^\d{1,5}(?:;(?:\d{1,5}|unix:\/[^\s]+))?$/;
+import { validators, type Validator } from '@nuci/ui';
 
-export function validateHsName(
-	raw: string,
-	existing: string[],
-): 'empty' | 'invalid' | 'duplicate' | null {
-	const v = raw.trim();
-	if (!v) return 'empty';
-	if (!NAME_RE.test(v)) return 'invalid';
-	if (existing.includes(v)) return 'duplicate';
-	return null;
-}
+export const CUSTOM_FILE = '/etc/tor/torrc_custom';
+/** What /ubus carries and the router accepts. */
+export const MAX_CUSTOM = 32768;
 
-export function validatePortMapping(raw: string): boolean {
-	const v = raw.trim();
-	return PORT_MAPPING_RE.test(v);
-}
+/** Also the name of the directory with the keys of the service. */
+export const serviceName =
+	(taken: string[]): Validator =>
+	(v) =>
+		!/^[A-Za-z0-9_-]{1,64}$/.test(v)
+			? 'app.tor.bad_name'
+			: taken.includes(v)
+				? 'app.tor.name_taken'
+				: null;
 
-export function parseLinesOrCsv(raw: string): string[] {
-	return raw
-		.split(/[\r\n,]+/)
-		.map((s) => s.trim())
-		.filter(Boolean);
-}
+/** A port, or "port of the service;port of the onion address". */
+export const portMapping: Validator = (v) => {
+	const ports = v.split(';');
+	return ports.length <= 2 && ports.every((p) => /^\d+$/.test(p) && validators.port(p) === null)
+		? null
+		: 'app.tor.bad_ports';
+};
 
-export function formatList(val: unknown): string {
-	if (Array.isArray(val)) return val.map(String).join(', ');
-	if (typeof val === 'string') return val;
-	return '';
+/** Tor looks names up when it starts and gives up if one is unknown. */
+export const target: Validator = (v) => (v === 'localhost' ? null : validators.ipv4(v));
+
+export const path: Validator = (v) =>
+	v === '' || (/^\/[^\s'"\\]*$/.test(v) && !v.split('/').includes('..'))
+		? null
+		: 'app.tor.bad_path';
+
+export const customText: Validator = (v) =>
+	new TextEncoder().encode(v).length > MAX_CUSTOM ? 'app.tor.too_long' : null;
+
+/** "22 → 127.0.0.1:2222" for each port of an onion service. */
+export function describePorts(ports: string[], address: string): string {
+	return ports
+		.map((p) => {
+			const [local, onion = local] = p.split(';');
+			return `${onion} → ${address || '127.0.0.1'}:${local}`;
+		})
+		.join(', ');
 }

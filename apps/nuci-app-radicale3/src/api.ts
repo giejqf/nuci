@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type Radicale3Action = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-export type HashMethod = 'plain' | 'md5' | 'sha256' | 'sha512' | 'bcrypt' | 'argon2';
+export type HashMethod = 'plain' | 'md5' | 'sha256' | 'sha512' | 'bcrypt';
 
 export interface Radicale3Job {
-	name?: string;
-	running?: boolean;
+	name: string;
+	running: boolean;
 	rc?: number | null;
 }
 
@@ -17,10 +17,10 @@ export interface Radicale3Status {
 	pid: number | null;
 	custom_config: boolean;
 	capabilities: {
+		/** python3-openssl is installed. */
 		ssl: boolean;
-		libpass: boolean;
+		/** python3-bcrypt is installed. */
 		bcrypt: boolean;
-		argon2: boolean;
 	};
 	job: Radicale3Job;
 }
@@ -34,6 +34,6 @@ export const radicale3Api = (host: HostContext) => ({
 	status: () => host.call<Radicale3Status>('nuci.radicale3', 'status'),
 	encrypt: (method: HashMethod, password: string) =>
 		host.call<Radicale3EncryptResult>('nuci.radicale3', 'encrypt', { method, password }),
-	service: (action: Radicale3Action) =>
+	service: (action: ServiceAction) =>
 		host.call<Radicale3Job>('nuci.radicale3', 'service', { action }),
 });

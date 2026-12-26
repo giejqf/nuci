@@ -66,23 +66,41 @@ uci commit ser2net
 `);
 
 		await login(page, 'services/ser2net');
-		await expect(page.getByTestId('ser2net-control-enabled')).toBeVisible();
+		// Edit the first port. An invalid number or a used one is refused.
+		const ports = page.getByTestId('ser2net-ports');
+		await ports.locator('tbody tr').first().getByRole('button', { name: /^Edit/ }).click();
+		await page.getByTestId('ser2net-port-enabled').check();
+		await page.getByTestId('ser2net-device').fill('/etc/passwd');
+		await page.getByTestId('ser2net-port').fill('70000');
+		await page.getByTestId('ser2net-ports-done').click();
+		await expect(page.getByTestId('ser2net-ports-editor').getByRole('alert')).toHaveCount(2);
+		await page.getByTestId('ser2net-device').fill('/dev/ttyAMA0');
+		await page.getByTestId('ser2net-port').fill('5055');
+		await page.getByTestId('ser2net-ports-done').click();
+		await expect(ports.locator('tbody tr').first()).toContainText('5055');
 
-		// Enable admin control port on 127.0.0.1:2022 and adjust default speed
-		await page.getByTestId('ser2net-control-enabled').click();
+		// Only on a router with LEDs: the lab has none without the uleds module.
+		const led = initial.leds[0];
+		if (led) {
+			await page.getByRole('tab', { name: 'LEDs' }).click();
+			await page.getByTestId('ser2net-leds-add').click();
+			await page.getByTestId('ser2net-leds-name').fill('tx_test');
+			await page.getByTestId('ser2net-led-device').selectOption(led);
+			await page.getByTestId('ser2net-led-duration').fill('35');
+			await page.getByTestId('ser2net-leds-done').click();
+		}
+
+		// Control port on 127.0.0.1:2022 and another default speed. The number
+		// of the port above is taken.
+		await page.getByRole('tab', { name: 'Settings' }).click();
+		await page.getByTestId('ser2net-control-enabled').check();
 		await page.getByTestId('ser2net-control-host').fill('127.0.0.1');
+		await page.getByTestId('ser2net-control-port').fill('5055');
+		await expect(
+			page.getByText('Another enabled port already uses this number.'),
+		).toBeVisible();
 		await page.getByTestId('ser2net-control-port').fill('2022');
-		await page.getByTestId('ser2net-default-speed').selectOption('57600');
-
-		// Proxies tab: edit first proxy port
-		await page.getByRole('tab', { name: 'Proxies' }).click();
-		await page.getByTestId('ser2net-proxy-port-0').fill('5055');
-
-		// LEDs tab: add named LED verifying corrected duration option
-		await page.getByRole('tab', { name: 'LEDs' }).click();
-		await page.getByTestId('ser2net-led-name-input').fill('tx_test');
-		await page.getByTestId('ser2net-led-add').click();
-		await page.getByTestId('ser2net-led-duration-tx_test').fill('35');
+		await page.getByTestId('ser2net-speed').selectOption('57600');
 
 		await apply();
 
@@ -91,7 +109,7 @@ uci commit ser2net
 		expect(uciDump).toContain("port='2022'");
 		expect(uciDump).toContain("speed='57600'");
 		expect(uciDump).toContain("port='5055'");
-		expect(uciDump).toContain("ser2net.tx_test.duration='35'");
+		if (led) expect(uciDump).toContain("ser2net.tx_test.duration='35'");
 
 		// Start real ser2net and verify live admin control port responds to 'showport'
 		await page.getByTestId('ser2net-start').click();
@@ -101,40 +119,16 @@ uci commit ser2net
 		const yaml = await ssh('cat /tmp/ser2net.yaml');
 		expect(yaml).toContain('accepter: tcp,127.0.0.1,2022');
 		expect(yaml).toContain('5055');
-		expect(yaml).toContain('duration: 35');
+		if (led) expect(yaml).toContain('duration: 35');
 
-		const ctlOut = (
-			await ssh(`python3 - <<'PY'
-import socket, time
-for _ in range(20):
-    try:
-        with socket.create_connection(('127.0.0.1', 2022), timeout=2) as s:
-            s.settimeout(1.5)
-            try:
-                s.recv(1024)
-            except socket.timeout:
-                pass
-            s.sendall(b'showshortport\\r\\n')
-            data = b''
-            deadline = time.time() + 2.0
-            while time.time() < deadline:
-                try:
-                    chunk = s.recv(4096)
-                    if not chunk:
-                        break
-                    data += chunk
-                    if b'5055' in data:
-                        break
-                except socket.timeout:
-                    break
-            print(data.decode('utf-8', 'replace'))
-            raise SystemExit(0)
-    except OSError:
-        time.sleep(0.3)
-print('FAILED')
-raise SystemExit(1)
-PY`)
-		).trim();
+		const ctlOut = await ssh(`
+			for _ in $(seq 1 20); do
+				out=$( (printf 'showshortport\\r\\n'; sleep 2) | nc 127.0.0.1 2022 2>/dev/null)
+				case "$out" in *5055*) echo "$out"; exit 0 ;; esac
+				sleep 1
+			done
+			exit 1
+		`);
 		expect(ctlOut).toContain('5055');
 
 		// Boot toggle & stop
@@ -163,7 +157,7 @@ appChecks({
 	id: 'ser2net',
 	route: 'services/ser2net',
 	username: 'nuciser2view',
-	ready: 'ser2net-start',
+	ready: 'ser2net-running',
 	control: { object: 'nuci.ser2net', method: 'service', args: { action: 'restart' } },
 	config: {
 		name: 'ser2net',

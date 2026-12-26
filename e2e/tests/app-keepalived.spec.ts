@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import type { Status } from '../../apps/nuci-app-keepalived/src/api';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 function ssh(script: string) {
@@ -23,6 +24,28 @@ function ssh(script: string) {
 		},
 	);
 }
+const TABS: Record<string, string> = {
+	vrrp_instance: 'VRRP',
+	route: 'Addresses and routes',
+	static_routes: 'Addresses and routes',
+	virtual_server: 'Load balancing',
+	real_server: 'Load balancing',
+};
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+async function edit(page: Page, kind: string, id: string) {
+	await tab(page, TABS[kind]!);
+	await page.locator(`[data-section="${id}"]`).getByRole('button', { name: /^Edit/ }).click();
+	await expect(page.getByTestId(`keepalived-${kind}-editor`)).toBeVisible();
+}
+async function add(page: Page, kind: string) {
+	await tab(page, TABS[kind]!);
+	await page.getByTestId(`keepalived-${kind}-add`).click();
+	await expect(page.getByTestId(`keepalived-${kind}-editor`)).toBeVisible();
+}
+async function done(page: Page, kind: string) {
+	await page.getByTestId(`keepalived-${kind}-done`).click();
+	await expect(page.getByTestId(`keepalived-${kind}-editor`)).toBeHidden();
+}
 test('keepalived: staged settings, real VRRP failover, counters, notifications and scoped files', async ({
 	page,
 }) => {
@@ -32,20 +55,11 @@ test('keepalived: staged settings, real VRRP failover, counters, notifications a
 	const status = () => rpc.client.call<Status>('nuci.keepalived', 'status'),
 		initial = await status(),
 		home = '/tmp/nuci-e2e-keepalived-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.keepalived');
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
-	}
-	async function edit(kind: string, id: string) {
-		await page.getByTestId('keepalived-kind').selectOption(kind);
-		await page.getByTestId(`keepalived-edit-${id}`).click();
-		await expect(page.getByTestId('keepalived-editor')).toBeVisible();
-	}
-	async function done() {
-		await page.getByTestId('keepalived-done').click();
-		await expect(page.getByTestId('keepalived-editor')).toBeHidden();
 	}
 	async function run(action: string) {
 		await rpc.client.call('nuci.keepalived', 'service', { action });
@@ -111,16 +125,29 @@ ip netns exec nuci-ka-e2e /usr/sbin/keepalived -n -l -P -f '${home}/peer.conf' -
 		const before = await rpc.uci.getAll('keepalived');
 		await login(page, 'services/keepalived');
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
-		await edit('globals', 'globals');
-		await page.getByTestId('keepalived-field-router_id').fill('cancelled');
-		await page.getByTestId('keepalived-cancel').click();
-		expect(await rpc.uci.getAll('keepalived')).toEqual(before);
-		await edit('globals', 'globals');
+		const retained = page.getByTestId('keepalived-field-priority');
+		await edit(page, 'vrrp_instance', 'ha');
+		await retained.fill('77');
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
+		await edit(page, 'vrrp_instance', 'ha');
+		await expect(retained).toHaveValue('150');
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+		// An entry that others refer to keeps its name and cannot be deleted.
+		await tab(page, 'Addresses and routes');
+		await page
+			.locator('[data-section="vip"]')
+			.getByRole('button', { name: /^Delete/ })
+			.click();
+		await expect(page.getByText('Other entries use this one')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-section="vip"]')).toBeVisible();
+		await tab(page, 'General');
 		await expect(page.getByTestId('keepalived-field-router_id')).toHaveValue('NUCI_E2E');
 		await page.getByTestId('keepalived-field-enabled').check();
-		await done();
 		expect(await rpc.uci.getAll('keepalived')).toEqual(before);
 		// File edits are direct, distinct from the pending UCI apply.
+		await tab(page, 'Files');
 		await page.getByTestId('keepalived-file-load').click();
 		await expect(page.getByTestId('keepalived-file-text')).toBeVisible();
 		const notification = `#!/bin/sh\ncase "$NAME:$ACTION" in NuCI_HA:NOTIFY_MASTER|NuCI_HA:NOTIFY_BACKUP) echo "$ACTION" >> '${home}/events' ;; esac\n`;
@@ -142,10 +169,15 @@ ip netns exec nuci-ka-e2e /usr/sbin/keepalived -n -l -P -f '${home}/peer.conf' -
 				`ucode -e 'import {stat} from "fs"; let s=stat("/etc/keepalived/keys/nuci-e2e-key"); print(s.perm.user_read&&!s.perm.group_read&&!s.perm.other_read?"private":"bad");'\n`,
 			),
 		).toBe('private');
-		const old = await rpc.client.call<{ revision: string }>('nuci.keepalived', 'file_get', {
-			kind: 'key',
-			name: 'nuci-e2e-key',
-		});
+		// Neither the page nor the call gives the stored key away.
+		await expect(page.getByTestId('keepalived-file-text')).toHaveValue('');
+		const old = await rpc.client.call<{ revision: string; text: string }>(
+			'nuci.keepalived',
+			'file_get',
+			{ kind: 'key', name: 'nuci-e2e-key' },
+		);
+		expect(old.text).toBe('');
+		expect(ssh('cat /etc/keepalived/keys/nuci-e2e-key\n')).toBe('owned-private-key-fixture\n');
 		ssh('echo external > /etc/keepalived/keys/nuci-e2e-key\n');
 		const stale = await rpc.client
 			.call('nuci.keepalived', 'file_set', {
@@ -162,19 +194,20 @@ ip netns exec nuci-ka-e2e /usr/sbin/keepalived -n -l -P -f '${home}/peer.conf' -
 		await expect.poll(async () => (await status()).running).toBe(true);
 		await expect.poll(current, { timeout: slow(25000) }).toBe('MASTER');
 		expect(ssh('ip -4 address show dev nuci-ke-a\n')).toContain('198.18.240.9/32');
+		await tab(page, 'Status');
 		await page.getByTestId('keepalived-snapshot').click();
 		await expect.poll(async () => (await status()).instances[0]?.sent ?? 0).toBeGreaterThan(0);
 		// SIGHUP updates native priority; the lower-priority node yields to its peer.
 		const pid = (await status()).pid;
-		await edit('vrrp_instance', 'ha');
+		await edit(page, 'vrrp_instance', 'ha');
 		await page.getByTestId('keepalived-field-virtual_router_id').fill('256');
-		await page.getByTestId('keepalived-done').click();
-		await expect(
-			page.getByRole('alert').filter({ hasText: 'Virtual router ID' }),
-		).toBeVisible();
+		await page.getByTestId('keepalived-vrrp_instance-done').click();
+		await expect(page.getByTestId('keepalived-vrrp_instance-editor')).toContainText(
+			'Enter a whole number from 1 to 255.',
+		);
 		await page.getByTestId('keepalived-field-virtual_router_id').fill('232');
 		await page.getByTestId('keepalived-field-priority').fill('90');
-		await done();
+		await done(page, 'vrrp_instance');
 		const applyAt = Date.now();
 		await apply();
 		expect(Date.now() - applyAt).toBeGreaterThanOrEqual(9000);
@@ -184,33 +217,34 @@ ip netns exec nuci-ka-e2e /usr/sbin/keepalived -n -l -P -f '${home}/peer.conf' -
 		expect(ssh('ip netns exec nuci-ka-e2e ip -4 address show dev nuci-ke-b\n')).toContain(
 			'198.18.240.9/32',
 		);
+		await tab(page, 'Status');
 		await page.getByTestId('keepalived-snapshot').click();
 		await expect
 			.poll(async () => (await status()).instances[0]?.received ?? 0)
 			.toBeGreaterThan(0);
-		await edit('vrrp_instance', 'ha');
+		await edit(page, 'vrrp_instance', 'ha');
 		await page.getByTestId('keepalived-field-priority').fill('150');
-		await done();
+		await done(page, 'vrrp_instance');
 		await apply();
 		await expect.poll(current, { timeout: slow(25000) }).toBe('MASTER');
 		const events = ssh(`cat '${home}/events'\n`);
 		expect(events).toContain('NOTIFY_MASTER');
 		expect(events).toContain('NOTIFY_BACKUP');
 		// Cover reference-list editing and a real static blackhole route on the owned subnet.
-		await page.getByTestId('keepalived-kind').selectOption('route');
-		await page.getByTestId('keepalived-add').click();
+		await add(page, 'route');
 		await page.getByTestId('keepalived-field-name').fill('owned_route');
 		await page.getByTestId('keepalived-field-address').fill('198.18.242.0/24');
+		// keepalived cannot use a route without a device, except to discard traffic.
+		await page.getByTestId('keepalived-route-done').click();
+		await expect(page.getByTestId('keepalived-route-editor')).toBeVisible();
 		await page.getByTestId('keepalived-field-blackhole').check();
-		await done();
-		await page.getByTestId('keepalived-kind').selectOption('static_routes');
-		await page.getByTestId('keepalived-add').click();
-		await page.getByLabel('New entry for Route names', { exact: true }).fill('owned_route');
+		await done(page, 'route');
+		await add(page, 'static_routes');
 		await page
-			.getByRole('group', { name: 'Route names', exact: true })
-			.getByRole('button', { name: 'Add entry', exact: true })
-			.click();
-		await done();
+			.getByTestId('keepalived-field-route')
+			.getByLabel('owned_route (198.18.242.0/24)')
+			.check();
+		await done(page, 'static_routes');
 		await apply();
 		expect(ssh('ip -4 route show type blackhole\n')).toContain('198.18.242.0/24');
 		await page.getByTestId('keepalived-enable').click();
@@ -224,9 +258,8 @@ ip netns exec nuci-ka-e2e /usr/sbin/keepalived -n -l -P -f '${home}/peer.conf' -
 				timeout: slow(20000),
 			})
 			.toContain('198.18.240.9/32');
-		await edit('globals', 'globals');
+		await tab(page, 'General');
 		await page.getByTestId('keepalived-field-router_id').fill('NUCI_APPLY_STOPPED');
-		await done();
 		await apply();
 		expect((await status()).running).toBe(false);
 		const currentConfig = await rpc.uci.getAll('keepalived');
@@ -261,23 +294,15 @@ test('keepalived: staged LVS scheduler and native TCP health-check removal/recov
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const status = () => rpc.client.call<Status>('nuci.keepalived', 'status'),
-		initial = await status(),
 		home = '/tmp/nuci-e2e-keepalived-lvs-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.keepalived');
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
 	}
-	async function edit(kind: string, id: string) {
-		await page.getByTestId('keepalived-kind').selectOption(kind);
-		await page.getByTestId(`keepalived-edit-${id}`).click();
-	}
-	async function done() {
-		await page.getByTestId('keepalived-done').click();
-		await expect(page.getByTestId('keepalived-editor')).toBeHidden();
-	}
-	const backend = () => ssh('cat /proc/net/ip_vs\n');
+	// The table exists once the kernel module is loaded, on the first start.
+	const backend = () => ssh('cat /proc/net/ip_vs 2>/dev/null || true\n');
 	try {
 		ssh(`set -eu
 umask 077
@@ -321,15 +346,14 @@ CFG
 `);
 		await login(page, 'services/keepalived');
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
-		await edit('globals', 'globals');
+		await tab(page, 'General');
 		await page.getByTestId('keepalived-field-enabled').check();
-		await done();
-		await edit('real_server', 'backend');
+		await edit(page, 'real_server', 'backend');
 		await page.getByTestId('keepalived-field-weight').fill('2');
-		await done();
-		await edit('virtual_server', 'frontend');
+		await done(page, 'real_server');
+		await edit(page, 'virtual_server', 'frontend');
 		await page.getByTestId('keepalived-field-lb_algo').selectOption('wrr');
-		await done();
+		await done(page, 'virtual_server');
 		await apply();
 		await page.getByTestId('keepalived-start').click();
 		await expect.poll(async () => (await status()).running).toBe(true);
@@ -337,16 +361,16 @@ CFG
 			.poll(backend, { timeout: slow(15000) })
 			.toMatch(/C612F309:46A0 wrr[\s\S]*C612F302:46A0\s+Masq\s+2/);
 		const pid = (await status()).pid;
-		await edit('real_server', 'backend');
+		await edit(page, 'real_server', 'backend');
 		await page.getByTestId('keepalived-field-enabled').uncheck();
-		await done();
+		await done(page, 'real_server');
 		await apply();
 		await expect.poll(backend).not.toContain('C612F302:46A0');
 		expect((await status()).pid).toBe(pid);
-		await edit('real_server', 'backend');
+		await edit(page, 'real_server', 'backend');
 		await page.getByTestId('keepalived-field-enabled').check();
 		await page.getByTestId('keepalived-field-weight').fill('3');
-		await done();
+		await done(page, 'real_server');
 		await apply();
 		await expect.poll(backend).toMatch(/C612F302:46A0\s+Masq\s+3/);
 		ssh('for pid in $(ip netns pids nuci-kl-e2e); do kill "$pid" 2>/dev/null || true; done\n');
@@ -378,9 +402,8 @@ test('keepalived: alternative configuration, executable health script and native
 	const rpc = createRpc({ endpoint, storage: null });
 	await rpc.session.login('root', rootPassword());
 	const status = () => rpc.client.call<Status>('nuci.keepalived', 'status'),
-		initial = await status(),
 		home = '/tmp/nuci-e2e-keepalived-alt-' + Date.now();
-	expect(initial.running).toBe(false);
+	await stopService(rpc, 'nuci.keepalived');
 	async function sample() {
 		await rpc.client.call('nuci.keepalived', 'snapshot');
 		await expect.poll(async () => (await status()).snapshot_job.running).toBe(false);
@@ -405,6 +428,7 @@ CFG
 		await login(page, 'services/keepalived');
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
 		async function saveFile(kind: string, name: string, text: string) {
+			await tab(page, 'Files');
 			await page.getByTestId('keepalived-file-kind').selectOption(kind);
 			await page.getByTestId('keepalived-file-name').fill(name);
 			await page.getByTestId('keepalived-file-load').click();
@@ -443,13 +467,11 @@ vrrp_instance NuCI_Alt {
 }
 `,
 		);
-		await page.getByTestId('keepalived-edit-globals').click();
+		await tab(page, 'General');
 		await page.getByTestId('keepalived-field-enabled').check();
 		await page
 			.getByTestId('keepalived-field-alt_config_file')
 			.fill('/etc/keepalived/nuci-e2e-alternative.conf');
-		await page.getByTestId('keepalived-done').click();
-		await expect(page.getByTestId('keepalived-editor')).toBeHidden();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect(page.getByTestId('keepalived-ready')).toBeVisible();
@@ -460,6 +482,7 @@ vrrp_instance NuCI_Alt {
 		expect(ssh('readlink /tmp/keepalived.conf\n').trim()).toBe(
 			'/etc/keepalived/nuci-e2e-alternative.conf',
 		);
+		await tab(page, 'Status');
 		await expect(page.getByTestId('keepalived-instance-NuCI_Alt')).toContainText('Master');
 		ssh(`rm '${home}/healthy'\n`);
 		await expect.poll(sample, { timeout: slow(15000) }).toBe('FAULT');
@@ -485,7 +508,6 @@ appChecks({
 	route: 'services/keepalived',
 	username: 'nucivkeepal',
 	ready: 'keepalived-ready',
-	readonlyDialog: { open: 'keepalived-edit-globals', field: 'keepalived-field-router_id' },
 	readonlyControls: [
 		'keepalived-start',
 		'keepalived-stop',
@@ -493,7 +515,6 @@ appChecks({
 		'keepalived-reload',
 		'keepalived-enable',
 		'keepalived-disable',
-		'keepalived-add',
 	],
 	control: { object: 'nuci.keepalived', method: 'service', args: { action: 'restart' } },
 	extraDenied: [

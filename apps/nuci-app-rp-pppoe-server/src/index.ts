@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// nuci-app-rp-pppoe-server: Roaring Penguin PPPoE Server & Relay (services/rp-pppoe-server).
+// nuci-app-rp-pppoe-server: Roaring Penguin PPPoE server (services/rp-pppoe-server).
 
 import { registerSveltePage } from '@nuci/app-kit';
 import Page from './Page.svelte';
@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'rp-pppoe-server',
 	path: 'services/rp-pppoe-server',
-	title: 'RP PPPoE Server',
+	title: 'PPPoE server',
 	titleKey: 'app.pppoe.nav',
 	component: Page,
 	css,

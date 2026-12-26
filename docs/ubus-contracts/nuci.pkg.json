@@ -1,9 +1,9 @@
 {
 	"object": "nuci.pkg",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"list_installed": {},
@@ -45,61 +45,91 @@
 						"name": "6rd",
 						"version": "13",
 						"description": "Provides support for 6rd tunnels in /etc/config/network. Refer to http://wiki.openwrt.org/doc/uci/network for configuration details.",
-						"installed_size": 14905
+						"installed_size": 10905
+					},
+					{
+						"name": "adblock",
+						"version": "4.5.11-r2",
+						"description": "adblock blocks ad/abuse domains via dnsmasq, unbound, named, smartdns or kresd. adblock consumes a minimum of memory, is very fast and supports many domain blocklist sites plus local block- and allowlist overrides. Please see https://github.com/openwrt/packages/blob/master/net/adblock/README.md for further information.",
+						"installed_size": 118134
 					},
 					{
 						"name": "apk-mbedtls",
 						"version": "3.0.5-r3",
 						"description": "apk package manager (mbedtls)",
-						"installed_size": 232023
+						"installed_size": 235831
+					},
+					{
+						"name": "attendedsysupgrade-common",
+						"version": "10",
+						"description": "Common files needed for the attendedsysupgrade tool. Manages dependencies and brings settings used by clients. UCI options include defining the URL of a compatible upgrade server, requesting an image even if there’s no new release but new package upgrades are available, offering advanced options like editing packages before a request and displaying additional information, and instructing the client to automatically search for upgrades.",
+						"installed_size": 604
 					},
 					{
 						"name": "base-files",
-						"version": "1693~f919e7899d",
+						"version": "1722~be3d18fc70",
 						"description": "This package contains a base filesystem and system scripts for OpenWrt.",
-						"installed_size": 177227
+						"installed_size": 173457
 					},
 					{
-						"name": "bnx2-firmware",
-						"version": "20260221-r1",
-						"description": "Broadcom BCM5706/5708/5709/5716 firmware",
-						"installed_size": 215355
+						"name": "blkid",
+						"version": "2.41.5-r1",
+						"description": "The blkid program is the command-line interface to working with the libblkid library.",
+						"installed_size": 127036
 					},
 					{
 						"name": "busybox",
-						"version": "1.37.0-r6",
+						"version": "1.37.0-r8",
 						"description": "The Swiss Army Knife of embedded Linux. It slices, it dices, it makes Julian Fries.",
-						"installed_size": 412214
+						"installed_size": 428601
 					},
 					{
 						"name": "ca-bundle",
-						"version": "20260816-r1",
+						"version": "20261130-r1",
 						"description": "System CA certificates as a bundle",
-						"installed_size": 181656
+						"installed_size": 178726
+					},
+					{
+						"name": "cgi-io",
+						"version": "2026.07.21~31cb3c89-r1",
+						"description": "This package contains an cgi utility that is useful for up/downloading files",
+						"installed_size": 20687
+					},
+					{
+						"name": "coreutils",
+						"version": "9.9-r2",
+						"description": "Full versions of standard GNU utilities. If an equivalent Busybox applet is available, you should consider compiling that instead as Busybox applets are usually smaller, at the expense of reduced functionality.",
+						"installed_size": 1
+					},
+					{
+						"name": "coreutils-sort",
+						"version": "9.9-r2",
+						"description": "Full version of standard GNU sort utility.",
+						"installed_size": 102899
 					},
 					{
 						"name": "ddns-scripts",
-						"version": "2.8.4-r8",
-						"description": "Dynamic DNS Client scripts (with IPv6 support) A highly configurable set of scripts for doing dynamic dns updates. - IPv6 support - DNS server support - Glue Record support (require BIND host or KNOT host) - DNS requests via TCP - Proxy server support - log file support - support to run once Version: 2.8.4-8 Info : https://openwrt.org/docs/guide-user/services/ddns/client",
-						"installed_size": 73066
+						"version": "2.8.7-r3",
+						"description": "Dynamic DNS Client scripts (with IPv6 support) A highly configurable set of scripts for doing dynamic dns updates. - IPv6 support - DNS server support - Glue Record support (require BIND host or KNOT host) - DNS requests via TCP - Proxy server support - log file support - support to run once Version: 2.8.7-3 Info : https://openwrt.org/docs/guide-user/services/ddns/client",
+						"installed_size": 74104
 					},
 					{
 						"name": "ddns-scripts-services",
-						"version": "2.8.4-r8",
+						"version": "2.8.7-r3",
 						"description": "Dynamic DNS Client definitions for supported services",
-						"installed_size": 17936
+						"installed_size": 19149
 					},
 					{
 						"name": "dnsmasq",
-						"version": "2.93-r1",
+						"version": "2.93-r6",
 						"description": "It is intended to provide coupled DNS and DHCP service to a LAN.",
-						"installed_size": 313051
+						"installed_size": 317059
 					},
 					{
 						"name": "dropbear",
-						"version": "2025.89-r1",
+						"version": "2026.95-r2",
 						"description": "A small SSH2 server/client designed for small memory environments.",
-						"installed_size": 224970
+						"installed_size": 253898
 					},
 					{
 						"name": "ds-lite",
@@ -111,7 +141,13 @@
 						"name": "e2fsprogs",
 						"version": "1.47.3-r1",
 						"description": "This package contains essential ext2 filesystem utilities which consists of e2fsck, mke2fs and most of the other core ext2 filesystem utilities.",
-						"installed_size": 388583
+						"installed_size": 417112
+					},
+					{
+						"name": "etherwake",
+						"version": "1.09-r5",
+						"description": "You can wake up WOL compliant Computers which have been powered down to sleep mode or start WOL compliant Computers with a BIOS feature. WOL is an abbreviation for Wake-on-LAN. It is a standard that allows you to turn on a computer from another location over a network connection. ether-wake also supports WOL passwords.",
+						"installed_size": 12867
 					},
 					{
 						"name": "firewall4",
@@ -120,56 +156,74 @@
 						"installed_size": 130657
 					},
 					{
+						"name": "frpc",
+						"version": "0.66.0-r2",
+						"description": "frpc is a fast reverse proxy client to help you expose a local server behind a NAT or firewall to the internet.",
+						"installed_size": 15051403
+					},
+					{
+						"name": "frps",
+						"version": "0.66.0-r2",
+						"description": "frps is a fast reverse proxy server to help you expose a local server behind a NAT or firewall to the internet.",
+						"installed_size": 19327886
+					},
+					{
 						"name": "fstools",
-						"version": "2026.02.15~8d377aa6-r1",
+						"version": "2026.05.23~16718b6e-r1",
 						"description": "OpenWrt filesystem tools",
-						"installed_size": 61808
+						"installed_size": 57864
 					},
 					{
 						"name": "fwtool",
 						"version": "2025.10.03~04cd252e-r1",
 						"description": "Utility for appending and extracting firmware metadata and signatures",
-						"installed_size": 12316
+						"installed_size": 8220
+					},
+					{
+						"name": "gawk",
+						"version": "5.3.2-r1",
+						"description": "GNU awk",
+						"installed_size": 631915
 					},
 					{
 						"name": "getrandom",
 						"version": "2025.10.30~6f78fa49-r1",
 						"description": "OpenWrt getrandom system helper",
-						"installed_size": 12206
+						"installed_size": 4078
 					},
 					{
-						"name": "grub2-bios-setup",
+						"name": "grub2-efi-arm",
 						"version": "2.12-r1",
-						"description": "Set up images to bootable.",
-						"installed_size": 769088
+						"description": "GRand Unified Bootloader (efi)",
+						"installed_size": 1
 					},
 					{
 						"name": "hostapd-common",
-						"version": "2025.08.26~ca266cc2-r5",
+						"version": "2025.08.26~ca266cc2-r11",
 						"description": "hostapd/wpa_supplicant common support files",
 						"installed_size": 2272
 					},
 					{
-						"name": "i915-firmware-dmc",
-						"version": "20260221-r1",
-						"description": "Intel I915 DMC firmware",
-						"installed_size": 1049472
+						"name": "https-dns-proxy",
+						"version": "2026.05.06-r1",
+						"description": "Light-weight DNS-over-HTTPS, non-caching translation proxy for the RFC 8484 DoH standard. It receives regular, unencrypted (UDP) DNS requests and resolves them via DoH resolver. Please see https://docs.mossdef.org/https-dns-proxy/ for more information.",
+						"installed_size": 89883
 					},
 					{
 						"name": "ip-tiny",
 						"version": "6.18.0-r2",
 						"description": "Routing control utility (minimal)",
-						"installed_size": 355329
+						"installed_size": 362737
 					},
 					{
 						"name": "iptables-mod-ipopt",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "iptables extensions for matching/changing IP packet options. Matches: - dscp - ecn - length - statistic - tcpmss - unclean - hl Targets: - DSCP - CLASSIFY - ECN - HL",
-						"installed_size": 175934
+						"installed_size": 85486
 					},
 					{
 						"name": "iptables-nft",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "Extra iptables nftables nft binaries. iptables-nft iptables-nft-restore iptables-nft-save iptables-translate iptables-restore-translate",
 						"installed_size": 438
 					},
@@ -177,709 +231,811 @@
 						"name": "iw",
 						"version": "6.17-r1",
 						"description": "cfg80211 interface configuration utility",
-						"installed_size": 136224
+						"installed_size": 135984
 					},
 					{
 						"name": "jansson4",
 						"version": "2.14.1-r1",
 						"description": "Jansson is a C library for encoding, decoding and manipulating JSON data",
-						"installed_size": 86162
+						"installed_size": 90250
 					},
 					{
 						"name": "jshn",
-						"version": "2026.06.19~7dd12784-r1",
+						"version": "2026.11.02~ff13b89e-r1",
 						"description": "Library for parsing and generating JSON from shell scripts",
-						"installed_size": 24005
+						"installed_size": 19909
 					},
 					{
 						"name": "jsonfilter",
 						"version": "2026.03.16~b9034210-r1",
 						"description": "OpenWrt JSON filter utility",
-						"installed_size": 24823
+						"installed_size": 24799
 					},
 					{
 						"name": "kernel",
-						"version": "6.12.71~dad96e0b324e75e311f44d061391d208-r1",
+						"version": "6.12.122~a239bdf48854e0057928df5473b82f3c-r1",
 						"description": "Virtual kernel package",
-						"installed_size": 17885
+						"installed_size": 28362
 					},
 					{
-						"name": "kmod-acpi-video",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for integrated graphics devices.",
-						"installed_size": 97262
+						"name": "kmod-acpi-mdio",
+						"version": "6.12.122-r1",
+						"description": "Kernel driver for ACPI MDIO support",
+						"installed_size": 38
 					},
 					{
 						"name": "kmod-amazon-ena",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "This driver supports Elastic Network Adapter (ENA) used by Amazon AWS T3 (2018) and later instances.",
-						"installed_size": 124925
+						"installed_size": 121886
 					},
 					{
-						"name": "kmod-amd-xgbe",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for AMD 10GbE Ethernet device on an AMD SoC.",
-						"installed_size": 195221
+						"name": "kmod-atlantic",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for Aquantia AQtion 10Gbps Ethernet NIC",
+						"installed_size": 241475
 					},
 					{
-						"name": "kmod-backlight",
-						"version": "6.12.71-r1",
-						"description": "Kernel module for Backlight support.",
-						"installed_size": 41
-					},
-					{
-						"name": "kmod-bnx2",
-						"version": "6.12.71-r1",
-						"description": "Kernel module for the BCM5706/5708/5709/5716 ethernet adapter",
-						"installed_size": 102486
-					},
-					{
-						"name": "kmod-button-hotplug",
-						"version": "6.12.71-r3",
-						"description": "Kernel module to generate button uevent-s from input subsystem events. If your device uses GPIO buttons, see gpio-button-hotplug.",
-						"installed_size": 9837
+						"name": "kmod-bcmgenet",
+						"version": "6.12.122-r1",
+						"description": "Broadcom GENET internal MAC (Raspberry Pi 4)",
+						"installed_size": 70600
 					},
 					{
 						"name": "kmod-cfg80211",
-						"version": "6.12.71.6.18.7-r1",
+						"version": "6.12.122.6.18.67-r1",
 						"description": "cfg80211 is the Linux wireless LAN (802.11) configuration API.",
-						"installed_size": 509104
+						"installed_size": 567642
 					},
 					{
 						"name": "kmod-crypto-aead",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI AEAD support",
 						"installed_size": 70
 					},
 					{
 						"name": "kmod-crypto-ccm",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Support for Counter with CBC MAC (CCM)",
 						"installed_size": 33
 					},
 					{
 						"name": "kmod-crypto-cmac",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Support for Cipher-based Message Authentication Code (CMAC)",
-						"installed_size": 6608
+						"installed_size": 7201
+					},
+					{
+						"name": "kmod-crypto-crc32",
+						"version": "6.12.122-r1",
+						"description": "CRC32 CRC module",
+						"installed_size": 81
 					},
 					{
 						"name": "kmod-crypto-crc32c",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CRC32c CRC module",
 						"installed_size": 84
 					},
 					{
 						"name": "kmod-crypto-ctr",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Counter Mode CryptoAPI module",
 						"installed_size": 33
 					},
 					{
 						"name": "kmod-crypto-gcm",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "GCM/GMAC CryptoAPI module",
 						"installed_size": 33
 					},
 					{
 						"name": "kmod-crypto-geniv",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI Shared IV generator",
-						"installed_size": 5707
+						"installed_size": 5732
 					},
 					{
 						"name": "kmod-crypto-gf128",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "GF(2^128) multiplication functions CryptoAPI module",
 						"installed_size": 40
 					},
 					{
 						"name": "kmod-crypto-ghash",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "GHASH digest CryptoAPI module",
 						"installed_size": 45
 					},
 					{
 						"name": "kmod-crypto-hash",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI hash support",
 						"installed_size": 77
 					},
 					{
 						"name": "kmod-crypto-hmac",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "HMAC digest CryptoAPI module",
-						"installed_size": 7304
+						"installed_size": 7793
 					},
 					{
 						"name": "kmod-crypto-kpp",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Key-agreement Protocol Primitives",
-						"installed_size": 6045
+						"installed_size": 6422
 					},
 					{
 						"name": "kmod-crypto-lib-chacha20",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "ChaCha library interface",
-						"installed_size": 25928
+						"installed_size": 1
 					},
 					{
 						"name": "kmod-crypto-lib-chacha20poly1305",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "ChaCha20-Poly1305 AEAD support (8-byte nonce library version)",
-						"installed_size": 10892
+						"installed_size": 10461
 					},
 					{
 						"name": "kmod-crypto-lib-curve25519",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Curve25519 scalar multiplication library",
-						"installed_size": 66062
+						"installed_size": 30614
 					},
 					{
 						"name": "kmod-crypto-lib-poly1305",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Poly1305 library interface",
-						"installed_size": 26276
+						"installed_size": 13255
 					},
 					{
 						"name": "kmod-crypto-manager",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI algorithm manager",
 						"installed_size": 81
 					},
 					{
 						"name": "kmod-crypto-null",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Null CryptoAPI module",
 						"installed_size": 42
 					},
 					{
 						"name": "kmod-crypto-rng",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI random number generation",
-						"installed_size": 37707
+						"installed_size": 37774
 					},
 					{
 						"name": "kmod-crypto-seqiv",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "CryptoAPI Sequence Number IV Generator",
-						"installed_size": 5907
+						"installed_size": 5964
 					},
 					{
 						"name": "kmod-crypto-sha3",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "SHA3 digest CryptoAPI module",
-						"installed_size": 10456
+						"installed_size": 10889
 					},
 					{
 						"name": "kmod-crypto-sha512",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "SHA512 digest CryptoAPI module",
-						"installed_size": 58605
+						"installed_size": 10953
 					},
 					{
-						"name": "kmod-dma-buf",
-						"version": "6.12.71-r1",
-						"description": "DMA shared buffer support",
-						"installed_size": 44
+						"name": "kmod-dwmac-imx",
+						"version": "6.12.122-r1",
+						"description": "NXP i.MX8 Ethernet controller",
+						"installed_size": 11865
 					},
 					{
-						"name": "kmod-drm",
-						"version": "6.12.71-r1",
-						"description": "Direct Rendering Manager (DRM) core support",
-						"installed_size": 26
+						"name": "kmod-dwmac-rockchip",
+						"version": "6.12.122-r1",
+						"description": "Rockchip RK3328/RK3399/RK3568 Ethernet",
+						"installed_size": 37348
 					},
 					{
-						"name": "kmod-drm-buddy",
-						"version": "6.12.71-r1",
-						"description": "A page based buddy allocator",
-						"installed_size": 19437
-					},
-					{
-						"name": "kmod-drm-display-helper",
-						"version": "6.12.71-r1",
-						"description": "DRM helpers for display adapters drivers.",
-						"installed_size": 173752
-					},
-					{
-						"name": "kmod-drm-exec",
-						"version": "6.12.71-r1",
-						"description": "Execution context for command submissions.",
-						"installed_size": 7218
-					},
-					{
-						"name": "kmod-drm-i915",
-						"version": "6.12.71-r1",
-						"description": "Direct Rendering Manager (DRM) support for Intel GPU",
-						"installed_size": 4013066
-					},
-					{
-						"name": "kmod-drm-kms-helper",
-						"version": "6.12.71-r1",
-						"description": "CRTC helpers for KMS drivers.",
-						"installed_size": 45
-					},
-					{
-						"name": "kmod-drm-suballoc-helper",
-						"version": "6.12.71-r1",
-						"description": "DRM suballocation helper.",
-						"installed_size": 12451
-					},
-					{
-						"name": "kmod-drm-ttm",
-						"version": "6.12.71-r1",
-						"description": "GPU memory management subsystem for devices with multiple GPU memory types. Will be enabled automatically if a device driver uses it.",
-						"installed_size": 27
-					},
-					{
-						"name": "kmod-drm-ttm-helper",
-						"version": "6.12.71-r1",
-						"description": "Helpers for ttm-based gem objects",
-						"installed_size": 45
-					},
-					{
-						"name": "kmod-dwmac-intel",
-						"version": "6.12.71-r1",
-						"description": "Intel GMAC support",
-						"installed_size": 22646
-					},
-					{
-						"name": "kmod-e1000",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for Intel(R) PRO/1000 PCI Ethernet adapters.",
-						"installed_size": 142684
+						"name": "kmod-dwmac-sun8i",
+						"version": "6.12.122-r1",
+						"description": "Allwinner H3/A83T/A64 (sun8i) Ethernet",
+						"installed_size": 24575
 					},
 					{
 						"name": "kmod-e1000e",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for Intel(R) PRO/1000 PCIe Ethernet adapters.",
-						"installed_size": 282943
+						"installed_size": 292848
 					},
 					{
-						"name": "kmod-fb",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for framebuffers and framebuffer console.",
-						"installed_size": 42
-					},
-					{
-						"name": "kmod-fb-cfb-copyarea",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for software copy area",
-						"installed_size": 46
-					},
-					{
-						"name": "kmod-fb-cfb-fillrect",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for software rectangle filling",
-						"installed_size": 46
-					},
-					{
-						"name": "kmod-fb-cfb-imgblt",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for software image blitting",
-						"installed_size": 42
-					},
-					{
-						"name": "kmod-fb-sys-fops",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for framebuffer sys ops",
-						"installed_size": 42
-					},
-					{
-						"name": "kmod-fb-sys-ram",
-						"version": "6.12.71-r1",
-						"description": "Kernel support for framebuffers in system RAM",
-						"installed_size": 63
-					},
-					{
-						"name": "kmod-forcedeth",
-						"version": "6.12.71-r1",
-						"description": "Kernel driver for Nvidia Ethernet support",
-						"installed_size": 81565
+						"name": "kmod-fixed-phy",
+						"version": "6.12.122-r1",
+						"description": "Kernel driver for \"fixed\" MDIO Bus to cover the boards and devices that use PHYs that are not connected to the real MDIO bus.",
+						"installed_size": 35
 					},
 					{
 						"name": "kmod-fs-vfat",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for VFAT filesystem support",
-						"installed_size": 123163
+						"installed_size": 129341
+					},
+					{
+						"name": "kmod-fsl-dpaa1-net",
+						"version": "6.12.122-r1",
+						"description": "NXP DPAA1 (LS1043/LS1046) Ethernet",
+						"installed_size": 40
+					},
+					{
+						"name": "kmod-fsl-dpaa2-net",
+						"version": "6.12.122-r1",
+						"description": "NXP DPAA2 Ethernet",
+						"installed_size": 143797
+					},
+					{
+						"name": "kmod-fsl-enetc-net",
+						"version": "6.12.122-r1",
+						"description": ":NXP ENETC (LS1028A) Ethernet",
+						"installed_size": 160955
+					},
+					{
+						"name": "kmod-fsl-fec",
+						"version": "6.12.122-r1",
+						"description": "NXP (Freescale) FEC Ethernet controller (i.MX)",
+						"installed_size": 82091
+					},
+					{
+						"name": "kmod-fsl-mc-dpio",
+						"version": "6.12.122-r1",
+						"description": "NXP DPAA2 DPIO (Data Path IO) driver",
+						"installed_size": 44727
+					},
+					{
+						"name": "kmod-fsl-pcs-lynx",
+						"version": "6.12.122-r1",
+						"description": "NXP (Freescale) Lynx PCS",
+						"installed_size": 7666
+					},
+					{
+						"name": "kmod-fsl-xgmac-mdio",
+						"version": "6.12.122-r1",
+						"description": "NXP (Freescale) MDIO bus",
+						"installed_size": 10592
+					},
+					{
+						"name": "kmod-gpio-pca953x",
+						"version": "6.12.122-r1",
+						"description": "Kernel module for MAX731{0,2,3,5}, PCA6107, PCA953{4-9}, PCA955{4-7}, PCA957{4,5} and TCA64{08,16} I2C GPIO expanders",
+						"installed_size": 31018
 					},
 					{
 						"name": "kmod-hwmon-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for hardware monitoring",
-						"installed_size": 1
-					},
-					{
-						"name": "kmod-i2c-algo-bit",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for I2C bit-banging interfaces",
-						"installed_size": 44
+						"installed_size": 26831
 					},
 					{
 						"name": "kmod-i2c-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for I2C support",
-						"installed_size": 15796
+						"installed_size": 16277
+					},
+					{
+						"name": "kmod-i2c-mux",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for I2C bus multiplexing support",
+						"installed_size": 11107
+					},
+					{
+						"name": "kmod-i2c-mux-pca954x",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for PCA954x I2C bus mux/switching devices",
+						"installed_size": 18083
 					},
 					{
 						"name": "kmod-ifb",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "The Intermediate Functional Block",
-						"installed_size": 12400
-					},
-					{
-						"name": "kmod-igb",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for Intel(R) 82575/82576 PCI-Express Gigabit Ethernet adapters.",
-						"installed_size": 258841
-					},
-					{
-						"name": "kmod-igc",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for Intel(R) Ethernet Controller I225 Series",
-						"installed_size": 159753
-					},
-					{
-						"name": "kmod-input-core",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for support of input device",
-						"installed_size": 1
+						"installed_size": 11585
 					},
 					{
 						"name": "kmod-ip6-tunnel",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for IPv6-in-IPv6 and IPv4-in-IPv6 tunnelling",
-						"installed_size": 46203
+						"installed_size": 47292
 					},
 					{
 						"name": "kmod-ipt-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter core kernel modules Includes: - comment - limit - LOG - mac - multiport - REJECT - TCPMSS",
-						"installed_size": 65888
+						"installed_size": 69428
 					},
 					{
 						"name": "kmod-ipt-ipopt",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter (IPv4) modules for matching/changing IP packet options Includes: - CLASSIFY - dscp/DSCP - ecn/ECN - hl/HL - length - mark/MARK - statistic - tcpmss - time - ttl/TTL - unclean",
-						"installed_size": 46361
+						"installed_size": 50131
 					},
 					{
 						"name": "kmod-iptunnel",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for generic IP tunnel support",
-						"installed_size": 30263
+						"installed_size": 30072
 					},
 					{
 						"name": "kmod-iptunnel4",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for IPv4 tunneling",
-						"installed_size": 9132
+						"installed_size": 9077
 					},
 					{
 						"name": "kmod-iptunnel6",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for IPv6 tunneling",
-						"installed_size": 9644
-					},
-					{
-						"name": "kmod-ixgbe",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for Intel(R) 82598/82599 PCI-Express 10 Gigabit Ethernet adapters.",
-						"installed_size": 373204
+						"installed_size": 9717
 					},
 					{
 						"name": "kmod-lib-crc-ccitt",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for CRC-CCITT support",
-						"installed_size": 3617
+						"installed_size": 3746
+					},
+					{
+						"name": "kmod-lib-crc-itu-t",
+						"version": "6.12.122-r1",
+						"description": "Kernel module for CRC ITU-T V.41 support",
+						"installed_size": 3738
+					},
+					{
+						"name": "kmod-lib-crc16",
+						"version": "6.12.122-r1",
+						"description": "Kernel module for CRC16 support",
+						"installed_size": 67
 					},
 					{
 						"name": "kmod-lib-crc32c",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for CRC32 support",
-						"installed_size": 4446
+						"installed_size": 4943
 					},
 					{
 						"name": "kmod-libphy",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "PHY library",
 						"installed_size": 62
 					},
 					{
 						"name": "kmod-mac80211",
-						"version": "6.12.71.6.18.7-r1",
+						"version": "6.12.122.6.18.67-r1",
 						"description": "Generic IEEE 802.11 Networking Stack (mac80211)",
-						"installed_size": 953113
+						"installed_size": 1040594
 					},
 					{
 						"name": "kmod-mac80211-hwsim",
-						"version": "6.12.71.6.18.7-r1",
+						"version": "6.12.122.6.18.67-r1",
 						"description": "mac80211 HW simulation device",
-						"installed_size": 104236
+						"installed_size": 108005
 					},
 					{
-						"name": "kmod-mdio",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for MDIO (clause 45) PHY support",
-						"installed_size": 8857
+						"name": "kmod-macsec",
+						"version": "6.12.122-r1",
+						"description": "MACsec is an encryption standard for Ethernet.",
+						"installed_size": 63656
+					},
+					{
+						"name": "kmod-marvell-mdio",
+						"version": "6.12.122-r1",
+						"description": "Marvell Armada platform MDIO driver",
+						"installed_size": 44
+					},
+					{
+						"name": "kmod-mdio-bcm-unimac",
+						"version": "6.12.122-r1",
+						"description": "Broadcom UniMAC MDIO bus controller",
+						"installed_size": 12043
+					},
+					{
+						"name": "kmod-mdio-bus-mux",
+						"version": "6.12.122-r1",
+						"description": "Kernel framework for MDIO bus multiplexers.",
+						"installed_size": 40
 					},
 					{
 						"name": "kmod-mdio-devres",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Supports MDIO device registration",
 						"installed_size": 39
 					},
 					{
+						"name": "kmod-mdio-gpio",
+						"version": "6.12.122-r1",
+						"description": "Supports GPIO lib-based MDIO busses",
+						"installed_size": 13852
+					},
+					{
+						"name": "kmod-mdio-thunder",
+						"version": "6.12.122-r1",
+						"description": "Marvell (Cavium) Thunder MDIO controller",
+						"installed_size": 12883
+					},
+					{
 						"name": "kmod-mii",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "MII library",
-						"installed_size": 11809
+						"installed_size": 9578
+					},
+					{
+						"name": "kmod-mvneta",
+						"version": "6.12.122-r1",
+						"description": "Marvell Armada 370/38x/XP/37xx network driver",
+						"installed_size": 73968
+					},
+					{
+						"name": "kmod-mvpp2",
+						"version": "6.12.122-r1",
+						"description": "Marvell Armada 375/7K/8K network driver",
+						"installed_size": 155765
+					},
+					{
+						"name": "kmod-net-selftests",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for the generic selftest support",
+						"installed_size": 42
 					},
 					{
 						"name": "kmod-nf-conntrack",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter connection tracking",
-						"installed_size": 168675
+						"installed_size": 182494
+					},
+					{
+						"name": "kmod-nf-conntrack-netlink",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules support for a netlink-based connection tracking userspace interface",
+						"installed_size": 47807
 					},
 					{
 						"name": "kmod-nf-conntrack6",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter IPv6 connection tracking",
 						"installed_size": 1
 					},
 					{
 						"name": "kmod-nf-flow",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter flowtable support",
-						"installed_size": 42156
+						"installed_size": 43389
 					},
 					{
 						"name": "kmod-nf-ipt",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Iptables core",
-						"installed_size": 66516
+						"installed_size": 70086
 					},
 					{
 						"name": "kmod-nf-log",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter Logging",
-						"installed_size": 21658
+						"installed_size": 24883
 					},
 					{
 						"name": "kmod-nf-log6",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter IPV6 Logging",
 						"installed_size": 1
 					},
 					{
 						"name": "kmod-nf-nat",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter NAT",
-						"installed_size": 41412
+						"installed_size": 46437
 					},
 					{
 						"name": "kmod-nf-reject",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter IPv4 reject support",
-						"installed_size": 9279
+						"installed_size": 9992
 					},
 					{
 						"name": "kmod-nf-reject6",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter IPv6 reject support",
-						"installed_size": 9848
+						"installed_size": 11041
 					},
 					{
 						"name": "kmod-nfnetlink",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules support for a netlink-based userspace interface",
-						"installed_size": 17333
+						"installed_size": 17206
 					},
 					{
 						"name": "kmod-nft-compat",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter nf_tables compat support",
-						"installed_size": 14880
+						"installed_size": 15649
 					},
 					{
 						"name": "kmod-nft-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module support for nftables",
-						"installed_size": 394620
+						"installed_size": 378512
 					},
 					{
 						"name": "kmod-nft-fib",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter nf_tables fib support",
-						"installed_size": 26845
+						"installed_size": 27601
 					},
 					{
 						"name": "kmod-nft-nat",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter nf_tables NAT support",
-						"installed_size": 20869
+						"installed_size": 21632
 					},
 					{
 						"name": "kmod-nft-offload",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Netfilter nf_tables routing/NAT offload support",
-						"installed_size": 15539
+						"installed_size": 15869
 					},
 					{
 						"name": "kmod-nls-base",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for NLS (Native Language Support)",
 						"installed_size": 1
 					},
 					{
 						"name": "kmod-nls-cp437",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for NLS Codepage 437 (United States, Canada)",
-						"installed_size": 9184
+						"installed_size": 9513
 					},
 					{
 						"name": "kmod-nls-iso8859-1",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for NLS ISO 8859-1 (Latin 1)",
-						"installed_size": 7524
+						"installed_size": 7861
 					},
 					{
 						"name": "kmod-nls-utf8",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for NLS UTF-8",
-						"installed_size": 4133
+						"installed_size": 4510
+					},
+					{
+						"name": "kmod-octeontx2-net",
+						"version": "6.12.122-r1",
+						"description": "Marvell (Cavium) ThunderX2 network drivers",
+						"installed_size": 927599
+					},
+					{
+						"name": "kmod-of-mdio",
+						"version": "6.12.122-r1",
+						"description": "Kernel driver for OpenFirmware MDIO support",
+						"installed_size": 34
 					},
 					{
 						"name": "kmod-pcs-xpcs",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Synopsis DesignWare PCS driver",
-						"installed_size": 34061
+						"installed_size": 33910
+					},
+					{
+						"name": "kmod-phy-aquantia",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for Aquantia Ethernet PHYs",
+						"installed_size": 39662
+					},
+					{
+						"name": "kmod-phy-bcm7xxx",
+						"version": "6.12.122-r1",
+						"description": "Currently supports the BCM7366, BCM7439, BCM7445, and 40nm and 65nm generation of BCM7xxx Set Top Box SoCs.",
+						"installed_size": 31186
+					},
+					{
+						"name": "kmod-phy-broadcom",
+						"version": "6.12.122-r1",
+						"description": "Currently supports the BCM5411, BCM5421, BCM5461, BCM5464, BCM5481, BCM5482 and BCM57780 PHYs.",
+						"installed_size": 33854
+					},
+					{
+						"name": "kmod-phy-marvell",
+						"version": "6.12.122-r1",
+						"description": "Supports Marvell Gigabit Ethernet PHYs: * 88E1101 * 88E1112 * 88E1111 (incl. Finisar variant) * 88E1118 * 88E1121R * 88E1145 * 88E1149R * 88E1240 * 88E1318S * 88E1116R * 88E1510 * 88E1540 * 88E1545 * 88E3016 * 88E6341 family * 88E6390 family * 88E6393 family * 88E1340S * 88E1548P",
+						"installed_size": 55287
+					},
+					{
+						"name": "kmod-phy-marvell-10g",
+						"version": "6.12.122-r1",
+						"description": "Marvell 10 Gigabit Ethernet PHY driver",
+						"installed_size": 45
 					},
 					{
 						"name": "kmod-phy-realtek",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Supports the Realtek 821x PHY.",
-						"installed_size": 45593
+						"installed_size": 47442
+					},
+					{
+						"name": "kmod-phy-smsc",
+						"version": "6.12.122-r1",
+						"description": "Currently supports the LAN83C185, LAN8187 and LAN8700 PHYs",
+						"installed_size": 17555
+					},
+					{
+						"name": "kmod-phylib-broadcom",
+						"version": "6.12.122-r1",
+						"description": "Broadcom Ethernet PHY library",
+						"installed_size": 25027
 					},
 					{
 						"name": "kmod-phylink",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Model for MAC to optional PHY connection",
-						"installed_size": 61769
+						"installed_size": 73346
 					},
 					{
 						"name": "kmod-ppp",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for PPP support",
-						"installed_size": 73931
+						"installed_size": 80581
 					},
 					{
 						"name": "kmod-pppoe",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel module for PPPoE (PPP over Ethernet) support",
-						"installed_size": 22337
+						"installed_size": 22410
 					},
 					{
 						"name": "kmod-pppox",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel helper module for PPPoE and PPTP support",
-						"installed_size": 6206
+						"installed_size": 7679
 					},
 					{
 						"name": "kmod-pps",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "PPS (Pulse Per Second) is a special pulse provided by some GPS antennae. Userland can use it to get a high-precision time reference.",
-						"installed_size": 58
+						"installed_size": 18516
 					},
 					{
 						"name": "kmod-ptp",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "The IEEE 1588 standard defines a method to precisely synchronize distributed clocks over Ethernet networks.",
-						"installed_size": 53
+						"installed_size": 41962
 					},
 					{
-						"name": "kmod-r8169",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for RealTek RTL-8169 PCI Gigabit Ethernet adapters",
-						"installed_size": 147291
+						"name": "kmod-regmap-core",
+						"version": "6.12.122-r1",
+						"description": "Generic register map support",
+						"installed_size": 1
+					},
+					{
+						"name": "kmod-regmap-i2c",
+						"version": "6.12.122-r1",
+						"description": "I2C register map support",
+						"installed_size": 1
+					},
+					{
+						"name": "kmod-renesas-net-avb",
+						"version": "6.12.122-r1",
+						"description": "Support Renesas RZ platform Ethernet module",
+						"installed_size": 59474
+					},
+					{
+						"name": "kmod-rtc-rx8025",
+						"version": "6.12.122-r1",
+						"description": "Kernel module for Epson RX-8025 and RX-8035 I2C RTC chip",
+						"installed_size": 11702
 					},
 					{
 						"name": "kmod-sched-cake",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Common Applications Kept Enhanced fq_codel/blue derived shaper",
-						"installed_size": 39148
+						"installed_size": 38997
 					},
 					{
 						"name": "kmod-sched-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Core kernel scheduler support for IP traffic",
-						"installed_size": 229783
+						"installed_size": 239325
+					},
+					{
+						"name": "kmod-sfp",
+						"version": "6.12.122-r1",
+						"description": "Kernel module to support SFP cages",
+						"installed_size": 49535
 					},
 					{
 						"name": "kmod-sit",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Kernel modules for IPv6-in-IPv4 tunnelling",
-						"installed_size": 33230
+						"installed_size": 34191
 					},
 					{
 						"name": "kmod-slhc",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Serial Line Header Compression",
-						"installed_size": 8197
+						"installed_size": 8614
 					},
 					{
 						"name": "kmod-stmmac-core",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "Synopsis Ethernet Controller core (NXP,STMMicro,others)",
-						"installed_size": 297224
+						"installed_size": 339619
 					},
 					{
-						"name": "kmod-tg3",
-						"version": "6.12.71-r1",
-						"description": "Kernel modules for Broadcom Tigon3 Gigabit Ethernet adapters",
-						"installed_size": 236561
+						"name": "kmod-thunderx-net",
+						"version": "6.12.122-r1",
+						"description": "Marvell (Cavium) Thunder network drivers",
+						"installed_size": 136227
 					},
 					{
 						"name": "kmod-udptunnel4",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "IPv4 UDP tunneling support",
-						"installed_size": 19843
+						"installed_size": 25180
 					},
 					{
 						"name": "kmod-udptunnel6",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "IPv6 UDP tunneling support",
-						"installed_size": 6315
+						"installed_size": 7668
 					},
 					{
 						"name": "kmod-veth",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "This device is a local ethernet tunnel. Devices are created in pairs. When one end receives the packet it appears on its pair and vice versa.",
-						"installed_size": 31969
+						"installed_size": 31746
+					},
+					{
+						"name": "kmod-vmxnet3",
+						"version": "6.12.122-r1",
+						"description": "Kernel modules for VMware VMXNET3 ethernet adapters.",
+						"installed_size": 84762
+					},
+					{
+						"name": "kmod-wdt-sp805",
+						"version": "6.12.122-r1",
+						"description": "Support for the ARM SP805 wathchdog module. This is present in the NXP Layerscape family, HiSilicon HI3660 among others.",
+						"installed_size": 9521
 					},
 					{
 						"name": "kmod-wireguard",
-						"version": "6.12.71-r1",
+						"version": "6.12.122-r1",
 						"description": "WireGuard is a novel VPN that runs inside the Linux Kernel and utilizes state-of-the-art cryptography. It aims to be faster, simpler, leaner, and more useful than IPSec, while avoiding the massive headache. It intends to be considerably more performant than OpenVPN. WireGuard is designed as a general purpose VPN for running on embedded interfaces and super computers alike, fit for many different circumstances. It uses UDP.",
-						"installed_size": 96861
+						"installed_size": 97294
+					},
+					{
+						"name": "libatomic1",
+						"version": "14.3.0-r5",
+						"description": "Atomic support library",
+						"installed_size": 65583
 					},
 					{
 						"name": "libblkid1",
 						"version": "2.41.5-r1",
 						"description": "The libblkid library is used to identify block devices (disks) as to their content (e.g. filesystem type, partitions) as well as extracting additional information such as filesystem labels/volume names, partitions, unique identifiers/serial numbers...",
-						"installed_size": 259011
+						"installed_size": 287659
 					},
 					{
 						"name": "libblobmsg-json20260213",
-						"version": "2026.06.19~7dd12784-r1",
+						"version": "2026.11.02~ff13b89e-r1",
 						"description": "blobmsg <-> json conversion library",
 						"installed_size": 12323
+					},
+					{
+						"name": "libbz2-1.0",
+						"version": "1.0.8-r1",
+						"description": "bzip2 is a freely available, patent free, high-quality data compressor. This packages provides libbz2 library.",
+						"installed_size": 52278
 					},
 					{
 						"name": "libc",
 						"version": "1.2.5-r5",
 						"description": "C library",
-						"installed_size": 529463
+						"installed_size": 590904
 					},
 					{
 						"name": "libcap-ng",
@@ -888,82 +1044,130 @@
 						"installed_size": 20556
 					},
 					{
+						"name": "libcares",
+						"version": "1.34.9-r1",
+						"description": "c-ares is a C library for asynchronous DNS requests (including name resolves) C89 compatibility, MIT licensed, builds for and runs on POSIX, Windows, Netware, Android and many more operating systems.",
+						"installed_size": 233550
+					},
+					{
 						"name": "libcomerr0",
 						"version": "1.47.3-r1",
 						"description": "This package contains libcom_err, the common error description library bundled with e2fsprogs.",
-						"installed_size": 16446
+						"installed_size": 12350
+					},
+					{
+						"name": "libcurl4",
+						"version": "8.23.0-r1",
+						"description": "A client-side URL transfer library",
+						"installed_size": 563227
 					},
 					{
 						"name": "libe2p2",
 						"version": "1.47.3-r1",
 						"description": "This package contains libe2p, ext2fs userspace programs utility library bundled with e2fsprogs.",
-						"installed_size": 34726
+						"installed_size": 30518
+					},
+					{
+						"name": "libev",
+						"version": "4.33-r3",
+						"description": "A full-featured and high-performance event loop that is loosely modelled after libevent, but without its limitations and bugs.",
+						"installed_size": 53320
+					},
+					{
+						"name": "libexif",
+						"version": "0.6.25-r1",
+						"description": "libexif is a library for parsing, editing, and saving EXIF data. It is intended to replace lots of redundant implementations in command-line utilities and programs with GUIs.",
+						"installed_size": 237621
 					},
 					{
 						"name": "libext2fs2",
 						"version": "1.47.3-r1",
 						"description": "libext2fs is a library which can access ext2, ext3 and ext4 filesystems.",
-						"installed_size": 374869
+						"installed_size": 399293
 					},
 					{
 						"name": "libf2fs6",
 						"version": "1.16.0-r4",
 						"description": "Library for Flash-Friendly File System (F2FS) tools",
-						"installed_size": 98383
+						"installed_size": 98375
+					},
+					{
+						"name": "libffmpeg-audio-dec",
+						"version": "6.1.4-r1",
+						"description": "FFmpeg is a a software package that can record, convert and stream digital audio and video in numerous formats. FFmpeg licensing / patent issues are complex. It is the reponsibility of the user to understand any requirements in this regard with its usage. See: https://ffmpeg.org/legal.html for further information. . This package contains FFmpeg shared libraries for audio decoding",
+						"installed_size": 1770016
+					},
+					{
+						"name": "libflac",
+						"version": "1.4.3-r1",
+						"description": "Free Lossless Audio Codec library",
+						"installed_size": 192601
 					},
 					{
 						"name": "libgcc1",
 						"version": "14.3.0-r5",
 						"description": "GCC support library",
-						"installed_size": 114723
+						"installed_size": 131107
+					},
+					{
+						"name": "libid3tag",
+						"version": "0.16.3-r2",
+						"description": "libid3tag is a library for reading and (eventually) writing ID3 tags, both ID3v1 and the various versions of ID3v2.",
+						"installed_size": 65592
 					},
 					{
 						"name": "libiptext-nft0",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "IPv4/IPv6 firewall - shared libiptext nft library",
-						"installed_size": 24809
+						"installed_size": 12497
 					},
 					{
 						"name": "libiptext0",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "IPv4 firewall - shared libiptext library",
-						"installed_size": 107473
+						"installed_size": 107257
 					},
 					{
 						"name": "libiptext6-0",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "IPv6 firewall - shared libiptext library",
-						"installed_size": 16809
+						"installed_size": 12665
 					},
 					{
 						"name": "libiwinfo-data",
-						"version": "2026.05.26~66bdd1a0-r1",
+						"version": "2026.12.16~fddb8642-r1",
 						"description": "libiwinfo Lua binding",
-						"installed_size": 18264
+						"installed_size": 19109
 					},
 					{
 						"name": "libiwinfo20230701",
-						"version": "2026.05.26~66bdd1a0-r1",
+						"version": "2026.12.16~fddb8642-r1",
 						"description": "Wireless information library with simplified API for nl80211 and wext driver interfaces.",
-						"installed_size": 65590
+						"installed_size": 65620
+					},
+					{
+						"name": "libjpeg-turbo",
+						"version": "3.1.1-r1",
+						"description": "libjpeg-turbo is a speed focused fork of libjpeg.",
+						"installed_size": 413769
 					},
 					{
 						"name": "libjson-c5",
 						"version": "0.18-r1",
 						"description": "This package contains a library for javascript object notation backends.",
-						"installed_size": 73850
+						"installed_size": 73834
 					},
 					{
 						"name": "libjson-script20260213",
-						"version": "2026.06.19~7dd12784-r1",
+						"version": "2026.11.02~ff13b89e-r1",
 						"description": "Minimalistic JSON based scripting engine",
-						"installed_size": 12361
+						"installed_size": 12337
 					},
 					{
 						"name": "libmbedtls21",
-						"version": "3.6.7-r1",
+						"version": "3.6.8-r1",
 						"description": "The aim of the mbedtls project is to provide a quality, open-source cryptographic library written in C and targeted at embedded systems. This package contains the mbedtls library.",
-						"installed_size": 717277
+						"installed_size": 725429
 					},
 					{
 						"name": "libmnl0",
@@ -972,22 +1176,46 @@
 						"installed_size": 20528
 					},
 					{
+						"name": "libncurses6",
+						"version": "6.4-r3",
+						"description": "Terminal handling library (Unicode)",
+						"installed_size": 416566
+					},
+					{
 						"name": "libnftnl11",
 						"version": "1.3.1-r1",
 						"description": "libnftnl is a userspace library providing a low-level netlink programming interface (API) to the in-kernel nf_tables subsystem.",
-						"installed_size": 174718
+						"installed_size": 202166
+					},
+					{
+						"name": "libnghttp2-14",
+						"version": "1.70.0-r1",
+						"description": "HTTP/2 C Library",
+						"installed_size": 159876
 					},
 					{
 						"name": "libnl-tiny1",
 						"version": "2025.12.02~40493a65-r1",
 						"description": "This package contains a stripped down version of libnl",
-						"installed_size": 37611
+						"installed_size": 37475
+					},
+					{
+						"name": "libogg0",
+						"version": "1.3.5-r1",
+						"description": "Ogg project codecs use the Ogg bitstream format to arrange the raw, compressed bitstream into a more robust, useful form. For example, the Ogg bitstream makes seeking, time stamping and error recovery possible, as well as mixing several sepearate, concurrent media streams into a single physical bitstream.",
+						"installed_size": 28720
 					},
 					{
 						"name": "libpthread",
 						"version": "1.2.5-r5",
 						"description": "POSIX thread library",
 						"installed_size": 1
+					},
+					{
+						"name": "libreadline8",
+						"version": "8.3-r1",
+						"description": "The Readline library provides a set of functions for use by applications that allow users to edit command lines as they are typed in. Both Emacs and vi editing modes are available. The Readline library includes additional functions to maintain a list of previously-entered command lines, to recall and perhaps reedit those lines, and perform csh-like history expansion on previous commands.",
+						"installed_size": 373917
 					},
 					{
 						"name": "librt",
@@ -999,25 +1227,31 @@
 						"name": "libsmartcols1",
 						"version": "2.41.5-r1",
 						"description": "The smartcols library is used to print tables and trees in a pretty way.",
-						"installed_size": 135235
+						"installed_size": 151619
+					},
+					{
+						"name": "libsqlite3-0",
+						"version": "3.53.1-r1",
+						"description": "SQLite is a small C library that implements a self-contained, embeddable, zero-configuration SQL database engine. This package contains the SQLite (v3.x) shared library, used by other programs.",
+						"installed_size": 1094098
 					},
 					{
 						"name": "libss2",
 						"version": "1.47.3-r1",
 						"description": "This pacakge contains libss, a command-line interface parsing library bundled with e2fsprogs.",
-						"installed_size": 24630
+						"installed_size": 20534
 					},
 					{
 						"name": "libubox20260213",
-						"version": "2026.06.19~7dd12784-r1",
+						"version": "2026.11.02~ff13b89e-r1",
 						"description": "Basic utility library",
-						"installed_size": 57477
+						"installed_size": 65658
 					},
 					{
 						"name": "libubus20251202",
 						"version": "2026.06.28~24864e78-r2",
 						"description": "OpenWrt RPC client library",
-						"installed_size": 28899
+						"installed_size": 28859
 					},
 					{
 						"name": "libuci20250120",
@@ -1027,25 +1261,25 @@
 					},
 					{
 						"name": "libuclient20201210",
-						"version": "2026.06.07~daad21fa-r1",
+						"version": "2026.06.07~daad21fa-r2",
 						"description": "HTTP/1.1 client library",
-						"installed_size": 28697
+						"installed_size": 24601
 					},
 					{
 						"name": "libucode20230711",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The libucode package provides the shared runtime library for the ucode interpreter.",
-						"installed_size": 160377
+						"installed_size": 180785
 					},
 					{
 						"name": "libudebug",
 						"version": "2026.01.16~875e1a7a",
 						"description": "udebug client library",
-						"installed_size": 12383
+						"installed_size": 12359
 					},
 					{
 						"name": "libustream-mbedtls20201210",
-						"version": "2026.03.01~99f1c0db-r1",
+						"version": "2026.03.01~99f1c0db-r2",
 						"description": "ustream SSL Library (mbedtls)",
 						"installed_size": 16409
 					},
@@ -1053,73 +1287,91 @@
 						"name": "libuuid1",
 						"version": "2.41.5-r1",
 						"description": "The UUID library is used to generate unique identifiers for objects that may be accessible beyond the local system. This library generates UUIDs compatible with those created by the Open Software Foundation (OSF) Distributed Computing Environment (DCE) utility.",
-						"installed_size": 28789
+						"installed_size": 28776
+					},
+					{
+						"name": "libvorbis",
+						"version": "1.3.7-r3",
+						"description": "Vorbis is a general purpose audio and music encoding format contemporary to MPEG-4's AAC and TwinVQ, the next generation beyond MPEG audio layer 3. Unlike the MPEG sponsored formats (and other proprietary formats such as RealAudio G2 and Windows' flavor of the month), the Vorbis CODEC specification belongs to the public domain. All the technical details are published and documented, and any software entity may make full use of the format without license fee, royalty or patent concerns.",
+						"installed_size": 749819
 					},
 					{
 						"name": "libxtables12",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "IPv4/IPv6 firewall - shared xtables library",
-						"installed_size": 57412
+						"installed_size": 53316
 					},
 					{
 						"name": "logd",
 						"version": "2025.10.30~6f78fa49-r1",
 						"description": "OpenWrt system log implementation",
-						"installed_size": 36384
+						"installed_size": 36295
+					},
+					{
+						"name": "minidlna",
+						"version": "1.3.3-r1",
+						"description": "MiniDLNA (aka ReadyDLNA) is server software with the aim of being fully compliant with DLNA/UPnP-AV clients.",
+						"installed_size": 265403
 					},
 					{
 						"name": "miniupnpd-nftables",
-						"version": "2.3.9-r1",
+						"version": "2.3.9-r2",
 						"description": "Lightweight UPnP IGD & PCP/NAT-PMP daemon (nftables)",
-						"installed_size": 177894
+						"installed_size": 190094
 					},
 					{
 						"name": "mkf2fs",
 						"version": "1.16.0-r4",
 						"description": "Utility for creating a Flash-Friendly File System (F2FS)",
-						"installed_size": 41631
+						"installed_size": 33367
 					},
 					{
 						"name": "mtd",
 						"version": "27",
 						"description": "This package contains an utility useful to upgrade from other firmware or older OpenWrt releases.",
-						"installed_size": 24605
+						"installed_size": 24614
 					},
 					{
 						"name": "netifd",
 						"version": "2026.02.26~cbb83a18-r2",
 						"description": "OpenWrt Network Interface Configuration Daemon",
-						"installed_size": 265414
+						"installed_size": 269190
 					},
 					{
 						"name": "nftables-json",
 						"version": "1.1.6-r2",
 						"description": "nftables userspace utility with JSON support",
-						"installed_size": 799780
+						"installed_size": 812044
+					},
+					{
+						"name": "nlbwmon",
+						"version": "2025.06.02~29236be6-r1",
+						"description": "OpenWrt Traffic Usage Monitor",
+						"installed_size": 47178
 					},
 					{
 						"name": "nuci",
-						"version": "0.1.0-r1",
+						"version": "0.6.0-r1",
 						"description": "A fast, modern admin UI for OpenWrt. Installs all NuCI components.",
 						"installed_size": 33
 					},
 					{
 						"name": "nuci-base",
-						"version": "0.1.0-r1",
+						"version": "0.6.0-r1",
 						"description": "Static files of the NuCI single-page application served at /nuci/, the /nuci/events Server-Sent Events handler, the /nuci/probe apply probe, rpcd ACLs and the optional / redirect.",
-						"installed_size": 491515
+						"installed_size": 698744
 					},
 					{
 						"name": "odhcp6c",
 						"version": "2026.06.27~10a52220-r3",
 						"description": "Embedded DHCPv6-client for OpenWrt",
-						"installed_size": 91111
+						"installed_size": 86959
 					},
 					{
 						"name": "odhcpd-ipv6only",
-						"version": "2026.06.29~5d7be43f-r1",
+						"version": "2026.12.14~f2d9ebda-r1",
 						"description": "odhcpd is a daemon for serving and relaying IP management protocols to configure clients and downstream routers. It tries to follow the RFC 6204 requirements for IPv6 home routers. This is a variant with support for RA and DHCPv6. It can also be used to relay RA, DHCPv6 and NDP messages between routed (non-bridged) interfaces in case no delegated prefixes are available.",
-						"installed_size": 111127
+						"installed_size": 115111
 					},
 					{
 						"name": "openwrt-keyring",
@@ -1128,88 +1380,100 @@
 						"installed_size": 210
 					},
 					{
+						"name": "owut",
+						"version": "2026.11.26~66b7fee4-r1",
+						"description": "The OpenWrt Upgrade Tool (owut) is a command line program that checks for new packages, package build breakages, generates sysupgrade images containing installed packages and installs images. It is written in ucode for easy end-user customization. Documentation is available at https://openwrt.org/docs/guide-user/installation/sysupgrade.owut",
+						"installed_size": 75854
+					},
+					{
 						"name": "partx-utils",
 						"version": "2.41.5-r1",
 						"description": "contains partx, addpart, delpart",
-						"installed_size": 147542
+						"installed_size": 159830
 					},
 					{
 						"name": "ppp",
-						"version": "2.5.2-r4",
+						"version": "2.5.2-r5",
 						"description": "This package contains the PPP (Point-to-Point Protocol) daemon.",
-						"installed_size": 295040
+						"installed_size": 323204
 					},
 					{
 						"name": "ppp-mod-pppoe",
-						"version": "2.5.2-r4",
+						"version": "2.5.2-r5",
 						"description": "This package contains a PPPoE (PPP over Ethernet) plugin for ppp.",
-						"installed_size": 29887
+						"installed_size": 29879
 					},
 					{
 						"name": "procd",
-						"version": "2026.03.13~58eb263d-r1",
+						"version": "2026.03.13~58eb263d-r2",
 						"description": "OpenWrt system process manager",
-						"installed_size": 186539
+						"installed_size": 157822
 					},
 					{
 						"name": "procd-seccomp",
-						"version": "2026.03.13~58eb263d-r1",
+						"version": "2026.03.13~58eb263d-r2",
 						"description": "OpenWrt process seccomp helper + utrace",
-						"installed_size": 61531
+						"installed_size": 45147
 					},
 					{
 						"name": "procd-ujail",
-						"version": "2026.03.13~58eb263d-r1",
+						"version": "2026.03.13~58eb263d-r2",
 						"description": "OpenWrt process jail helper",
-						"installed_size": 91431
+						"installed_size": 95301
 					},
 					{
-						"name": "r8169-firmware",
-						"version": "20260221-r1",
-						"description": "RealTek RTL8169 firmware",
-						"installed_size": 149528
+						"name": "px5g-mbedtls",
+						"version": "13",
+						"description": "Px5g is a tiny standalone X.509 certificate generator. It suitable to create key files and certificates in DER and PEM format for use with stunnel, uhttpd and others.",
+						"installed_size": 16362
 					},
 					{
 						"name": "resolveip",
 						"version": "2",
 						"description": "This package contains the small resolveip utility which can be used by scripts to turn host names into numeric IP addresses. It supports IPv4 and IPv6 resolving and has a configurable timeout to guarantee a certain maximum runtime in case of slow or defunct DNS servers.",
-						"installed_size": 12190
+						"installed_size": 4078
 					},
 					{
 						"name": "rpcd",
 						"version": "2026.10.04~d99f703e-r1",
 						"description": "This package provides the UBUS RPC backend server to expose various functionality to frontend programs via JSON-RPC.",
-						"installed_size": 59129
+						"installed_size": 63178
 					},
 					{
 						"name": "rpcd-mod-file",
 						"version": "2026.10.04~d99f703e-r1",
 						"description": "Provides ubus calls for file and directory operations.",
-						"installed_size": 24808
+						"installed_size": 20680
 					},
 					{
 						"name": "rpcd-mod-iwinfo",
 						"version": "2026.10.04~d99f703e-r1",
 						"description": "Provides ubus calls for accessing iwinfo data.",
-						"installed_size": 24810
+						"installed_size": 20706
 					},
 					{
 						"name": "rpcd-mod-nuci",
-						"version": "0.1.0-r1",
+						"version": "0.6.0-r1",
 						"description": "ucode plugins for rpcd exposing the nuci.* ubus objects used by NuCI.",
-						"installed_size": 61043
+						"installed_size": 85679
 					},
 					{
 						"name": "rpcd-mod-rpcsys",
 						"version": "2026.10.04~d99f703e-r1",
 						"description": "Provides ubus calls for sysupgrade and password changing.",
-						"installed_size": 12522
+						"installed_size": 12610
+					},
+					{
+						"name": "rpcd-mod-rrdns",
+						"version": "20170710",
+						"description": "Provides rapid mass reverse DNS lookup functionality.",
+						"installed_size": 12489
 					},
 					{
 						"name": "rpcd-mod-ucode",
 						"version": "2026.10.04~d99f703e-r1",
 						"description": "Allows implementing plugins using ucode scripts.",
-						"installed_size": 24737
+						"installed_size": 20609
 					},
 					{
 						"name": "sqm-scripts",
@@ -1221,25 +1485,31 @@
 						"name": "tc-tiny",
 						"version": "6.18.0-r2",
 						"description": "Traffic control utility (minimal)",
-						"installed_size": 365697
+						"installed_size": 371237
+					},
+					{
+						"name": "terminfo",
+						"version": "6.4-r3",
+						"description": "Terminal Info Database (ncurses)",
+						"installed_size": 37171
 					},
 					{
 						"name": "ubox",
 						"version": "2025.10.30~6f78fa49-r1",
 						"description": "OpenWrt system helper toolbox",
-						"installed_size": 54822
+						"installed_size": 46660
 					},
 					{
 						"name": "ubus",
 						"version": "2026.06.28~24864e78-r2",
 						"description": "OpenWrt RPC client utility",
-						"installed_size": 20503
+						"installed_size": 16410
 					},
 					{
 						"name": "ubusd",
 						"version": "2026.06.28~24864e78-r2",
 						"description": "OpenWrt RPC daemon",
-						"installed_size": 33045
+						"installed_size": 33021
 					},
 					{
 						"name": "uci",
@@ -1249,75 +1519,99 @@
 					},
 					{
 						"name": "uclient-fetch",
-						"version": "2026.06.07~daad21fa-r1",
+						"version": "2026.06.07~daad21fa-r2",
 						"description": "Tiny wget replacement using libuclient",
-						"installed_size": 24720
+						"installed_size": 20625
 					},
 					{
 						"name": "ucode",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "ucode is a tiny script interpreter featuring an ECMAScript oriented script language and Jinja-inspired templating.",
-						"installed_size": 24085
+						"installed_size": 16389
 					},
 					{
 						"name": "ucode-mod-digest",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The digest module allows ucode scripts to use libmd digests.",
-						"installed_size": 41018
+						"installed_size": 40994
 					},
 					{
 						"name": "ucode-mod-fs",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The filesystem plugin module allows interaction with the local file system.",
 						"installed_size": 36887
 					},
 					{
+						"name": "ucode-mod-html",
+						"version": "1",
+						"description": "ucode HTML utility library",
+						"installed_size": 61465
+					},
+					{
+						"name": "ucode-mod-log",
+						"version": "2026.07.09~b885dd0f-r5",
+						"description": "The log plugin module provides access to the syslog and libubox ulog APIs.",
+						"installed_size": 12312
+					},
+					{
+						"name": "ucode-mod-math",
+						"version": "2026.07.09~b885dd0f-r5",
+						"description": "The math plugin provides access to various <math.h> procedures.",
+						"installed_size": 16409
+					},
+					{
 						"name": "ucode-mod-nl80211",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The nl80211 plugin provides access to the Linux wireless 802.11 netlink API.",
-						"installed_size": 61469
+						"installed_size": 65565
 					},
 					{
 						"name": "ucode-mod-rtnl",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The rtnl plugin provides access to the Linux routing netlink API.",
 						"installed_size": 73754
 					},
 					{
 						"name": "ucode-mod-ubus",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The ubus module allows ucode template scripts to enumerate and invoke ubus procedures.",
-						"installed_size": 45081
+						"installed_size": 45105
 					},
 					{
 						"name": "ucode-mod-uci",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The uci module allows templates to read and modify uci configuration.",
-						"installed_size": 24680
+						"installed_size": 20560
+					},
+					{
+						"name": "ucode-mod-uclient",
+						"version": "2026.06.07~daad21fa-r2",
+						"description": "ucode uclient module",
+						"installed_size": 16412
 					},
 					{
 						"name": "ucode-mod-uloop",
-						"version": "2026.01.16~85922056-r2",
+						"version": "2026.07.09~b885dd0f-r5",
 						"description": "The uloop module allows ucode scripts to interact with OpenWrt uloop event loop implementation.",
 						"installed_size": 24602
 					},
 					{
 						"name": "uhttpd",
-						"version": "2026.08.24~373145f7-r1",
+						"version": "2026.11.05~93b05e0b-r3",
 						"description": "uHTTPd is a tiny single threaded HTTP server with TLS, CGI and Lua support. It is intended as a drop-in replacement for the Busybox HTTP daemon.",
-						"installed_size": 74641
+						"installed_size": 75039
 					},
 					{
 						"name": "uhttpd-mod-ubus",
-						"version": "2026.08.24~373145f7-r1",
+						"version": "2026.11.05~93b05e0b-r3",
 						"description": "The ubus plugin adds a HTTP/JSON RPC proxy for ubus and publishes the session.* namespace and procedures.",
-						"installed_size": 25006
+						"installed_size": 20870
 					},
 					{
 						"name": "uhttpd-mod-ucode",
-						"version": "2026.08.24~373145f7-r1",
+						"version": "2026.11.05~93b05e0b-r3",
 						"description": "The ucode plugin adds a CGI-like ucode runtime interface to uHTTPd.",
-						"installed_size": 16611
+						"installed_size": 12443
 					},
 					{
 						"name": "urandom-seed",
@@ -1329,25 +1623,25 @@
 						"name": "urngd",
 						"version": "2025.10.03~f17e33d9-r1",
 						"description": "urngd is OpenWrt's micro non-physical true random number generator based on timing jitter. Using the Jitter RNG core, the rngd provides an entropy source that feeds into the Linux /dev/random device if its entropy runs low. It updates the /dev/random entropy estimator such that the newly provided entropy unblocks /dev/random. The seeding of /dev/random also ensures that /dev/urandom benefits from entropy. Especially during boot time, when the entropy of Linux is low, the Jitter RNGd provides a source of suf",
-						"installed_size": 20501
+						"installed_size": 20693
 					},
 					{
 						"name": "usign",
 						"version": "2025.10.03~c4c72b1b-r1",
 						"description": "OpenWrt signature verification utility",
-						"installed_size": 24347
+						"installed_size": 20467
 					},
 					{
 						"name": "wifi-scripts",
-						"version": "1.0-r1",
+						"version": "1.0-r2",
 						"description": "A set of scripts that handle setup and configuration of Wi-Fi devices.",
-						"installed_size": 282188
+						"installed_size": 283374
 					},
 					{
 						"name": "wireguard-tools",
 						"version": "1.0.20260223-r1",
 						"description": "WireGuard is a novel VPN that runs inside the Linux Kernel and utilizes state-of-the-art cryptography. It aims to be faster, simpler, leaner, and more useful than IPSec, while avoiding the massive headache. It intends to be considerably more performant than OpenVPN. WireGuard is designed as a general purpose VPN for running on embedded interfaces and super computers alike, fit for many different circumstances. It uses UDP. This package provides the userspace control program for WireGuard, `wg(8)`, a netifd ",
-						"installed_size": 58124
+						"installed_size": 58116
 					},
 					{
 						"name": "wireless-regdb",
@@ -1357,21 +1651,21 @@
 					},
 					{
 						"name": "wpad-basic-mbedtls",
-						"version": "2025.08.26~ca266cc2-r5",
+						"version": "2025.08.26~ca266cc2-r11",
 						"description": "This package contains a basic IEEE 802.1x/WPA Authenticator and Supplicant with WPA-PSK, SAE (WPA3-Personal), 802.11r and 802.11w support.",
-						"installed_size": 1126933
+						"installed_size": 1138915
 					},
 					{
 						"name": "xtables-nft",
-						"version": "1.8.10-r2",
+						"version": "1.8.10-r3",
 						"description": "IP firewall administration tool nft",
-						"installed_size": 181231
+						"installed_size": 185175
 					},
 					{
 						"name": "zlib",
-						"version": "1.3.1-r1",
+						"version": "1.3.2-r2",
 						"description": "zlib is a lossless data-compression library. This package includes the shared library.",
-						"installed_size": 77886
+						"installed_size": 81982
 					}
 				],
 				"upgradable": []
@@ -1385,7 +1679,7 @@
 			},
 			"status": 0,
 			"result": {
-				"total": 11185,
+				"total": 11150,
 				"offset": 0,
 				"packages": [
 					{
@@ -1421,7 +1715,7 @@
 				"packages": [
 					{
 						"name": "tree",
-						"version": "2.2.1-r2",
+						"version": "2.3.1-r1",
 						"description": "List contents of directories in a tree-like format"
 					},
 					{
@@ -1463,6 +1757,11 @@
 						"name": "fdt-utils",
 						"version": "1.7.2-r1",
 						"description": "Flat Device Tree Utilities"
+					},
+					{
+						"name": "kmod-iio-dht11",
+						"version": "6.12.122-r1",
+						"description": "support for DHT11 and DHT22 digitial humidity and temperature sensors attached at GPIO lines. You will need a custom device tree file to specify the GPIO line to use."
 					},
 					{
 						"name": "libfdt",
@@ -1547,9 +1846,9 @@
 			"status": 0,
 			"result": {
 				"name": "dnsmasq",
-				"version": "2.93-r1",
+				"version": "2.93-r6",
 				"description": "It is intended to provide coupled DNS and DHCP service to a LAN.",
-				"installed_size": 313051,
+				"installed_size": 317059,
 				"license": "GPL-2.0",
 				"url": "http://www.thekelleys.org.uk/dnsmasq/",
 				"depends": [
@@ -1560,37 +1859,22 @@
 			}
 		},
 		{
-			"method": "job_status",
-			"args": {},
-			"status": 0,
-			"result": {
-				"name": "pkg",
-				"running": false,
-				"command": "apk del tree",
-				"started": 1791800674,
-				"log": "(1/1) Purging tree (2.2.1-r2)\n  Executing tree-2.2.1-r2.pre-deinstall\nOK: 23.9 MiB in 223 packages\n",
-				"finished": 1791800677,
-				"rc": 0
-			}
-		},
-		{
 			"method": "lists",
 			"args": {},
 			"status": 0,
 			"result": {
 				"count": 8,
-				"updated": 1791894966,
-				"now": 1791895011
+				"updated": 1798198545,
+				"now": 1798198640
 			}
 		},
 		{
-			"method": "lists",
+			"method": "job_status",
 			"args": {},
 			"status": 0,
 			"result": {
-				"count": 0,
-				"updated": null,
-				"now": 1791895011
+				"name": "pkg",
+				"running": false
 			}
 		}
 	]

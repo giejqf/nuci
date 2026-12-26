@@ -1,0 +1,62 @@
+Table: Neighbors
+IP address	SYM	MPR	MPRS	Will.	2-hop count
+10.99.4.2	NO	NO	NO	3	0
+10.99.0.2	YES	YES	YES	3	1
+
+Table: Links
+Local IP	Remote IP	Hyst.	LQ	NLQ	Cost
+10.99.0.1	10.99.0.2	0.000	1.000	1.000	1.000
+10.99.4.1	10.99.4.2	0.000	1.000	0.000	INFINITE
+
+Table: Routes
+Destination	Gateway IP	Metric	ETX	Interface
+0.0.0.0/0	10.99.0.2	3	3.000	nucimesh0	
+10.22.0.0/24	10.99.0.2	1	1.000	nucimesh0	
+10.33.0.0/24	10.99.0.2	2	2.000	nucimesh0	
+10.99.0.2/32	10.99.0.2	1	1.000	nucimesh0	
+10.99.1.1/32	10.99.0.2	1	1.000	nucimesh0	
+10.99.1.2/32	10.99.0.2	2	2.000	nucimesh0	
+10.99.2.1/32	10.99.0.2	2	2.000	nucimesh0	
+10.99.2.2/32	10.99.0.2	3	3.000	nucimesh0	
+192.0.2.0/24	10.99.0.2	2	2.000	nucimesh0	
+
+Table: HNA
+Destination	Gateway
+192.168.1.0/24	10.99.0.1
+10.33.0.0/24	10.99.1.2
+192.0.2.0/24	10.99.1.2
+0.0.0.0/0	10.99.2.2
+10.22.0.0/24	10.99.0.2
+
+Table: MID
+IP address	(Alias)+
+10.99.1.2		10.99.2.1
+10.99.0.2		10.99.1.1
+
+Table: Topology
+Dest. IP	Last hop IP	LQ	NLQ	Cost
+10.99.0.2	10.99.0.1	1.000	1.000	1.000
+10.99.0.1	10.99.0.2	1.000	1.000	1.000
+10.99.1.2	10.99.0.2	1.000	1.000	1.000
+10.99.0.2	10.99.1.2	1.000	1.000	1.000
+10.99.2.2	10.99.1.2	1.000	1.000	1.000
+10.99.1.2	10.99.2.2	1.000	1.000	1.000
+
+Table: Gateways
+Status Gateway IP                                    ETX             Hopcnt Uplink    Downlnk   IPv4    IPv6 Prefix
+
+Table: Interfaces
+Name	State	MTU	WLAN	Src-Adress	Mask	Dst-Adress
+nucimesh0	UP	1472	No	10.99.0.1	255.255.255.0	10.99.0.255
+nucimesh1	UP	1472	No	10.99.4.1	255.255.255.0	10.99.4.255
+
+Table: Neighbors
+IP address	SYM	MPR	MPRS	Will.	(2-hop address)+
+10.99.4.2	NO	NO	NO	3
+10.99.0.2	YES	YES	YES	3	10.99.1.2
+
+Table: Smart Gateway IPv4
+ Originator      Prefix                          Uplink    Downlink  PathCost   IPv4 IPv4-NAT IPv6 Tunnel-Name     Destination     Cost
+
+Version: olsr.org - 2024.06.09~d72be9ad-git_0000000-hash_b46e8672794e89ee184fc10e4c168fbc
+

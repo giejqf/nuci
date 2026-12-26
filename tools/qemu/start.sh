@@ -4,6 +4,7 @@
 # Usage: start.sh [--version V] [--name N] [--fresh] [--image FILE]
 #   --image  boot this raw image instead of the stock base image (e.g. the
 #            Image Builder image from tools/imagebuilder/build.sh)
+# Env: NUCI_QEMU_MEM: guest memory in MiB (default 512)
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 
@@ -59,7 +60,7 @@ LAN_NIC="$LAN_NIC,hostfwd=tcp:127.0.0.1:$NUCI_UPNP_PORT-192.168.1.1:5000"
 WAN_NIC="user,model=virtio-net-pci"
 
 COMMON=(
-	-m 512 -display none
+	-m "${NUCI_QEMU_MEM:-512}" -display none
 	-drive "file=$OVERLAY,format=qcow2,if=virtio"
 	-nic "$LAN_NIC" -nic "$WAN_NIC"
 	-monitor "unix:$MON,server,nowait"

@@ -13,6 +13,7 @@ import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
+import { stopService } from '../lib/service';
 import { slow } from '../lib/timing';
 const endpoint = `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`;
 test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS verification', async ({
@@ -146,7 +147,7 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 		expect(Date.now() - start).toBeGreaterThanOrEqual(10000);
 	}
 	try {
-		expect(initial.running).toBe(false);
+		await stopService(rpc, 'nuci.crowdsec-bouncer');
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toContain(ns);
 		await ip('netns', 'add', ns);
@@ -177,15 +178,36 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 		]);
 		rule = true;
 		await login(page, 'services/crowdsec-firewall-bouncer');
-		await page.getByTestId('cs-field-enabled').selectOption('1');
+		// Switched off, a start would do nothing: the page says so instead.
+		await expect(page.getByTestId('cs-off')).toBeVisible();
+		await expect(page.getByTestId('cs-start')).toBeDisabled();
+		await page.getByTestId('cs-field-enabled').check();
+		// Values the start script would refuse are not staged.
+		for (const [field, bad] of [
+			['api_url', 'https://user:secret@198.51.100.1/'],
+			['update_frequency', '1ms'],
+			['priority', '301'],
+			['log_max_backups', '101'],
+		]) {
+			const input = page.getByTestId(`cs-field-${field}`);
+			const saved = await input.inputValue();
+			await input.fill(bad!);
+			await expect(input).toHaveAttribute('aria-invalid', 'true');
+			await input.fill(saved);
+			await expect(input).toHaveAttribute('aria-invalid', 'false');
+		}
 		await page.getByTestId('cs-field-api_url').fill(httpURL);
 		await page.getByTestId('cs-field-api_key').fill('nuci-test-api-key');
 		await page.getByTestId('cs-field-update_frequency').fill('1s');
-		await page.getByLabel('Filtered devices 1', { exact: true }).fill(dev);
+		await page.getByLabel('Network devices 1', { exact: true }).fill(dev);
 		await page.getByTestId('cs-field-api_url').focus();
 		expect(await rpc.uci.get('crowdsec', section, 'api_url')).toBe(before[section]?.api_url);
 		await apply();
-		await run('start');
+		await page.getByTestId('cs-start').click();
+		await expect(page.getByTestId('cs-running')).toHaveText('Running', {
+			timeout: slow(60000),
+		});
+		expect(JSON.stringify(await status())).not.toContain('nuci-test-api-key');
 		await expect
 			.poll(async () => (await status()).running, { timeout: slow(30000) })
 			.toBe(true);
@@ -212,25 +234,25 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 		expect(await ping('198.18.123.2')).toBe(0);
 		ban = true;
 		await expect.poll(kernel, { timeout: slow(30000) }).toContain('198.18.123.4');
-		await page.getByLabel('Filtered devices 1', { exact: true }).fill('lo');
+		await page.getByLabel('Network devices 1', { exact: true }).fill('lo');
 		await page.getByTestId('cs-field-api_url').focus();
 		await apply();
 		await expect.poll(kernel, { timeout: slow(30000) }).toContain('198.18.123.4');
 		expect(await ping('198.18.123.4')).toBe(0);
-		await page.getByLabel('Filtered devices 1', { exact: true }).fill(dev);
-		await page.getByTestId('cs-field-filter_input').selectOption('0');
+		await page.getByLabel('Network devices 1', { exact: true }).fill(dev);
+		await page.getByTestId('cs-field-filter_input').uncheck();
 		await apply();
 		await expect.poll(kernel, { timeout: slow(30000) }).toContain('crowdsec-chain-forward');
 		expect(await kernel()).not.toContain('crowdsec-chain-input');
 		expect(await ping('198.18.123.5')).toBe(0);
-		await page.getByTestId('cs-field-filter_input').selectOption('1');
+		await page.getByTestId('cs-field-filter_input').check();
 		await page.getByTestId('cs-field-api_url').fill(httpsURL);
-		await page.getByTestId('cs-field-nuci_tls_verify').selectOption('1');
+		await page.getByTestId('cs-field-nuci_tls_verify').check();
 		const prior = tlsReceived;
 		await apply();
 		await expect.poll(() => tlsErrors, { timeout: slow(30000) }).toBeGreaterThan(0);
 		expect(tlsReceived).toBe(prior);
-		await page.getByTestId('cs-field-nuci_tls_verify').selectOption('0');
+		await page.getByTestId('cs-field-nuci_tls_verify').uncheck();
 		await apply();
 		await expect.poll(() => tlsReceived, { timeout: slow(30000) }).toBeGreaterThan(prior);
 		await expect.poll(kernel, { timeout: slow(30000) }).toContain('198.18.123.6');
@@ -262,8 +284,9 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 						]);
 				}
 		}
-		if (namespace) await ip('netns', 'del', ns);
+		// Removing the namespace would take its end of the pair, and so the link, with it.
 		if (link) await ip('link', 'del', dev);
+		if (namespace) await ip('netns', 'del', ns);
 		await new Promise<void>((r) => http.close(() => r()));
 		await new Promise<void>((r) => https.close(() => r()));
 		rmSync(certDir, { recursive: true, force: true });

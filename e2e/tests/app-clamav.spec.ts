@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status, Report } from '../../apps/nuci-app-clamav/src/api';
 import type { Kind } from '../../apps/nuci-app-clamav/src/validate';
@@ -43,16 +42,20 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 	}
+	const TABS: Record<Kind, string> = {
+		clamav: 'Scanner',
+		freshclam: 'Signatures',
+		'clamav-milter': 'Mail filter',
+	};
 	async function edit(k: Kind, values: Record<string, string>) {
-		await page.getByTestId(`av-edit-${k}`).click();
+		await page.getByRole('tab', { name: TABS[k] }).click();
 		for (const [key, value] of Object.entries(values)) {
 			const field = page.getByTestId(`av-field-${key}`);
 			if (await field.evaluate((el) => el.tagName === 'SELECT'))
 				await field.selectOption(value);
+			else if (['yes', 'no'].includes(value)) await field.setChecked(value === 'yes');
 			else await field.fill(value);
 		}
-		await page.getByTestId('av-done').click();
-		await expect(page.getByTestId('av-editor')).toBeHidden();
 	}
 	async function scan(path: string) {
 		await rpc.client.call('nuci.clamav', 'scan', { path });
@@ -83,16 +86,10 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		]);
 		await exec('/bin/chown', ['nobody:nogroup', `${base}/db`]);
 		await login(page, 'services/clamav');
-		await expect(page.getByTestId('av-config')).toBeVisible();
-		await page.getByTestId('av-edit-clamav').click();
-		await page.getByTestId('av-field-MaxThreads').fill('25');
-		await page.getByTestId('av-cancel').click();
-		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
-		await page.getByTestId('av-edit-clamav').click();
+		// An invalid number is refused and never staged.
 		await page.getByTestId('av-field-MaxThreads').fill('0');
-		await page.getByTestId('av-done').click();
-		await expect(page.getByTestId('av-editor')).toBeVisible();
-		await page.getByTestId('av-cancel').click();
+		await expect(page.getByText('Enter a whole number from 1 to 256.')).toBeVisible();
+		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		await edit('clamav', {
 			DatabaseDirectory: `${base}/db`,
 			LocalSocket: '/var/run/clamav/nuci-e2e-clamd.sock',
@@ -104,8 +101,8 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		await edit('freshclam', {
 			DatabaseDirectory: `${base}/db`,
 			DatabaseOwner: 'nobody',
-			nuci_custom_only: 'yes',
 			DatabaseCustomURL: `file://${base}/source/nuci.ndb`,
+			nuci_custom_only: 'yes',
 			NotifyClamd: '/etc/clamav/clamd.conf',
 			ConnectTimeout: '5',
 			ReceiveTimeout: '5',
@@ -118,6 +115,7 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		});
 		for (const k of kinds) expect(await rpc.uci.getAll(k)).toEqual(before[k]);
 		await apply();
+		await page.getByRole('tab', { name: 'Scanner' }).click();
 		await page.getByTestId('av-clamav-start').click();
 		await expect
 			.poll(async () => (await status()).services.find((s) => s.id === 'clamav')?.running, {
@@ -126,6 +124,7 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 			.toBe(true);
 		await run('clamav', 'ping');
 		expect((await status()).job.log).toContain('PONG');
+		await page.getByRole('tab', { name: 'Scan files' }).click();
 		await page.getByTestId('av-scan-path').fill(`${base}/alpha.dat`);
 		await page.getByTestId('av-scan').click();
 		await expect.poll(async () => (await status()).scan_job.running).toBe(false);
@@ -133,12 +132,14 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		await expect(page.getByTestId('av-job-scan')).toContainText(
 			'NuCI.Integration.Test.UNOFFICIAL FOUND',
 		);
+		await expect(page.getByTestId('av-scan-result')).toContainText('Something was found.');
 		expect((await scan(`${base}/clean.txt`)).rc).toBe(0);
 		expect((await scan(`${base}/beta.dat`)).rc).toBe(0);
 		const bad = await rpc.client
 			.call('nuci.clamav', 'scan', { path: '/etc/shadow' })
 			.catch((e: unknown) => e);
 		expect(isRpcError(bad) && bad.code === 2).toBe(true);
+		await page.getByRole('tab', { name: 'Signatures' }).click();
 		await page.getByTestId('av-update').click();
 		await expect
 			.poll(async () => (await status()).update_job.running, { timeout: slow(60000) })
@@ -171,6 +172,7 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 				{ timeout: slow(30000) },
 			)
 			.toBe(true);
+		await page.getByRole('tab', { name: 'Signatures' }).click();
 		await expect(page.getByTestId('av-update')).toBeDisabled();
 		const busy = await rpc.client.call('nuci.clamav', 'update').catch((e: unknown) => e);
 		expect(isRpcError(busy) && busy.code === 2).toBe(true);
@@ -189,12 +191,10 @@ test('clamav: staged scanner/updater/mail settings, real detection and custom si
 		});
 		expect(milter.text).toContain('OnInfected  Reject');
 		expect(milter.text).toContain('nuci-e2e-milter.sock');
-		writeFileSync(
-			'/tmp/nuci-clamav-browser-live.json',
-			JSON.stringify(await status(), null, 2) + '\n',
-		);
+		await page.getByRole('tab', { name: 'Scanner' }).click();
 		await page.getByTestId('av-clamav-report-config').click();
 		await expect(page.getByTestId('av-report')).toContainText('MaxThreads  3');
+		await page.getByTestId('av-report-close').click();
 		await page.getByTestId('av-clamav-report-log').click();
 		await expect(page.getByTestId('av-report')).toBeVisible();
 		for (const k of kinds) {
@@ -222,8 +222,7 @@ appChecks({
 	id: 'clamav',
 	route: 'services/clamav',
 	username: 'e2eavview',
-	ready: 'av-config',
-	readonlyDialog: { open: 'av-edit-clamav', field: 'av-field-MaxThreads' },
+	ready: 'av-field-MaxThreads',
 	control: {
 		object: 'nuci.clamav',
 		method: 'service',

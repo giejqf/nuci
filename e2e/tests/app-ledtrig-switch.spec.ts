@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRpc } from '../../packages/rpc/src/index';
@@ -22,6 +22,13 @@ function ssh(script: string) {
 		},
 	);
 }
+/** A button in the row of one uci section. */
+const row = (page: Page, list: string, id: string, action: 'Edit' | 'Delete') =>
+	page
+		.getByTestId(list)
+		.locator(`[data-section="${id}"]`)
+		.getByRole('button', { name: new RegExp(`^${action}`) });
+
 test('switch LEDs: staged conversion, native mask bounds, preserved options and unsupported hardware', async ({
 	page,
 }) => {
@@ -39,26 +46,27 @@ test('switch LEDs: staged conversion, native mask bounds, preserved options and 
 		await expect(page.getByTestId('switchled-ready')).toBeVisible();
 		expect((await status()).leds.find((l) => l.name === 'nuci-rssi-led')?.triggers).toEqual([]);
 		await expect(page.getByTestId('switchled-apply')).toBeDisabled();
-		await page.getByTestId('switchled-edit-nuci_switch_fixture').click();
+		// The LED has another use: only taking it over offers its settings.
+		await expect(page.getByTestId('switchled-leds')).not.toContainText('nuci-rssi-led');
+		await page.getByTestId('switchled-use-nuci-rssi-led').click();
+		const edit = row(page, 'switchled-leds', 'nuci_switch_fixture', 'Edit');
+		const editor = page.getByTestId('switchled-leds-editor');
+		await edit.click();
 		await page.getByTestId('switchled-field-name').fill('Cancelled');
-		await page.getByTestId('switchled-cancel').click();
-		expect((await rpc.uci.getAll('system')).nuci_switch_fixture?.name).toBe(
-			'NuCI_Existing_LED',
-		);
-		await page.getByTestId('switchled-edit-nuci_switch_fixture').click();
+		await editor.getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByTestId('switchled-leds')).toContainText('NuCI_Existing_LED');
+		await edit.click();
 		await page.getByTestId('switchled-field-trigger').selectOption('switch1');
-		await page.getByTestId('switchled-field-port_mask').fill('4294967296');
-		await page.getByTestId('switchled-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Port mask' })).toBeVisible();
-		await page.getByTestId('switchled-field-port_mask').fill('0x80000001');
-		await expect(page.getByTestId('switchled-port-preview')).toContainText('0, 31');
-		await page.getByTestId('switchled-field-speed_mask').fill('256');
-		await page.getByTestId('switchled-done').click();
-		await expect(page.getByRole('alert').filter({ hasText: 'Speed mask' })).toBeVisible();
-		await page.getByTestId('switchled-field-speed_mask').fill('0xff');
-		await expect(page.getByTestId('switchled-speed-preview')).toContainText('f');
-		await page.getByTestId('switchled-done').click();
-		await expect(page.getByTestId('switchled-editor')).toBeHidden();
+		await page.getByTestId('switchled-leds-done').click();
+		await expect(editor.getByRole('alert')).toHaveText('Choose at least one port.');
+		const ports = page.getByTestId('switchled-field-ports');
+		for (const port of ['0', '31']) await ports.getByLabel(port, { exact: true }).check();
+		const speeds = page.getByTestId('switchled-field-speeds');
+		for (const speed of ['10 Mbit/s', 'Unknown'])
+			await speeds.getByLabel(speed, { exact: true }).uncheck();
+		await page.getByTestId('switchled-leds-done').click();
+		await expect(editor).toBeHidden();
+		await expect(page.getByTestId('switchled-leds')).toContainText('0, 31');
 		expect((await rpc.uci.getAll('system')).nuci_switch_fixture?.trigger).toBe('none');
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
@@ -67,7 +75,7 @@ test('switch LEDs: staged conversion, native mask bounds, preserved options and 
 		expect(saved).toMatchObject({
 			trigger: 'switch1',
 			port_mask: '0x80000001',
-			speed_mask: '0xff',
+			speed_mask: '0xc',
 			default: '0',
 			nuci_preserved: 'yes',
 		});
@@ -82,7 +90,7 @@ test('switch LEDs: staged conversion, native mask bounds, preserved options and 
 		).toBe(false);
 		expect(ssh('cat /sys/class/leds/nuci-rssi-led/brightness\n').trim()).toBe('77');
 		expect(ssh('cat /sys/class/leds/nuci-rssi-led/trigger\n')).toContain('[none]');
-		await page.getByTestId('switchled-remove-nuci_switch_fixture').click();
+		await row(page, 'switchled-leds', 'nuci_switch_fixture', 'Delete').click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		expect((await rpc.uci.getAll('system')).nuci_switch_fixture).toBeUndefined();
@@ -99,7 +107,7 @@ appChecks({
 	route: 'system/switch-leds',
 	username: 'nucivswitch',
 	ready: 'switchled-ready',
-	readonlyControls: ['switchled-add', 'switchled-apply'],
+	readonlyControls: ['switchled-leds-add', 'switchled-apply', 'switchled-use-nuci-rssi-led'],
 	control: { object: 'nuci.switch-leds', method: 'apply', args: {} },
 	config: { name: 'system', section: 'nuci_switch_missing', option: 'trigger', value: 'denied' },
 });

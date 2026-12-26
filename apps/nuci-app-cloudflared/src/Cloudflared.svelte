@@ -1,107 +1,149 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Services → Cloudflared: the Cloudflare Tunnel client (uci cloudflared) and its service. -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
-		getNuciContext,
-		Section,
-		TextField,
-		Select,
-		Toggle,
+		Alert,
 		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
 		poll,
+		Section,
+		Select,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
 	import { cloudflaredApi, type Action, type Status } from './api';
-	import { fields, choices, validate } from './validate';
+	import { choices, defaults, fields, validate, type Field } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(cloudflaredApi(host));
-	const canRun = $derived(host.hasAccess('nuci-app-cloudflared', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		loadError = $state(''),
-		busy = $state(false);
-	const working = $derived(busy || uci.busy || !!st?.job.running);
+	const uci = getNuciContext().uci;
+	const api = $derived(cloudflaredApi(host));
+	const ready = $derived(
+		uci.isLoaded('cloudflared') && !!uci.getSection('cloudflared', 'config'),
+	);
+
+	let status = $state<Status | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let loadError = $state('');
+
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
 			error = '';
 		} catch (e) {
-			error = String(e);
+			error = message(e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('cloudflared').catch((e: unknown) => (loadError = String(e)));
+		host.uci.load('cloudflared').catch((e: unknown) => (loadError = message(e)));
 		return poll(refresh, 3000);
 	});
-	async function run(a: Action) {
+
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
-			await api.service(a);
+			await api.service(action as Action);
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
+
+	function choice(kind: string, value: string): string {
+		if (value === '') return t('cloudflared.default');
+		if (value === 'auto') return t('cloudflared.automatic');
+		if (kind === 'version') return `IPv${value}`;
+		return { quic: 'QUIC', http2: 'HTTP/2', us: t('cloudflared.region_us') }[value] ?? value;
+	}
 </script>
 
-<Section title={t('cloudflared.nav')} description={t('cloudflared.help')}>
-	{#if error || loadError}<p role="alert" class="text-error">{error || loadError}</p>{/if}
-	{#if !host.uci.canWrite('cloudflared')}<p>{t('cloudflared.read_only')}</p>{/if}
-	{#if st}
-		<div class="flex flex-wrap gap-2">
-			<span class="badge" data-testid="cf-running"
-				>{t(st.running ? 'cloudflared.running' : 'cloudflared.stopped')}</span
-			><span class="badge" data-testid="cf-boot"
-				>{t(st.boot ? 'cloudflared.boot_on' : 'cloudflared.boot_off')}</span
-			>
-		</div>
-		{#if !st.config_valid}<p role="status">{t('cloudflared.invalid_config')}</p>{/if}
-		<div class="flex flex-wrap gap-2">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as a (a)}<button
-					type="button"
-					class="btn btn-sm"
-					data-testid="cf-{a}"
-					disabled={!canRun || working}
-					onclick={() => run(a as Action)}>{t(`cloudflared.${a}`)}</button
-				>{/each}
-		</div>
-		{#if st.job.rc}<p role="alert">{t('cloudflared.failed', { code: st.job.rc })}</p>{/if}
-	{:else if !error}<span
-			role="status"
-			aria-label={t('cloudflared.loading')}
-			class="loading loading-spinner"
-		></span>{/if}
+{#if !host.uci.canWrite('cloudflared')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error || loadError}<Alert kind="error">{error || loadError}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('cloudflared.help')}>
+	{#if status}
+		<ServiceControls
+			testid="cf"
+			running={status.running}
+			enabled={status.boot}
+			canControl={host.hasAccess('nuci-app-cloudflared', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			blocked={!status.config_valid || !status.enabled}
+			rc={status.job.rc}
+			onaction={run}
+		/>
+		{#if !status.config_valid}
+			<Alert kind="warning" testid="cf-invalid">{t('cloudflared.invalid_config')}</Alert>
+		{:else if !status.enabled}
+			<Alert testid="cf-off">{t('cloudflared.not_enabled')}</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
+	{/if}
 </Section>
-{#if uci.isLoaded('cloudflared') && uci.getSection('cloudflared', 'config')}
-	<Section title={t('cloudflared.settings')} description={t('cloudflared.log_help')}>
-		{#each fields as f (f.key)}
-			{#if f.kind === 'bool'}<Toggle
-					label={t(`cloudflared.field_${f.key}`)}
-					uci={`cloudflared.config.${f.key}`}
-				/>
-			{:else if f.kind === 'interfaces'}
-				<DynamicList
-					label={t(`cloudflared.field_${f.key}`)}
-					uci={`cloudflared.config.${f.key}`}
-					validate={(v) => validate('interfaces', v)}
-					testid="cf-interfaces"
-				/>
-			{:else if choices[f.kind]}<Select
-					label={t(`cloudflared.field_${f.key}`)}
-					uci={`cloudflared.config.${f.key}`}
-					options={choices[f.kind]!.map((value) => ({ value, label: value || '—' }))}
-				/>
-			{:else}<TextField
-					label={t(`cloudflared.field_${f.key}`)}
-					uci={`cloudflared.config.${f.key}`}
-					type={f.kind === 'secret' ? 'password' : 'text'}
-					autocomplete={f.kind === 'secret' ? 'new-password' : undefined}
-					validate={(v) => validate(f.kind, v)}
-					testid={`cf-${f.key}`}
-				/>{/if}
-		{/each}
-	</Section>{/if}
+
+{#if ready}
+	{#each ['tunnel', 'connection', 'diagnostics'] as group (group)}
+		<Section
+			title={t(`cloudflared.group_${group}`)}
+			description={t(`cloudflared.group_${group}_help`)}
+		>
+			<Fields>
+				{#each fields.filter((f) => f.group === group) as f (f.key)}{@render field(
+						f,
+					)}{/each}
+			</Fields>
+		</Section>
+	{/each}
+{/if}
+
+{#snippet field(f: Field)}
+	{@const label = t(`cloudflared.field_${f.key}`)}
+	{@const at = `cloudflared.config.${f.key}`}
+	{@const description = f.help ? t(`cloudflared.help_${f.key}`) : undefined}
+	{#if f.kind === 'bool'}
+		<Toggle {label} {description} uci={at} testid="cf-{f.key}" />
+	{:else if f.kind === 'interfaces'}
+		<DynamicList
+			{label}
+			{description}
+			uci={at}
+			placeholder="wan"
+			validate={(v) => validate(f, v)}
+			testid="cf-{f.key}"
+		/>
+	{:else if choices[f.kind]}
+		<Select
+			{label}
+			{description}
+			uci={at}
+			options={choices[f.kind]!.map((value) => ({ value, label: choice(f.kind, value) }))}
+			default={defaults[f.kind]}
+			testid="cf-{f.key}"
+		/>
+	{:else}
+		<TextField
+			{label}
+			{description}
+			uci={at}
+			type={f.kind === 'secret' ? 'password' : 'text'}
+			autocomplete={f.kind === 'secret' ? 'new-password' : undefined}
+			placeholder={f.placeholder}
+			validate={(v) => validate(f, v)}
+			testid="cf-{f.key}"
+		/>
+	{/if}
+{/snippet}

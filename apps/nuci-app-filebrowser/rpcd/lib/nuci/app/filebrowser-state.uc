@@ -4,8 +4,8 @@ import {lstat,stat,mkdir,mkdtemp,open,readfile,rename,unlink,rmdir,opendir} from
 import {context} from 'nuci.util';
 import {ROOT,version,identity} from 'nuci.app.filebrowser-paths';
 function owner(c,s){return s?.uid==(c.root?lstat(c.root)?.uid:0);}
-function sid_ok(v){return type(v)=='string'&&match(v,/^[a-f0-9]{32}$/)!=null&&v!='00000000000000000000000000000000';}
-function token(v){return type(v)=='string'&&match(v,/^transfer-[A-Za-z0-9]{6}$/)!=null;}
+function sid_ok(v){return type(v)=='string'&&length(v)==32&&match(v,/^[a-f0-9]+$/s)!=null&&v!='00000000000000000000000000000000';}
+function token(v){return type(v)=='string'&&match(v,/^transfer-[A-Za-z0-9]{6}$/s)!=null;}
 function base(ctx){let c=context(ctx),s=lstat(c.root+ROOT);return s?s.type=='directory'&&owner(c,s)&&!s.perm.group_write&&!s.perm.other_write:!!mkdir(c.root+ROOT,448);}
 function write(path,data){let f=open(path,'we',384);if(!f)return false;let n=f.write(data);f.close();return n==length(data);}
 function json_file(path){let s=lstat(path);if(s?.type!='file'||s.size>65536)return null;try{return json(readfile(path));}catch(e){return null;}}

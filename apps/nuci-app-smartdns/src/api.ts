@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type SmartdnsAction =
-	'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable' | 'updatefiles';
+export type SmartdnsAction = ServiceAction | 'updatefiles';
 
-export type SmartdnsFileName = 'custom' | 'address' | 'blacklist' | 'forwarding' | 'block';
+export const FILES = ['custom', 'address', 'blacklist', 'forwarding', 'block'] as const;
+export type SmartdnsFileName = (typeof FILES)[number];
 
 export interface SmartdnsJob {
-	name?: string;
-	running?: boolean;
+	name: string;
+	running: boolean;
 	rc?: number | null;
 }
 
@@ -17,6 +18,7 @@ export interface SmartdnsStatus {
 	enabled: boolean;
 	running: boolean;
 	pid: number | null;
+	/** null when dnsmasq is not meant to forward to SmartDNS. */
 	dnsmasq_forwarded: boolean | null;
 	job: SmartdnsJob;
 }
@@ -26,6 +28,7 @@ export interface SmartdnsFile {
 	path: string;
 	content: string;
 	size: number;
+	/** Only the first part of the file: it must not be written back. */
 	truncated: boolean;
 }
 

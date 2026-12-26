@@ -1,9 +1,9 @@
 {
 	"object": "nuci.ddns",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"providers": {},
@@ -24,317 +24,591 @@
 					{
 						"name": "3322.org",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "afraid.org-basicauth",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "afraid.org-keyauth",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "afraid.org-v2-basic",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "afraid.org-v2-token",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "all-inkl.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
+					},
+					{
+						"name": "alviy.com",
+						"ipv4": true,
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "apertodns.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "apertodns.com-token",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "changeip.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "core-networks.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "ddo.jp",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "desec.io",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dhis.org",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dnsever.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dnsexit.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dnshome.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dnsmadeeasy.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dnsomatic.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "do.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dondominio.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "duckdns.org",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "duiadns.net",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dy.fi",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dyn.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dyndns.it",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dyndns.org",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dynu.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "dynv6.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "easydns.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "eurodns.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "goip.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "he.net",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "hosting.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "infomaniak.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "inwx.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
+					},
+					{
+						"name": "ionos.com",
+						"ipv4": true,
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "ipnodns.ru",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "ipv64.net",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "joker.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "loopia.se",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "moniker.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "mydns.jp",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "myonlineportal.net",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "mythic-beasts.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "mythic-beasts.com (API v2)",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "namecheap.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
+					},
+					{
+						"name": "netcup.com-v2",
+						"ipv4": true,
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "njal.la",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "no-ip.pl",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
+					},
+					{
+						"name": "nomadns.net",
+						"ipv4": true,
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "now-dns.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "nsupdate.info",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "opendns.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "oray.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "ovh.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "regfish.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "schokokeks.org",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "selfhost.de",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "simply.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "sitelutions.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "spdyn.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "strato.com",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "udmedia.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "variomedia.de",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "ydns.io",
 						"ipv4": true,
-						"ipv6": true
+						"ipv6": true,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					},
 					{
 						"name": "zoneedit.com",
 						"ipv4": true,
-						"ipv6": false
+						"ipv6": false,
+						"needs": [
+							"USERNAME",
+							"PASSWORD"
+						]
 					}
 				]
 			}
@@ -346,12 +620,18 @@
 			"result": {
 				"services": {
 					"myddns_ipv4": {
+						"running": true,
+						"registered_ip": "127.0.0.1",
+						"last_update": 1798176280,
+						"next_check": 1798176880
+					},
+					"myddns_ipv6": {
 						"running": false,
 						"registered_ip": null,
 						"last_update": null,
 						"next_check": null
 					},
-					"myddns_ipv6": {
+					"long": {
 						"running": false,
 						"registered_ip": null,
 						"last_update": null,

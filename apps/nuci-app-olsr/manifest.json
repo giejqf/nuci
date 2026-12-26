@@ -8,5 +8,6 @@
 		"group": "network",
 		"order": 141
 	},
-	"acls": ["nuci-app-olsr"]
+	"acls": ["nuci-app-olsr"],
+	"connectivityConfigs": ["olsrd", "olsrd6"]
 }

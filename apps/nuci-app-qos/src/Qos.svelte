@@ -1,61 +1,102 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → QoS: bandwidth per interface and rules that assign traffic to classes (uci qos). -->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, poll, Section, Select, TextField, toasts, Toggle } from '@nuci/ui';
+	import {
+		Alert,
+		Badge,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+		type ServiceAction,
+	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { qosApi, type Action, type Status } from './api';
-	import { hostIpOk, ifaceNameOk, portsListOk, positiveIntOk, protoOk, uintOk } from './validate';
+	import { qosApi, type Status } from './api';
+	import { comment, connbytes, portsFor, speed } from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(qosApi(host));
-	const writable = $derived(host.uci.canWrite('qos'));
-	const canRun = $derived(host.hasAccess('nuci-app-qos', 'write'));
 
-	let st = $state<Status | null>(null);
+	let status = $state<Status | null>(null);
 	let error = $state('');
-	let loadError = $state('');
 	let busy = $state(false);
 
-	let newIface = $state('');
-	let newIfaceErr = $state('');
+	const names = (values: string[]) => values.map((v) => ({ value: v, label: v }));
+	const text = (section: string, option: string) => String(uci.get('qos', section, option) ?? '');
+	const isOn = (section: string) =>
+		!['0', 'no', 'off', 'false'].includes(text(section, 'enabled'));
 
-	let rTarget = $state('Priority');
-	let rSrc = $state('');
-	let rDst = $state('');
-	let rProto = $state('');
-	let rPorts = $state('');
-	let rBytes = $state('');
-	let rComment = $state('');
-	let ruleErr = $state('');
+	/** Interfaces the kernel shapes now, by device ("eth1", "ifb0"). */
+	const devices = $derived([
+		...new Set(
+			(status?.active_qdiscs ?? []).flatMap((line) => /\bdev (\S+)/.exec(line)?.[1] ?? []),
+		),
+	]);
+	const idle = $derived(
+		uci.isLoaded('qos') && !uci.sections('qos', 'interface').some((s) => isOn(s['.name'])),
+	);
+	const groups = $derived(
+		names([
+			...new Set(['Default', ...uci.sections('qos', 'classgroup').map((s) => s['.name'])]),
+		]),
+	);
+	const classes = $derived(
+		names([
+			...new Set([
+				'Priority',
+				'Express',
+				'Normal',
+				'Bulk',
+				...uci
+					.sections('qos', 'class')
+					.map((s) => s['.name'])
+					.filter((name) => !name.endsWith('_down')),
+			]),
+		]),
+	);
 
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const loaded = $derived(uci.isLoaded('qos'));
-	const ifaces = $derived(uci.sections('qos', 'interface'));
-	const rules = $derived(uci.sections('qos', 'classify'));
-	const classgroups = $derived.by(() => {
-		const list: string[] = ['Default'];
-		for (const cg of uci.sections('qos', 'classgroup')) {
-			const n = cg['.name'];
-			if (n && !list.includes(n)) list.push(n);
-		}
-		return list.map((v) => ({ value: v, label: v }));
-	});
-	const targetClasses = $derived.by(() => {
-		const list: string[] = ['Priority', 'Express', 'Normal', 'Bulk'];
-		for (const c of uci.sections('qos', 'class')) {
-			const n = c['.name'];
-			if (n && !n.endsWith('_down') && !list.includes(n)) list.push(n);
-		}
-		return list;
-	});
+	/** Hosts the DHCP server knows. */
+	const hosts = $derived(
+		(status?.hosts ?? []).map((h) => ({
+			value: h.ip,
+			label: h.hostname ? `${h.hostname} (${h.ip})` : h.ip,
+		})),
+	);
 
-	const speedValidator = (v: string) => (positiveIntOk(v, true) ? null : t('qos.err_speed'));
+	/** What a rule matches, e.g. "UDP · 192.168.1.50 → any · 51820". */
+	function match(id: string): string {
+		const src = text(id, 'srchost');
+		const dst = text(id, 'dsthost');
+		const port = ['ports', 'srcports', 'dstports', 'portrange']
+			.map((option) => text(id, option))
+			.find((v) => v !== '');
+		const bytes = text(id, 'connbytes');
+		return (
+			[
+				text(id, 'proto').toUpperCase(),
+				src || dst ? `${src || t('qos.any')} → ${dst || t('qos.any')}` : '',
+				port ? t('qos.match_ports', { ports: port.replaceAll(',', ', ') }) : '',
+				bytes ? t('qos.match_bytes', { range: bytes }) : '',
+			]
+				.filter((part) => part !== '')
+				.join(' · ') || t('qos.any')
+		);
+	}
 
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
 			error = '';
 		} catch (e) {
 			error = String((e as Error).message ?? e);
@@ -63,13 +104,11 @@
 	}
 
 	onMount(() => {
-		void host.uci.load('qos').catch((e: unknown) => {
-			loadError = String((e as Error).message ?? e);
-		});
+		host.uci.load('qos').catch((e) => (error = String((e as Error).message ?? e)));
 		return poll(refresh, 4000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
@@ -80,335 +119,201 @@
 			busy = false;
 		}
 	}
-
-	function addInterface() {
-		const name = newIface.trim();
-		if (!ifaceNameOk(name)) {
-			newIfaceErr = t('qos.err_iface');
-			return;
-		}
-		newIfaceErr = '';
-		uci.add('qos', 'interface', name, {
-			classgroup: 'Default',
-			enabled: '1',
-			download: '1024',
-			upload: '128',
-		});
-		newIface = '';
-	}
-
-	function addRule() {
-		const srchost = rSrc.trim();
-		const dsthost = rDst.trim();
-		const proto = rProto.trim();
-		const ports = rPorts.trim();
-		const connbytes = rBytes.trim();
-		const comment = rComment.trim();
-		if (!hostIpOk(srchost) || !hostIpOk(dsthost)) {
-			ruleErr = t('qos.err_host');
-			return;
-		}
-		if (!protoOk(proto)) {
-			ruleErr = t('qos.err_proto');
-			return;
-		}
-		if (!portsListOk(ports)) {
-			ruleErr = t('qos.err_ports');
-			return;
-		}
-		if (!uintOk(connbytes, true)) {
-			ruleErr = t('qos.err_bytes');
-			return;
-		}
-		ruleErr = '';
-		const values: Record<string, string> = { target: rTarget };
-		if (srchost) values.srchost = srchost;
-		if (dsthost) values.dsthost = dsthost;
-		if (proto) values.proto = proto;
-		if (ports) values.ports = ports;
-		if (connbytes) values.connbytes = connbytes;
-		if (comment) values.comment = comment;
-		uci.add('qos', 'classify', undefined, values);
-		rSrc = '';
-		rDst = '';
-		rProto = '';
-		rPorts = '';
-		rBytes = '';
-		rComment = '';
-	}
 </script>
 
-<Section title={t('qos.nav')} description={t('qos.help')}>
-	{#if loadError}<p role="alert" class="text-error">{loadError}</p>{/if}
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p class="mb-2 text-sm">{t('qos.read_only')}</p>{/if}
-	{#if st && !st.installed}
-		<p role="alert" class="text-warning">{t('qos.not_installed')}</p>
-	{/if}
-	{#if st}
-		<div class="flex flex-wrap items-center gap-2" data-testid="qos-ready">
-			<span
-				class="badge {st.active_qdiscs.length > 0 ? 'badge-success' : 'badge-ghost'}"
-				data-testid="qos-active"
-				>{st.active_qdiscs.length > 0
-					? t('qos.active', { count: st.active_qdiscs.length })
-					: t('qos.inactive')}</span
-			>
-			<span class="badge badge-ghost" data-testid="qos-boot"
-				>{st.enabled ? t('qos.boot_on') : t('qos.boot_off')}</span
-			>
-		</div>
-		{#if canRun}
-			<div class="mt-3 flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'reload', 'enable', 'disable'] as action (action)}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(action as Action)}
-						data-testid="qos-{action}">{t(`qos.${action}`)}</button
-					>
-				{/each}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={refresh}
-					data-testid="qos-refresh">{t('qos.refresh')}</button
-				>
-			</div>
-		{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}
-			<p role="alert" class="text-error mt-2 text-sm">
-				{t('qos.job_failed', { code: st.job.rc })}
-			</p>
-		{/if}
+{#if !host.uci.canWrite('qos')}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('qos.help')} testid="qos-ready">
+	{#if status}
+		<ServiceControls
+			testid="qos"
+			running={devices.length > 0}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-qos', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#each devices as device (device)}<Badge mono>{device}</Badge>{/each}
+			{/snippet}
+		</ServiceControls>
+		{#if idle}<Alert>{t('qos.idle')}</Alert>{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-{#if loaded}
-	<Section title={t('qos.ifaces_title')}>
-		{#if ifaces.length === 0}
-			<p class="text-sm">{t('qos.ifaces_empty')}</p>
-		{:else}
-			<div class="space-y-4" data-testid="qos-ifaces">
-				{#each ifaces as sec (sec['.name'])}
-					<div class="border-base-300 rounded-box border p-3">
-						<div class="mb-2 flex items-center justify-between">
-							<h3 class="font-mono font-semibold">{sec['.name']}</h3>
-							{#if writable}
-								<button
-									type="button"
-									class="btn btn-xs btn-error btn-outline"
-									onclick={() => uci.remove('qos', sec['.name'])}
-									>{t('qos.remove')}</button
-								>
-							{/if}
-						</div>
-						<div class="grid gap-3 md:grid-cols-3">
-							<Toggle
-								uci="qos.{sec['.name']}.enabled"
-								label={t('qos.enabled')}
-								default={false}
-								testid="qos-iface-{sec['.name']}-enabled"
-							/>
-							<Toggle
-								uci="qos.{sec['.name']}.overhead"
-								label={t('qos.overhead')}
-								default={false}
-							/>
-							<Toggle
-								uci="qos.{sec['.name']}.halfduplex"
-								label={t('qos.halfduplex')}
-								default={false}
-							/>
-							<Select
-								uci="qos.{sec['.name']}.classgroup"
-								label={t('qos.classgroup')}
-								options={classgroups}
-							/>
-							<TextField
-								uci="qos.{sec['.name']}.download"
-								label={t('qos.download')}
-								placeholder="1024"
-								validate={speedValidator}
-								testid="qos-iface-{sec['.name']}-down"
-							/>
-							<TextField
-								uci="qos.{sec['.name']}.upload"
-								label={t('qos.upload')}
-								placeholder="128"
-								validate={speedValidator}
-								testid="qos-iface-{sec['.name']}-up"
-							/>
-						</div>
-					</div>
-				{/each}
-			</div>
-		{/if}
-		{#if writable}
-			<div class="mt-3 flex flex-wrap items-end gap-2">
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-new-iface">{t('qos.iface')}</label>
-					<input
-						id="qos-new-iface"
-						list="qos-networks"
-						class="input input-bordered input-sm font-mono"
-						bind:value={newIface}
-						placeholder="wan"
-						data-testid="qos-iface-input"
-					/>
-					<datalist id="qos-networks">
-						{#each st?.networks ?? [] as net (net)}
-							<option value={net}></option>
-						{/each}
-					</datalist>
-				</div>
-				<button
-					type="button"
-					class="btn btn-sm btn-primary"
-					onclick={addInterface}
-					data-testid="qos-iface-add">{t('qos.iface_add')}</button
-				>
-			</div>
-			{#if newIfaceErr}<p role="alert" class="text-error mt-1 text-sm">{newIfaceErr}</p>{/if}
-		{/if}
+{#if uci.isLoaded('qos')}
+	<Section title={t('qos.ifaces_title')} description={t('qos.ifaces_help')}>
+		<SectionList
+			config="qos"
+			type="interface"
+			testid="qos-ifaces"
+			columns={[
+				{
+					option: 'enabled',
+					key: 'name',
+					label: t('qos.iface'),
+					format: (_, id) => id,
+				},
+				{
+					option: 'enabled',
+					label: t('qos.state'),
+					format: (_, id) => t(isOn(id) ? 'qos.on' : 'qos.off'),
+				},
+				{
+					option: 'download',
+					label: t('qos.download'),
+					format: (v) => (v ? String(v) : t('qos.unlimited')),
+				},
+				{ option: 'upload', label: t('qos.upload'), format: (v) => String(v ?? 128) },
+			]}
+			named={{
+				label: t('qos.iface'),
+				options: names(status?.networks ?? []),
+			}}
+			defaults={{ enabled: '1', classgroup: 'Default' }}
+			addLabel={t('qos.iface_add')}
+			editTitle={t('qos.iface')}
+			empty={t('qos.ifaces_empty')}
+			editor={iface}
+		/>
 	</Section>
 
-	<Section title={t('qos.rules_title')}>
-		{#if rules.length === 0}
-			<p class="text-sm">{t('qos.rules_empty')}</p>
-		{:else}
-			<div class="overflow-x-auto">
-				<table class="table table-sm" data-testid="qos-rules-table">
-					<thead>
-						<tr>
-							<th>{t('qos.target')}</th>
-							<th>{t('qos.srchost')}</th>
-							<th>{t('qos.dsthost')}</th>
-							<th>{t('qos.proto')}</th>
-							<th>{t('qos.ports')}</th>
-							<th>{t('qos.connbytes')}</th>
-							<th>{t('qos.comment')}</th>
-							{#if writable}<th class="w-24">{t('qos.actions')}</th>{/if}
-						</tr>
-					</thead>
-					<tbody>
-						{#each rules as sec (sec['.name'])}
-							<tr>
-								<td class="font-semibold">{sec.target ?? ''}</td>
-								<td class="font-mono text-xs">{sec.srchost || t('qos.all')}</td>
-								<td class="font-mono text-xs">{sec.dsthost || t('qos.all')}</td>
-								<td class="font-mono text-xs">{sec.proto || t('qos.all')}</td>
-								<td class="font-mono text-xs">{sec.ports || t('qos.all')}</td>
-								<td class="font-mono text-xs">{sec.connbytes || '—'}</td>
-								<td>{sec.comment ?? ''}</td>
-								{#if writable}
-									<td>
-										<button
-											type="button"
-											class="btn btn-xs btn-error btn-outline"
-											onclick={() => uci.remove('qos', sec['.name'])}
-											>{t('qos.remove')}</button
-										>
-									</td>
-								{/if}
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-		{#if writable}
-			<div class="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-4">
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-target">{t('qos.target')}</label>
-					<select
-						id="qos-r-target"
-						class="select select-bordered select-sm"
-						bind:value={rTarget}
-						data-testid="qos-rule-target"
-					>
-						{#each targetClasses as cls (cls)}
-							<option value={cls}>{cls}</option>
-						{/each}
-					</select>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-src">{t('qos.srchost')}</label>
-					<input
-						id="qos-r-src"
-						list="qos-hosts"
-						class="input input-bordered input-sm font-mono"
-						bind:value={rSrc}
-						placeholder={t('qos.all')}
-						data-testid="qos-rule-src"
-					/>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-dst">{t('qos.dsthost')}</label>
-					<input
-						id="qos-r-dst"
-						list="qos-hosts"
-						class="input input-bordered input-sm font-mono"
-						bind:value={rDst}
-						placeholder={t('qos.all')}
-					/>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-proto">{t('qos.proto')}</label>
-					<input
-						id="qos-r-proto"
-						class="input input-bordered input-sm font-mono"
-						bind:value={rProto}
-						placeholder="tcp"
-						data-testid="qos-rule-proto"
-					/>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-ports">{t('qos.ports')}</label>
-					<input
-						id="qos-r-ports"
-						class="input input-bordered input-sm font-mono"
-						bind:value={rPorts}
-						placeholder="22,53"
-						data-testid="qos-rule-ports"
-					/>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-bytes">{t('qos.connbytes')}</label
-					>
-					<input
-						id="qos-r-bytes"
-						class="input input-bordered input-sm font-mono"
-						bind:value={rBytes}
-					/>
-				</div>
-				<div class="flex flex-col gap-1">
-					<label class="text-sm font-medium" for="qos-r-comment">{t('qos.comment')}</label
-					>
-					<input
-						id="qos-r-comment"
-						class="input input-bordered input-sm"
-						bind:value={rComment}
-						data-testid="qos-rule-comment"
-					/>
-				</div>
-				<div class="flex items-end">
-					<button
-						type="button"
-						class="btn btn-sm btn-primary"
-						onclick={addRule}
-						data-testid="qos-rule-add">{t('qos.rule_add')}</button
-					>
-				</div>
-			</div>
-			<datalist id="qos-hosts">
-				{#each st?.hosts ?? [] as h (h.ip)}
-					<option value={h.ip}>{h.ip}{h.hostname ? ` (${h.hostname})` : ''}</option>
-				{/each}
-			</datalist>
-			{#if ruleErr}<p role="alert" class="text-error mt-1 text-sm">{ruleErr}</p>{/if}
-		{/if}
+	<Section title={t('qos.rules_title')} description={t('qos.rules_help')}>
+		<SectionList
+			config="qos"
+			type="classify"
+			testid="qos-rules"
+			movable
+			columns={[
+				{ option: 'target', label: t('qos.target') },
+				{
+					option: 'srchost',
+					label: t('qos.match'),
+					format: (_, id) => match(id),
+				},
+				{ option: 'comment', label: t('qos.comment') },
+			]}
+			defaults={{ target: 'Normal' }}
+			addLabel={t('qos.rule_add')}
+			editTitle={t('qos.rule')}
+			empty={t('qos.rules_empty')}
+			editor={rule}
+		/>
 	</Section>
 {/if}
+
+{#snippet iface(id: string)}
+	{@const at = `qos.${id}`}
+	<Fields>
+		<Toggle
+			label={t('qos.enabled')}
+			uci="{at}.enabled"
+			default={true}
+			testid="qos-iface-enabled"
+		/>
+		<Select
+			label={t('qos.classgroup')}
+			uci="{at}.classgroup"
+			options={groups}
+			placeholder="Default"
+		/>
+		<TextField
+			label={t('qos.download')}
+			description={t('qos.speed_help')}
+			uci="{at}.download"
+			validate={speed}
+			testid="qos-iface-down"
+		/>
+		<TextField
+			label={t('qos.upload')}
+			description={t('qos.speed_help')}
+			uci="{at}.upload"
+			placeholder="128"
+			validate={speed}
+			testid="qos-iface-up"
+		/>
+		<Toggle
+			label={t('qos.overhead')}
+			description={t('qos.overhead_help')}
+			uci="{at}.overhead"
+		/>
+		<!-- The generator treats any value as set, also 0: off removes the option. -->
+		<Toggle
+			label={t('qos.halfduplex')}
+			description={t('qos.halfduplex_help')}
+			uci="{at}.halfduplex"
+			off=""
+			testid="qos-iface-halfduplex"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet rule(id: string)}
+	{@const at = `qos.${id}`}
+	<Fields>
+		<Select
+			label={t('qos.target')}
+			description={t('qos.target_help')}
+			uci="{at}.target"
+			options={classes}
+			validate={validators.required}
+			testid="qos-rule-target"
+		/>
+		<Select
+			label={t('qos.proto')}
+			uci="{at}.proto"
+			options={[
+				{ value: '', label: t('qos.any') },
+				{ value: 'tcp', label: 'TCP' },
+				{ value: 'udp', label: 'UDP' },
+				{ value: 'icmp', label: 'ICMP' },
+				{ value: 'esp', label: 'ESP' },
+				{ value: 'gre', label: 'GRE' },
+			]}
+			testid="qos-rule-proto"
+		/>
+		<TextField
+			label={t('qos.srchost')}
+			uci="{at}.srchost"
+			placeholder="192.168.1.50"
+			suggestions={hosts}
+			validate={validators.ipOrCidr}
+			testid="qos-rule-src"
+		/>
+		<TextField
+			label={t('qos.dsthost')}
+			uci="{at}.dsthost"
+			placeholder="203.0.113.0/24"
+			suggestions={hosts}
+			validate={validators.ipOrCidr}
+			testid="qos-rule-dst"
+		/>
+		<TextField
+			label={t('qos.ports')}
+			description={t('qos.ports_help')}
+			uci="{at}.ports"
+			placeholder="22,53,5000-6000"
+			validate={portsFor(text(id, 'proto'))}
+			testid="qos-rule-ports"
+		/>
+		<TextField
+			label={t('qos.connbytes')}
+			description={t('qos.connbytes_help')}
+			uci="{at}.connbytes"
+			placeholder="0-1000000"
+			validate={connbytes}
+			testid="qos-rule-bytes"
+		/>
+		<TextField
+			label={t('qos.comment')}
+			uci="{at}.comment"
+			validate={comment}
+			testid="qos-rule-comment"
+		/>
+	</Fields>
+{/snippet}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface SoftEtherNic {
 	name: string;
@@ -8,24 +9,24 @@ export interface SoftEtherNic {
 	version: string;
 }
 
-export interface SoftEtherDetail {
-	key: string;
-	value: string;
-}
-
 export interface SoftEtherAccount {
 	name: string;
 	status: string;
 	server: string;
 	hub: string;
 	nic: string;
-	details: SoftEtherDetail[];
+}
+
+export interface SoftEtherDetails {
+	name: string;
+	details: { key: string; value: string }[];
+	code: number;
 }
 
 export interface SoftEtherJob {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
 }
 
 export interface SoftEtherStatus {
@@ -35,29 +36,24 @@ export interface SoftEtherStatus {
 	pid: number | null;
 	nics: SoftEtherNic[];
 	accounts: SoftEtherAccount[];
+	/** The client answered vpncmd; false while it starts. */
+	answered: boolean;
 	job: SoftEtherJob;
 }
 
-export interface SoftEtherNicResult {
-	ok: boolean;
+/** `code`: vpncmd's error code, 0 for success. */
+export interface SoftEtherResult {
 	name: string;
-	error?: string;
+	code: number;
 }
 
-export type ServiceAction = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
-
-export function getStatus(host: HostContext): Promise<SoftEtherStatus> {
-	return host.call<SoftEtherStatus>('nuci.softether', 'status', {});
-}
-
-export function createNic(host: HostContext, name: string): Promise<SoftEtherNicResult> {
-	return host.call<SoftEtherNicResult>('nuci.softether', 'nic_create', { name });
-}
-
-export function deleteNic(host: HostContext, name: string): Promise<SoftEtherNicResult> {
-	return host.call<SoftEtherNicResult>('nuci.softether', 'nic_delete', { name });
-}
-
-export function runService(host: HostContext, action: ServiceAction): Promise<SoftEtherJob> {
-	return host.call<SoftEtherJob>('nuci.softether', 'service', { action });
-}
+export const softEtherApi = (host: HostContext) => ({
+	status: () => host.call<SoftEtherStatus>('nuci.softether', 'status'),
+	account: (name: string) => host.call<SoftEtherDetails>('nuci.softether', 'account', { name }),
+	createNic: (name: string) =>
+		host.call<SoftEtherResult>('nuci.softether', 'nic_create', { name }),
+	deleteNic: (name: string) =>
+		host.call<SoftEtherResult>('nuci.softether', 'nic_delete', { name }),
+	service: (action: ServiceAction) =>
+		host.call<SoftEtherJob>('nuci.softether', 'service', { action }),
+});

@@ -53,6 +53,7 @@ export function asString(v: UciValue | undefined): string {
 }
 
 export function asList(v: UciValue | undefined): string[] {
-	if (Array.isArray(v)) return v;
+	// Stock files can hold an empty entry (`list options ''`).
+	if (Array.isArray(v)) return v.filter(Boolean);
 	return v ? v.split(/\s+/).filter(Boolean) : [];
 }

@@ -1,29 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
 
-export type TtydAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
+import type { ServiceAction } from '@nuci/ui';
 
-export interface TtydInstance {
+export interface Instance {
 	name: string;
 	running: boolean;
 	pid: number | null;
 }
 
-export interface TtydJob {
+export interface Job {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
 }
 
-export interface TtydStatus {
+export interface Status {
 	installed: boolean;
 	enabled: boolean;
 	running: boolean;
-	instances: TtydInstance[];
-	job: TtydJob;
+	instances: Instance[];
+	job: Job;
 }
 
 export const ttydApi = (host: HostContext) => ({
-	status: () => host.call<TtydStatus>('nuci.ttyd', 'status', {}),
-	service: (action: TtydAction) => host.call<TtydJob>('nuci.ttyd', 'service', { action }),
+	status: () => host.call<Status>('nuci.ttyd', 'status', {}),
+	service: (action: ServiceAction) => host.call<Job>('nuci.ttyd', 'service', { action }),
 });

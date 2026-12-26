@@ -1,522 +1,434 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Network → Wi-Fi schedule: when the radios are on (uci wifi_schedule, cron). -->
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
 	import type { HostContext } from '@nuci/app-sdk';
-	import { Play, Plus, RefreshCw, Square, Trash2, Zap } from '@lucide/svelte';
+	import { CalendarSync, Power, PowerOff, Wifi, WifiOff } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, toasts } from '@nuci/ui';
-	import { getStatus, runAction, type WifiScheduleOp, type WifiScheduleStatus } from './api';
 	import {
-		DAYS_OF_WEEK,
-		flagOpt,
-		readDays,
-		strOpt,
-		validSectionName,
-		validTime,
-	} from './wifischedule';
+		Alert,
+		Badge,
+		Button,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		ListField,
+		Loading,
+		Modal,
+		Output,
+		poll,
+		Section,
+		SectionList,
+		TextField,
+		toasts,
+		Toggle,
+		validators,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { getStatus, runAction, type WifiScheduleOp, type WifiScheduleStatus } from './api';
+	import { DAYS_OF_WEEK, endsNextDay, mac, modules, readDays, time } from './wifischedule';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
-	const canWriteUci = $derived(host.uci.canWrite('wifi_schedule'));
-	const canControl = $derived(host.hasAccess('nuci-app-wifischedule', 'write'));
+	const { all, integer, required } = validators;
 
 	let status = $state<WifiScheduleStatus | null>(null);
-	let newEntryName = $state('');
-	let loading = $state(true);
+	/** The action that was started last. */
+	let doing = $state<WifiScheduleOp | null>(null);
 	let busy = $state(false);
-	let error = $state<string | null>(null);
-	let pollTimer: ReturnType<typeof setInterval> | null = null;
+	let error = $state('');
+	let asking = $state<'stop' | 'forcestop' | null>(null);
+	/** Reads in a row without the cron entries that should be there. */
+	let missing = $state(0);
 
-	const globalSec = $derived(uci.sections('wifi_schedule', 'global')[0] ?? null);
-	const globalId = $derived(globalSec?.['.name'] ?? '');
+	const writable = $derived(host.uci.canWrite('wifi_schedule'));
+	const canControl = $derived(host.hasAccess('nuci-app-wifischedule', 'write'));
+	const ready = $derived(uci.isLoaded('wifi_schedule'));
+	const global = $derived(uci.sections('wifi_schedule', 'global')[0]);
+	const ref = $derived(`wifi_schedule.${global?.['.name']}`);
 	const entries = $derived(uci.sections('wifi_schedule', 'entry'));
+	const active = $derived(entries.filter((e) => e.enabled === '1'));
+	const on = $derived(global?.enabled === '1');
+	const working = $derived(busy || !!status?.job.running);
+	const off = $derived(working || !status?.installed || !status.has_wifi);
 
-	function stopPoll(): void {
-		if (pollTimer) {
-			clearInterval(pollTimer);
-			pollTimer = null;
-		}
-	}
+	const get = (id: string, option: string) => String(uci.get('wifi_schedule', id, option) ?? '');
+	const dayNames = (days: string[]) =>
+		days
+			.map((d) =>
+				(DAYS_OF_WEEK as readonly string[]).includes(d)
+					? t(`app.wifischedule.day_${d}`)
+					: d,
+			)
+			.join(', ');
+	const nameOf = (id: string) => {
+		const i = entries.findIndex((e) => e['.name'] === id);
+		return entries[i]?.['.anonymous'] ? t('app.wifischedule.unnamed', { number: i + 1 }) : id;
+	};
 
-	async function loadAll(): Promise<void> {
-		loading = true;
-		error = null;
+	async function refresh() {
 		try {
-			const [st] = await Promise.all([getStatus(host), uci.load('wifi_schedule')]);
-			status = st;
-			if (!st.job.running) stopPoll();
+			status = await getStatus(host);
+			error = '';
+			missing =
+				on && active.length && !status.cron_entries.length && !host.uci.busy
+					? missing + 1
+					: 0;
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
+			error = String((e as Error).message ?? e);
 		}
 	}
 
-	async function refreshStatus(): Promise<void> {
-		try {
-			const st = await getStatus(host);
-			status = st;
-			if (!st.job.running) stopPoll();
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		}
-	}
+	onMount(() => {
+		host.uci.load('wifi_schedule').catch((e) => (error = String((e as Error).message ?? e)));
+		return poll(refresh, 3000);
+	});
 
-	async function trigger(op: WifiScheduleOp): Promise<void> {
-		if (!canControl) return;
+	async function run(op: WifiScheduleOp) {
+		asking = null;
+		doing = op;
 		busy = true;
-		error = null;
 		try {
 			await runAction(host, op);
-			stopPoll();
-			pollTimer = setInterval(() => {
-				void refreshStatus();
-			}, 1000);
-			await refreshStatus();
+			await refresh();
 		} catch (e) {
-			const msg = e instanceof Error ? e.message : String(e);
-			error = t('app.wifischedule.error_action', { error: msg });
-			toasts.error(error);
+			toasts.error(String((e as Error).message ?? e));
 		} finally {
 			busy = false;
 		}
 	}
 
-	function setOpt(section: string, key: string, value: string): void {
-		if (!canWriteUci || !section) return;
-		const trimmed = value.trim();
-		uci.set('wifi_schedule', section, key, trimmed === '' ? undefined : trimmed);
+	/** The script gives up when the logging option does not exist. */
+	function enabled() {
+		if (global && global.logging === undefined)
+			uci.set('wifi_schedule', global['.name'], 'logging', '0');
 	}
-
-	function setFlag(section: string, key: string, value: boolean): void {
-		if (!canWriteUci || !section) return;
-		uci.set('wifi_schedule', section, key, value ? '1' : '0');
-	}
-
-	function toggleDay(section: string, currentDays: string[], day: string): void {
-		if (!canWriteUci) return;
-		const next = currentDays.includes(day)
-			? currentDays.filter((d) => d !== day)
-			: [...currentDays, day];
-		uci.set(
-			'wifi_schedule',
-			section,
-			'daysofweek',
-			next.length === 0 ? undefined : next.join(' '),
-		);
-	}
-
-	function addEntry(): void {
-		if (!canWriteUci) return;
-		const name = newEntryName.trim();
-		if (!validSectionName(name) || entries.some((e) => e['.name'] === name)) return;
-		uci.add('wifi_schedule', 'entry', name);
-		uci.set('wifi_schedule', name, 'enabled', '0');
-		uci.set('wifi_schedule', name, 'daysofweek', 'Monday Tuesday Wednesday Thursday Friday');
-		uci.set('wifi_schedule', name, 'starttime', '08:00');
-		uci.set('wifi_schedule', name, 'stoptime', '22:00');
-		uci.set('wifi_schedule', name, 'forcewifidown', '0');
-		newEntryName = '';
-	}
-
-	function removeEntry(section: string): void {
-		if (!canWriteUci) return;
-		uci.remove('wifi_schedule', section);
-	}
-
-	onMount(() => {
-		void loadAll();
-	});
-
-	onDestroy(() => {
-		stopPoll();
-	});
 </script>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div>
-			<h1 class="text-2xl font-semibold">{t('app.wifischedule.title')}</h1>
-			<p class="text-sm text-base-content/70">{t('app.wifischedule.subtitle')}</p>
-		</div>
-		<button
-			type="button"
-			class="btn btn-sm btn-ghost gap-2"
-			data-testid="wifischedule-refresh"
-			disabled={loading}
-			onclick={() => void loadAll()}
-		>
-			<RefreshCw class="h-4 w-4" />
-			{t('app.wifischedule.refresh')}
-		</button>
-	</div>
+{#if !writable && !canControl}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
 
-	{#if error}
-		<div class="alert alert-error text-sm" role="alert">{error}</div>
+<Section title={t('app.wifischedule.state')} description={t('app.wifischedule.subtitle')}>
+	{#if status && ready}
+		{#if !status.installed}
+			<Alert kind="warning">{t('ui.service.not_installed')}</Alert>
+		{:else if !status.has_wifi || !status.radios.total}
+			<Alert kind="warning">{t('app.wifischedule.no_wifi')}</Alert>
+		{/if}
+		{#if on && !active.length}
+			<Alert kind="warning" testid="wifischedule-none"
+				>{t('app.wifischedule.none_enabled')}</Alert
+			>
+		{:else if missing > 2}
+			<Alert kind="warning" testid="wifischedule-no-cron">
+				{t('app.wifischedule.no_cron')}
+				{#snippet actions()}
+					{#if canControl}
+						<Button
+							icon={CalendarSync}
+							disabled={off}
+							onclick={() => run('cron')}
+							testid="wifischedule-sync-cron"
+							>{t('app.wifischedule.sync_cron')}</Button
+						>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="flex min-w-0 flex-wrap items-center gap-2">
+				{#if status.radios.total}
+					<Badge
+						kind={status.radios.on ? 'success' : 'neutral'}
+						testid="wifischedule-radios"
+						>{status.radios.on === status.radios.total
+							? t('app.wifischedule.radios_on')
+							: status.radios.on
+								? t('app.wifischedule.radios_some', status.radios)
+								: t('app.wifischedule.radios_off')}</Badge
+					>
+				{/if}
+				<Badge testid="wifischedule-boot"
+					>{t(
+						status.enabled ? 'app.wifischedule.boot_on' : 'app.wifischedule.boot_off',
+					)}</Badge
+				>
+			</div>
+			{#if canControl}
+				<div class="flex flex-wrap gap-2">
+					<Button
+						icon={Wifi}
+						disabled={off}
+						busy={working && doing === 'start'}
+						onclick={() => run('start')}
+						testid="wifischedule-on">{t('app.wifischedule.wifi_on')}</Button
+					>
+					<Button
+						icon={WifiOff}
+						disabled={off || !status.radios.on}
+						busy={working && doing === 'stop'}
+						onclick={() => (asking = 'stop')}
+						testid="wifischedule-stop">{t('app.wifischedule.wifi_idle_off')}</Button
+					>
+					<Button
+						icon={WifiOff}
+						disabled={off || !status.radios.on}
+						busy={working && doing === 'forcestop'}
+						onclick={() => (asking = 'forcestop')}
+						testid="wifischedule-off">{t('app.wifischedule.wifi_off')}</Button
+					>
+					<Button
+						kind="ghost"
+						icon={status.enabled ? PowerOff : Power}
+						disabled={working || !status.installed}
+						onclick={() => run(status?.enabled ? 'disable' : 'enable')}
+						testid="wifischedule-{status.enabled ? 'disable' : 'enable'}"
+						>{t(
+							status.enabled
+								? 'app.wifischedule.disable_boot'
+								: 'app.wifischedule.enable_boot',
+						)}</Button
+					>
+				</div>
+			{/if}
+		</div>
+		{#if status.job.rc}
+			<Alert kind="error" testid="wifischedule-failed"
+				>{t('ui.service.failed', { code: status.job.rc })}</Alert
+			>
+		{/if}
+		{#if global}
+			<Toggle
+				label={t('app.wifischedule.enabled')}
+				description={t('app.wifischedule.enabled_hint')}
+				uci="{ref}.enabled"
+				onchange={enabled}
+				testid="wifischedule-enabled"
+			/>
+		{:else}
+			<Alert kind="warning">
+				{t('app.wifischedule.no_global')}
+				{#snippet actions()}
+					{#if writable}
+						<Button
+							onclick={() =>
+								uci.add('wifi_schedule', 'global', undefined, {
+									enabled: '0',
+									logging: '0',
+									recheck_interval: '10',
+									modules_retries: '10',
+								})}>{t('app.wifischedule.add_global')}</Button
+						>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
+</Section>
 
-	{#if status && !status.installed}
-		<div class="alert alert-warning text-sm" role="status">
-			{t('app.wifischedule.not_installed')}
-		</div>
+{#if ready}
+	<Section title={t('app.wifischedule.entries')} description={t('app.wifischedule.entries_hint')}>
+		<SectionList
+			config="wifi_schedule"
+			type="entry"
+			testid="wifischedule-entry"
+			columns={[
+				{ option: '.name', label: t('app.wifischedule.name') },
+				{ option: 'daysofweek', label: t('app.wifischedule.days') },
+				{ option: 'starttime', label: t('app.wifischedule.starttime') },
+				{ option: 'stoptime', label: t('app.wifischedule.stoptime') },
+				{ option: 'enabled', label: t('app.wifischedule.status') },
+			]}
+			defaults={{
+				enabled: '1',
+				daysofweek: DAYS_OF_WEEK.join(' '),
+				starttime: '06:00',
+				stoptime: '22:00',
+				forcewifidown: '0',
+			}}
+			named={{
+				label: t('app.wifischedule.name'),
+				description: t('app.wifischedule.name_hint'),
+				placeholder: 'Nights',
+			}}
+			addLabel={t('app.wifischedule.add_entry')}
+			editTitle={t('app.wifischedule.entry')}
+			empty={t('app.wifischedule.no_entries')}
+		>
+			{#snippet cell(column, id)}
+				{#if column.option === '.name'}{nameOf(id)}
+				{:else if column.option === 'daysofweek'}
+					{readDays(uci.getSection('wifi_schedule', id)).length === 7
+						? t('app.wifischedule.every_day')
+						: dayNames(readDays(uci.getSection('wifi_schedule', id)))}
+				{:else if column.option === 'enabled'}
+					<Badge kind={get(id, 'enabled') === '1' ? 'success' : 'neutral'}
+						>{t(
+							get(id, 'enabled') === '1'
+								? 'app.wifischedule.entry_on'
+								: 'app.wifischedule.entry_off',
+						)}</Badge
+					>
+				{:else if column.option === 'starttime' && get(id, 'starttime') === get(id, 'stoptime')}
+					{t('app.wifischedule.never')}
+				{:else}{get(id, column.option) || '—'}{/if}
+			{/snippet}
+			{#snippet editor(id)}
+				{@const entry = uci.getSection('wifi_schedule', id)}
+				<Fields>
+					<Toggle
+						label={t('app.wifischedule.entry_enabled')}
+						uci="wifi_schedule.{id}.enabled"
+						testid="wifischedule-entry-enabled"
+					/>
+					<Toggle
+						label={t('app.wifischedule.forcewifidown')}
+						description={t('app.wifischedule.forcewifidown_hint')}
+						uci="wifi_schedule.{id}.forcewifidown"
+						testid="wifischedule-entry-force"
+					/>
+					<TextField
+						label={t('app.wifischedule.starttime')}
+						description={t('app.wifischedule.starttime_hint')}
+						placeholder="06:00"
+						uci="wifi_schedule.{id}.starttime"
+						validate={all(required, time)}
+						testid="wifischedule-entry-start"
+					/>
+					<TextField
+						label={t('app.wifischedule.stoptime')}
+						placeholder="22:00"
+						uci="wifi_schedule.{id}.stoptime"
+						validate={all(required, time)}
+						testid="wifischedule-entry-stop"
+					/>
+				</Fields>
+				<ListField
+					label={t('app.wifischedule.days')}
+					options={DAYS_OF_WEEK.map((d) => ({
+						value: d,
+						label: t(`app.wifischedule.day_${d}`),
+					}))}
+					values={readDays(entry)}
+					validate={(v) => (v.length ? null : 'app.wifischedule.no_days')}
+					readonly={!writable}
+					onchange={(v) => uci.set('wifi_schedule', id, 'daysofweek', v.join(' '))}
+					testid="wifischedule-entry-days"
+				/>
+				{#if endsNextDay(get(id, 'starttime'), get(id, 'stoptime'))}
+					<div class="mt-3">
+						<Alert testid="wifischedule-entry-note"
+							>{t('app.wifischedule.same_day', { time: get(id, 'stoptime') })}</Alert
+						>
+					</div>
+				{/if}
+			{/snippet}
+		</SectionList>
+	</Section>
+
+	{#if global}
+		<Section
+			title={t('app.wifischedule.global')}
+			description={t('app.wifischedule.global_hint')}
+		>
+			{#if status && !status.has_iwinfo}
+				<Alert kind="warning">{t('app.wifischedule.no_iwinfo')}</Alert>
+			{/if}
+			<Fields>
+				<TextField
+					label={t('app.wifischedule.recheck_interval')}
+					description={t('app.wifischedule.recheck_hint')}
+					uci="{ref}.recheck_interval"
+					validate={all(required, integer(0, 59))}
+					testid="wifischedule-recheck"
+				/>
+				<Toggle
+					label={t('app.wifischedule.logging')}
+					description={t('app.wifischedule.logging_hint')}
+					uci="{ref}.logging"
+					testid="wifischedule-logging"
+				/>
+				<Toggle
+					label={t('app.wifischedule.unload_modules')}
+					description={t('app.wifischedule.unload_hint')}
+					uci="{ref}.unload_modules"
+					onchange={(v) => {
+						if (v && !global.modules && status?.detected_modules.length)
+							uci.set(
+								'wifi_schedule',
+								global['.name'],
+								'modules',
+								status.detected_modules.join(' '),
+							);
+					}}
+					testid="wifischedule-unload"
+				/>
+				{#if global.unload_modules === '1'}
+					<TextField
+						label={t('app.wifischedule.modules')}
+						description={status?.detected_modules.length
+							? t('app.wifischedule.detected_modules', {
+									modules: status.detected_modules.join(' '),
+								})
+							: t('app.wifischedule.modules_hint')}
+						uci="{ref}.modules"
+						validate={all(required, modules)}
+						testid="wifischedule-modules"
+					/>
+					<TextField
+						label={t('app.wifischedule.modules_retries')}
+						uci="{ref}.modules_retries"
+						validate={all(required, integer(1, 100))}
+						testid="wifischedule-retries"
+					/>
+				{/if}
+				<DynamicList
+					label={t('app.wifischedule.ignore_stations')}
+					description={t('app.wifischedule.ignore_hint')}
+					placeholder="00:11:22:33:44:55"
+					uci="{ref}.ignore_stations"
+					validate={mac}
+					testid="wifischedule-ignore"
+				/>
+			</Fields>
+		</Section>
 	{/if}
 
 	{#if status}
-		<Section title={t('app.wifischedule.controls')}>
-			<div class="space-y-4">
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div class="flex flex-wrap items-center gap-2">
-						<span class="badge badge-outline">
-							{status.enabled
-								? t('app.wifischedule.boot_enabled')
-								: t('app.wifischedule.boot_disabled')}
-						</span>
-						{#if status.job.running}
-							<span class="text-xs text-base-content/70"
-								>{t('app.wifischedule.job_running')}</span
-							>
-						{/if}
-					</div>
-					<div class="flex flex-wrap gap-2">
-						<button
-							type="button"
-							class="btn btn-sm btn-primary gap-1"
-							data-testid="wifischedule-sync-cron"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void trigger('cron')}
-						>
-							<Zap class="h-3.5 w-3.5" />
-							{t('app.wifischedule.sync_cron')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline gap-1"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void trigger('start')}
-						>
-							<Play class="h-3.5 w-3.5" />
-							{t('app.wifischedule.wifi_on')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-outline gap-1"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void trigger('stop')}
-						>
-							<Square class="h-3.5 w-3.5" />
-							{t('app.wifischedule.wifi_off')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-warning gap-1"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void trigger('forcestop')}
-						>
-							{t('app.wifischedule.wifi_force_off')}
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm btn-ghost"
-							disabled={!canControl ||
-								busy ||
-								status.job.running ||
-								!status.installed}
-							onclick={() => void trigger(status?.enabled ? 'disable' : 'enable')}
-						>
-							{status.enabled
-								? t('app.wifischedule.disable_boot')
-								: t('app.wifischedule.enable_boot')}
-						</button>
-					</div>
-				</div>
-
-				<div>
-					<h3 class="text-sm font-medium mb-1">{t('app.wifischedule.cron_active')}</h3>
-					{#if status.cron_entries.length === 0}
-						<p
-							class="text-xs text-base-content/70"
-							data-testid="wifischedule-cron-empty"
-						>
-							{t('app.wifischedule.no_cron')}
-						</p>
-					{:else}
-						<pre
-							class="rounded-box bg-base-200 p-3 font-mono text-xs overflow-auto"
-							data-testid="wifischedule-cron-list">{status.cron_entries.join(
-								'\n',
-							)}</pre>
-					{/if}
-				</div>
-			</div>
+		<Section
+			title={t('app.wifischedule.cron_active')}
+			description={t('app.wifischedule.cron_hint')}
+		>
+			<Output
+				text={status.cron_entries.join('\n')}
+				label={t('app.wifischedule.cron_active')}
+				empty={t('app.wifischedule.cron_empty')}
+				testid="wifischedule-cron-list"
+			/>
 		</Section>
 	{/if}
+{/if}
 
-	{#if globalSec}
-		{@const unloadMods = flagOpt(globalSec, 'unload_modules', false)}
-		<Section title={t('app.wifischedule.global')}>
-			<div class="flex flex-wrap gap-6 mb-4">
-				<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm"
-						data-testid="wifischedule-enabled"
-						disabled={!canWriteUci}
-						checked={flagOpt(globalSec, 'enabled', false)}
-						onchange={(e) => setFlag(globalId, 'enabled', e.currentTarget.checked)}
-					/>
-					<span>{t('app.wifischedule.enabled')}</span>
-				</label>
-				<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm"
-						disabled={!canWriteUci}
-						checked={flagOpt(globalSec, 'logging', false)}
-						onchange={(e) => setFlag(globalId, 'logging', e.currentTarget.checked)}
-					/>
-					<span>{t('app.wifischedule.logging')}</span>
-				</label>
-				<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-					<input
-						type="checkbox"
-						class="checkbox checkbox-sm"
-						disabled={!canWriteUci}
-						checked={unloadMods}
-						onchange={(e) =>
-							setFlag(globalId, 'unload_modules', e.currentTarget.checked)}
-					/>
-					<span>{t('app.wifischedule.unload_modules')}</span>
-				</label>
-			</div>
-
-			<div class="grid gap-4 md:grid-cols-3">
-				<div>
-					<label class="mb-1 block text-sm font-medium" for="ws-recheck">
-						{t('app.wifischedule.recheck_interval')}
-					</label>
-					<input
-						id="ws-recheck"
-						type="text"
-						class="input input-bordered input-sm w-full"
-						disabled={!canWriteUci}
-						placeholder="10"
-						value={strOpt(globalSec, 'recheck_interval', '10')}
-						oninput={(e) => setOpt(globalId, 'recheck_interval', e.currentTarget.value)}
-					/>
-				</div>
-				<div>
-					<label class="mb-1 block text-sm font-medium" for="ws-retries">
-						{t('app.wifischedule.modules_retries')}
-					</label>
-					<input
-						id="ws-retries"
-						type="text"
-						class="input input-bordered input-sm w-full"
-						disabled={!canWriteUci}
-						placeholder="10"
-						value={strOpt(globalSec, 'modules_retries', '10')}
-						oninput={(e) => setOpt(globalId, 'modules_retries', e.currentTarget.value)}
-					/>
-				</div>
-				<div>
-					<label class="mb-1 block text-sm font-medium" for="ws-ignore">
-						{t('app.wifischedule.ignore_stations')}
-					</label>
-					<input
-						id="ws-ignore"
-						type="text"
-						class="input input-bordered input-sm w-full"
-						disabled={!canWriteUci}
-						value={strOpt(globalSec, 'ignore_stations')}
-						oninput={(e) => setOpt(globalId, 'ignore_stations', e.currentTarget.value)}
-					/>
-				</div>
-				{#if unloadMods}
-					<div class="md:col-span-3">
-						<label class="mb-1 block text-sm font-medium" for="ws-mods">
-							{t('app.wifischedule.modules')}
-						</label>
-						<input
-							id="ws-mods"
-							type="text"
-							class="input input-bordered input-sm w-full"
-							disabled={!canWriteUci}
-							value={strOpt(globalSec, 'modules')}
-							oninput={(e) => setOpt(globalId, 'modules', e.currentTarget.value)}
-						/>
-						{#if status?.detected_modules}
-							<p class="mt-1 text-xs text-base-content/70 font-mono">
-								{t('app.wifischedule.detected_modules', {
-									modules: status.detected_modules,
-								})}
-							</p>
-						{/if}
-					</div>
-				{/if}
-			</div>
-		</Section>
-	{/if}
-
-	<Section title={t('app.wifischedule.entries')}>
-		<div class="mb-4 flex flex-wrap items-end gap-2">
-			<div>
-				<label class="mb-1 block text-sm font-medium" for="ws-new-entry">
-					{t('app.wifischedule.new_entry_name')}
-				</label>
-				<input
-					id="ws-new-entry"
-					type="text"
-					class="input input-bordered input-sm w-56"
-					data-testid="wifischedule-new-entry"
-					disabled={!canWriteUci}
-					placeholder="NightOff"
-					bind:value={newEntryName}
-				/>
-			</div>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				data-testid="wifischedule-add-entry"
-				disabled={!canWriteUci || !validSectionName(newEntryName)}
-				onclick={addEntry}
-			>
-				<Plus class="h-3.5 w-3.5" />
-				{t('app.wifischedule.add_entry')}
-			</button>
-		</div>
-
-		{#if entries.length === 0}
-			<p class="text-sm text-base-content/70">{t('app.wifischedule.no_entries')}</p>
-		{:else}
-			<div class="space-y-4">
-				{#each entries as entry, idx (entry['.name'])}
-					{@const secId = entry['.name']}
-					{@const days = readDays(entry)}
-					{@const startVal = strOpt(entry, 'starttime', '06:00')}
-					{@const stopVal = strOpt(entry, 'stoptime', '22:00')}
-					<div class="rounded-box border border-base-300 bg-base-100 p-4 space-y-3">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<h3 class="font-semibold font-mono text-sm">{secId}</h3>
-							<button
-								type="button"
-								class="btn btn-xs btn-ghost text-error gap-1"
-								disabled={!canWriteUci}
-								onclick={() => removeEntry(secId)}
-							>
-								<Trash2 class="h-3.5 w-3.5" />
-								{t('app.wifischedule.remove')}
-							</button>
-						</div>
-
-						<div class="flex flex-wrap gap-6">
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									data-testid={`wifischedule-entry-enabled-${idx}`}
-									disabled={!canWriteUci}
-									checked={flagOpt(entry, 'enabled', false)}
-									onchange={(e) =>
-										setFlag(secId, 'enabled', e.currentTarget.checked)}
-								/>
-								<span>{t('app.wifischedule.entry_enabled')}</span>
-							</label>
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm"
-									disabled={!canWriteUci}
-									checked={flagOpt(entry, 'forcewifidown', false)}
-									onchange={(e) =>
-										setFlag(secId, 'forcewifidown', e.currentTarget.checked)}
-								/>
-								<span>{t('app.wifischedule.forcewifidown')}</span>
-							</label>
-						</div>
-
-						<div class="grid gap-3 md:grid-cols-2">
-							<div>
-								<label
-									class="mb-1 block text-sm font-medium"
-									for={`ws-start-${secId}`}
-								>
-									{t('app.wifischedule.starttime')}
-								</label>
-								<input
-									id={`ws-start-${secId}`}
-									type="text"
-									class="input input-bordered input-sm w-full"
-									disabled={!canWriteUci}
-									placeholder="06:00"
-									value={startVal}
-									oninput={(e) =>
-										setOpt(secId, 'starttime', e.currentTarget.value)}
-								/>
-								{#if !validTime(startVal)}
-									<p class="mt-1 text-xs text-error">
-										{t('app.wifischedule.invalid_time')}
-									</p>
-								{/if}
-							</div>
-							<div>
-								<label
-									class="mb-1 block text-sm font-medium"
-									for={`ws-stop-${secId}`}
-								>
-									{t('app.wifischedule.stoptime')}
-								</label>
-								<input
-									id={`ws-stop-${secId}`}
-									type="text"
-									class="input input-bordered input-sm w-full"
-									disabled={!canWriteUci}
-									placeholder="22:00"
-									value={stopVal}
-									oninput={(e) =>
-										setOpt(secId, 'stoptime', e.currentTarget.value)}
-								/>
-								{#if !validTime(stopVal)}
-									<p class="mt-1 text-xs text-error">
-										{t('app.wifischedule.invalid_time')}
-									</p>
-								{/if}
-							</div>
-						</div>
-
-						<div>
-							<p class="mb-2 text-sm font-medium">{t('app.wifischedule.days')}</p>
-							<div class="flex flex-wrap gap-3">
-								{#each DAYS_OF_WEEK as day (day)}
-									<label
-										class="inline-flex cursor-pointer items-center gap-1.5 text-sm"
-									>
-										<input
-											type="checkbox"
-											class="checkbox checkbox-xs"
-											disabled={!canWriteUci}
-											checked={days.includes(day)}
-											onchange={() => toggleDay(secId, days, day)}
-										/>
-										<span>{t(`app.wifischedule.day_${day}`)}</span>
-									</label>
-								{/each}
-							</div>
-						</div>
-					</div>
-				{/each}
-			</div>
-		{/if}
-	</Section>
-</div>
+<Modal
+	open={asking !== null}
+	title={t(asking === 'stop' ? 'app.wifischedule.wifi_idle_off' : 'app.wifischedule.wifi_off')}
+	onclose={() => (asking = null)}
+	testid="wifischedule-confirm"
+>
+	<p>
+		{t(
+			asking === 'stop'
+				? 'app.wifischedule.confirm_idle_off'
+				: 'app.wifischedule.confirm_off',
+		)}
+	</p>
+	{#snippet actions()}
+		<Button kind="ghost" onclick={() => (asking = null)}>{t('ui.cancel')}</Button>
+		<Button
+			kind="danger"
+			onclick={() => asking && run(asking)}
+			testid="wifischedule-confirm-off">{t('app.wifischedule.turn_off')}</Button
+		>
+	{/snippet}
+</Modal>

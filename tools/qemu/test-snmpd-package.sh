@@ -57,11 +57,14 @@ run_cycle() {
 		sleep 1
 		[ ! -e /usr/share/nuci/apps/snmpd.json ]
 		[ ! -e /usr/share/rpcd/ucode/nuci-snmpd.uc ]
+		[ ! -e /etc/init.d/nuci-snmpd ]
+		if ubus call service list '{"name":"nuci-snmpd"}' | grep -q nuci-snmpd; then echo 'App reload marker was not removed' >&2; exit 1; fi
 		apk add --allow-untrusted /tmp/nuci-app-snmpd-0.6.0-r1.apk >/dev/null
 		/etc/init.d/rpcd reload
 		sleep 1
 		[ -f /usr/share/nuci/apps/snmpd.json ]
 		[ -f /usr/share/rpcd/ucode/nuci-snmpd.uc ]
+		/etc/init.d/nuci-snmpd enabled
 		[ "$(sha256sum /etc/config/snmpd | awk '{print $1}')" = "$cfg_hash" ]
 		[ "$(sha256sum /etc/config/system /etc/config/network /etc/config/firewall /etc/config/uhttpd | sha256sum | awk '{print $1}')" = "$core_hash" ]
 		pid_after="$(ubus call service list '{"name":"snmpd"}' | jsonfilter -e '@.snmpd.instances.*.pid' 2>/dev/null | head -n 1 || true)"

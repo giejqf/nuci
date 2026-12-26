@@ -46,6 +46,17 @@ assert(st.instances[0].pid === 2017, 'pid');
 let lg = log({ root });
 assert(lg.exists === true && lg.content == 'line1\nline2', 'log read');
 
+// A long log: the newest lines count, without the one cut in half.
+let long = '';
+for (let i = 1; i <= 2000; i++)
+	long += sprintf('2026/12/25 04:21:03.601  [I] [main.go:29]  line %04d\n', i);
+writefile(`${root}/var/log/v2raya/v2raya.log`, long);
+let tail = split(log({ root }).content, '\n');
+assert(length(tail) == 200, 'log line limit');
+assert(tail[199] == '2026/12/25 04:21:03.601  [I] [main.go:29]  line 2000', 'log ends with the newest line');
+writefile(`${root}/var/log/v2raya/v2raya.log`, 'x' + long + '\n' + replace(sprintf('%40000s', ''), / /gs, 'y') + '\nlast');
+assert(log({ root }).content == 'last', 'a cut line is dropped');
+
 let symRoot = mkdtemp('/tmp/nuci-v2raya-sym-XXXXXX');
 mkdir(`${symRoot}/var`, 0o755);
 mkdir(`${symRoot}/var/log`, 0o755);

@@ -12,11 +12,11 @@ import { STATUS } from 'nuci.rpc';
 const PROGRAMS = [ '/usr/bin/etherwake', '/usr/bin/ether-wake' ];
 const NET = '/sys/class/net';
 const ARPHRD_ETHER = 1;
-const IFNAME_RE = /^[A-Za-z0-9_.-]{1,15}$/;
+const IFNAME_RE = /^[A-Za-z0-9_.-]{1,15}$/s;
 
 // "aabbcc" -> "aa:bb:cc"
 function colons(hex) {
-	return join(':', map(match(hex, /../g), m => m[0]));
+	return join(':', map(match(hex, /../gs), m => m[0]));
 }
 
 function program(ctx) {
@@ -32,9 +32,9 @@ function normalize_mac(s) {
 	if (type(s) != 'string')
 		return null;
 
-	let hex = lc(replace(s, /[:.-]/g, ''));
+	let hex = lc(replace(s, /[:.-]/gs, ''));
 
-	if (!match(hex, /^[0-9a-f]{12}$/) || hex == '000000000000' || hex == 'ffffffffffff')
+	if (length(hex) != 12 || !match(hex, /^[0-9a-f]+$/s) || hex == '000000000000' || hex == 'ffffffffffff')
 		return null;
 
 	return colons(hex);
@@ -49,14 +49,14 @@ function normalize_password(s) {
 	if (type(s) != 'string')
 		return false;
 
-	let dotted = match(s, /^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/);
+	let dotted = match(s, /^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$/s);
 
 	if (dotted)
 		return (length(filter(slice(dotted, 1), n => +n > 255)) == 0) ? s : false;
 
-	let hex = lc(replace(s, /[:-]/g, ''));
+	let hex = lc(replace(s, /[:-]/gs, ''));
 
-	if (!match(hex, /^[0-9a-f]+$/) || (length(hex) != 8 && length(hex) != 12))
+	if (!match(hex, /^[0-9a-f]+$/s) || (length(hex) != 8 && length(hex) != 12))
 		return false;
 
 	return colons(hex);
@@ -82,7 +82,7 @@ function interfaces(ctx) {
 			mac: read_trim(ctx, `${NET}/${name}/address`),
 			up: state == 'up' || state == 'unknown',
 			bridge: access(`${dir}/bridge`) == true,
-			master: master ? replace(master, /^.*\//, '') : null,
+			master: master ? replace(master, /^.*\//s, '') : null,
 		});
 	}
 

@@ -7,7 +7,9 @@
 //
 // uhttpd forks one process per request and SIGKILLs it after the global
 // script_timeout, so every stream is bounded: it ends cleanly before the
-// deadline and asks the EventSource to reconnect (see ADR-0001).
+// deadline and asks the EventSource to reconnect (see ADR-0001). It also
+// runs a bounded number of handlers at once: a stream that would take one of
+// the last slots is refused with 503, and that client polls instead.
 //
 // uhttpd compiles handlers in template mode, hence the {% %} wrapper.
 {%
@@ -17,15 +19,18 @@
 import { connect } from 'ubus';
 import { cursor } from 'uci';
 import { realtime, syslog, kernel_log, conntrack_summary } from 'nuci.status';
+import { lifetime as stream_lifetime, slot_free } from 'nuci.stream';
 import { wifi_stats } from 'nuci.wifi';
 
-const SID_RE = /^[0-9a-f]{32}$/;
+const SID_RE = /^[0-9a-f]{32}$/s;
 const NULL_SID = '00000000000000000000000000000000';
+// Seconds on a clock that NTP does not move: script_timeout is not wall time.
+const now = () => clock(true)[0];
 // Stream name -> collector(state) returning a payload, or null to skip this
 // tick. `state` persists per stream for the life of the connection (cursors).
 // Collectors are shared with the nuci.* plugins.
 const COLLECTORS = {
-	heartbeat: (st) => ({ t: time(), uptime: time() - st.start }),
+	heartbeat: (st) => ({ t: time(), uptime: now() - st.start }),
 	stats: () => realtime(),
 	syslog: (st) => {
 		let entries = syslog({ ubus: st.bus }, st.after);
@@ -56,12 +61,12 @@ function initial_state(name, q, bus, start) {
 	if (name == 'syslog') {
 		let after = q['syslog.after'];
 
-		st.after = match(after ?? '', /^-?[0-9]+$/) ? +after : (syslog({ ubus: bus }, null, 1)[-1]?.id ?? -1);
+		st.after = match(after ?? '', /^-?[0-9]+$/s) ? +after : (syslog({ ubus: bus }, null, 1)[-1]?.id ?? -1);
 	}
 	else if (name == 'kernlog') {
 		let after = q['kernlog.after'];
 
-		st.after = match(after ?? '', /^[0-9]+(\.[0-9]+)?$/) ? +after : (kernel_log()[-1]?.time ?? -1);
+		st.after = match(after ?? '', /^[0-9]+(\.[0-9]+)?$/s) ? +after : (kernel_log()[-1]?.time ?? -1);
 	}
 
 	return st;
@@ -82,19 +87,6 @@ function parse_query(qs) {
 
 function reply_error(code, msg) {
 	uhttpd.send(`Status: ${code} ${msg}\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\n\r\n${msg}\n`);
-}
-
-// Stream lifetime in seconds: below uhttpd's script_timeout, capped by nuci.main.sse_lifetime.
-function stream_lifetime() {
-	let ctx = cursor();
-	let script_timeout = +(ctx.get('uhttpd', 'main', 'script_timeout') ?? 60);
-	let configured = +(ctx.get('nuci', 'main', 'sse_lifetime') ?? 0);
-	let limit = (script_timeout > 0) ? script_timeout - 5 : 3600;
-
-	if (configured > 0 && configured < limit)
-		limit = configured;
-
-	return (limit < 5) ? 5 : limit;
 }
 
 function send_event(name, id, data) {
@@ -131,11 +123,16 @@ global.handle_request = function(env) {
 			return reply_error(403, 'Forbidden');
 	}
 
+	let uci = cursor();
+
+	if (!slot_free(null, uci))
+		return reply_error(503, 'Service Unavailable');
+
 	let interval = +(q.interval ?? 1);
 	interval = (interval >= 1 && interval <= 60) ? interval : 1;
 
-	let lifetime = stream_lifetime();
-	let start = time();
+	let lifetime = stream_lifetime(uci);
+	let start = now();
 	// Event ids continue across reconnects (EventSource header, or `last` from our client).
 	let id = +(env.headers?.['last-event-id'] ?? q.last ?? 0) || 0;
 
@@ -152,7 +149,9 @@ global.handle_request = function(env) {
 	for (let s in streams)
 		states[s] = initial_state(s, q, bus, start);
 
-	while (time() - start < lifetime) {
+	let left;
+
+	while ((left = lifetime - (now() - start)) > 0) {
 		for (let s in streams) {
 			let payload = COLLECTORS[s](states[s]);
 
@@ -172,7 +171,8 @@ global.handle_request = function(env) {
 		})?.access)
 			break;
 
-		sleep(interval * 1000);
+		// Never sleep past the end: uhttpd would kill the stream without its `end`.
+		sleep(min(interval, left) * 1000);
 	}
 
 	uhttpd.send('event: end\ndata: {"reconnect":true}\n\n');

@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
+umask 077
 mkdir -p /etc/rustdesk
 cd /etc/rustdesk || exit 1
 exec /usr/bin/hbbr "$@"

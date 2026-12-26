@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { accountBadgeVariant, formatMac, validateNicName } from './softether.js';
+import { accountBadge, adapterName, deviceName, formatMac } from './softether';
 
 describe('softether helpers', () => {
-	it('validates virtual adapter names', () => {
-		expect(validateNicName('')).toBe('empty');
-		expect(validateNicName('   ')).toBe('empty');
-		expect(validateNicName('vpn0')).toBeNull();
-		expect(validateNicName('corp_nic-1')).toBeNull();
-		expect(validateNicName('bad/name')).toBe('invalid');
-		expect(validateNicName('bad name')).toBe('invalid');
-		expect(validateNicName('a'.repeat(32))).toBe('invalid');
+	it('accepts adapter names whose network device is unique', () => {
+		const check = adapterName(['vpn0']);
+		for (const ok of ['', 'vpn1', 'corp_nic-1']) expect(check(ok)).toBeNull();
+		for (const bad of ['bad/name', 'bad name', 'twelve-chars'])
+			expect(check(bad)).toBe('app.softether.nicInvalidError');
+		expect(check('VPN0')).toBe('app.softether.nicTaken');
+		expect(deviceName('VPN0')).toBe('vpn_vpn0');
+		expect(deviceName('averylongadaptername')).toBe('vpn_averylongad');
 	});
 
-	it('formats SoftEther 12-hex MAC addresses and status badges', () => {
+	it('formats MAC addresses and states', () => {
 		expect(formatMac('5EB7A79BC828')).toBe('5E:B7:A7:9B:C8:28');
 		expect(formatMac('already-custom')).toBe('already-custom');
-		expect(accountBadgeVariant('Connected')).toBe('success');
-		expect(accountBadgeVariant('Connecting')).toBe('warning');
-		expect(accountBadgeVariant('Offline')).toBe('neutral');
+		expect(accountBadge('Connected')).toBe('success');
+		expect(accountBadge('Connecting')).toBe('warning');
+		expect(accountBadge('Offline')).toBe('neutral');
 	});
 });

@@ -25,6 +25,15 @@ test('schema validates every field kind and supports scalar native import table'
  eq(field_ok(schema.general[0],'true','in'),true);eq(field_ok(schema.general[0],'1','in'),false);
  let f=filter(schema.general,f=>f.key=='import_table')[0];eq(field_ok(f,'254','in'),true);eq(field_ok(f,['254','100'],'in'),true);eq(field_ok(f,['0'],'in'),false);
 });
+test('text after a line break never passes a check',()=>{
+ let good={enum:'true',uint:'1',number:'1',ip:'192.0.2.1',ipv6:'ff02::1',device:'br-lan',prefix:'192.0.2.0/24',id:'02:00:00:00:00:22',token:'k1',path:'/etc/b.conf',action:'allow',tables:'254'};
+ for(let k in schema)for(let f in schema[k]){
+  let v=(f.kind=='enum')?filter(f.choices,c=>length(c))[0]:good[f.kind];
+  eq([f.key,field_ok(f,v,'in')],[f.key,true]);
+  for(let bad in [v+'\nredistribute allow',v+'\n','x y\n'+v])eq([f.key,field_ok(f,bad,'in')],[f.key,false]);
+ }
+ eq(service(ctx(),'start\nreboot'),2);
+});
 test('preflight rejects false ignore emitted by native init, bad lengths and invalid RTT ordering',()=>{
  eq(config_valid(ctx()),true);data.babeld.general.export_table='16113';eq(config_valid(ctx()),false);data.babeld.general.export_table='241';data.babeld.link.ignore='false';eq(config_valid(ctx()),false);data.babeld.link.ignore='true';eq(config_valid(ctx()),true);data.babeld.link.ignore='1';eq(config_valid(ctx()),true);data.babeld.link.ignore='enabled';eq(config_valid(ctx()),true);delete data.babeld.link.ignore;
  data.babeld.rule.eq='33';eq(config_valid(ctx()),false);delete data.babeld.rule.eq;

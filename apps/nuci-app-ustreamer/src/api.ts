@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
 export interface UstreamerInstanceStatus {
 	name: string;
 	running: boolean;
 	pid: number | null;
+	device: string | null;
+	port: string | null;
 }
 
 export interface UstreamerJob {
 	name: string;
 	running: boolean;
-	exit_code: number | null;
-	started: number | null;
-	finished: number | null;
+	rc?: number | null;
+	started?: number | null;
+	finished?: number | null;
 }
 
 export interface UstreamerStatus {
@@ -25,15 +28,13 @@ export interface UstreamerStatus {
 	job: UstreamerJob;
 }
 
-export type UstreamerAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
 export function getStatus(host: HostContext): Promise<UstreamerStatus> {
 	return host.call<UstreamerStatus>('nuci.ustreamer', 'status');
 }
 
 export function runService(
 	host: HostContext,
-	action: UstreamerAction,
+	action: ServiceAction,
 ): Promise<{ name: string; running: boolean }> {
 	return host.call<{ name: string; running: boolean }>('nuci.ustreamer', 'service', { action });
 }

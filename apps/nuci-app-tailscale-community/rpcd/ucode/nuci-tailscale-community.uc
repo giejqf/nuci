@@ -3,7 +3,7 @@
 
 import { connect } from 'ubus';
 import { methods } from 'nuci.rpc';
-import { status, apply_prefs, action, service } from 'nuci.app.tailscale_community';
+import { status, login_url, apply_prefs, action, service } from 'nuci.app.tailscale_community';
 
 const bus = connect(null, 3000);
 
@@ -12,6 +12,10 @@ return {
 		status: {
 			args: {},
 			call: () => status({ ubus: bus })
+		},
+		login_url: {
+			args: {},
+			call: () => login_url(null)
 		},
 		apply_prefs: {
 			args: {

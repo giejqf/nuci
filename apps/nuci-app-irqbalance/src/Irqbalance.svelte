@@ -1,161 +1,211 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → IRQ balance: the daemon, its settings (the one section its init
+	script reads, staged in the host; an apply reloads it) and which CPU
+	serves which interrupt. The page never writes affinities itself.
+-->
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { Section, Toggle, TextField, DynamicList, getNuciContext, poll } from '@nuci/ui';
-	import { irqbalanceApi, type Status, type Action } from './api';
-	import { positive, cpus, irq } from './validate';
+	import {
+		Alert,
+		Button,
+		DataTable,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
+		Output,
+		poll,
+		Section,
+		ServiceControls,
+		TextField,
+		toasts,
+		Toggle,
+		type ServiceAction,
+	} from '@nuci/ui';
+	import { onMount } from 'svelte';
+	import { irqbalanceApi, type Action, type Status } from './api';
+	import { cpus, irq, positive } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(irqbalanceApi(host));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		busy = $state(false);
-	const writable = $derived(host.uci.canWrite('irqbalance')),
-		working = $derived(busy || uci.busy || !!st?.job.running),
-		section = $derived(uci.getSection('irqbalance', 'irqbalance'));
+	const uci = getNuciContext().uci;
+	const api = $derived(irqbalanceApi(host));
+	const at = 'irqbalance.irqbalance';
+
+	let st = $state<Status | null>(null);
+	let error = $state('');
+	let busy = $state(false);
+	const writable = $derived(host.uci.canWrite('irqbalance'));
+	const message = (e: unknown) => String((e as Error)?.message ?? e);
+
+	const FIELDS: Record<string, string> = {
+		enabled: t('irqbalance.enabled'),
+		deepestcache: t('irqbalance.cache'),
+		interval: t('irqbalance.interval'),
+		banned_cpulist: t('irqbalance.cpus'),
+		banirq: t('irqbalance.irqs'),
+		debug: t('irqbalance.debug'),
+	};
+
 	async function refresh() {
 		try {
 			st = await api.status();
 			error = '';
 		} catch (e) {
-			error = String(e);
+			error = message(e);
 		}
 	}
+
 	onMount(() => {
-		void host.uci.load('irqbalance').catch((e: unknown) => (error = String(e)));
+		host.uci.load('irqbalance').catch((e: unknown) => (error = message(e)));
 		return poll(refresh, 3000);
 	});
-	async function run(action: Action) {
+
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
-			await api.service(action);
+			await api.service(action as Action);
 			await refresh();
 		} catch (e) {
-			error = String(e);
+			toasts.error(message(e));
 		} finally {
 			busy = false;
 		}
 	}
 </script>
 
-<Section title={t('irqbalance.nav')} description={t('irqbalance.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p>{t('irqbalance.read_only')}</p>{/if}
-	{#if st}<p data-testid="irqbalance-ready">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="irqbalance-running"
-				>{t(st.running ? 'irqbalance.running' : 'irqbalance.stopped')}</span
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('irqbalance.help')}>
+	{#if st}
+		<ServiceControls
+			testid="irqbalance"
+			running={st.running}
+			enabled={st.boot}
+			canControl={host.hasAccess('nuci-app-irqbalance', 'write')}
+			busy={busy || uci.busy || st.job.running}
+			blocked={!st.enabled || st.errors.length > 0 || st.cpus.length < 2}
+			rc={st.job.rc}
+			onaction={run}
+		/>
+		{#if st.cpus.length < 2}
+			<Alert testid="irqbalance-single">{t('irqbalance.single_cpu')}</Alert>
+		{:else if !st.enabled && !st.errors.length}
+			<Alert testid="irqbalance-off">{t('irqbalance.off')}</Alert>
+		{/if}
+		{#each st.errors as issue (issue.field)}
+			<Alert kind="error" testid="irqbalance-issue"
+				>{issue.field ? `${FIELDS[issue.field] ?? issue.field}: ` : ''}{t(
+					`irqbalance.issue.${issue.code}`,
+				)}</Alert
 			>
-			<span class="badge badge-ghost" data-testid="irqbalance-boot"
-				>{t(st.boot ? 'irqbalance.boot_on' : 'irqbalance.boot_off')}</span
+		{/each}
+		{#if st.ignored.length}
+			<Alert kind="warning"
+				>{t('irqbalance.ignored', { sections: st.ignored.join(', ') })}</Alert
 			>
-		</p>
-		<div class="flex flex-wrap gap-2 my-3">
-			{#each ['start', 'stop', 'restart', 'enable', 'disable'] as action (action)}<button
-					type="button"
-					class="btn btn-sm"
-					disabled={working ||
-						!host.hasAccess('nuci-app-irqbalance', 'write') ||
-						(['start', 'restart'].includes(action) &&
-							(!st.enabled || st.errors.length > 0 || st.cpus.length < 2))}
-					data-testid={`irqbalance-${action}`}
-					onclick={() => run(action as Action)}>{t(`irqbalance.${action}`)}</button
-				>{/each}
-		</div>
-		{#if st.cpus.length < 2}<p>{t('irqbalance.single_cpu')}</p>{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('irqbalance.job_failed', { code: st.job.rc })}
-			</p>{/if}
-		{#each st.errors as issue, i (i)}<p role="alert" class="text-error">
-				{issue.field}: {t(`irqbalance.issue.${issue.code}`)}
-			</p>{/each}
-		{#if st.ignored.length}<p>
-				{t('irqbalance.ignored', { sections: st.ignored.join(', ') })}
-			</p>{/if}
+		{/if}
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
+
 {#if uci.isLoaded('irqbalance')}
 	<Section title={t('irqbalance.settings')}>
-		{#if section}
-			<Toggle
-				label={t('irqbalance.enabled')}
-				uci="irqbalance.irqbalance.enabled"
-				testid="irqbalance-enabled"
-			/>
-			<TextField
-				label={t('irqbalance.cache')}
-				uci="irqbalance.irqbalance.deepestcache"
-				validate={positive}
-				placeholder="2"
-				description={t('irqbalance.cache_help')}
-				testid="irqbalance-cache"
-			/>
-			<TextField
-				label={t('irqbalance.interval')}
-				uci="irqbalance.irqbalance.interval"
-				validate={positive}
-				placeholder="10"
-				testid="irqbalance-interval"
-			/>
-			<TextField
-				label={t('irqbalance.cpus')}
-				uci="irqbalance.irqbalance.banned_cpulist"
-				validate={(v) => cpus(v, st?.cpus ?? [])}
-				description={t('irqbalance.cpus_help', { cpus: (st?.cpus ?? []).join(', ') })}
-				testid="irqbalance-cpus"
-			/>
-			<DynamicList
-				label={t('irqbalance.irqs')}
-				uci="irqbalance.irqbalance.banirq"
-				validate={irq}
-			/>
-			<Toggle
-				label={t('irqbalance.debug')}
-				uci="irqbalance.irqbalance.debug"
-				testid="irqbalance-debug"
-			/>
-			<p>{t('irqbalance.debug_help')}</p>
-		{:else}<p>{t('irqbalance.missing')}</p>
-			<button
-				type="button"
-				class="btn btn-sm"
-				disabled={!writable || working}
-				onclick={() => uci.add('irqbalance', 'irqbalance', 'irqbalance', { enabled: '0' })}
-				>{t('irqbalance.initialize')}</button
-			>{/if}
+		{#if uci.getSection('irqbalance', 'irqbalance')}
+			<Fields>
+				<Toggle
+					label={t('irqbalance.enabled')}
+					uci="{at}.enabled"
+					description={t('irqbalance.enabled_help')}
+					testid="irqbalance-enabled"
+				/>
+				<Toggle
+					label={t('irqbalance.debug')}
+					uci="{at}.debug"
+					description={t('irqbalance.debug_help')}
+					testid="irqbalance-debug"
+				/>
+				<TextField
+					label={t('irqbalance.interval')}
+					uci="{at}.interval"
+					validate={positive}
+					placeholder="10"
+					description={t('irqbalance.interval_help')}
+					testid="irqbalance-interval"
+				/>
+				<TextField
+					label={t('irqbalance.cache')}
+					uci="{at}.deepestcache"
+					validate={positive}
+					placeholder="2"
+					description={t('irqbalance.cache_help')}
+					testid="irqbalance-cache"
+				/>
+				<TextField
+					label={t('irqbalance.cpus')}
+					uci="{at}.banned_cpulist"
+					validate={st ? (v) => cpus(v, st?.cpus ?? []) : undefined}
+					description={t('irqbalance.cpus_help', {
+						cpus: (st?.cpus ?? []).join(', ') || '—',
+					})}
+					testid="irqbalance-cpus"
+				/>
+				<DynamicList
+					label={t('irqbalance.irqs')}
+					uci="{at}.banirq"
+					validate={irq}
+					description={t('irqbalance.irqs_help')}
+					testid="irqbalance-banirq"
+				/>
+			</Fields>
+		{:else}
+			<p class="text-sm">{t('irqbalance.missing')}</p>
+			{#if writable}
+				<div>
+					<Button
+						disabled={uci.busy}
+						onclick={() =>
+							uci.add('irqbalance', 'irqbalance', 'irqbalance', { enabled: '0' })}
+						testid="irqbalance-initialize">{t('irqbalance.initialize')}</Button
+					>
+				</div>
+			{/if}
+		{/if}
 	</Section>
 {/if}
-<Section title={t('irqbalance.snapshot')} description={t('irqbalance.snapshot_help')}>
-	{#if st}<label class="block my-3"
-			><span class="label text-base-content">{t('irqbalance.raw')}</span><textarea
-				class="textarea font-mono w-full"
-				rows="12"
-				readonly
-				value={st.text}
-				data-testid="irqbalance-snapshot"></textarea></label
+
+{#if st}
+	<Section title={t('irqbalance.affinities')} description={t('irqbalance.affinities_help')}>
+		<DataTable
+			testid="irqbalance-irqs"
+			columns={[
+				{ key: 'id', label: t('irqbalance.column.id'), mono: true, sortable: true },
+				{ key: 'name', label: t('irqbalance.column.name') },
+				{ key: 'affinity', label: t('irqbalance.column.affinity'), mono: true },
+				{ key: 'effective', label: t('irqbalance.column.effective'), mono: true },
+			]}
+			rows={st.rows}
+			rowKey={(r) => r.id}
+			rowTestid={(r) => `irqbalance-row-${r.id}`}
+			filter={st.rows.length > 10}
 		>
-		{#if st.truncated}<p>{t('irqbalance.truncated')}</p>{/if}
-		<!-- Scrollable table: focusable so keyboard users can scroll it. -->
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div role="region" aria-label={t('ui.table.region')} tabindex="0" class="overflow-x-auto">
-			<table class="table" data-testid="irqbalance-irqs">
-				<caption class="sr-only">{t('irqbalance.affinities')}</caption><thead
-					><tr
-						>{#each ['id', 'name', 'affinity', 'effective'] as column (column)}<th
-								scope="col">{t(`irqbalance.column.${column}`)}</th
-							>{/each}</tr
-					></thead
-				><tbody
-					>{#each st.rows as row (row.id)}<tr data-testid={`irqbalance-row-${row.id}`}
-							><th scope="row">{row.id}</th><td>{row.name}</td><td
-								>{row.affinity || '—'}</td
-							><td>{row.effective || '—'}</td></tr
-						>{/each}</tbody
-				>
-			</table>
-		</div>
-	{/if}
-</Section>
+			{#snippet cell(r, c)}
+				{#if c.key === 'name'}{r.name}
+				{:else if c.key === 'id'}{r.id}
+				{:else}{(c.key === 'affinity' ? r.affinity : r.effective) || '—'}{/if}
+			{/snippet}
+		</DataTable>
+	</Section>
+	<Section title={t('irqbalance.counters')} description={t('irqbalance.counters_help')}>
+		{#if st.truncated}<Alert kind="warning">{t('irqbalance.truncated')}</Alert>{/if}
+		<Output
+			text={st.text}
+			wrap={false}
+			label={t('irqbalance.counters')}
+			testid="irqbalance-snapshot"
+		/>
+	</Section>
+{/if}

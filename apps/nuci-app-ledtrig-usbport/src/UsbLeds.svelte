@@ -1,27 +1,70 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { Section, TextField, Modal, getNuciContext, poll } from '@nuci/ui';
+	import {
+		Alert,
+		asList,
+		Badge,
+		Button,
+		DataTable,
+		DynamicList,
+		Fields,
+		formatNumber,
+		getNuciContext,
+		ListField,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		TextField,
+		toasts,
+		validators,
+		type SelectOption,
+		type Validator,
+	} from '@nuci/ui';
+	import { RefreshCw } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 	import { usbledApi, type Status } from './api';
-	import { fields, validate, selection } from './validate';
+	import { portName, selection } from './validate';
+
 	let { host }: { host: HostContext } = $props();
-	const uci = getNuciContext().uci,
-		api = $derived(usbledApi(host)),
-		writable = $derived(host.uci.canWrite('system')),
-		canApply = $derived(host.hasAccess('nuci-app-ledtrig-usbport', 'write'));
-	let st = $state<Status | null>(null),
-		error = $state(''),
-		busy = $state(false),
-		open = $state(false),
-		editing = $state<string | null>(null),
-		values = $state<Record<string, string>>({}),
-		dialogError = $state('');
-	const rows = $derived(uci.sections('system', 'led')),
-		working = $derived(busy || uci.busy || !!st?.job.running),
-		available = $derived(st?.leds.some((l) => l.available) ?? false);
-	async function refresh() {
+	const uci = getNuciContext().uci;
+	const api = $derived(usbledApi(host));
+	const writable = $derived(host.uci.canWrite('system'));
+	const canApply = $derived(host.hasAccess('nuci-app-ledtrig-usbport', 'write'));
+	const { all, required } = validators;
+
+	let st = $state<Status | null>(null);
+	let error = $state('');
+	let busy = $state(false);
+
+	const get = (id: string, option: string) => String(uci.get('system', id, option) ?? '');
+	const leds = $derived(uci.sections('system', 'led'));
+	const isOurs = (id: string) => get(id, 'trigger') === 'usbport';
+	const available = $derived(st?.leds.some((l) => l.available) ?? false);
+	const options = (values: string[]): SelectOption[] =>
+		values.map((value) => ({ value, label: value }));
+
+	const defaults = $derived({
+		sysfs: st?.leds.find((l) => !leds.some((s) => s.sysfs === l.name))?.name ?? '',
+		trigger: 'usbport',
+	});
+
+	const freeLed =
+		(id: string): Validator =>
+		(v) =>
+			leds.some((s) => s['.name'] !== id && s.sysfs === v) ? 'usbled.duplicate_led' : null;
+
+	const ports = $derived(st?.ports ?? []);
+	const stored = (id: string) => selection(asList(uci.get('system', id, 'port')));
+	const present = (id: string) => stored(id).filter((p) => ports.some((x) => x.name === p));
+	const absent = (id: string) => stored(id).filter((p) => !ports.some((x) => x.name === p));
+	const store = (id: string, list: string[]) =>
+		uci.set('system', id, 'port', list.length ? selection(list) : null);
+
+	async function read() {
 		try {
 			st = await api.status();
 			error = '';
@@ -29,237 +72,182 @@
 			error = String(e);
 		}
 	}
-	onMount(() => {
-		void host.uci.load('system').catch((e) => (error = String(e)));
-		return poll(refresh, 3000);
-	});
+
 	async function apply() {
 		busy = true;
 		try {
 			await api.apply();
-			await refresh();
 		} catch (e) {
-			error = String(e);
-		} finally {
-			busy = false;
+			toasts.error(String(e));
 		}
+		await read();
+		busy = false;
 	}
-	function edit(id: string | null) {
-		editing = id;
-		const row = id ? uci.getSection('system', id) : null;
-		values = Object.fromEntries(
-			fields.map((key) => [
-				key,
-				key === 'port'
-					? Array.isArray(row?.port)
-						? row.port.join(' ')
-						: String(row?.port ?? '')
-					: String(row?.[key] ?? (key === 'sysfs' ? (st?.leds[0]?.name ?? '') : '')),
-			]),
-		);
-		dialogError = '';
-		open = true;
+
+	/** Take over an LED: change its section, or add one if it has none. */
+	function use(sysfs: string) {
+		const id = leds.find((s) => s.sysfs === sysfs)?.['.name'];
+		if (!id) return void uci.add('system', 'led', undefined, { ...defaults, sysfs });
+		for (const [option, value] of Object.entries(defaults))
+			if (option !== 'sysfs' && (option === 'trigger' || !get(id, option)))
+				uci.set('system', id, option, value);
 	}
-	function done() {
-		if (!writable) return;
-		const invalid = validate(values);
-		if (invalid) {
-			dialogError = t('usbled.invalid', { field: t(`usbled.field_${invalid}`) });
-			return;
-		}
-		if (rows.some((r) => r['.name'] !== editing && r.sysfs === values.sysfs)) {
-			dialogError = t('usbled.duplicate');
-			return;
-		}
-		if (!editing) {
-			if (rows.length >= 128) {
-				dialogError = t('usbled.limit');
-				return;
-			}
-			uci.add('system', 'led', undefined, {
-				...Object.fromEntries(
-					Object.entries(values).filter(([key, v]) => key !== 'port' && v !== ''),
-				),
-				trigger: 'usbport',
-				...(values.port ? { port: selection(values.port)! } : {}),
-			});
-		} else {
-			uci.set('system', editing, 'trigger', 'usbport');
-			for (const key of fields)
-				uci.set(
-					'system',
-					editing,
-					key,
-					key === 'port'
-						? selection(values.port ?? '')?.length
-							? selection(values.port ?? '')
-							: null
-						: values[key] || null,
-				);
-		}
-		open = false;
-	}
+
+	onMount(() => {
+		void uci.load('system').catch((e) => (error = String(e)));
+		return poll(read, 3000);
+	});
 </script>
 
-<Section title={t('usbled.nav')} description={t('usbled.help')}>
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p>{t('usbled.read_only')}</p>{/if}
-	{#if st}<p data-testid="usbled-ready">
-			{t(available ? 'usbled.available' : 'usbled.unavailable')}
-		</p>
-		<button
-			type="button"
-			class="btn btn-sm my-3"
-			disabled={!canApply || working || !available || st.issues.length > 0}
-			onclick={apply}
-			data-testid="usbled-apply">{t('usbled.refresh')}</button
-		>
-		{#if st.job.rc != null && st.job.rc !== 0}<p role="alert" class="text-error">
-				{t('usbled.failed', { code: st.job.rc })}
-			</p>{/if}
-		{#each st.issues as issue, i (i)}<p role="alert" class="text-error">
-				{issue.id}: {t('usbled.invalid', { field: t(`usbled.field_${issue.field}`) })}
-			</p>{/each}
-		{#each st.profiles.filter((p) => p.missing.length) as profile (profile.id)}<p>
-				{t('usbled.missing', { id: profile.id, ports: profile.missing.join(', ') })}
-			</p>{/each}
-		{#each st.leds as led (led.name)}<p data-testid={`usbled-output-${led.name}`}>
-				{led.name}: {led.active}, {led.brightness ?? '—'}
-			</p>{/each}
-		<p>
-			{t('usbled.hardware', {
-				names:
-					st.leds
-						.filter((l) => l.available)
-						.map((l) => l.name)
-						.join('; ') || t('usbled.empty'),
-			})}
-		</p>
-	{/if}
-</Section>
-{#if uci.isLoaded('system')}<Section
-		title={t('usbled.profiles')}
-		description={t('usbled.profiles_help')}
-	>
-		<button
-			type="button"
-			class="btn btn-sm my-3"
-			disabled={!writable || working}
-			onclick={() => edit(null)}
-			data-testid="usbled-add">{t('usbled.add')}</button
-		>
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="overflow-x-auto" role="region" aria-label={t('usbled.profiles')} tabindex="0">
-			<table class="table">
-				<thead
-					><tr
-						>{#each ['name', 'sysfs', 'trigger', 'ports', 'actions'] as key (key)}<th
-								scope="col">{t(`usbled.column_${key}`)}</th
-							>{/each}</tr
-					></thead
-				><tbody
-					>{#each rows as row (row['.name'])}<tr
-							data-testid={`usbled-profile-${row['.name']}`}
-							><th scope="row">{row.name ?? row['.name']}</th><td>{row.sysfs}</td><td
-								>{row.trigger ?? 'none'}</td
-							><td
-								>{Array.isArray(row.port)
-									? row.port.join(', ')
-									: (row.port ?? t('usbled.none'))}</td
-							><td
-								><button
-									type="button"
-									class="btn btn-ghost btn-sm"
-									disabled={working}
-									onclick={() => edit(row['.name'])}
-									data-testid={`usbled-edit-${row['.name']}`}
-									>{t(
-										!writable
-											? 'usbled.view'
-											: row.trigger === 'usbport'
-												? 'usbled.edit'
-												: 'usbled.convert',
-									)}</button
-								><button
-									type="button"
-									class="btn btn-ghost btn-sm"
-									disabled={!writable || working || row.trigger !== 'usbport'}
-									onclick={() => uci.remove('system', row['.name'])}
-									data-testid={`usbled-remove-${row['.name']}`}
-									>{t('usbled.remove')}</button
-								></td
-							></tr
-						>{:else}<tr><td colspan="5">{t('usbled.empty')}</td></tr>{/each}</tbody
-				>
-			</table>
-		</div>
-	</Section>{/if}
-<Modal bind:open title={t('usbled.editor')} testid="usbled-editor">
-	{#if open}
-		{#if dialogError}<p role="alert" class="text-error">{dialogError}</p>{/if}
-		{#each fields as key (key)}
-			<TextField
-				label={t(`usbled.field_${key}`)}
-				bind:value={values[key]}
-				readonly={!writable}
-				description={key === 'port'
-					? t('usbled.port_help')
-					: key === 'sysfs'
-						? t('usbled.devices', {
-								names:
-									(st?.leds ?? []).map((l) => l.name).join(', ') ||
-									t('usbled.empty'),
-							})
-						: undefined}
-				testid={`usbled-field-${key}`}
-			/>
-		{/each}
-		<fieldset class="fieldset">
-			<legend class="fieldset-legend">{t('usbled.available_ports')}</legend>
-			{#each st?.ports ?? [] as port (port.name)}
-				<label class="label"
-					><input
-						type="checkbox"
-						class="checkbox checkbox-sm"
-						disabled={!writable}
-						checked={selection(values.port ?? '')?.includes(port.name) ?? false}
-						onchange={(e) => {
-							const selected = selection(values.port ?? '') ?? [];
-							values.port = (
-								e.currentTarget.checked
-									? [...new Set([...selected, port.name])]
-									: selected.filter((p) => p !== port.name)
-							).join(' ');
-						}}
-						data-testid={`usbled-port-${port.name}`}
-					/>
-					<span
-						>{port.name} — {t(
-							port.connected ? 'usbled.connected' : 'usbled.disconnected',
-						)}{port.product ? `: ${port.product}` : ''}</span
-					></label
-				>
-			{:else}<p>{t('usbled.empty')}</p>{/each}
-		</fieldset>
-		<p data-testid="usbled-preview">
-			{t('usbled.preview', {
-				ports: selection(values.port ?? '')?.join(', ') || t('usbled.none'),
-			})}
-		</p>
-
-		<div class="modal-action">
-			<button
-				type="button"
-				class="btn"
-				onclick={() => (open = false)}
-				data-testid="usbled-cancel">{t('usbled.cancel')}</button
-			><button
-				type="button"
-				class="btn btn-primary"
-				disabled={!writable}
-				onclick={done}
-				data-testid="usbled-done">{t('usbled.done')}</button
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if st}
+	<Section title={t('usbled.outputs')} description={t('usbled.help')}>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<Badge kind={available ? 'success' : 'neutral'} testid="usbled-ready"
+				>{t(available ? 'usbled.available' : 'usbled.unavailable')}</Badge
 			>
+			{#if canApply}
+				<Button
+					icon={RefreshCw}
+					busy={busy || st.job.running}
+					disabled={uci.busy || !available || st.issues.length > 0}
+					onclick={apply}
+					testid="usbled-apply">{t('usbled.apply')}</Button
+				>
+			{/if}
 		</div>
-	{/if}
-</Modal>
+		{#each st.issues as issue, i (i)}
+			<Alert kind="error"
+				>{t('usbled.issue', {
+					id: issue.id || '—',
+					field: t(`usbled.field_${issue.field}`),
+				})}</Alert
+			>
+		{/each}
+		{#if st.job.rc}<Alert kind="error">{t('usbled.failed', { code: st.job.rc })}</Alert>{/if}
+		{#if !available}<Alert>{t('usbled.unavailable_help')}</Alert>{/if}
+		{#each st.profiles.filter((p) => p.missing.length) as profile (profile.id)}
+			<Alert
+				>{t('usbled.missing', {
+					id: get(profile.id, 'name') || get(profile.id, 'sysfs'),
+					ports: profile.missing.join(', '),
+				})}</Alert
+			>
+		{/each}
+	</Section>
+{:else if !error}
+	<Loading />
+{/if}
+
+{#if uci.isLoaded('system')}
+	<Section title={t('usbled.profiles')} description={t('usbled.profiles_help')}>
+		<SectionList
+			config="system"
+			type="led"
+			testid="usbled-leds"
+			filter={isOurs}
+			{defaults}
+			columns={[
+				{ option: 'sysfs', label: t('usbled.led'), mono: true },
+				{ option: 'name', label: t('usbled.field_name') },
+				{
+					option: 'port',
+					label: t('usbled.field_port'),
+					format: (_, id) => stored(id).join(', ') || t('usbled.none'),
+				},
+			]}
+			addLabel={t('usbled.add_profile')}
+			editTitle={t('usbled.profile_title')}
+			empty={t('usbled.profiles_empty')}
+			editor={profile}
+		/>
+	</Section>
+{/if}
+
+{#if st?.leds.length && uci.isLoaded('system')}
+	<Section title={t('usbled.hardware')} description={t('usbled.hardware_help')}>
+		<DataTable
+			testid="usbled-hardware"
+			columns={[
+				{ key: 'name', label: t('usbled.led'), mono: true },
+				{ key: 'active', label: t('usbled.trigger') },
+				{ key: 'brightness', label: t('usbled.brightness') },
+				...(writable
+					? [{ key: 'actions', label: t('usbled.actions'), align: 'right' as const }]
+					: []),
+			]}
+			rows={st.leds}
+			rowKey={(l) => l.name}
+			rowTestid={(l) => `usbled-output-${l.name}`}
+		>
+			{#snippet cell(led, column)}
+				{#if column.key === 'name'}
+					{led.name}
+				{:else if column.key === 'brightness'}
+					{formatNumber(led.brightness)}
+				{:else if column.key === 'actions'}
+					{#if leds.some((s) => s.sysfs === led.name && isOurs(s['.name']))}
+						{t('usbled.used')}
+					{:else}
+						<Button
+							size="xs"
+							testid="usbled-use-{led.name}"
+							disabled={uci.busy}
+							onclick={() => use(led.name)}>{t('usbled.convert')}</Button
+						>
+					{/if}
+				{:else}
+					{led.active === 'none' ? '—' : led.active}
+				{/if}
+			{/snippet}
+		</DataTable>
+	</Section>
+{/if}
+
+{#snippet profile(id: string)}
+	<Fields>
+		<div>
+			<TextField
+				label={t('usbled.field_name')}
+				uci="system.{id}.name"
+				maxlength={64}
+				testid="usbled-field-name"
+			/>
+		</div>
+		<Select
+			label={t('usbled.led')}
+			uci="system.{id}.sysfs"
+			options={options((st?.leds ?? []).map((l) => l.name))}
+			validate={all(required, freeLed(id))}
+			testid="usbled-field-sysfs"
+		/>
+		{#if ports.length}
+			<div>
+				<ListField
+					label={t('usbled.field_port')}
+					values={present(id)}
+					options={ports.map((p) => ({
+						value: p.name,
+						label: p.connected
+							? `${p.name} (${p.product || t('usbled.connected')})`
+							: p.name,
+					}))}
+					readonly={!writable}
+					description={t('usbled.port_help')}
+					onchange={(v) => store(id, [...v, ...absent(id)])}
+					testid="usbled-field-port"
+				/>
+			</div>
+		{/if}
+		<DynamicList
+			label={t(ports.length ? 'usbled.absent_ports' : 'usbled.field_port')}
+			bind:values={() => absent(id), (v) => store(id, [...present(id), ...v])}
+			validate={portName}
+			readonly={!writable}
+			placeholder="1-2-port1"
+			description={t('usbled.absent_help')}
+			testid="usbled-field-absent"
+		/>
+	</Fields>
+{/snippet}

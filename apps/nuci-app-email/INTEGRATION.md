@@ -4,7 +4,11 @@ E-MailRelay is an SMTP server, forwarding proxy, one-shot forwarding client and
 optional POP server. This independent implementation uses OpenWrt's native
 `emailrelay` 2.6 executable and `emailrelay` UCI configuration. It has no LuCI
 runtime dependency. All 33 native configuration fields are represented, with
-host staging and rollback-aware apply. Extra arguments are literal argv entries
+host staging and rollback-aware apply. Each instance is edited in a dialog whose
+tabs show what its task uses; a value that is stored but hidden by a switch stays
+visible while it is in effect. What the daemon cannot start without (the server
+to forward to, a certificate for TLS, the login file for POP) blocks *Done*, also
+from another tab. Extra arguments are literal argv entries
 from a server-side allowlist, never a shell command or positional config file.
 The daemon user cannot be overridden through the UI. External executable filters
 must be root-owned, non-writable programs; the native daemon runs them as its
@@ -40,28 +44,19 @@ addresses, bodies, process arguments or service logs. Service actions are fixed
 detached jobs. Upload and cleanup have a separate `nuci-email-files` write ACL;
 read-only users cannot change UCI, service state or private files.
 
-Verified with the installed SDK APK on ARM QEMU: eight ucode and two frontend
-tests, four Chromium tests and all four boot/running-state lifecycle combinations
-pass. The browser round trip uploads a private certificate, stages paths and TLS
+`e2e/tests/app-email.spec.ts` uploads a private certificate, stages paths and TLS
 requirements, rejects plaintext mail and wrong credentials, authenticates over
 STARTTLS, forwards a synthetic message over verified TLS and retrieves its body
 through authenticated POP STLS. A replacement upload stays inactive until apply;
-a simultaneous listener change reloads running instances. Boot controls,
-German/Chinese catalogs, dark/light accessibility and real read-only UCI/service/
-upload/cleanup denials pass. Native configuration and private fixture hashes stay
-unchanged through installation/removal. All ten immutable files and generated
-controller match source. Original native configuration is restored and both
-controllers are stopped/boot disabled; synthetic queues/uploads are removed.
+a simultaneous listener change reloads running instances. It also covers boot
+controls, German/Chinese catalogs, dark/light accessibility and real read-only
+UCI/service/upload/cleanup denials. Last run on 25.12.7 with emailrelay 2.6-r1.
 
 The native POP server sends a fresh +OK greeting after STLS. New spool directories
 are explicitly chmod 0750 after creation because rpcd's umask 077 otherwise
 removes group access and prevents POP body retrieval. Existing directory
 permissions are preserved. The host regression also runs under umask 077.
 
-The APK SHA-256 is
-`50f53d7f108a18d330fa1c1af45c8b5fd34faa5abb46ce8bf77a0a45b1168fe5`.
-Entry: 34.7 KiB gzip. Full repository tests: 208 frontend and 326 ucode.
-Strict types, lint, licenses, translations, syntax and size checks pass.
 Repeat the lifecycle matrix with `tools/qemu/test-email-lifecycle.sh`.
 
 All integration mail is synthetic and stays on guest loopback. No mail is sent

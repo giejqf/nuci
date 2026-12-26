@@ -43,7 +43,6 @@ test('unbound: stage port 5354 & local control, save srv include, start daemon, 
 		await login(page, 'services/unbound');
 		await expect(page.getByTestId('unbound-port')).toBeVisible();
 
-		await page.getByTestId('unbound-enabled').check();
 		await page.getByTestId('unbound-port').fill('5354');
 		await page.getByTestId('unbound-control').selectOption('1');
 		await page.getByTestId('apply-apply').click();
@@ -57,13 +56,16 @@ test('unbound: stage port 5354 & local control, save srv include, start daemon, 
 			.getByTestId('unbound-file-editor')
 			.fill(`${currentText.trimEnd()}\n# nuci-unbound-e2e-marker\n`);
 		await page.getByTestId('unbound-file-save').click();
-		await expect(page.getByText('Saved /etc/unbound/unbound_srv.conf')).toBeVisible({
-			timeout: 10000,
-		});
+		await expect(
+			page.getByText('Saved /etc/unbound/unbound_srv.conf. Restart Unbound to use it.'),
+		).toBeVisible({ timeout: 10000 });
+		expect(await ssh('cat /etc/unbound/unbound_srv.conf')).toContain(
+			'# nuci-unbound-e2e-marker',
+		);
 
 		// Start unbound on port 5354 and verify live unbound-control stats.
 		await page.getByTestId('unbound-start').click();
-		await expect(page.getByTestId('unbound-stop')).toBeVisible({ timeout: 20000 });
+		await expect(page.getByTestId('unbound-running')).toHaveText('Running', { timeout: 20000 });
 
 		const st = await rpc.client.call<UnboundStatus>('nuci.unbound', 'status');
 		expect(st.running).toBe(true);
@@ -77,12 +79,12 @@ test('unbound: stage port 5354 & local control, save srv include, start daemon, 
 		}
 		expect(statsRes?.stats).toContain('total.num.queries');
 
-		await page.getByRole('tab', { name: 'Status & Logs' }).click();
-		await page.getByTestId('unbound-refresh').click();
+		await page.getByRole('tab', { name: 'Status and log' }).click();
 		await expect(page.getByTestId('unbound-stats-output')).toContainText('total.num.queries');
+		await expect(page.getByTestId('unbound-log')).toContainText('start of service');
 
 		await page.getByTestId('unbound-stop').click();
-		await expect(page.getByTestId('unbound-start')).toBeVisible({ timeout: 15000 });
+		await expect(page.getByTestId('unbound-running')).toHaveText('Stopped', { timeout: 15000 });
 	} finally {
 		await ssh(`
 			/etc/init.d/unbound stop >/dev/null 2>&1 || true
@@ -100,10 +102,14 @@ appChecks({
 	id: 'unbound',
 	route: 'services/unbound',
 	username: 'nuciunboundview',
-	ready: 'unbound-refresh',
+	ready: 'unbound-port',
+	config: { name: 'unbound', section: 'ub_main', option: 'listen_port', value: '5354' },
 	control: {
 		object: 'nuci.unbound',
 		method: 'service',
 		args: { action: 'start' },
 	},
+	extraDenied: [
+		{ object: 'nuci.unbound', method: 'write_file', args: { name: 'srv', content: '#\n' } },
+	],
 });

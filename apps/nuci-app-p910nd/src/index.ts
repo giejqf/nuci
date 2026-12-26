@@ -18,7 +18,7 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'p910nd',
 	path: 'services/p910nd',
-	title: 'p910nd Printer Server',
+	title: 'p910nd print server',
 	titleKey: 'p910nd.nav',
 	component: P910nd,
 	css,

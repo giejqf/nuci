@@ -20,6 +20,17 @@ beforeEach(async () => {
 	await store.load('system', 'network');
 });
 
+it('shows no row for the empty entry of a stock list', () => {
+	store.set('system', 'ntp', 'server', ['', 'a.example']);
+	host({
+		ctx: { uci: store },
+		component: DynamicList,
+		with: { label: 'Servers', uci: 'system.ntp.server' },
+	});
+	expect((screen.getByLabelText('Servers 1') as HTMLInputElement).value).toBe('a.example');
+	expect(screen.queryByLabelText('Servers 2')).toBeNull();
+});
+
 describe('TextField bound to uci', () => {
 	it('shows the staged value and stages edits', async () => {
 		host({
@@ -42,6 +53,22 @@ describe('TextField bound to uci', () => {
 			with: { label: 'IP', uci: 'network.lan.ipaddr' },
 		});
 		expect((screen.getByLabelText('IP') as HTMLInputElement).value).toBe('192.168.1.1/24');
+	});
+
+	it('offers known values without limiting what can be typed', async () => {
+		host({
+			ctx: { uci: store },
+			component: TextField,
+			with: {
+				label: 'Hostname',
+				uci: 'system.@system[0].hostname',
+				suggestions: [{ value: 'attic', label: 'attic (192.168.1.9)' }],
+			},
+		});
+		const input = screen.getByLabelText('Hostname') as HTMLInputElement;
+		expect([...input.list!.options].map((o) => o.value)).toEqual(['attic']);
+		await fireEvent.input(input, { target: { value: 'cellar' } });
+		expect(store.get('system', '@system[0]', 'hostname')).toBe('cellar');
 	});
 
 	it('displays validation errors and marks the form invalid', async () => {

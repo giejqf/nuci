@@ -8,14 +8,19 @@ import { start, status as job_status } from 'nuci.job';
 
 const INIT = '/etc/init.d/travelmate';
 const SVC_BIN = '/usr/bin/travelmate-service.sh';
-const RUNTIME_JSON = '/tmp/trm_runtime.json';
-const IFACE_RE = /^[a-z0-9_]{1,15}$/;
-const METRIC_RE = /^[0-9]{1,5}$/;
+// Where travelmate 2.4.9 writes its state, unless `trm_rtfile` names another file.
+const RUNTIME_JSON = '/var/run/travelmate/travelmate.runtime.json';
+const LOGIN_SCRIPTS = '/etc/travelmate/*.login';
 const ACTIONS = [ 'start', 'stop', 'restart', 'enable', 'disable' ];
 const MAX_LOG_LINES = 150;
 
-function read_runtime(root) {
-	let full = `${root}${RUNTIME_JSON}`;
+function runtime_path(option) {
+	return match(option ?? '', /^\/(tmp|var\/run)\/[A-Za-z0-9._\/-]+$/s) && length(option) <= 128 && index(option, '..') < 0
+		? option : RUNTIME_JSON;
+}
+
+function read_runtime(c, option) {
+	let full = `${c.root}${runtime_path(option)}`;
 	let st = lstat(full);
 	if (!st || st.type != 'file')
 		return null;
@@ -24,7 +29,7 @@ function read_runtime(root) {
 		return null;
 	try {
 		let parsed = json(raw);
-		return type(parsed?.data) == 'object' ? parsed.data : (type(parsed) == 'object' ? parsed : null);
+		return type(parsed?.data) == 'object' && length(parsed.data) ? parsed.data : null;
 	} catch (e) {
 		return null;
 	}
@@ -45,20 +50,29 @@ function status(ctx) {
 		}
 	let job = job_status(c, 'travelmate');
 	delete job.log;
+	let option = (name) => {
+		let v = c.uci?.get('travelmate', 'global', name);
+		return type(v) == 'string' ? v : '';
+	};
 
 	return {
 		installed,
 		enabled,
 		running,
 		pid,
-		runtime: read_runtime(c.root),
+		// The service exits right after a start when one of these is missing.
+		active: option('trm_enabled') == '1',
+		iface: option('trm_iface'),
+		runtime: read_runtime(c, option('trm_rtfile')),
+		scripts: map(glob(`${c.root}${LOGIN_SCRIPTS}`) ?? [], (p) => substr(p, length(c.root))),
 		job
 	};
 }
 
 function log(ctx) {
 	let c = context(ctx);
-	let raw = c.run([ '/sbin/logread', '-e', 'travelmate' ]);
+	// Its own lines are tagged trm-<version>[<pid>].
+	let raw = c.run([ '/sbin/logread', '-e', 'trm-' ]);
 	if (type(raw) != 'string' || trim(raw) == '')
 		return { lines: [] };
 	let all = filter(split(raw, '\n'), (l) => length(trim(l)) > 0);
@@ -67,19 +81,10 @@ function log(ctx) {
 	return { lines: slice(all, start_idx) };
 }
 
-function setup(ctx, iface, zone, metric) {
-	let i = type(iface) == 'string' ? lc(trim(iface)) : '';
-	let z = type(zone) == 'string' ? lc(trim(zone)) : '';
-	let m = type(metric) == 'string' ? trim(metric) : '';
-	if (!match(i, IFACE_RE) || !match(z, IFACE_RE) || !match(m, METRIC_RE))
-		return STATUS.INVALID_ARGUMENT;
-	return start(context(ctx), 'travelmate', [ INIT, 'setup', i, z, m ]);
-}
-
 function service(ctx, action) {
 	if (type(action) != 'string' || index(ACTIONS, action) < 0)
 		return STATUS.INVALID_ARGUMENT;
 	return start(context(ctx), 'travelmate', [ INIT, action ]);
 }
 
-export { status, log, setup, service };
+export { status, log, service };

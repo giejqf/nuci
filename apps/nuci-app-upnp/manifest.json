@@ -3,7 +3,7 @@
 	"title": "UPnP",
 	"icon": "Router",
 	"entry": "apps/upnp/index.js",
-	"version": "0.2.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "services",
 		"order": 30

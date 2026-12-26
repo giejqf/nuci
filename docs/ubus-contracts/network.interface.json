@@ -1,9 +1,9 @@
 {
 	"object": "network.interface",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"up": {},
@@ -40,13 +40,12 @@
 						"available": true,
 						"autostart": true,
 						"dynamic": false,
-						"uptime": 165,
+						"uptime": 17,
 						"l3_device": "br-lan",
 						"proto": "static",
 						"device": "br-lan",
 						"updated": [
-							"addresses",
-							"routes"
+							"addresses"
 						],
 						"metric": 0,
 						"dns_metric": 0,
@@ -61,10 +60,10 @@
 						"ipv6-prefix": [],
 						"ipv6-prefix-assignment": [
 							{
-								"address": "fd50:b8db:9212::",
+								"address": "fd53:a00:fa32::",
 								"mask": 60,
 								"local-address": {
-									"address": "fd50:b8db:9212::1",
+									"address": "fd53:a00:fa32::1",
 									"mask": 60
 								}
 							}
@@ -90,7 +89,7 @@
 						"available": true,
 						"autostart": true,
 						"dynamic": false,
-						"uptime": 2792,
+						"uptime": 17,
 						"l3_device": "lo",
 						"proto": "static",
 						"device": "lo",
@@ -130,7 +129,7 @@
 						"available": true,
 						"autostart": true,
 						"dynamic": false,
-						"uptime": 2781,
+						"uptime": 16,
 						"l3_device": "eth1",
 						"proto": "dhcp",
 						"device": "eth1",
@@ -184,10 +183,14 @@
 						"available": true,
 						"autostart": true,
 						"dynamic": false,
-						"uptime": 2675,
+						"uptime": 2,
 						"l3_device": "eth1",
 						"proto": "dhcpv6",
 						"device": "eth1",
+						"updated": [
+							"addresses",
+							"routes"
+						],
 						"metric": 0,
 						"dns_metric": 0,
 						"delegation": true,
@@ -196,8 +199,8 @@
 							{
 								"address": "fec0::5054:ff:fe12:3457",
 								"mask": 64,
-								"preferred": 14020,
-								"valid": 86020
+								"preferred": 14388,
+								"valid": 86388
 							}
 						],
 						"ipv6-prefix": [],
@@ -208,7 +211,7 @@
 								"mask": 64,
 								"nexthop": "::",
 								"metric": 256,
-								"valid": 86020,
+								"valid": 86388,
 								"source": "::/0"
 							},
 							{
@@ -216,7 +219,7 @@
 								"mask": 0,
 								"nexthop": "fe80::2",
 								"metric": 512,
-								"valid": 1420,
+								"valid": 1788,
 								"source": "fec0::5054:ff:fe12:3457/64"
 							}
 						],

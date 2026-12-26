@@ -3,7 +3,6 @@ include $(TOPDIR)/rules.mk
 NUCI_APP_ID:=keepalived
 NUCI_APP_TITLE:=NuCI app: Keepalived
 NUCI_APP_DEPENDS:=+keepalived
-NUCI_APP_EXTRA_DEPENDS:=nuci-base (>=0.5.0-r3)
 PKG_VERSION:=0.6.0
 PKG_RELEASE:=1
 include ../nuci-app.mk

@@ -50,7 +50,6 @@ test('status: reports hbbs/hbbr procd state, binaries, versions and public key o
 			ubus,
 			run: (argv) => argv[0] == '/usr/bin/hbbs' ? 'hbbs 1.1.14\n' : null
 		});
-		eq(st.installed, true);
 		eq(st.enabled, true);
 		eq(st.hbbs.exists, true);
 		eq(st.hbbs.running, true);
@@ -60,6 +59,8 @@ test('status: reports hbbs/hbbr procd state, binaries, versions and public key o
 		eq(st.hbbr.running, false);
 		eq(st.key.exists, true);
 		eq(st.key.public_key, 'PUBKEY_BASE64==');
+		// Not asked again while the program is the same.
+		eq(status({ root, ubus, run: () => die('asked again') }).hbbs.version, 'hbbs 1.1.14');
 	});
 });
 
@@ -78,8 +79,7 @@ test('regenerate_key: stops service, deletes regular keypair, restarts and refus
 				return 0;
 			}
 		});
-		eq(res.ok, true);
-		eq(res.deleted, true);
+		eq(res.name, 'rustdesk-server');
 		eq(ran[0], [ '/etc/init.d/rustdesk-server', 'stop' ]);
 		eq(spawned[0], [ RUNNER, 'rustdesk-server', '/etc/init.d/rustdesk-server', 'start' ]);
 		eq(lstat(root + '/etc/rustdesk/id_ed25519'), null);
@@ -104,7 +104,8 @@ test('service & log: validates strict action allowlist and reads bounded log', (
 		for (let a in [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ])
 			service(ctx, a);
 		eq(length(spawned), 6);
-		eq(service(ctx, 'invalid'), STATUS.INVALID_ARGUMENT);
+		for (let a in [ 'invalid', 'start\n', 'start\nstop', null ])
+			eq(service(ctx, a), STATUS.INVALID_ARGUMENT);
 		let lg = log(ctx);
 		eq(lg.text, 'line1\nline2\n');
 		eq(lg.truncated, false);

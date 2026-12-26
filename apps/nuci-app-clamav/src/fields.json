@@ -1,367 +1,218 @@
 {
 	"clamav": [
 		{
-			"key": "clamd_config_file",
-			"kind": "config",
-			"required": true
+			"key": "DetectPUA",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
 		},
 		{
-			"key": "LogVerbose",
-			"kind": "bool"
+			"key": "ScanArchive",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
 		},
 		{
-			"key": "LogTime",
-			"kind": "bool"
+			"key": "ScanMail",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
 		},
 		{
-			"key": "Debug",
-			"kind": "bool"
+			"key": "ScanPartialMessages",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
 		},
 		{
-			"key": "LogSyslog",
-			"kind": "bool"
+			"key": "ScanPDF",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
 		},
 		{
-			"key": "LogFacility",
-			"kind": "enum",
-			"choices": [
-				"",
-				"LOG_MAIL",
-				"LOG_DAEMON",
-				"LOG_USER",
-				"LOG_LOCAL0",
-				"LOG_LOCAL1",
-				"LOG_LOCAL2",
-				"LOG_LOCAL3",
-				"LOG_LOCAL4",
-				"LOG_LOCAL5",
-				"LOG_LOCAL6",
-				"LOG_LOCAL7"
-			]
+			"key": "ScanOLE2",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
 		},
 		{
-			"key": "ExtendedDetectionInfo",
-			"kind": "bool"
+			"key": "ScanSWF",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
+		},
+		{
+			"key": "ScanPE",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
+		},
+		{
+			"key": "ScanELF",
+			"kind": "bool",
+			"group": "detection",
+			"default": true
+		},
+		{
+			"key": "AlertBrokenExecutables",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
+		},
+		{
+			"key": "AlertEncrypted",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
+		},
+		{
+			"key": "DisableCertCheck",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
 		},
 		{
 			"key": "OfficialDatabaseOnly",
-			"kind": "bool"
+			"kind": "bool",
+			"group": "detection",
+			"default": false
 		},
 		{
-			"key": "StreamMinPort",
-			"kind": "uint",
-			"min": 1,
-			"max": 65535
+			"key": "ExtendedDetectionInfo",
+			"kind": "bool",
+			"group": "detection",
+			"default": false
 		},
 		{
-			"key": "StreamMaxPort",
-			"kind": "uint",
-			"min": 1,
-			"max": 65535
-		},
-		{
-			"key": "MaxThreads",
-			"kind": "uint",
-			"min": 1,
-			"max": 256
-		},
-		{
-			"key": "ReadTimeout",
-			"kind": "uint",
-			"min": 0,
-			"max": 86400
-		},
-		{
-			"key": "CommandReadTimeout",
-			"kind": "uint",
-			"min": 0,
-			"max": 86400
+			"key": "MaxFileSize",
+			"kind": "size",
+			"group": "limits",
+			"default": "100M"
 		},
 		{
 			"key": "MaxDirectoryRecursion",
 			"kind": "uint",
 			"min": 0,
-			"max": 1000
+			"max": 1000,
+			"group": "limits",
+			"default": "15"
 		},
 		{
 			"key": "FollowDirectorySymlinks",
-			"kind": "bool"
+			"kind": "bool",
+			"group": "limits",
+			"default": false
 		},
 		{
 			"key": "FollowFileSymlinks",
-			"kind": "bool"
-		},
-		{
-			"key": "SelfCheck",
-			"kind": "uint",
-			"min": 0,
-			"max": 86400
-		},
-		{
-			"key": "DetectPUA",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanPE",
-			"kind": "bool"
-		},
-		{
-			"key": "DisableCertCheck",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanELF",
-			"kind": "bool"
-		},
-		{
-			"key": "AlertBrokenExecutables",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanOLE2",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanPDF",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanSWF",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanMail",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanPartialMessages",
-			"kind": "bool"
-		},
-		{
-			"key": "ScanArchive",
-			"kind": "bool"
+			"kind": "bool",
+			"group": "limits",
+			"default": false
 		},
 		{
 			"key": "TemporaryDirectory",
-			"kind": "path"
+			"kind": "path",
+			"group": "limits"
 		},
 		{
-			"key": "AlertEncrypted",
-			"kind": "bool"
-		},
-		{
-			"key": "MaxFileSize",
-			"kind": "size"
+			"key": "ExitOnOOM",
+			"kind": "bool",
+			"group": "limits",
+			"default": false
 		},
 		{
 			"key": "LocalSocket",
-			"kind": "path"
+			"kind": "path",
+			"group": "service"
 		},
 		{
 			"key": "TCPSocket",
 			"kind": "uint",
 			"min": 1,
-			"max": 65535
+			"max": 65535,
+			"group": "service"
 		},
 		{
 			"key": "TCPAddr",
-			"kind": "ip"
+			"kind": "ip",
+			"group": "service"
 		},
 		{
 			"key": "User",
-			"kind": "user"
+			"kind": "user",
+			"group": "service"
 		},
 		{
-			"key": "ExitOnOOM",
-			"kind": "bool"
-		},
-		{
-			"key": "DatabaseDirectory",
-			"kind": "path",
-			"required": true
-		}
-	],
-	"freshclam": [
-		{
-			"key": "freshclam_config_file",
-			"kind": "config",
-			"required": true
-		},
-		{
-			"key": "nuci_custom_only",
-			"kind": "bool"
-		},
-		{
-			"key": "LogTime",
-			"kind": "bool"
-		},
-		{
-			"key": "LogVerbose",
-			"kind": "bool"
-		},
-		{
-			"key": "LogSyslog",
-			"kind": "bool"
-		},
-		{
-			"key": "Debug",
-			"kind": "bool"
-		},
-		{
-			"key": "LogFacility",
-			"kind": "enum",
-			"choices": [
-				"",
-				"LOG_MAIL",
-				"LOG_DAEMON",
-				"LOG_USER",
-				"LOG_LOCAL0",
-				"LOG_LOCAL1",
-				"LOG_LOCAL2",
-				"LOG_LOCAL3",
-				"LOG_LOCAL4",
-				"LOG_LOCAL5",
-				"LOG_LOCAL6",
-				"LOG_LOCAL7"
-			]
-		},
-		{
-			"key": "DatabaseMirror",
-			"kind": "host"
-		},
-		{
-			"key": "NotifyClamd",
-			"kind": "path"
-		},
-		{
-			"key": "DatabaseOwner",
-			"kind": "user"
-		},
-		{
-			"key": "CompressLocalDatabase",
-			"kind": "bool"
-		},
-		{
-			"key": "DatabaseDirectory",
-			"kind": "path",
-			"required": true
-		},
-		{
-			"key": "DNSDatabaseInfo",
-			"kind": "host"
-		},
-		{
-			"key": "ScriptedUpdates",
-			"kind": "bool"
-		},
-		{
-			"key": "DatabaseCustomURL",
-			"kind": "url"
-		},
-		{
-			"key": "ConnectTimeout",
-			"kind": "uint",
-			"min": 0,
-			"max": 86400
-		},
-		{
-			"key": "ReceiveTimeout",
-			"kind": "uint",
-			"min": 0,
-			"max": 86400
-		},
-		{
-			"key": "PrivateMirror",
-			"kind": "host"
-		},
-		{
-			"key": "Checks",
+			"key": "StreamMinPort",
 			"kind": "uint",
 			"min": 1,
-			"max": 50
+			"max": 65535,
+			"group": "service",
+			"default": "1024"
 		},
 		{
-			"key": "TestDatabases",
-			"kind": "bool"
+			"key": "StreamMaxPort",
+			"kind": "uint",
+			"min": 1,
+			"max": 65535,
+			"group": "service",
+			"default": "2048"
 		},
 		{
-			"key": "Bytecode",
-			"kind": "bool"
-		},
-		{
-			"key": "ExtraDatabase",
-			"kind": "database"
-		},
-		{
-			"key": "ExcludeDatabase",
-			"kind": "database"
-		}
-	],
-	"clamav-milter": [
-		{
-			"key": "clamav_milter_config_file",
-			"kind": "config",
-			"required": true
-		},
-		{
-			"key": "PidFile",
-			"kind": "path"
-		},
-		{
-			"key": "User",
-			"kind": "user"
-		},
-		{
-			"key": "MilterSocketGroup",
-			"kind": "user"
+			"key": "MaxThreads",
+			"kind": "uint",
+			"min": 1,
+			"max": 256,
+			"group": "service",
+			"default": "10"
 		},
 		{
 			"key": "ReadTimeout",
 			"kind": "uint",
 			"min": 0,
-			"max": 86400
+			"max": 86400,
+			"group": "service",
+			"default": "120"
 		},
 		{
-			"key": "OnClean",
-			"kind": "enum",
-			"choices": ["", "Accept", "Reject", "Defer", "Blackhole", "Quarantine"]
+			"key": "CommandReadTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400,
+			"group": "service",
+			"default": "30"
 		},
 		{
-			"key": "OnInfected",
-			"kind": "enum",
-			"choices": ["", "Accept", "Reject", "Defer", "Blackhole", "Quarantine"]
+			"key": "SelfCheck",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400,
+			"group": "service",
+			"default": "600"
 		},
 		{
-			"key": "OnFail",
-			"kind": "enum",
-			"choices": ["", "Accept", "Reject", "Defer"]
+			"key": "DatabaseDirectory",
+			"kind": "path",
+			"required": true,
+			"group": "service"
 		},
 		{
-			"key": "AddHeader",
-			"kind": "enum",
-			"choices": ["", "No", "Replace", "Add", "Yes"]
-		},
-		{
-			"key": "LogVerbose",
-			"kind": "bool"
-		},
-		{
-			"key": "LogTime",
-			"kind": "bool"
+			"key": "clamd_config_file",
+			"kind": "config",
+			"required": true,
+			"group": "service"
 		},
 		{
 			"key": "LogSyslog",
-			"kind": "bool"
-		},
-		{
-			"key": "Debug",
-			"kind": "bool"
+			"kind": "bool",
+			"group": "logging",
+			"default": false
 		},
 		{
 			"key": "LogFacility",
 			"kind": "enum",
 			"choices": [
-				"",
 				"LOG_MAIL",
 				"LOG_DAEMON",
 				"LOG_USER",
@@ -373,51 +224,342 @@
 				"LOG_LOCAL5",
 				"LOG_LOCAL6",
 				"LOG_LOCAL7"
-			]
+			],
+			"group": "logging",
+			"default": "LOG_LOCAL6"
 		},
 		{
-			"key": "LogInfected",
+			"key": "LogTime",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "Debug",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		}
+	],
+	"freshclam": [
+		{
+			"key": "DatabaseMirror",
+			"kind": "host",
+			"group": "sources"
+		},
+		{
+			"key": "PrivateMirror",
+			"kind": "host",
+			"group": "sources"
+		},
+		{
+			"key": "DatabaseCustomURL",
+			"kind": "url",
+			"group": "sources"
+		},
+		{
+			"key": "nuci_custom_only",
+			"kind": "bool",
+			"group": "sources",
+			"default": false
+		},
+		{
+			"key": "ExtraDatabase",
+			"kind": "database",
+			"group": "sources"
+		},
+		{
+			"key": "ExcludeDatabase",
+			"kind": "database",
+			"group": "sources"
+		},
+		{
+			"key": "Bytecode",
+			"kind": "bool",
+			"group": "sources",
+			"default": true
+		},
+		{
+			"key": "ScriptedUpdates",
+			"kind": "bool",
+			"group": "sources",
+			"default": true
+		},
+		{
+			"key": "Checks",
+			"kind": "uint",
+			"min": 1,
+			"max": 50,
+			"group": "updates",
+			"default": "12"
+		},
+		{
+			"key": "DNSDatabaseInfo",
+			"kind": "host",
+			"group": "updates",
+			"default": "current.cvd.clamav.net"
+		},
+		{
+			"key": "ConnectTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400,
+			"group": "updates",
+			"default": "30"
+		},
+		{
+			"key": "ReceiveTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400,
+			"group": "updates",
+			"default": "60"
+		},
+		{
+			"key": "DatabaseDirectory",
+			"kind": "path",
+			"required": true,
+			"group": "updates"
+		},
+		{
+			"key": "DatabaseOwner",
+			"kind": "user",
+			"group": "updates",
+			"default": "nobody"
+		},
+		{
+			"key": "TestDatabases",
+			"kind": "bool",
+			"group": "updates",
+			"default": true
+		},
+		{
+			"key": "CompressLocalDatabase",
+			"kind": "bool",
+			"group": "updates",
+			"default": false
+		},
+		{
+			"key": "NotifyClamd",
+			"kind": "path",
+			"group": "updates",
+			"default": "/usr/etc/clamd.conf"
+		},
+		{
+			"key": "freshclam_config_file",
+			"kind": "config",
+			"required": true,
+			"group": "updates"
+		},
+		{
+			"key": "LogSyslog",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogFacility",
 			"kind": "enum",
-			"choices": ["", "Off", "Basic", "Full"]
+			"choices": [
+				"LOG_MAIL",
+				"LOG_DAEMON",
+				"LOG_USER",
+				"LOG_LOCAL0",
+				"LOG_LOCAL1",
+				"LOG_LOCAL2",
+				"LOG_LOCAL3",
+				"LOG_LOCAL4",
+				"LOG_LOCAL5",
+				"LOG_LOCAL6",
+				"LOG_LOCAL7"
+			],
+			"group": "logging",
+			"default": "LOG_LOCAL6"
 		},
 		{
-			"key": "LogClean",
+			"key": "LogTime",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "Debug",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		}
+	],
+	"clamav-milter": [
+		{
+			"key": "OnClean",
 			"kind": "enum",
-			"choices": ["", "Off", "Basic", "Full"]
+			"choices": ["Accept", "Reject", "Defer", "Blackhole", "Quarantine"],
+			"group": "actions",
+			"default": "Accept"
 		},
 		{
-			"key": "MaxFileSize",
-			"kind": "size"
+			"key": "OnInfected",
+			"kind": "enum",
+			"choices": ["Accept", "Reject", "Defer", "Blackhole", "Quarantine"],
+			"group": "actions",
+			"default": "Quarantine"
 		},
 		{
-			"key": "SupportMultipleRecipients",
-			"kind": "bool"
+			"key": "OnFail",
+			"kind": "enum",
+			"choices": ["Accept", "Reject", "Defer"],
+			"group": "actions",
+			"default": "Defer"
 		},
 		{
 			"key": "RejectMsg",
-			"kind": "text"
+			"kind": "text",
+			"group": "actions"
 		},
 		{
-			"key": "TemporaryDirectory",
-			"kind": "path"
+			"key": "AddHeader",
+			"kind": "enum",
+			"choices": ["No", "Replace", "Add"],
+			"group": "actions",
+			"default": "No"
+		},
+		{
+			"key": "MaxFileSize",
+			"kind": "size",
+			"group": "actions",
+			"default": "100M"
 		},
 		{
 			"key": "MilterSocket",
 			"kind": "milterSocket",
-			"required": true
-		},
-		{
-			"key": "MilterSocketMode",
-			"kind": "mode"
+			"required": true,
+			"group": "service"
 		},
 		{
 			"key": "ClamdSocket",
 			"kind": "clamdSocket",
-			"required": true
+			"required": true,
+			"group": "service"
+		},
+		{
+			"key": "MilterSocketGroup",
+			"kind": "user",
+			"group": "service"
+		},
+		{
+			"key": "MilterSocketMode",
+			"kind": "mode",
+			"group": "service"
 		},
 		{
 			"key": "FixStaleSocket",
-			"kind": "bool"
+			"kind": "bool",
+			"group": "service",
+			"default": true
+		},
+		{
+			"key": "User",
+			"kind": "user",
+			"group": "service"
+		},
+		{
+			"key": "ReadTimeout",
+			"kind": "uint",
+			"min": 0,
+			"max": 86400,
+			"group": "service",
+			"default": "120"
+		},
+		{
+			"key": "TemporaryDirectory",
+			"kind": "path",
+			"group": "service"
+		},
+		{
+			"key": "PidFile",
+			"kind": "path",
+			"group": "service"
+		},
+		{
+			"key": "clamav_milter_config_file",
+			"kind": "config",
+			"required": true,
+			"group": "service"
+		},
+		{
+			"key": "LogInfected",
+			"kind": "enum",
+			"choices": ["Off", "Basic", "Full"],
+			"group": "logging",
+			"default": "Off"
+		},
+		{
+			"key": "LogClean",
+			"kind": "enum",
+			"choices": ["Off", "Basic", "Full"],
+			"group": "logging",
+			"default": "Off"
+		},
+		{
+			"key": "SupportMultipleRecipients",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogSyslog",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogFacility",
+			"kind": "enum",
+			"choices": [
+				"LOG_MAIL",
+				"LOG_DAEMON",
+				"LOG_USER",
+				"LOG_LOCAL0",
+				"LOG_LOCAL1",
+				"LOG_LOCAL2",
+				"LOG_LOCAL3",
+				"LOG_LOCAL4",
+				"LOG_LOCAL5",
+				"LOG_LOCAL6",
+				"LOG_LOCAL7"
+			],
+			"group": "logging",
+			"default": "LOG_LOCAL6"
+		},
+		{
+			"key": "LogTime",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "LogVerbose",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
+		},
+		{
+			"key": "Debug",
+			"kind": "bool",
+			"group": "logging",
+			"default": false
 		}
 	]
 }

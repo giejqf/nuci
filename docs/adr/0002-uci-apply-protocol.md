@@ -110,3 +110,8 @@ Amendment (sequential apps, `nuci-app-babeld`): dynamic routing configuration
 also joins the existing 10 s settle set. Learned route changes can affect the
 browser connection after a service reload. It uses the existing rollback,
 probe and confirm protocol; no new apply transport or app SDK API is needed.
+
+Amendment (25.12.7): the reply to `uci confirm` can be lost, for example while
+the network restarts. The next attempt then gets `NO_DATA`. The router cannot
+roll back before the timeout has passed, so `NO_DATA` after an unanswered
+confirm and before that time means that the changes are confirmed.

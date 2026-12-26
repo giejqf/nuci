@@ -1,21 +1,82 @@
 {
-	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"object": "nuci.watchcat",
-	"description": "Watchcat network watchdog procd multi-instance status and detached service lifecycle.",
-	"methods": {
-		"status": {
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "watchcat-1-r25"
+	},
+	"signature": {
+		"status": {},
+		"service": {
+			"action": "String"
+		}
+	},
+	"calls": [
+		{
+			"method": "status",
 			"args": {},
+			"status": 0,
 			"result": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"instances": "array<{ name: string, running: boolean, pid: integer | null }>",
-				"job": "object"
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"instances": [
+					{
+						"name": "watchcat_cfg01e014",
+						"running": true,
+						"pid": 24571
+					}
+				],
+				"job": {
+					"name": "watchcat",
+					"running": false,
+					"command": "/etc/init.d/watchcat stop",
+					"started": 1798188383,
+					"finished": 1798188384,
+					"rc": 0
+				}
 			}
 		},
-		"service": {
-			"args": { "action": "start | stop | restart | reload | enable | disable" },
-			"result": { "name": "string", "running": "boolean" }
+		{
+			"method": "service",
+			"args": {
+				"action": "stop"
+			},
+			"status": 0,
+			"result": {
+				"name": "watchcat",
+				"running": true,
+				"command": "/etc/init.d/watchcat stop",
+				"started": 1798189649,
+				"log": ""
+			}
+		},
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": false,
+				"instances": [],
+				"job": {
+					"name": "watchcat",
+					"running": false,
+					"command": "/etc/init.d/watchcat stop",
+					"started": 1798189649,
+					"finished": 1798189649,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
 		}
-	}
+	]
 }

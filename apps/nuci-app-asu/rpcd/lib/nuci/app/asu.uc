@@ -12,7 +12,7 @@ import { start, status as job_status } from 'nuci.job';
 
 const STATE = '/tmp/nuci-asu';
 const HELPER = '/usr/libexec/nuci/asu';
-const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$/;
+const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.-]{0,31}$/s;
 
 function load_json(ctx, path) {
 	let s = read(ctx, path);
@@ -47,12 +47,12 @@ function summarize(dump, check_text, check_rc) {
 	let errors = [], warnings = [];
 
 	for (let line in split(check_text ?? '', '\n')) {
-		let m = match(line, /^(ERROR|WARNING): (.*)$/);
+		let m = match(line, /^(ERROR|WARNING): (.*)$/s);
 
 		// `check` only warns about downgrades, but `download` refuses them
 		// without --force (which is not offered): an error here.
 		if (m)
-			push((m[1] == 'ERROR' || match(m[2], /downgrade/i)) ? errors : warnings, m[2]);
+			push((m[1] == 'ERROR' || match(m[2], /downgrade/is)) ? errors : warnings, m[2]);
 	}
 
 	let side = (s) => s ? { version: s.version, revision: s.rev_code, kernel: s.kernel } : null;
@@ -78,7 +78,7 @@ function check_result(ctx) {
 	let rc = read_trim(ctx, `${STATE}/check.rc`);
 
 	return summarize(load_json(ctx, `${STATE}/dump.json`), read(ctx, `${STATE}/check.txt`),
-		(rc != null && match(rc, /^[0-9]+$/)) ? +rc : null);
+		(rc != null && match(rc, /^[0-9]+$/s)) ? +rc : null);
 }
 
 function status(ctx) {

@@ -2,7 +2,6 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { writeFileSync } from 'node:fs';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-dcwapd/src/api';
 import { appChecks } from '../lib/app-coverage';
@@ -16,9 +15,13 @@ function ssh(script: string) {
 		cwd: fileURLToPath(new URL('../..', import.meta.url)),
 		input: script,
 		encoding: 'utf8',
-		timeout: 30000,
+		timeout: slow(60000),
 	});
 }
+/** Network namespaces and a UDP listener are not in the lab image. */
+test.beforeAll(() => {
+	ssh('{ [ -x /usr/libexec/ip-full ] && [ -x /usr/bin/ncat ]; } || apk add -q ip-full ncat');
+});
 test('dcwapd: staged bridge, native kernel filters and real UDP MAC remapping', async ({
 	page,
 }) => {
@@ -97,18 +100,42 @@ ip netns exec '${nsOriginal}' /usr/bin/ncat -u -l -k 43222 >'${home}/original.lo
 ip netns exec '${nsAlternate}' /usr/bin/ncat -u -l -k 43222 >'${home}/alternate.log' 2>&1 </dev/null &
 `);
 		await login(page, 'network/dcwapd');
-		await page.locator('[data-uci="dcwapd.general.enabled"]').check();
+		const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+		const edit = (list: string, section: string) =>
+			page
+				.locator(`[data-testid="${list}"] tr[data-section="${section}"]`)
+				.getByRole('button', { name: /^Edit/ })
+				.click();
+		await page.getByTestId('dcw-general-enabled').check();
 		await page.getByTestId('dcw-general-tmpdir').fill(home);
-		await page.locator('[data-uci="dcwapd.channelset0.enabled"]').check();
-		await page.getByTestId('dcw-channelset0-ssid').fill('NuCI Primary');
-		await page.getByTestId('dcw-channelset0-bridge').fill(primary);
-		await page.getByTestId('dcw-datachannel0-ssid').fill('NuCI Data');
-		await page.getByTestId('dcw-datachannel0-bridge').fill(data);
-		await page.getByTestId('dcw-datachannel0-interfaces').fill(alternate);
-		await page.getByTestId('dcw-filter0-source_port').fill('*');
-		await page.getByTestId('dcw-filter0-dest_port').fill('43222');
-		await page.getByLabel('Protocol', { exact: true }).first().selectOption('udp');
-		await page.getByTestId('dcw-TFP_Default-filters').fill('filter0');
+		await tab('Channels');
+		await edit('dcw-sets', 'channelset0');
+		await page.getByTestId('dcw-ssid').fill('NuCI Primary');
+		await page.getByTestId('dcw-bridge').fill(primary);
+		await page.getByTestId('dcw-enabled').check();
+		await page.getByTestId('dcw-sets-done').click();
+		await edit('dcw-channels', 'datachannel0');
+		await page.getByTestId('dcw-ssid').fill('NuCI Data');
+		await page.getByTestId('dcw-bridge').fill(data);
+		const devices = page.getByTestId('dcw-interfaces');
+		// Done takes the entry that is still being typed.
+		await devices.getByRole('textbox').last().fill(alternate);
+		await page.getByTestId('dcw-channels-done').click();
+		await expect(page.getByTestId('dcw-channels')).toContainText(alternate);
+		await tab('Filters');
+		await edit('dcw-filters', 'filter0');
+		await page.getByTestId('dcw-protocol').selectOption('udp');
+		await page.getByTestId('dcw-source-port').fill('*');
+		await page.getByTestId('dcw-dest-port').fill('99999');
+		await page.getByTestId('dcw-filters-done').click();
+		await expect(page.getByTestId('dcw-filters-editor').getByRole('alert')).toBeVisible();
+		await page.getByTestId('dcw-dest-port').fill('43222');
+		await page.getByTestId('dcw-filters-done').click();
+		await edit('dcw-filter-sets', 'TFP_Default');
+		await page.getByTestId('dcw-set-filters').getByLabel('filter1').uncheck();
+		await page.getByTestId('dcw-set-filters').getByLabel('filter0').check();
+		await page.getByTestId('dcw-filter-sets-done').click();
+		await tab('Channels');
 		await page.getByTestId('dcw-datachannel0-prepare').click();
 		expect(Object.values(await rpc.uci.getAll('network')).some((s) => s.name === data)).toBe(
 			false,
@@ -136,11 +163,12 @@ ip netns exec '${nsAlternate}' /usr/bin/ncat -u -l -k 43222 >'${home}/alternate.
 		send('dcw-remapped-alternate');
 		await expect.poll(() => output('alternate')).toContain('dcw-remapped-alternate');
 		expect(await output('original')).not.toContain('dcw-remapped-alternate');
-		writeFileSync(
-			'/tmp/nuci-dcwapd-target-status.json',
-			JSON.stringify(await status(), null, 2),
-		);
-		await page.getByLabel('Protocol', { exact: true }).first().selectOption('tcp');
+		await tab('Kernel remapper');
+		await expect(page.getByTestId('dcw-remap-count')).toHaveText('1');
+		await tab('Filters');
+		await edit('dcw-filters', 'filter0');
+		await page.getByTestId('dcw-protocol').selectOption('tcp');
+		await page.getByTestId('dcw-filters-done').click();
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		await expect.poll(async () => (await status()).kernel.remaps).toBe(0);
@@ -160,6 +188,9 @@ ip netns exec '${nsAlternate}' /usr/bin/ncat -u -l -k 43222 >'${home}/alternate.
 		expect((await status()).interfaces).toContain(data);
 		await expect(
 			rpc.client.call('nuci.dcwapd', 'service', { action: 'restart;reboot' }),
+		).rejects.toThrow();
+		await expect(
+			rpc.client.call('nuci.dcwapd', 'service', { action: 'stop\nreboot' }),
 		).rejects.toThrow();
 	} finally {
 		await action('stop');
@@ -188,6 +219,7 @@ appChecks({
 	route: 'network/dcwapd',
 	username: 'e2edcwview',
 	ready: 'dcw-general-tmpdir',
+	readonlyControls: ['dcw-start', 'dcw-stop'],
 	control: { object: 'nuci.dcwapd', method: 'service', args: { action: 'stop' } },
 	extraDenied: [
 		{ object: 'uci', method: 'get', args: { config: 'network' } },

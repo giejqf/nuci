@@ -34,17 +34,26 @@ let fakeBus = {
 	call: (obj, method, args) => {
 		if (obj == 'service' && method == 'list' && args?.name == 'unbound')
 			return { unbound: { instances: { unbound: { running: true, pid: 5354 } } } };
+		if (obj == 'service' && method == 'list' && args?.name == 'dnsmasq')
+			return { dnsmasq: { instances: { cfg01411c: { running: true } } } };
 		return null;
 	}
 };
 
-let st = status({ root, jobs: `${root}/jobs`, ubus: fakeBus });
+let dhcp = { foreach: (config, stype, fn) => config == 'dhcp' && stype == 'dnsmasq' && fn({ port: '1054' }) };
+let st = status({ root, jobs: `${root}/jobs`, ubus: fakeBus, uci: dhcp });
 assert(st.installed === true && st.has_control === true && st.enabled === true && st.running === true, 'status running');
 assert(st.instances[0].pid === 5354, 'pid');
+assert(st.dnsmasq_port === 1054, 'port of dnsmasq');
+let plain = { foreach: (config, stype, fn) => fn({}) };
+assert(status({ root, jobs: `${root}/jobs`, ubus: fakeBus, uci: plain }).dnsmasq_port === 53, 'default port of dnsmasq');
+let off = { foreach: (config, stype, fn) => fn({ port: '0' }) };
+assert(status({ root, jobs: `${root}/jobs`, ubus: fakeBus, uci: off }).dnsmasq_port === null, 'dnsmasq without DNS');
 
 let r = read_file({ root }, 'srv');
 assert(r.exists === true && r.content == '# server\n', 'srv content');
 assert(read_file({ root }, 'bogus') === STATUS.INVALID_ARGUMENT, 'reject bogus file');
+assert(read_file({ root }, 'srv\n') === STATUS.INVALID_ARGUMENT, 'reject a name with a line break');
 
 let w = write_file({ root }, 'srv', '  do-not-query-localhost: no');
 assert(w.saved === true, 'write saved');
@@ -69,6 +78,13 @@ let st2 = stats({
 assert(st2.stats == 'total.num.queries=42\n', 'stats output');
 assert(st2.local_zones == 'lan. static\n', 'local zones');
 assert(st2.log == 'unbound: start of service', 'log tail');
-assert(service({ root, jobs: `${root}/jobs` }, 'invalid') === STATUS.INVALID_ARGUMENT, 'reject invalid action');
+for (let bad in [ 'invalid', 'start\n', 'start; reboot', null, 1 ])
+	assert(service({ root, jobs: `${root}/jobs` }, bad) === STATUS.INVALID_ARGUMENT, 'reject invalid action');
+
+let long = '';
+for (let i = 0; i < 4000; i++)
+	long += 'blocked.example. always_nxdomain\n';
+let st3 = stats({ root, ubus: fakeBus, run: () => long });
+assert(length(st3.local_zones) < 33000 && length(st3.stats) < 33000, 'reports stay bounded');
 
 print('ok - unbound ucode tests\n');

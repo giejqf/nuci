@@ -71,6 +71,7 @@ export function createApi(client: RpcClient) {
 				return res;
 			},
 			async logout(): Promise<void> {
+				client.forgetStoredSession();
 				try {
 					if (client.authenticated) await call('session', 'destroy', {});
 				} finally {

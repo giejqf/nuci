@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { HostContext } from '@nuci/app-sdk';
+import type { ServiceAction } from '@nuci/ui';
 
-export type StrongSwanAction = 'start' | 'stop' | 'restart' | 'reload' | 'enable' | 'disable';
-
-export interface StrongSwanChildSa {
+export interface ChildSa {
 	name: string;
 	state: string;
 	mode: string;
@@ -21,20 +20,22 @@ export interface StrongSwanChildSa {
 	spi_out: string;
 }
 
-export interface StrongSwanSa {
+export interface Sa {
 	name: string;
 	state: string;
 	remote_host: string;
+	remote_id: string;
 	version: string;
+	/** Seconds since the connection was set up. */
 	established: number;
 	reauth_time: number;
-	children: StrongSwanChildSa[];
+	children: ChildSa[];
 }
 
-export interface StrongSwanJob {
+export interface Job {
 	name: string;
 	running: boolean;
-	code?: number | null;
+	rc?: number | null;
 }
 
 export interface StrongSwanStatus {
@@ -49,13 +50,18 @@ export interface StrongSwanStatus {
 		ikesas_total: number;
 		ikesas_half_open: number;
 	} | null;
-	sas: StrongSwanSa[];
+	sas: Sa[];
 	swanmon_errors: string[];
-	job: StrongSwanJob;
+	/** Errors and warnings of the last action about the configuration. */
+	messages: string[];
+	networks: string[];
+	/** Installed crypto plugins, e.g. "gcm". */
+	plugins: string[];
+	job: Job;
 }
 
 export const strongswanApi = (host: HostContext) => ({
 	status: () => host.call<StrongSwanStatus>('nuci.strongswan-swanctl', 'status', {}),
-	service: (action: StrongSwanAction) =>
-		host.call<StrongSwanJob>('nuci.strongswan-swanctl', 'service', { action }),
+	service: (action: ServiceAction) =>
+		host.call<Job>('nuci.strongswan-swanctl', 'service', { action }),
 });

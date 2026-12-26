@@ -7,6 +7,7 @@
 	import { CircleCheck, Clock, Undo2, ListChecks, Save, LoaderCircle } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
 	import { applyStaged } from './apply';
+	import { errorText } from './errors';
 	import ChangeList from './ChangeList.svelte';
 	import { getNuciContext, hostStore } from './context';
 	import { forms } from './form.svelte';
@@ -46,19 +47,34 @@
 		}
 	});
 
+	/**
+	 * Fields never stage invalid text, but saving the rest would ignore what the
+	 * user typed. Looks at the page itself: apps bundle their own form state.
+	 */
+	function pageValid(): boolean {
+		const field = document.querySelector<HTMLElement>('main [data-uci][aria-invalid="true"]');
+		if (!field) return true;
+		reviewing = false;
+		field.focus();
+		toasts.error(t('ui.apply.invalid'));
+		return false;
+	}
+
 	async function save() {
+		if (!pageValid()) return;
 		saving = true;
 		try {
 			await uci.save();
 			toasts.success(t('ui.apply.saved'));
 		} catch (e) {
-			toasts.error(t('ui.apply.save_failed', { error: String((e as Error)?.message ?? e) }));
+			toasts.error(t('ui.apply.save_failed', { error: errorText(e) }));
 		} finally {
 			saving = false;
 		}
 	}
 
 	async function apply(rollback = true) {
+		if (!pageValid()) return;
 		reviewing = false;
 		await applyStaged(ctx, rollback);
 	}
@@ -70,7 +86,7 @@
 			if (uci.pendingCount) await uci.revertPending();
 			toasts.info(t('ui.apply.reverted'));
 		} catch (e) {
-			toasts.error(String((e as Error)?.message ?? e));
+			toasts.error(errorText(e));
 		}
 	}
 </script>
@@ -87,8 +103,13 @@
 			data-testid="apply-status"
 		>
 			{#if busy}
-				<LoaderCircle size={18} class="text-primary animate-spin" aria-hidden="true" />
-				<span class="text-sm font-medium">{status}</span>
+				<span class="flex min-w-0 items-start gap-2 text-sm font-medium">
+					<LoaderCircle
+						size={18}
+						class="text-primary mt-px shrink-0 animate-spin"
+						aria-hidden="true"
+					/>{status}
+				</span>
 				{#if phase === 'confirming' && uci.apply.remaining}
 					<progress
 						class="progress progress-primary w-40"

@@ -12,7 +12,7 @@ const data={bmx7:{general:{'.type':'bmx7',hostname:'NuCI-main',runtimeDir:'/run/
 function ctx(ran){return {root,uci:uci_stub(data),ubus:ubus_stub({'service.list':{bmx7:{instances:{bmx7:{running:true}}}}}),spawn:a=>{push(ran??[],a);return 0;},run:a=>{push(ran??[],a);return 'bmx7: test log\n';}};}
 function fixture(name){return json(readfile(FIX+'/'+name+'.json'));}
 test('safe literal fields reject path, device and protocol-grammar injection',()=>{
- eq(name_ok('mesh_1'),true);eq(name_ok('bad-name'),false);eq(device_ok('br-lan.2'),true);eq(device_ok('eth0; reboot'),false);
+ eq(name_ok('mesh_1'),true);eq(name_ok('bad-name'),false);eq(device_ok('br-lan.2'),true);eq(device_ok('eth0; reboot'),false);eq(name_ok('mesh\nx'),false);eq(device_ok('eth0\nx'),false);eq(prefix_ok('fd42::/64\n'),false);
  for(let v in ['::1','fd42:7::1','2001:db8:1:2:3:4:5:6'])eq(ip6(v),true);
  for(let v in ['::::',':1:2:3:4:5:6:7','1::2::3','192.0.2.1'])eq(ip6(v),false);
  eq(prefix_ok('fd42:7::/64'),true);eq(prefix_ok('fd42::/129'),false);
@@ -43,10 +43,16 @@ test('status joins procd with bounded snapshots, hashed originator files and nod
  let stopped={...ctx(),ubus:ubus_stub({'service.list':{}})};eq(status(stopped).available,false);eq(status(stopped).interfaces,[]);
  unlink(root+'/run/bmx7/json/status');symlink('/etc/passwd',root+'/run/bmx7/json/status');eq(status(ctx()).available,false);unlink(root+'/run/bmx7/json/status');
 });
+test('names keep their length limits',()=>{
+ let x=n=>{let s='';while(length(s)<n)s+='x';return s;},host=v=>field_ok({key:'hostname',kind:'hostname'},v);
+ eq([name_ok(x(32)),name_ok(x(33)),name_ok('')],[true,false,false]);
+ eq([device_ok(x(15)),device_ok(x(16)),device_ok('')],[true,false,false]);
+ eq([host(x(32)),host(x(33))],[true,false]);
+});
 test('service and logs use fixed argv, rejecting invalid actions before spawning',()=>{
  let ran=[];for(let a in ['start','stop','restart','reload','enable','disable'])service(ctx(ran),a);
  eq(ran[0],[RUNNER,'bmx7','/etc/init.d/bmx7','start']);eq(ran[3],[RUNNER,'bmx7','/usr/sbin/bmx7','-f','/etc/config/bmx7','-c','configReload']);
- for(let a in ['start;reboot','constructor',null])eq(service(ctx(ran),a),2);
+ for(let a in ['start;reboot','start\n','constructor',null])eq(service(ctx(ran),a),2);
  data.bmx7.mesh.dev='bad device';eq(service(ctx(ran),'restart'),2);data.bmx7.mesh.dev='nmxpair0';eq(length(ran),6);
  eq(report(ctx(ran)),{text:'bmx7: test log\n',truncated:false});eq(ran[6],['/sbin/logread','-e','bmx7','-l','60']);
 });

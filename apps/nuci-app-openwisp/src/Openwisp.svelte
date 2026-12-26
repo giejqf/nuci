@@ -1,74 +1,70 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+	Services → OpenWISP: the agent that fetches this router's configuration from
+	an OpenWISP controller (uci openwisp, passed on as arguments by the init script).
+-->
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
 	import {
+		Alert,
+		asString,
+		Badge,
 		DynamicList,
+		Fields,
 		getNuciContext,
+		Loading,
 		poll,
 		Section,
 		Select,
+		ServiceControls,
 		Tabs,
 		TextField,
 		toasts,
 		Toggle,
+		validators,
+		type ServiceAction,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
-	import { openwispApi, type Action, type Status } from './api';
-	import { pathOk, tagOk, uintOk, urlOk } from './validate';
+	import { openwispApi, type Status } from './api';
+	import * as check from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(openwispApi(host));
 	const writable = $derived(host.uci.canWrite('openwisp'));
-	const canRun = $derived(host.hasAccess('nuci-app-openwisp', 'write'));
+	const seconds = validators.integer(0, 9999999);
 
-	let st = $state<Status | null>(null);
+	let status = $state<Status | null>(null);
 	let error = $state('');
-	let loadError = $state('');
 	let busy = $state(false);
-	let tab = $state('general');
+	let tab = $state('controller');
 
-	const working = $derived(busy || uci.busy || !!st?.job.running);
-	const loaded = $derived(uci.isLoaded('openwisp'));
-	const cfgId = $derived(uci.sections('openwisp', 'controller')[0]?.['.name'] ?? 'http');
-	const uuidVal = $derived(String(uci.get('openwisp', cfgId, 'uuid') ?? ''));
-	const keyVal = $derived(String(uci.get('openwisp', cfgId, 'key') ?? ''));
-	const macVal = $derived(String(uci.get('openwisp', cfgId, 'mac_interface') ?? ''));
-	const mgmtVal = $derived(String(uci.get('openwisp', cfgId, 'management_interface') ?? ''));
+	const id = $derived(uci.sections('openwisp', 'controller')[0]?.['.name'] ?? 'http');
+	const get = (option: string) => asString(uci.get('openwisp', id, option));
+	const base = (option: string) => asString(uci.getBase('openwisp', id, option));
+	const intervals = $derived(check.derivedIntervals(get('interval')));
+	// From the applied settings: these are what a start would use.
+	const missing = $derived(
+		check.missing({
+			url: base('url'),
+			secret: base('shared_secret'),
+			uuid: base('uuid'),
+			key: base('key'),
+		}),
+	);
 
-	const deviceOptions = $derived.by(() => {
-		const list: string[] = [];
-		for (const d of st?.devices ?? ['eth0', 'br-lan']) {
-			if (!list.includes(d)) list.push(d);
-		}
-		if (macVal && !list.includes(macVal)) list.push(macVal);
-		return [
-			{ value: '', label: t('openwisp.mode_default') },
-			...list.map((d) => ({ value: d, label: d })),
-		];
-	});
-
-	const networkOptions = $derived.by(() => {
-		const list: string[] = [];
-		for (const n of st?.networks ?? ['lan', 'wan']) {
-			if (!list.includes(n)) list.push(n);
-		}
-		if (mgmtVal && !list.includes(mgmtVal)) list.push(mgmtVal);
-		return [
-			{ value: '', label: t('openwisp.none') },
-			...list.map((n) => ({ value: n, label: n })),
-		];
-	});
-
-	const urlValidator = (v: string) => (urlOk(v) ? null : t('openwisp.err_url'));
-	const uintValidator = (v: string) => (uintOk(v) ? null : t('openwisp.err_uint'));
-	const pathValidator = (v: string) => (pathOk(v) ? null : t('openwisp.err_path'));
-	const tagValidator = (v: string) => (tagOk(v) ? null : t('openwisp.err_tag'));
+	/** A stored name stays selectable when the interface is gone. */
+	const names = (known: string[], option: string, unset: string) => [
+		{ value: '', label: unset },
+		...[...new Set([...known, get(option)])]
+			.filter(Boolean)
+			.map((value) => ({ value, label: value })),
+	];
 
 	async function refresh() {
 		try {
-			st = await api.status();
+			status = await api.status();
 			error = '';
 		} catch (e) {
 			error = String((e as Error).message ?? e);
@@ -76,13 +72,11 @@
 	}
 
 	onMount(() => {
-		void host.uci.load('openwisp').catch((e: unknown) => {
-			loadError = String((e as Error).message ?? e);
-		});
+		host.uci.load('openwisp').catch((e) => (error = String((e as Error).message ?? e)));
 		return poll(refresh, 3000);
 	});
 
-	async function run(action: Action) {
+	async function run(action: ServiceAction) {
 		busy = true;
 		try {
 			await api.service(action);
@@ -95,252 +89,289 @@
 	}
 </script>
 
-<Section title={t('openwisp.nav')} description={t('openwisp.help')}>
-	{#if loadError}<p role="alert" class="text-error">{loadError}</p>{/if}
-	{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-	{#if !writable}<p class="mb-2 text-sm">{t('openwisp.read_only')}</p>{/if}
-	{#if st && !st.installed}
-		<p role="alert" class="text-warning">{t('openwisp.not_installed')}</p>
-	{/if}
-	{#if st}
-		<div class="flex flex-wrap items-center gap-2" data-testid="openwisp-ready">
-			<span
-				class="badge {st.running ? 'badge-success' : 'badge-ghost'}"
-				data-testid="openwisp-running"
-				>{st.running ? t('openwisp.running') : t('openwisp.stopped')}</span
-			>
-			<span class="badge badge-ghost" data-testid="openwisp-boot"
-				>{st.enabled ? t('openwisp.boot_on') : t('openwisp.boot_off')}</span
-			>
-			{#if !st.running && st.exit_code != null}
-				<span class="badge badge-outline"
-					>{t('openwisp.exit_code', { code: st.exit_code })}</span
-				>
-			{/if}
-		</div>
-		{#if canRun}
-			<div class="mt-3 flex flex-wrap gap-2">
-				{#each ['start', 'stop', 'restart', 'reload', 'enable', 'disable'] as action (action)}
-					<button
-						type="button"
-						class="btn btn-sm"
-						disabled={working}
-						onclick={() => run(action as Action)}
-						data-testid="openwisp-{action}">{t(`openwisp.${action}`)}</button
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+
+<Section title={t('ui.service.title')} description={t('openwisp.help')}>
+	{#if status}
+		{#if status.installed && uci.isLoaded('openwisp') && missing}
+			<Alert kind="warning" testid="openwisp-missing">{t(missing)}</Alert>
+		{/if}
+		<ServiceControls
+			testid="openwisp"
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			canControl={host.hasAccess('nuci-app-openwisp', 'write')}
+			busy={busy || uci.busy || status.job.running}
+			blocked={!!missing}
+			rc={status.job.rc}
+			onaction={run}
+		>
+			{#snippet badges()}
+				{#if status && !status.running && status.exit_code}
+					<Badge kind="error">{t('openwisp.exit_code', { code: status.exit_code })}</Badge
 					>
-				{/each}
-				<button
-					type="button"
-					class="btn btn-sm btn-ghost"
-					disabled={working}
-					onclick={refresh}
-					data-testid="openwisp-refresh">{t('openwisp.refresh')}</button
-				>
-			</div>
-		{/if}
-		{#if st.job.rc != null && st.job.rc !== 0}
-			<p role="alert" class="text-error mt-2 text-sm">
-				{t('openwisp.job_failed', { code: st.job.rc })}
-			</p>
-		{/if}
+				{/if}
+			{/snippet}
+		</ServiceControls>
+	{:else if !error}
+		<Loading />
 	{/if}
 </Section>
 
-{#if loaded}
+{#if uci.isLoaded('openwisp')}
 	<Tabs
 		bind:active={tab}
-		tabs={[
-			{ id: 'general', label: t('openwisp.tab_general') },
-			{ id: 'advanced', label: t('openwisp.tab_advanced') },
-		]}
+		tabs={['controller', 'device', 'updates'].map((name) => ({
+			id: name,
+			label: t(`openwisp.tab_${name}`),
+		}))}
 	>
-		{#if tab === 'general'}
-			<Section title={t('openwisp.tab_general')}>
-				<div class="mb-4 grid gap-4 md:grid-cols-2">
-					<div>
-						<span class="block text-sm font-medium">{t('openwisp.uuid')}</span>
-						<p class="mt-1 font-mono text-sm" data-testid="openwisp-uuid">
-							{uuidVal || t('openwisp.not_registered')}
-						</p>
-					</div>
-					<div>
-						<span class="block text-sm font-medium">{t('openwisp.key')}</span>
-						<p class="mt-1 font-mono text-sm" data-testid="openwisp-key">
-							{keyVal ? '••••••••' : t('openwisp.not_registered')}
-						</p>
-					</div>
-				</div>
-				<div class="grid gap-4 md:grid-cols-2">
-					<Select
-						uci="openwisp.{cfgId}.enabled"
-						label={t('openwisp.enabled_mode')}
-						options={[
-							{ value: '', label: t('openwisp.mode_default') },
-							{ value: 'monitoring', label: t('openwisp.mode_monitoring') },
-							{ value: 'disabled', label: t('openwisp.mode_disabled') },
-						]}
-						testid="openwisp-enabled-mode"
-					/>
+		{#if tab === 'controller'}
+			<Section title={t('openwisp.connection')}>
+				<Fields>
 					<TextField
-						uci="openwisp.{cfgId}.url"
+						uci="openwisp.{id}.url"
 						label={t('openwisp.url')}
-						placeholder="https://openwisp2.mynetwork.com"
-						validate={urlValidator}
+						placeholder="https://openwisp.example.org"
+						validate={check.url}
 						testid="openwisp-url"
 					/>
 					<TextField
-						uci="openwisp.{cfgId}.shared_secret"
+						uci="openwisp.{id}.shared_secret"
 						label={t('openwisp.shared_secret')}
 						type="password"
+						autocomplete="off"
+						description={t('openwisp.shared_secret_help')}
 						testid="openwisp-secret"
 					/>
 					<TextField
-						uci="openwisp.{cfgId}.interval"
-						label={t('openwisp.interval')}
-						placeholder="120"
-						validate={uintValidator}
-						testid="openwisp-interval"
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.management_interval"
-						label={t('openwisp.management_interval')}
-						placeholder="10"
-						validate={uintValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.registration_interval"
-						label={t('openwisp.registration_interval')}
-						placeholder="30"
-						validate={uintValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.default_hostname"
-						label={t('openwisp.default_hostname')}
-						placeholder="OpenWrt"
-					/>
-				</div>
-			</Section>
-		{:else if tab === 'advanced'}
-			<Section title={t('openwisp.tab_advanced')}>
-				<div class="grid gap-4 md:grid-cols-2">
-					<Toggle
-						uci="openwisp.{cfgId}.verify_ssl"
-						label={t('openwisp.verify_ssl')}
-						default={true}
-						testid="openwisp-verify-ssl"
-					/>
-					<Toggle
-						uci="openwisp.{cfgId}.consistent_key"
-						label={t('openwisp.consistent_key')}
-						default={true}
-					/>
-					<Toggle
-						uci="openwisp.{cfgId}.merge_config"
-						label={t('openwisp.merge_config')}
-						default={true}
-					/>
-					<Toggle
-						uci="openwisp.{cfgId}.test_config"
-						label={t('openwisp.test_config')}
-						default={true}
-					/>
-					<Toggle
-						uci="openwisp.{cfgId}.hardware_id_key"
-						label={t('openwisp.hardware_id_key')}
-						default={false}
-					/>
-					<Select
-						uci="openwisp.{cfgId}.mac_interface"
-						label={t('openwisp.mac_interface')}
-						options={deviceOptions}
-					/>
-					<Select
-						uci="openwisp.{cfgId}.management_interface"
-						label={t('openwisp.management_interface')}
-						options={networkOptions}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.bootup_delay"
-						label={t('openwisp.bootup_delay')}
-						placeholder="10"
-						validate={uintValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.connect_timeout"
+						uci="openwisp.{id}.connect_timeout"
 						label={t('openwisp.connect_timeout')}
 						placeholder="15"
-						validate={uintValidator}
+						validate={seconds}
 					/>
 					<TextField
-						uci="openwisp.{cfgId}.max_time"
+						uci="openwisp.{id}.max_time"
 						label={t('openwisp.max_time')}
 						placeholder="30"
-						validate={uintValidator}
+						validate={seconds}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('openwisp.certificate')}>
+				<Toggle
+					uci="openwisp.{id}.verify_ssl"
+					label={t('openwisp.verify_ssl')}
+					default={true}
+					testid="openwisp-verify-ssl"
+				/>
+				{#if get('verify_ssl') !== '0'}
+					<Fields>
+						<TextField
+							uci="openwisp.{id}.cacert"
+							label={t('openwisp.cacert')}
+							placeholder="/etc/ssl/certs/ca-certificates.crt"
+							validate={check.path}
+						/>
+						<TextField
+							uci="openwisp.{id}.capath"
+							label={t('openwisp.capath')}
+							placeholder="/etc/ssl/certs"
+							validate={check.path}
+						/>
+					</Fields>
+				{:else}
+					<Alert kind="warning">{t('openwisp.unverified')}</Alert>
+				{/if}
+			</Section>
+		{:else if tab === 'device'}
+			<Section title={t('openwisp.identity')} description={t('openwisp.identity_help')}>
+				<Fields>
+					<TextField
+						uci="openwisp.{id}.uuid"
+						label={t('openwisp.uuid')}
+						placeholder={t('openwisp.not_registered')}
+						validate={check.identifier}
+						testid="openwisp-uuid"
 					/>
 					<TextField
-						uci="openwisp.{cfgId}.checksum_max_retries"
-						label={t('openwisp.checksum_max_retries')}
-						placeholder="5"
-						validate={uintValidator}
+						uci="openwisp.{id}.key"
+						label={t('openwisp.key')}
+						type="password"
+						autocomplete="off"
+						placeholder={t('openwisp.not_registered')}
+						validate={check.identifier}
+						testid="openwisp-key"
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('openwisp.registration')}>
+				<Fields>
+					<TextField
+						uci="openwisp.{id}.default_hostname"
+						label={t('openwisp.default_hostname')}
+						placeholder="LEDE"
+						description={t('openwisp.default_hostname_help')}
+					/>
+					<Select
+						uci="openwisp.{id}.mac_interface"
+						label={t('openwisp.mac_interface')}
+						options={names(status?.devices ?? [], 'mac_interface', 'eth0')}
+					/>
+					<Select
+						uci="openwisp.{id}.management_interface"
+						label={t('openwisp.management_interface')}
+						options={names(
+							status?.networks ?? [],
+							'management_interface',
+							t('openwisp.none'),
+						)}
+						description={t('openwisp.management_interface_help')}
 					/>
 					<TextField
-						uci="openwisp.{cfgId}.checksum_retry_delay"
-						label={t('openwisp.checksum_retry_delay')}
-						placeholder="6"
-						validate={uintValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.capath"
-						label={t('openwisp.capath')}
-						placeholder="/etc/ssl/certs"
-						validate={pathValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.cacert"
-						label={t('openwisp.cacert')}
-						placeholder="/etc/ssl/certs/ca-certificates.crt"
-						validate={pathValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.test_script"
-						label={t('openwisp.test_script')}
-						placeholder="/usr/sbin/mytest"
-						validate={pathValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.hardware_id_script"
+						uci="openwisp.{id}.hardware_id_script"
 						label={t('openwisp.hardware_id_script')}
-						placeholder="/usr/sbin/read_hw_id"
-						validate={pathValidator}
+						validate={check.path}
+						description={t('openwisp.hardware_id_script_help')}
 					/>
-					<TextField
-						uci="openwisp.{cfgId}.pre_reload_hook"
-						label={t('openwisp.pre_reload_hook')}
-						placeholder="/usr/sbin/my_pre_reload_hook"
-						validate={pathValidator}
+					<Toggle
+						uci="openwisp.{id}.consistent_key"
+						label={t('openwisp.consistent_key')}
+						description={t('openwisp.consistent_key_help')}
+						default={true}
 					/>
-					<TextField
-						uci="openwisp.{cfgId}.post_reload_hook"
-						label={t('openwisp.post_reload_hook')}
-						placeholder="/usr/sbin/my_post_reload_hook"
-						validate={pathValidator}
-					/>
-					<TextField
-						uci="openwisp.{cfgId}.unmanaged"
-						label={t('openwisp.unmanaged')}
-						placeholder="system.@led network.loopback"
-					/>
-				</div>
-				<div class="mt-4">
+					{#if get('hardware_id_script') && get('consistent_key') !== '0'}
+						<Toggle
+							uci="openwisp.{id}.hardware_id_key"
+							label={t('openwisp.hardware_id_key')}
+							default={true}
+						/>
+					{/if}
+				</Fields>
+				<Fields>
 					<DynamicList
-						uci="openwisp.{cfgId}.tags"
+						uci="openwisp.{id}.tags"
 						label={t('openwisp.tags')}
-						validate={tagValidator}
+						validate={check.tag}
 						placeholder="branch-office"
 						testid="openwisp-tags"
 					/>
-				</div>
+				</Fields>
+			</Section>
+		{:else}
+			<Section title={t('openwisp.schedule')}>
+				<Fields>
+					<TextField
+						uci="openwisp.{id}.interval"
+						label={t('openwisp.interval')}
+						placeholder="120"
+						validate={validators.integer(1, 9999999)}
+						testid="openwisp-interval"
+					/>
+					<TextField
+						uci="openwisp.{id}.management_interval"
+						label={t('openwisp.management_interval')}
+						placeholder={intervals.management}
+						validate={seconds}
+						testid="openwisp-management-interval"
+					/>
+					<TextField
+						uci="openwisp.{id}.registration_interval"
+						label={t('openwisp.registration_interval')}
+						placeholder={intervals.registration}
+						validate={seconds}
+					/>
+					<TextField
+						uci="openwisp.{id}.bootup_delay"
+						label={t('openwisp.bootup_delay')}
+						placeholder="10"
+						validate={seconds}
+					/>
+					<TextField
+						uci="openwisp.{id}.checksum_max_retries"
+						label={t('openwisp.checksum_max_retries')}
+						placeholder="5"
+						validate={seconds}
+					/>
+					<TextField
+						uci="openwisp.{id}.checksum_retry_delay"
+						label={t('openwisp.checksum_retry_delay')}
+						placeholder="6"
+						validate={seconds}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('openwisp.changes')}>
+				<Fields>
+					<Toggle
+						uci="openwisp.{id}.merge_config"
+						label={t('openwisp.merge_config')}
+						description={t('openwisp.merge_config_help')}
+						default={true}
+					/>
+					<Toggle
+						uci="openwisp.{id}.test_config"
+						label={t('openwisp.test_config')}
+						description={t('openwisp.test_config_help')}
+						default={true}
+					/>
+				</Fields>
+				<Fields>
+					{#if get('test_config') !== '0'}
+						<TextField
+							uci="openwisp.{id}.test_retries"
+							label={t('openwisp.test_retries')}
+							placeholder="10"
+							validate={validators.integer(1, 1000)}
+							testid="openwisp-test-retries"
+						/>
+						<TextField
+							uci="openwisp.{id}.test_script"
+							label={t('openwisp.test_script')}
+							validate={check.path}
+						/>
+					{/if}
+					<TextField
+						uci="openwisp.{id}.unmanaged"
+						label={t('openwisp.unmanaged')}
+						placeholder="system.@led network.loopback"
+						validate={check.uciPaths}
+						description={t('openwisp.unmanaged_help')}
+					/>
+				</Fields>
+			</Section>
+			<Section title={t('openwisp.hooks')} description={t('openwisp.hooks_help')}>
+				<Fields>
+					<TextField
+						uci="openwisp.{id}.pre_reload_hook"
+						label={t('openwisp.pre_reload_hook')}
+						placeholder="/etc/openwisp/pre-reload-hook"
+						validate={check.path}
+					/>
+					<TextField
+						uci="openwisp.{id}.post_reload_hook"
+						label={t('openwisp.post_reload_hook')}
+						placeholder="/etc/openwisp/post-reload-hook"
+						validate={check.path}
+					/>
+					<TextField
+						uci="openwisp.{id}.post_registration_hook"
+						label={t('openwisp.post_registration_hook')}
+						placeholder="/etc/openwisp/post-registration-hook"
+						validate={check.path}
+					/>
+					<TextField
+						uci="openwisp.{id}.post_reload_delay"
+						label={t('openwisp.post_reload_delay')}
+						placeholder="5"
+						validate={seconds}
+					/>
+				</Fields>
 			</Section>
 		{/if}
 	</Tabs>
+{:else if !error}
+	<Loading />
 {/if}

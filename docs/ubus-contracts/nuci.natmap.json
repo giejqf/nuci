@@ -1,8 +1,8 @@
 {
 	"object": "nuci.natmap",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
 		"target": "armsr/armv8"
 	},
 	"signature": {
@@ -18,8 +18,25 @@
 			"status": 0,
 			"result": {
 				"enabled": true,
-				"running": false,
-				"instances": {},
+				"running": true,
+				"instances": {
+					"cfg013b66": {
+						"running": true,
+						"pid": 7879,
+						"ip": "203.0.113.42",
+						"port": 45678,
+						"inner_port": 18080,
+						"protocol": "udp"
+					},
+					"cfg023b66": {
+						"running": true,
+						"pid": 7880,
+						"ip": "198.51.100.217",
+						"port": 61234,
+						"inner_port": 10002,
+						"protocol": "tcp"
+					}
+				},
 				"interfaces": [
 					"lan",
 					"loopback",
@@ -30,8 +47,8 @@
 					"name": "natmap",
 					"running": false,
 					"command": "/etc/init.d/natmap stop",
-					"started": 1796592772,
-					"finished": 1796592772,
+					"started": 1798173682,
+					"finished": 1798173682,
 					"rc": 0
 				}
 			}
@@ -40,6 +57,13 @@
 			"method": "service",
 			"args": {
 				"action": "invalid"
+			},
+			"status": 2
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "start\n"
 			},
 			"status": 2
 		}

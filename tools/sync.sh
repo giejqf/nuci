@@ -1,21 +1,28 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Push the working tree to the running lab router without building packages.
-# Usage: tools/sync.sh [--web] [--rpcd] [--server] [--apps]   (default: all)
+# Usage: tools/sync.sh [--web] [--rpcd] [--server] [--apps] [--app ID]...   (default: all)
+#   --app ID  sync only this first-party app (repeatable)
 set -euo pipefail
 . "$(dirname "$0")/qemu/common.sh"
 
 WEB=0 RPCD=0 SERVER=0 APPS=0
+APP_DIRS=()
 [ $# -eq 0 ] && WEB=1 RPCD=1 SERVER=1 APPS=1
-for a in "$@"; do
-	case "$a" in
+while [ $# -gt 0 ]; do
+	case "$1" in
 		--web) WEB=1 ;;
 		--rpcd) RPCD=1 ;;
 		--server) SERVER=1 ;;
 		--apps) APPS=1 ;;
-		*) die "unknown argument $a" ;;
+		--app)
+			[ -f "$REPO_ROOT/apps/nuci-app-${2:-}/manifest.json" ] || die "unknown app '${2:-}'"
+			APPS=1; APP_DIRS+=("$REPO_ROOT/apps/nuci-app-$2/"); shift ;;
+		*) die "unknown argument $1" ;;
 	esac
+	shift
 done
+[ "${#APP_DIRS[@]}" -gt 0 ] || APP_DIRS=("$REPO_ROOT"/apps/nuci-app-*/)
 
 if [ "$WEB" = 1 ]; then
 	DIST="$REPO_ROOT/apps/web/dist"
@@ -33,13 +40,13 @@ if [ "$RPCD" = 1 ]; then
 	lab_put /usr/share/rpcd/ucode "$REPO_ROOT"/rpcd/ucode/nuci-*.uc
 	lab_put /usr/share/ucode/nuci "$REPO_ROOT"/rpcd/lib/nuci/*.uc
 	lab_put /usr/share/rpcd/acl.d "$REPO_ROOT"/rpcd/acl.d/nuci-*.json
-	lab_put /usr/libexec/nuci "$REPO_ROOT"/rpcd/libexec/run-job
+	lab_put /usr/libexec/nuci "$REPO_ROOT"/rpcd/libexec/{run-job,reload}
 	lab_ssh '/etc/init.d/rpcd restart'
 fi
 # First-party apps (apps/nuci-app-*): same layout as feed/nuci-app.mk installs.
 if [ "$APPS" = 1 ]; then
 	found=0
-	for dir in "$REPO_ROOT"/apps/nuci-app-*/; do
+	for dir in "${APP_DIRS[@]}"; do
 		[ -d "$dir" ] || continue
 		found=1
 		id="$(basename "$dir")"; id="${id#nuci-app-}"
@@ -49,7 +56,8 @@ if [ "$APPS" = 1 ]; then
 		lab_put /usr/share/nuci/apps "/tmp/nuci-app-$id.json"
 		rm -f "/tmp/nuci-app-$id.json"
 		lab_ssh "mv /usr/share/nuci/apps/nuci-app-$id.json /usr/share/nuci/apps/$id.json"
-		lab_put "/www/nuci/apps/$id" "$dir/dist/index.js"
+		lab_ssh "rm -rf '/www/nuci/apps/$id'"
+		lab_put "/www/nuci/apps/$id" "$dir"/dist/*.js
 		[ ! -d "$dir/rpcd/ucode" ] || lab_put /usr/share/rpcd/ucode "$dir"/rpcd/ucode/*.uc
 		[ ! -d "$dir/rpcd/lib/nuci/app" ] || lab_put /usr/share/ucode/nuci/app "$dir"/rpcd/lib/nuci/app/*.uc
 		[ ! -d "$dir/rpcd/acl.d" ] || lab_put /usr/share/rpcd/acl.d "$dir"/rpcd/acl.d/*.json
@@ -58,11 +66,14 @@ if [ "$APPS" = 1 ]; then
 			# Match default_postinst: setup hooks run before enabling controllers.
 			for s in "$dir"/root/etc/uci-defaults/*; do
 				[ -f "$s" ] || continue
-				lab_ssh "cd /etc/uci-defaults && sh './$(basename "$s")' && rm './$(basename "$s")'"
+				lab_ssh "cd /etc/uci-defaults && sh './$(basename "$s")' && rm './$(basename "$s")'" ||
+					log "app $id: setup hook failed, kept for the next boot"
 			done
 			# Like default_postinst: enable and start the app's init scripts.
 			for s in "$dir"/root/etc/init.d/*; do
-				[ -f "$s" ] && lab_ssh "/etc/init.d/$(basename "$s") enable; /etc/init.d/$(basename "$s") start"
+				[ -f "$s" ] || continue
+				lab_ssh "/etc/init.d/$(basename "$s") enable; /etc/init.d/$(basename "$s") start" ||
+					log "app $id: $(basename "$s") did not start"
 			done
 		fi
 	done

@@ -3,7 +3,9 @@
 // Record ubus request/response fixtures from the lab router into
 // docs/ubus-contracts/<object>.json (AGENTS.md §8). Calls come from
 // tools/ubus-calls.json; signatures from `ubus -v list` over ssh.
-// Usage: node tools/record-ubus.mjs [object-prefix...]
+// Usage: node tools/record-ubus.mjs [object...]
+// An object is a name, or a prefix when no object has that name. Objects that
+// are not on the router are skipped, so their recording is kept.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +22,9 @@ if (!password) throw new Error('NUCI_ROOT_PASSWORD not set (source tools/qemu/.e
 
 const filters = process.argv.slice(2);
 const { calls } = JSON.parse(readFileSync(join(ROOT, 'tools/ubus-calls.json'), 'utf8'));
+const names = new Set(calls.map(([object]) => object));
+const selected = (object) =>
+	!filters.length || filters.some((f) => (names.has(f) ? object === f : object.startsWith(f)));
 
 async function rpc(sid, object, method, args) {
 	const res = await fetch(`${base}/ubus`, {
@@ -67,8 +72,11 @@ if (!sid) throw new Error(`login failed: ${JSON.stringify(login)}`);
 const release = (await rpc(NULL_SID, 'system', 'board', {})).result?.[1]?.release ?? {};
 
 const byObject = new Map();
+const signatures = new Map();
 for (const [object, method, args] of calls) {
-	if (filters.length && !filters.some((f) => object.startsWith(f))) continue;
+	if (!selected(object)) continue;
+	if (!signatures.has(object)) signatures.set(object, signature(object));
+	if (!Object.keys(signatures.get(object) ?? {}).length) continue;
 	const reply = await rpc(sid, object, method, args);
 	const entry = { method, args };
 	if (reply.error) entry.error = reply.error;
@@ -85,10 +93,12 @@ for (const [object, entries] of byObject) {
 	const doc = {
 		object,
 		recorded: { release: release.version, revision: release.revision, target: release.target },
-		signature: signature(object),
+		signature: signatures.get(object),
 		calls: entries,
 	};
 	writeFileSync(join(OUT, `${object}.json`), JSON.stringify(doc, null, '\t') + '\n');
 	console.log(`recorded ${object} (${entries.length} calls)`);
 }
+for (const [object, sig] of signatures)
+	if (!Object.keys(sig ?? {}).length) console.error(`${object} is not on the router, skipped`);
 await rpc(sid, 'session', 'destroy', {});

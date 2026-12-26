@@ -1,9 +1,9 @@
 {
 	"object": "session",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"create": {
@@ -57,22 +57,6 @@
 			"result": {
 				"access-group": {
 					"nuci-admin": [
-						"read",
-						"write"
-					],
-					"nuci-app-ddns": [
-						"read",
-						"write"
-					],
-					"nuci-app-sqm": [
-						"read",
-						"write"
-					],
-					"nuci-app-upnp": [
-						"read",
-						"write"
-					],
-					"nuci-app-wireguard": [
 						"read",
 						"write"
 					],
@@ -202,13 +186,6 @@
 					"nuci.apps": [
 						"list"
 					],
-					"nuci.ddns": [
-						"providers",
-						"status",
-						"log",
-						"update_status",
-						"update"
-					],
 					"nuci.dhcp": [
 						"leases",
 						"hosts"
@@ -223,18 +200,20 @@
 						"preview",
 						"ruleset"
 					],
+					"nuci.network": [
+						"protocols",
+						"restart"
+					],
 					"nuci.pkg": [
 						"list_installed",
 						"list_available",
 						"search",
 						"info",
+						"lists",
 						"job_status",
 						"update",
 						"add",
 						"del"
-					],
-					"nuci.sqm": [
-						"status"
 					],
 					"nuci.status": [
 						"realtime",
@@ -252,12 +231,10 @@
 						"mount_points",
 						"usb_devices",
 						"set_localtime",
+						"setup_status",
 						"backup_status",
 						"backup_create",
 						"backup_restore"
-					],
-					"nuci.upnp": [
-						"status"
 					],
 					"nuci.users": [
 						"list",
@@ -271,12 +248,6 @@
 						"status",
 						"assoc_list_enriched",
 						"scan"
-					],
-					"nuci.wireguard": [
-						"status",
-						"genkey",
-						"genpsk",
-						"pubkey"
 					],
 					"rc": [
 						"list",
@@ -318,10 +289,6 @@
 					]
 				},
 				"uci": {
-					"ddns": [
-						"read",
-						"write"
-					],
 					"dhcp": [
 						"read",
 						"write"
@@ -342,19 +309,11 @@
 						"read",
 						"write"
 					],
-					"sqm": [
-						"read",
-						"write"
-					],
 					"system": [
 						"read",
 						"write"
 					],
 					"uhttpd": [
-						"read",
-						"write"
-					],
-					"upnpd": [
 						"read",
 						"write"
 					],

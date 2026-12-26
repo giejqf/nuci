@@ -1,1 +1,1 @@
-{ "name": "duckdns.org", "ipv4": { "url": "x" }, "ipv6": { "url": "y" } }
+{ "name": "duckdns.org", "ipv4": { "url": "http://www.duckdns.org/update?domains=[DOMAIN]&token=[PASSWORD]&ip=[IP]" }, "ipv6": { "url": "y" } }

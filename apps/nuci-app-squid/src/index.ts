@@ -18,8 +18,8 @@ for (const [path, catalog] of Object.entries(locales))
 registerSveltePage({
 	id: 'squid',
 	path: 'services/squid',
-	title: 'Squid Proxy',
-	titleKey: 'app.squid.nav',
+	title: 'Squid proxy',
+	titleKey: 'squid.nav',
 	component: Page,
 	css,
 	messages,

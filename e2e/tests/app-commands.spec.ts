@@ -32,10 +32,10 @@ test('commands: staged definitions, literal argv, downloads, bounded jobs and ru
 		extra = false,
 	) {
 		await page.getByTestId('cmd-add').click();
-		await page.getByTestId('cmd-id').fill(id);
 		await page.getByTestId('cmd-name').fill(id);
+		await page.getByTestId('cmd-title').fill(id);
 		await page.getByTestId('cmd-executable').fill(executable);
-		await page.getByTestId('cmd-args').fill(JSON.stringify(args));
+		await page.getByTestId('cmd-args').fill(args.join('\n'));
 		await page.getByTestId('cmd-timeout').fill(timeout);
 		if (extra) await page.getByTestId('cmd-param').check();
 		await page.getByTestId('cmd-done').click();
@@ -44,8 +44,12 @@ test('commands: staged definitions, literal argv, downloads, bounded jobs and ru
 	try {
 		await login(page, 'system/commands');
 		await page.getByTestId('cmd-add').click();
-		await page.getByTestId('cmd-id').fill('cancelled');
-		await page.getByTestId('cmd-cancel').click();
+		const editor = page.getByTestId('cmd-editor');
+		await page.getByTestId('cmd-name').fill('cancelled');
+		await page.getByTestId('cmd-executable').fill('/tmp/program');
+		await page.getByTestId('cmd-done').click();
+		await expect(editor.getByText('Enter the full path of a program in')).toBeVisible();
+		await editor.getByRole('button', { name: 'Cancel' }).click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0);
 		await add(
 			'e2e_echo',
@@ -62,8 +66,14 @@ test('commands: staged definitions, literal argv, downloads, bounded jobs and ru
 		await add('e2e_sleep', '/bin/sleep', ['5'], '1');
 		await add('e2e_large', '/usr/bin/seq', ['1', '100000'], '5');
 		await apply();
-		await page.getByTestId('cmd-extra').fill('["extra value","; reboot"]');
+		expect((await rpc.uci.getAll('nuci_commands')).e2e_echo).toMatchObject({
+			executable: '/bin/echo',
+			args: ['fixed value', '$(touch /tmp/nuci-cmd-injected)'],
+			param: '1',
+		});
 		await page.getByTestId('cmd-run-e2e_echo').click();
+		await page.getByTestId('cmd-extra').fill('extra value\n; reboot');
+		await page.getByTestId('cmd-start').click();
 		await expect(page.getByTestId('cmd-exit')).toHaveText('Exit status: 0', {
 			timeout: slow(30000),
 		});
@@ -102,15 +112,20 @@ test('commands: staged definitions, literal argv, downloads, bounded jobs and ru
 		});
 		user = true;
 		await page.getByRole('button', { name: 'Log out' }).click();
+		await expect(page.getByLabel('Username')).toBeVisible();
 		await loginAs(page, username, password, 'system/commands');
-		await expect(page.getByTestId('cmd-add')).toBeDisabled();
+		await expect(page.getByTestId('cmd-config')).toBeVisible();
+		await expect(page.getByTestId('cmd-add')).toHaveCount(0);
 		await page.getByTestId('cmd-run-e2e_echo').click();
+		await page.getByTestId('cmd-start').click();
 		await expect(page.getByTestId('cmd-exit')).toHaveText('Exit status: 0', {
 			timeout: slow(30000),
 		});
-		await page.getByTestId('cmd-edit-e2e_echo').click();
+		await page.getByRole('button', { name: 'View e2e_echo' }).click();
 		await expect(page.getByTestId('cmd-executable')).toHaveAttribute('readonly');
-		await page.getByTestId('cmd-cancel').click();
+		await expect(page.getByTestId('cmd-args')).toHaveAttribute('readonly');
+		await expect(page.getByTestId('cmd-done')).toHaveCount(0);
+		await editor.getByRole('button', { name: 'Close' }).click();
 		const runner = createRpc({ endpoint, storage: null });
 		await runner.session.login(username, password);
 		try {
@@ -122,6 +137,13 @@ test('commands: staged definitions, literal argv, downloads, bounded jobs and ru
 			).rejects.toThrow();
 			await expect(
 				runner.client.call('nuci.commands', 'run', { id: '../echo', args: [] }),
+			).rejects.toThrow();
+			// Text after a line break is never let through.
+			await expect(
+				runner.client.call('nuci.commands', 'run', { id: 'e2e_echo\nx', args: [] }),
+			).rejects.toThrow();
+			await expect(
+				runner.client.call('nuci.commands', 'run', { id: 'e2e_echo', args: ['a\nb'] }),
 			).rejects.toThrow();
 		} finally {
 			await runner.session.logout();

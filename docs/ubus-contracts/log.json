@@ -1,9 +1,9 @@
 {
 	"object": "log",
 	"recorded": {
-		"release": "25.12.0",
-		"revision": "r32713-f919e7899d",
-		"target": "x86/64"
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8"
 	},
 	"signature": {
 		"read": {
@@ -27,39 +27,39 @@
 			"result": {
 				"log": [
 					{
-						"msg": "dropbear[5918]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:y0FdfCUL5ASqPee3RPePibUQ7Pb+5IABYzTb8c/+rjc from 192.168.1.2:39042",
-						"id": 2050,
-						"priority": 85,
+						"msg": "netifd: Interface 'wan6' is now up",
+						"id": 480,
+						"priority": 29,
 						"source": 1,
-						"time": 1791800958084
+						"time": 1798198554243
 					},
 					{
-						"msg": "dropbear[5918]: Exit (root) from <192.168.1.2:39042>: Disconnect received",
-						"id": 2051,
-						"priority": 86,
+						"msg": "firewall: Reloading firewall due to ifup of wan6 (eth1)",
+						"id": 481,
+						"priority": 13,
 						"source": 1,
-						"time": 1791800960144
+						"time": 1798198554521
 					},
 					{
-						"msg": "dropbear[6110]: Child connection from 192.168.1.2:47010",
-						"id": 2052,
-						"priority": 86,
+						"msg": "nlbwmon: Reloading nlbwmon due to ifup of wan6 (eth1)",
+						"id": 482,
+						"priority": 13,
 						"source": 1,
-						"time": 1791800972205
+						"time": 1798198555008
 					},
 					{
-						"msg": "dropbear[6110]: Pubkey auth succeeded for 'root' with ssh-ed25519 key SHA256:y0FdfCUL5ASqPee3RPePibUQ7Pb+5IABYzTb8c/+rjc from 192.168.1.2:47010",
-						"id": 2053,
-						"priority": 85,
+						"msg": "odhcpd[2515]: A default route is present but there is no public prefix on lan thus we announce no default route by setting ra_lifetime to 0!",
+						"id": 483,
+						"priority": 28,
 						"source": 1,
-						"time": 1791800972404
+						"time": 1798198555252
 					},
 					{
-						"msg": "dropbear[6110]: Exit (root) from <192.168.1.2:47010>: Disconnect received",
-						"id": 2054,
-						"priority": 86,
+						"msg": "odhcpd[2515]: rfc9096: br-lan: piofile updated",
+						"id": 484,
+						"priority": 28,
 						"source": 1,
-						"time": 1791800974672
+						"time": 1798198555252
 					}
 				]
 			}

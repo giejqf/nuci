@@ -24,7 +24,7 @@ function parse_dnsmasq_leases(text, now) {
 	let v6 = false;
 
 	for (let l in lines(text)) {
-		let f = split(trim(l), /\s+/);
+		let f = split(trim(l), /\s+/s);
 
 		if (f[0] == 'duid') {
 			v6 = true;
@@ -95,7 +95,7 @@ function parse_arp(text) {
 	let out = [];
 
 	for (let l in slice(lines(text), 1)) {
-		let f = split(trim(l), /\s+/);
+		let f = split(trim(l), /\s+/s);
 
 		if (length(f) >= 6 && f[3] != '00:00:00:00:00:00')
 			push(out, { address: f[0], macaddr: lc(f[3]), device: f[5] });
@@ -113,9 +113,9 @@ function parse_ethers(text) {
 		if (substr(l, 0, 1) == '#')
 			continue;
 
-		let f = split(l, /\s+/);
+		let f = split(l, /\s+/s);
 
-		if (length(f) >= 2 && match(f[0], /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/))
+		if (length(f) >= 2 && match(f[0], /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/s))
 			push(out, { macaddr: lc(f[0]), name: f[1] });
 	}
 
@@ -123,7 +123,7 @@ function parse_ethers(text) {
 }
 
 function is_ipv4(s) {
-	return match(s, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) != null;
+	return match(s, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/s) != null;
 }
 
 // Known hosts by MAC: static leases, ethers, leases and the ARP table.
@@ -140,7 +140,7 @@ function hosts(ctx) {
 	};
 
 	ctx.uci?.foreach('dhcp', 'host', s => {
-		for (let mac in ((type(s.mac) == 'array') ? s.mac : split(s.mac ?? '', /\s+/))) {
+		for (let mac in ((type(s.mac) == 'array') ? s.mac : split(s.mac ?? '', /\s+/s))) {
 			if (!length(mac))
 				continue;
 

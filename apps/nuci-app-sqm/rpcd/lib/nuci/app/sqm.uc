@@ -7,21 +7,21 @@
 
 import { context } from 'nuci.util';
 
-const IFACE_RE = /^[A-Za-z0-9_.@-]{1,15}$/;
+const IFACE_RE = /^[A-Za-z0-9_.@-]{1,15}$/s;
 
 /** Root qdiscs from `tc -s qdisc show dev X`. */
 function parse_qdiscs(text) {
 	let out = [], cur = null;
 	for (let line in split(text ?? '', '\n')) {
-		let m = match(line, /^qdisc ([^ ]+) ([0-9a-f]+:)[^ ]* (root|parent [^ ]+)(.*)$/);
+		let m = match(line, /^qdisc ([^ ]+) ([0-9a-f]+:)[^ ]* (root|parent [^ ]+)(.*)$/s);
 		if (m) {
 			cur = { kind: m[1], handle: m[2], root: m[3] == 'root' };
-			let bw = match(m[4], /bandwidth ([^ ]+)/);
+			let bw = match(m[4], /bandwidth ([^ ]+)/s);
 			if (bw) cur.bandwidth = bw[1];
 			push(out, cur);
 			continue;
 		}
-		let sent = match(line, /^ Sent ([0-9]+) bytes ([0-9]+) pkt \(dropped ([0-9]+)/);
+		let sent = match(line, /^ Sent ([0-9]+) bytes ([0-9]+) pkt \(dropped ([0-9]+)/s);
 		if (sent && cur) {
 			cur.sent_bytes = +sent[1];
 			cur.sent_packets = +sent[2];

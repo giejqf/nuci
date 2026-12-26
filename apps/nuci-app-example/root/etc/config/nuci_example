@@ -1,13 +1,20 @@
-# SPDX-License-Identifier: Apache-2.0
-config first 'first'
- option first_option 'NuCI example'
-config second 'second'
- option flag '1'
- option select 'key1'
-config third 'third'
- list list_option 'router'
- list list_option 'network'
-config animals 'animals'
- option num_cats '1'
- option num_dogs '2'
- option num_parakeets '4'
+
+config settings 'settings'
+	option name 'NuCI example'
+	option enabled '1'
+	option colour 'blue'
+	list days 'mon'
+	list days 'fri'
+	list tags 'router'
+	list tags 'network'
+
+config device
+	option name 'Laptop'
+	option kind 'computer'
+	option address '192.168.1.20'
+	option quota '2048'
+
+config device
+	option name 'Living room'
+	option kind 'media'
+	option address '2001:db8::20'

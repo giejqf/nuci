@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<xport>
+  <meta>
+    <start>1793062020</start>
+    <step>30</step>
+    <end>1793062350</end>
+    <rows>12</rows>
+    <columns>3</columns>
+    <legend>
+      <entry></entry>
+      <entry></entry>
+      <entry></entry>
+    </legend>
+  </meta>
+  <data>
+    <row><t>1793062020</t><v>8.4472656250e-02</v><v>1.3671875000e-01</v><v>7.9199218750e-02</v></row>
+    <row><t>1793062050</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062080</t><v>4.8404947917e-02</v><v>1.2091471354e-01</v><v>7.6025390625e-02</v></row>
+    <row><t>1793062110</t><v>3.1868489583e-02</v><v>1.1123046875e-01</v><v>7.3828125000e-02</v></row>
+    <row><t>1793062140</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062170</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062200</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062230</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062260</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+    <row><t>1793062290</t><v>0.0000000000e+00</v><v>5.0781250000e-02</v><v>5.4443359375e-02</v></row>
+    <row><t>1793062320</t><v>0.0000000000e+00</v><v>4.7200520833e-02</v><v>5.2652994792e-02</v></row>
+    <row><t>1793062350</t><v>NaN</v><v>NaN</v><v>NaN</v></row>
+  </data>
+</xport>

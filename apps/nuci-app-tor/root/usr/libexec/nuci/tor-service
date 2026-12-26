@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Controls Tor together with tor-hs, which writes the onion services into Tor's
+# configuration. Run as a job by nuci.tor with one of the actions below.
+
+. /lib/functions.sh
+
+case "$1" in
+	start | restart)
+		/etc/init.d/tor-hs restart
+		# tor-hs restarts Tor itself unless RestartTor is off.
+		config_load tor-hs
+		config_get_bool restarted common RestartTor 0
+		[ "$restarted" = 1 ] || /etc/init.d/tor restart
+		# procd does not report a configuration that Tor refuses: ask Tor, so
+		# that the job fails with the reason in its log.
+		config_load tor
+		config_get torrc conf generated /tmp/torrc
+		exec /usr/sbin/tor --verify-config --hush -f "$torrc"
+		;;
+	stop)
+		exec /etc/init.d/tor stop
+		;;
+	enable | disable)
+		# tor-hs starts Tor as well: alone, disabling Tor changes nothing.
+		/etc/init.d/tor-hs "$1"
+		exec /etc/init.d/tor "$1"
+		;;
+	*)
+		exit 1
+		;;
+esac

@@ -1,38 +1,80 @@
 {
 	"object": "nuci.snmpd",
-	"app": "nuci-app-snmpd",
-	"methods": {
-		"status": {
-			"args": {},
-			"returns": {
-				"installed": "boolean",
-				"enabled": "boolean",
-				"running": "boolean",
-				"pid": "integer | null",
-				"has_ssl_v3": "boolean",
-				"mibs": "string[]",
-				"job": "object"
-			}
-		},
+	"recorded": {
+		"release": "25.12.7",
+		"revision": "r33553-be3d18fc70",
+		"target": "armsr/armv8",
+		"backend": "snmpd-ssl-5.9.4-r6; snmp-mibs-5.9.4-r6",
+		"fixture": "The list of MIB files is shortened to three."
+	},
+	"signature": {
+		"status": {},
 		"mib": {
-			"args": {
-				"name": "string matching *MIB.(mib|my|txt)"
-			},
-			"returns": {
-				"name": "string",
-				"content": "string",
-				"size": "integer",
-				"truncated": "boolean"
-			}
+			"name": "String"
 		},
 		"service": {
-			"args": {
-				"action": "start | stop | restart | reload | enable | disable"
-			},
-			"returns": {
-				"name": "string",
-				"running": "boolean"
-			}
+			"action": "String"
 		}
-	}
+	},
+	"calls": [
+		{
+			"method": "status",
+			"args": {},
+			"status": 0,
+			"result": {
+				"installed": true,
+				"enabled": true,
+				"running": true,
+				"pid": 24204,
+				"has_ssl_v3": true,
+				"mibs": [
+					"AGENTX-MIB.txt",
+					"BGP4-MIB.txt",
+					"BRIDGE-MIB.txt"
+				],
+				"job": {
+					"name": "snmpd",
+					"running": false,
+					"command": "/etc/init.d/snmpd reload",
+					"started": 1798189633,
+					"finished": 1798189634,
+					"rc": 0
+				}
+			}
+		},
+		{
+			"method": "mib",
+			"args": {
+				"name": "GNOME-SMI.txt"
+			},
+			"status": 0,
+			"result": {
+				"name": "GNOME-SMI.txt",
+				"content": "GNOME-SMI DEFINITIONS ::= BEGIN\n\nIMPORTS\n\tMODULE-IDENTITY,\n\tOBJECT-IDENTITY,\n\tenterprises\n\t\tFROM SNMPv2-SMI;\n\ngnome MODULE-IDENTITY\n\tLAST-UPDATED \"200709070000Z\"\n\tORGANIZATION \"GNOME project\"\n\tCONTACT-INFO\n\t\t\"GNU Network Object Model Environment project\n\t\t\n\t\tsee http://www.gnome.org for contact persons of a particular\n\t\tarea or subproject of GNOME.\n\n\t\tAdministrative contact for MIB module:\n\n\t\tJochen Friedrich\n\t\tRamsaystr. 9\n\t\t63450 Hanau\n\t\tGermany \n\n\t\temail: jochen@scram.de\"\n\tDESCRIPTION\n\t\t\"The Structure of GNOME.\"\n\n\t-- revision history\n\n\tREVISION \"200709070000Z\"  -- Sep 07, 2007\n\tDESCRIPTION\n\t\t\"Fixed wrong enterprise number (how comes this\n\t\ttypo was unnoticed for so long?).\"\n\n\tREVISION \"200505070000Z\"  -- May 07, 2005\n\tDESCRIPTION\n\t\t\"Added gnomeLDAP subtree for LDAP definitions.\"\n\n\tREVISION \"200312070000Z\"  -- December 07, 2003\n\tDESCRIPTION\n\t\t\"Added gnomeSysadmin subtree for GNOME project system administration.\n\t\tUpdated contact info.\"\n\n\tREVISION \"9809010000Z\"  -- September 01, 1998\n\tDESCRIPTION\n\t\t\"Initial version.\"\n\n\t::= { enterprises 3319 }\t-- assigned by IANA\n\ngnomeProducts OBJECT-IDENTITY\n\tSTATUS\tcurrent\n\tDESCRIPTION\n\t\t\"gnomeProducts is the root OBJECT IDENTIFIER from\n\t\twhich sysObjectID values are assigned.\"\n\t::= { gnome 1 }\n\ngnomeMgmt OBJECT-IDENTITY\n\tSTATUS  current\n\tDESCRIPTION\n\t\t\"gnomeMgmt defines the subtree for production GNOME related\n\t\tMIB registrations.\"\n\t::= { gnome 2 }\n\ngnomeTest OBJECT-IDENTITY\n\tSTATUS  current\n\tDESCRIPTION\n\t\t\"gnomeTest defines the subtree for testing GNOME related\n\t\tMIB registrations.\"\n\t::= { gnome 3 }\n\ngnomeSysadmin OBJECT-IDENTITY\n\tSTATUS  current\n\tDESCRIPTION\n\t\t\"gnomeSysadmin defines the subtree for GNOME related Sysadmin\n\t\tMIB registrations.\"\n\t::= { gnome 4 }\n\ngnomeLDAP OBJECT-IDENTITY\n\tSTATUS  current\n\tDESCRIPTION\n\t\t\"gnomeLDAP defines the subtree for GNOME related LDAP\n\t\tregistrations.\"\n\t::= { gnome 5 }\n\n-- more to come if necessary.\n\nEND\n",
+				"size": 1913,
+				"truncated": false
+			}
+		},
+		{
+			"method": "mib",
+			"args": {
+				"name": "../../../../etc/shadow"
+			},
+			"status": 2
+		},
+		{
+			"method": "mib",
+			"args": {
+				"name": "NO-SUCH-MIB.txt"
+			},
+			"status": 4
+		},
+		{
+			"method": "service",
+			"args": {
+				"action": "invalid"
+			},
+			"status": 2
+		}
+	]
 }

@@ -1,90 +1,74 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { lstat, popen, readfile } from 'fs';
 import { context } from 'nuci.util';
+import { find_plugin_option, parse_port, read_hosts_map } from 'nuci.app.olsr';
 
-const MAX_BYTES = 262144;
-const MAX_HOSTS_BYTES = 65536;
+const FETCH = '/bin/uclient-fetch';
+const MAX_BYTES = 2097152;
 const MAX_NODES = 256;
 const MAX_EDGES = 1024;
 
 function is_ipv4(s) {
-	return type(s) == 'string' && !!match(s, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/);
+	return type(s) == 'string' && !!match(s, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/s);
 }
 
-function parse_port(val, fallback) {
-	if (type(val) == 'int' && val >= 1 && val <= 65535)
-		return val;
-	if (type(val) == 'string' && match(val, /^[0-9]+$/)) {
-		let n = int(val);
-		if (n >= 1 && n <= 65535)
-			return n;
+// Data rows of every "Table: <name>" block, split into columns.
+function tables(raw) {
+	let out = {};
+	let rows = null;
+	let header = false;
+	for (let line in split(raw ?? '', '\n')) {
+		let s = trim(line);
+		if (length(s) == 0) {
+			rows = null;
+		} else if (index(s, 'Table: ') == 0) {
+			let name = substr(s, 7);
+			rows = out[name] ?? [];
+			out[name] = rows;
+			header = true;
+		} else if (header) {
+			header = false;
+		} else if (rows) {
+			push(rows, filter(split(s, /[ \t]+/s), (p) => length(p) > 0));
+		}
 	}
-	return fallback;
-}
-
-function find_plugin_opt(uci, lib_prefix, opt) {
-	let found = null;
-	if (!uci)
-		return null;
-	try {
-		uci.foreach('olsrd', 'LoadPlugin', (s) => {
-			if (found != null)
-				return;
-			if (s?.ignore == '1' || s?.ignore == 'yes' || s?.ignore == 'true')
-				return;
-			if (type(s?.library) == 'string' && index(s.library, lib_prefix) == 0) {
-				if (type(s[opt]) == 'string' && length(s[opt]) > 0)
-					found = s[opt];
-			}
-		});
-	} catch (e) {
-		// Ignore missing olsrd config.
-	}
-	return found;
-}
-
-function read_hosts(c) {
-	let map = {};
-	let path = find_plugin_opt(c.uci, 'olsrd_nameservice', 'hosts_file');
-	if (!path || substr(path, 0, 1) != '/' || index(path, '..') >= 0)
-		return map;
-	let full = `${c.root}${path}`;
-	let st = lstat(full);
-	if (!st || st.type != 'file')
-		return map;
-	let raw = readfile(full, MAX_HOSTS_BYTES);
-	if (!raw)
-		return map;
-	for (let line in split(raw, '\n')) {
-		let s = trim(replace(line, /#.*$/, ''));
-		if (length(s) == 0)
-			continue;
-		let parts = filter(split(s, /[ \t]+/), (p) => length(p) > 0);
-		if (length(parts) >= 2 && is_ipv4(parts[0]))
-			map[parts[0]] = parts[1];
-	}
-	return map;
+	return out;
 }
 
 function parse_txtinfo(raw, hosts) {
+	let t = tables(raw);
+	// Links and routes name interface addresses, the topology main addresses:
+	// draw a router with several interfaces as one node.
+	let main = {};
+	for (let cols in t.MID ?? [])
+		for (let alias in slice(cols, 1))
+			main[alias] = cols[0];
+	let own = filter(map(t.Interfaces ?? [], (cols) => cols[4]), is_ipv4);
+	let known = {};
+	for (let cols in t.Topology ?? [])
+		known[cols[1]] = true;
+	let self = filter(own, (ip) => known[ip])[0] ?? own[0];
+	for (let ip in own)
+		main[ip] = self;
+
 	let node_map = {};
 	let edge_map = {};
-	let node_count = 0;
-	let edge_count = 0;
+	let truncated = false;
 
-	function touch_node(ip) {
+	function touch_node(addr) {
+		let ip = main[addr] ?? addr;
 		if (!is_ipv4(ip))
 			return null;
 		if (!node_map[ip]) {
-			if (node_count >= MAX_NODES)
+			if (length(node_map) >= MAX_NODES) {
+				truncated = true;
 				return null;
-			node_count++;
+			}
 			node_map[ip] = {
 				ip,
 				hostname: hosts[ip] ?? '',
-				metric: 99,
+				metric: null,
 				local: false,
 				hnas: []
 			};
@@ -92,92 +76,58 @@ function parse_txtinfo(raw, hosts) {
 		return node_map[ip];
 	}
 
-	function touch_edge(a, b, etx) {
-		if (!touch_node(a) || !touch_node(b) || a == b)
+	function near(node, hops) {
+		if (node && (node.metric == null || node.metric > hops))
+			node.metric = hops;
+	}
+
+	// The first report of an edge wins: this router's own links come first.
+	function touch_edge(from, to, etx) {
+		let a = touch_node(from);
+		let b = touch_node(to);
+		if (!a || !b || a.ip == b.ip)
 			return;
-		let key = a < b ? `${a}|${b}` : `${b}|${a}`;
-		if (!edge_map[key]) {
-			if (edge_count >= MAX_EDGES)
-				return;
-			edge_count++;
-			edge_map[key] = { from: a, to: b, etx };
-		} else {
-			edge_map[key].etx = etx;
+		let key = a.ip < b.ip ? `${a.ip}|${b.ip}` : `${b.ip}|${a.ip}`;
+		if (edge_map[key])
+			return;
+		if (length(edge_map) >= MAX_EDGES) {
+			truncated = true;
+			return;
 		}
+		edge_map[key] = { from: a.ip, to: b.ip, etx };
 	}
 
-	let section = '';
-	let skip_header = false;
-	for (let line in split(raw ?? '', '\n')) {
-		let s = trim(line);
-		if (length(s) == 0) {
-			section = '';
-			skip_header = false;
-			continue;
-		}
-		if (index(s, 'Table: ') == 0) {
-			section = substr(s, 7);
-			skip_header = true;
-			continue;
-		}
-		if (skip_header) {
-			skip_header = false;
-			continue;
-		}
-		let cols = filter(split(s, /[ \t]+/), (p) => length(p) > 0);
-		if (section == 'Interfaces' && length(cols) >= 5) {
-			if (is_ipv4(cols[4])) {
-				let n = touch_node(cols[4]);
-				if (n) {
-					n.local = true;
-					n.metric = 0;
-				}
-			}
-		} else if (section == 'Links' && length(cols) >= 6) {
-			let n1 = touch_node(cols[0]);
-			let n2 = touch_node(cols[1]);
-			if (n1 && n1.metric > 0)
-				n1.metric = 0;
-			if (n2 && n2.metric > 1)
-				n2.metric = 1;
+	if (self) {
+		let node = touch_node(self);
+		node.local = true;
+		near(node, 0);
+	}
+	for (let cols in t.Links ?? [])
+		if (length(cols) >= 6) {
+			near(touch_node(cols[0]), 0);
+			near(touch_node(cols[1]), 1);
 			touch_edge(cols[0], cols[1], cols[5]);
-		} else if (section == 'Topology' && length(cols) >= 5) {
-			touch_edge(cols[0], cols[1], cols[4]);
-		} else if (section == 'HNA' && length(cols) >= 2) {
-			let n = touch_node(cols[1]);
-			if (n && index(n.hnas, cols[0]) < 0)
-				push(n.hnas, cols[0]);
-		} else if (section == 'Routes' && length(cols) >= 3) {
-			let slash = index(cols[0], '/');
-			let dest_ip = slash > 0 ? substr(cols[0], 0, slash) : cols[0];
-			let mask = slash > 0 ? substr(cols[0], slash + 1) : '';
-			if (mask == '32' && is_ipv4(dest_ip) && match(cols[2], /^[0-9]+$/)) {
-				let n = touch_node(dest_ip);
-				let m = int(cols[2]);
-				if (n && m < n.metric)
-					n.metric = m;
-			}
 		}
+	for (let cols in t.Topology ?? [])
+		if (length(cols) >= 5)
+			touch_edge(cols[0], cols[1], cols[4]);
+	for (let cols in t.HNA ?? [])
+		if (length(cols) >= 2) {
+			let node = touch_node(cols[1]);
+			if (node && index(node.hnas, cols[0]) < 0)
+				push(node.hnas, cols[0]);
+		}
+	for (let cols in t.Routes ?? []) {
+		let dest = match(cols[0], /^([0-9.]+)\/32$/s);
+		if (dest && match(cols[2] ?? '', /^[0-9]+$/s))
+			near(touch_node(dest[1]), int(cols[2]));
 	}
 
-	let nodes = [];
-	for (let ip in sort(keys(node_map)))
-		push(nodes, node_map[ip]);
-	let edges = [];
-	for (let k in sort(keys(edge_map)))
-		push(edges, edge_map[k]);
-	return { nodes, edges };
-}
-
-function query_txtinfo(ctx, port) {
-	if (ctx?.query)
-		return ctx.query(port);
-	let p = popen(`printf '/all\\n' | nc 127.0.0.1 ${port} 2>/dev/null`, 'r');
-	if (!p)
-		return null;
-	let raw = p.read(MAX_BYTES);
-	p.close();
-	return type(raw) == 'string' && length(raw) > 0 ? raw : null;
+	return {
+		nodes: map(sort(keys(node_map)), (ip) => node_map[ip]),
+		edges: map(sort(keys(edge_map)), (key) => edge_map[key]),
+		truncated
+	};
 }
 
 function graph(ctx) {
@@ -185,20 +135,16 @@ function graph(ctx) {
 	let svc = c.ubus?.call('service', 'list', { name: 'olsrd' })?.olsrd;
 	let running = false;
 	for (let k, inst in svc?.instances ?? {})
-		if (inst?.running) {
+		if (inst?.running)
 			running = true;
-			break;
-		}
-	let port = parse_port(find_plugin_opt(c.uci, 'olsrd_txtinfo', 'port'), 2006);
-	let raw = running ? query_txtinfo(ctx, port) : null;
-	let hosts = read_hosts(c);
-	let parsed = raw != null ? parse_txtinfo(raw, hosts) : { nodes: [], edges: [] };
-	return {
-		running,
-		port,
-		nodes: parsed.nodes,
-		edges: parsed.edges
-	};
+	let port = parse_port(find_plugin_option(c.uci, 'olsrd', 'olsrd_txtinfo', 'port'), 2006);
+	// txtinfo answers HTTP; the timeout keeps a hung daemon from blocking rpcd.
+	let raw = running
+		? c.run([ FETCH, '-q', '-T', '3', '-O', '-', `http://127.0.0.1:${port}/all` ])
+		: null;
+	if (length(raw ?? '') > MAX_BYTES)
+		raw = null;
+	return { running, port, ...parse_txtinfo(raw, raw ? read_hosts_map(c) : {}) };
 }
 
 export { graph, parse_txtinfo };

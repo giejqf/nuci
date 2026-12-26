@@ -2,7 +2,7 @@
 'use strict';
 
 import { chmod, glob, mkdtemp, popen, readfile, rmdir, stat, unlink, writefile } from 'fs';
-import { context } from 'nuci.util';
+import { context, shell_quote } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
 
@@ -12,13 +12,10 @@ const RAD3_ENC = '/usr/libexec/rpcd/rad3-enc';
 const APK_DB = '/lib/apk/db/installed';
 const CUSTOM_CONFIG = '/etc/radicale3/config';
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
-const HASH_METHODS = [ 'plain', 'md5', 'sha256', 'sha512', 'bcrypt', 'argon2' ];
+const HASH_METHODS = [ 'plain', 'md5', 'sha256', 'sha512', 'bcrypt' ];
 const MAX_PASSWORD_LEN = 1024;
-const INTERESTING_PKGS = [ 'python3-openssl', 'python3-libpass', 'python3-bcrypt', 'python3-argon2-cffi' ];
-
-function shell_quote(s) {
-	return "'" + replace(s, /'/g, "'\\''") + "'";
-}
+// Optional Python modules some settings need.
+const OPTIONAL_PKGS = [ 'python3-openssl', 'python3-bcrypt' ];
 
 function installed_versions(root) {
 	let out = {};
@@ -31,7 +28,7 @@ function installed_versions(root) {
 			cur = null;
 		} else if (substr(line, 0, 2) == 'P:') {
 			let name = substr(line, 2);
-			cur = index(INTERESTING_PKGS, name) >= 0 ? name : null;
+			cur = index(OPTIONAL_PKGS, name) >= 0 ? name : null;
 		} else if (cur && substr(line, 0, 2) == 'V:') {
 			out[cur] = substr(line, 2);
 			cur = null;
@@ -53,11 +50,6 @@ function status(ctx) {
 			break;
 		}
 	let pkgs = installed_versions(c.root);
-	let has_ssl = !!pkgs['python3-openssl'];
-	let has_libpass = !!pkgs['python3-libpass'];
-	let bcrypt_ver = pkgs['python3-bcrypt'];
-	let has_bcrypt = !!bcrypt_ver && (has_libpass || substr(bcrypt_ver, 0, 1) != '5');
-	let has_argon2 = !!pkgs['python3-argon2-cffi'];
 	let job = job_status(c, 'radicale3');
 	delete job.log;
 	return {
@@ -67,10 +59,8 @@ function status(ctx) {
 		pid,
 		custom_config: !!stat(`${c.root}${CUSTOM_CONFIG}`),
 		capabilities: {
-			ssl: has_ssl,
-			libpass: has_libpass,
-			bcrypt: has_bcrypt,
-			argon2: has_argon2
+			ssl: !!pkgs['python3-openssl'],
+			bcrypt: !!pkgs['python3-bcrypt']
 		},
 		job
 	};

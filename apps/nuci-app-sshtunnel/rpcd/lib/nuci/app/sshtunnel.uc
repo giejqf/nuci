@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-import { glob, lsdir, lstat, mkdir, readfile, stat } from 'fs';
+import { glob, lsdir, lstat, mkdir, readfile, readlink, stat } from 'fs';
 import { context } from 'nuci.util';
 import { STATUS } from 'nuci.rpc';
 import { start, status as job_status } from 'nuci.job';
 
 const INIT = '/etc/init.d/sshtunnel';
+const SSH = '/usr/bin/ssh';
 const SSH_DIR = '/root/.ssh';
 const SSH_KEYGEN = '/usr/bin/ssh-keygen';
 const DROPBEARKEY = '/usr/bin/dropbearkey';
-const KEY_NAME_RE = /^[A-Za-z][A-Za-z0-9._-]{0,47}$/;
+const KEY_NAME_RE = /^[A-Za-z][A-Za-z0-9._-]{0,47}$/s;
 const ACTIONS = [ 'start', 'stop', 'restart', 'reload', 'enable', 'disable' ];
 const MAX_KNOWN_HOSTS = 256;
 const MAX_KEYS = 32;
@@ -33,50 +34,55 @@ function extract_ssh_pub(text) {
 		return '';
 	for (let raw_line in split(text, '\n')) {
 		let line = trim(raw_line);
-		if (match(line, /^(ssh-|ecdsa-|sk-)/))
+		if (match(line, /^(ssh-|ecdsa-|sk-)/s))
 			return line;
 	}
 	return '';
 }
 
-function list_keys(c, has_dropbearkey) {
+// The init script runs /usr/bin/ssh: OpenSSH, or Dropbear's client on a stock router.
+function ssh_client(c) {
+	if (!stat(`${c.root}${SSH}`) && !lstat(`${c.root}${SSH}`))
+		return null;
+	return match(readlink(`${c.root}${SSH}`) ?? '', /dropbear|dbclient/s) ? 'dropbear' : 'openssh';
+}
+
+// Neither client reads the other one's key files. Only the header is looked at.
+function key_format(path) {
+	return index(readfile(path, 64) ?? '', '-----BEGIN ') == 0 ? 'openssh' : 'dropbear';
+}
+
+function list_keys(c) {
 	let dir = `${c.root}${SSH_DIR}`;
-	let dir_st = lstat(dir);
-	if (!dir_st || dir_st.type != 'directory')
+	if (lstat(dir)?.type != 'directory')
 		return [];
 	let files = {};
-	for (let entry in lsdir(dir) ?? []) {
-		let st = lstat(`${dir}/${entry}`);
-		if (st && st.type == 'file')
+	for (let entry in lsdir(dir) ?? [])
+		if (lstat(`${dir}/${entry}`)?.type == 'file')
 			files[entry] = true;
-	}
 	let names = {};
 	for (let fn in keys(files)) {
 		if (substr(fn, -4) == '.pub') {
 			let base = substr(fn, 0, length(fn) - 4);
 			if (files[base])
 				names[base] = true;
-		} else if (index(fn, 'id_') == 0 && substr(fn, -4) != '.pub') {
+		} else if (index(fn, 'id_') == 0) {
 			names[fn] = true;
 		}
 	}
 	let out = [];
-	for (let name in sort(keys(names))) {
-		if (length(out) >= MAX_KEYS)
-			break;
+	for (let name in slice(sort(keys(names)), 0, MAX_KEYS)) {
+		let path = `${SSH_DIR}/${name}`;
+		let format = key_format(`${dir}/${name}`);
 		let pub = '';
-		let pub_path = `${dir}/${name}.pub`;
-		let pub_st = lstat(pub_path);
-		if (pub_st && pub_st.type == 'file') {
-			pub = extract_ssh_pub(readfile(pub_path, 8192));
-		} else if (has_dropbearkey) {
-			pub = extract_ssh_pub(c.run([ DROPBEARKEY, '-y', '-f', `${SSH_DIR}/${name}` ]));
-		}
-		push(out, {
-			name,
-			path: `${SSH_DIR}/${name}`,
-			public_key: pub
-		});
+		if (files[`${name}.pub`])
+			pub = extract_ssh_pub(readfile(`${dir}/${name}.pub`, 8192));
+		else if (format == 'dropbear')
+			pub = extract_ssh_pub(c.run([ DROPBEARKEY, '-y', '-f', path ]));
+		else
+			// An empty passphrase, so that a protected key fails instead of asking.
+			pub = extract_ssh_pub(c.run([ SSH_KEYGEN, '-y', '-P', '', '-f', path ]));
+		push(out, { name, path, format, public_key: pub });
 	}
 	return out;
 }
@@ -107,12 +113,17 @@ function read_known_hosts(c) {
 	return out;
 }
 
+// The tool that writes keys the installed client can read.
+function key_tool(c, client) {
+	let tool = client == 'openssh' ? SSH_KEYGEN : DROPBEARKEY;
+	return client && stat(`${c.root}${tool}`) ? tool : null;
+}
+
 function status(ctx) {
 	let c = context(ctx);
 	let installed = !!stat(`${c.root}${INIT}`);
 	let enabled = length(glob(`${c.root}/etc/rc.d/S[0-9][0-9]sshtunnel`) ?? []) > 0;
-	let has_ssh_keygen = !!stat(`${c.root}${SSH_KEYGEN}`);
-	let has_dropbearkey = !!stat(`${c.root}${DROPBEARKEY}`);
+	let client = ssh_client(c);
 	let svc = c.ubus?.call('service', 'list', { name: 'sshtunnel' })?.sshtunnel;
 	let instances = [];
 	let running = false;
@@ -134,9 +145,9 @@ function status(ctx) {
 		enabled,
 		running,
 		instances,
-		has_ssh_keygen,
-		has_dropbearkey,
-		keys: list_keys(c, has_dropbearkey),
+		client,
+		can_generate: !!key_tool(c, client),
+		keys: list_keys(c),
 		known_hosts: read_known_hosts(c),
 		job
 	};
@@ -154,40 +165,23 @@ function generate_key(ctx, raw_name) {
 	} else if (dir_st.type != 'directory') {
 		return STATUS.PERMISSION_DENIED;
 	}
-	let priv_path = `${dir}/${name}`;
-	let pub_path = `${dir}/${name}.pub`;
-	if (lstat(priv_path) || lstat(pub_path))
-		return { ok: false, name, path: `${SSH_DIR}/${name}`, public_key: '', error: 'A key with that name already exists' };
+	let path = `${SSH_DIR}/${name}`;
+	let failed = (error) => ({ ok: false, name, path, public_key: '', error });
+	if (lstat(`${c.root}${path}`) || lstat(`${c.root}${path}.pub`))
+		return failed('exists');
 
-	let has_ssh_keygen = !!stat(`${c.root}${SSH_KEYGEN}`);
-	let has_dropbearkey = !!stat(`${c.root}${DROPBEARKEY}`);
-	let target_file = c.root == '' ? `${SSH_DIR}/${name}` : priv_path;
-	let code = -1;
+	let tool = key_tool(c, ssh_client(c));
+	if (!tool)
+		return failed('no_tool');
+
 	let pub = '';
-
-	if (has_ssh_keygen) {
-		code = c.spawn([ SSH_KEYGEN, '-t', 'ed25519', '-q', '-N', '', '-f', target_file ]);
-		if (code == 0)
-			pub = extract_ssh_pub(readfile(pub_path, 8192));
-	} else if (has_dropbearkey) {
-		let out = c.run([ DROPBEARKEY, '-t', 'ed25519', '-f', target_file ]);
-		if (type(out) == 'string') {
-			pub = extract_ssh_pub(out);
-			code = pub != '' ? 0 : 1;
-		}
+	if (tool == SSH_KEYGEN) {
+		if (c.spawn([ SSH_KEYGEN, '-t', 'ed25519', '-q', '-N', '', '-f', path ]) == 0)
+			pub = extract_ssh_pub(readfile(`${c.root}${path}.pub`, 8192));
 	} else {
-		return { ok: false, name, path: `${SSH_DIR}/${name}`, public_key: '', error: 'Neither ssh-keygen nor dropbearkey is installed' };
+		pub = extract_ssh_pub(c.run([ DROPBEARKEY, '-t', 'ed25519', '-f', path ]));
 	}
-
-	if (code != 0)
-		return { ok: false, name, path: `${SSH_DIR}/${name}`, public_key: '', error: 'Key generation failed' };
-
-	return {
-		ok: true,
-		name,
-		path: `${SSH_DIR}/${name}`,
-		public_key: pub
-	};
+	return pub != '' ? { ok: true, name, path, public_key: pub } : failed('failed');
 }
 
 function service(ctx, action) {

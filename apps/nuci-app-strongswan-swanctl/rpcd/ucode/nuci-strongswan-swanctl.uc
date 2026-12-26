@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
+import { cursor } from 'uci';
 import { connect } from 'ubus';
 import { methods } from 'nuci.rpc';
 import { status, service } from 'nuci.app.strongswan_swanctl';
@@ -11,7 +12,7 @@ return {
 	'nuci.strongswan-swanctl': methods({
 		status: {
 			args: {},
-			call: () => status({ ubus: bus })
+			call: () => status({ uci: cursor(), ubus: bus })
 		},
 		service: {
 			args: { action: 'start' },

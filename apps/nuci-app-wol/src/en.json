@@ -4,7 +4,7 @@
 	"wol.no_program": "etherwake is not installed, so no packets can be sent.",
 	"wol.wake_title": "Wake a device",
 	"wol.known_host": "Known device",
-	"wol.pick_host": "Choose a device the router has seen",
+	"wol.pick_host": "Choose a device",
 	"wol.mac": "MAC address",
 	"wol.mac_invalid": "Enter a MAC address like aa:bb:cc:dd:ee:ff.",
 	"wol.interface": "Send on",
@@ -24,11 +24,16 @@
 	"wol.device": "Device",
 	"wol.name": "Name",
 	"wol.on_boot": "Wake when the router starts",
+	"wol.on_boot_short": "At router start",
 	"wol.on_boot_help": "Sent by the etherwake service at boot, on the default interface.",
 	"wol.yes": "Yes",
 	"wol.no": "No",
 	"wol.settings": "Settings",
 	"wol.default_interface": "Default interface",
-	"wol.default_interface_help": "Used for saved devices and at boot.",
-	"wol.auto": "Automatic"
+	"wol.default_interface_help": "Used for saved devices and at boot. With “Automatic”, this page sends on {name}, but the packets at boot leave on eth0.",
+	"wol.auto": "Automatic",
+	"wol.no_saved": "No saved devices.",
+	"wol.password_saved_help": "Only for network cards that require one: 4 or 6 bytes in hex, without separators.",
+	"wol.password_saved_invalid": "Enter 8 or 12 hex digits without separators.",
+	"wol.broadcast_setup_help": "For saved devices and at boot. Some network cards only react to a packet sent to everyone."
 }

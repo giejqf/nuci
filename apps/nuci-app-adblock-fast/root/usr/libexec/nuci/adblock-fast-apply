@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Load or unload the lists of adblock-fast after an apply (run by the
+# nuci-adblock-fast service). A service that was stopped by hand stays
+# stopped, unless blocking has just been switched on.
+
+INIT=/etc/init.d/adblock-fast
+STATE=/var/run/nuci-adblock-fast.enabled
+
+registered() {
+	ubus call service list '{"name":"adblock-fast"}' | grep -q adblock-fast
+}
+
+# The job of the page. Its stop reports an error when nothing was running.
+if [ "$1" = unload ]; then
+	"$INIT" stop && exit 0
+	registered && exit 1
+	exit 0
+fi
+
+enabled="$(uci -q get adblock-fast.config.enabled)"
+before="$(cat "$STATE" 2>/dev/null)"
+echo "$enabled" > "$STATE"
+[ "$1" = apply ] || exit 0
+
+# adblock-fast reacts to the same event: let its run start and end first.
+sleep 3
+waited=0
+while pgrep -f /lib/adblock-fast/cli.uc >/dev/null && [ "$waited" -lt 600 ]; do
+	sleep 2
+	waited=$((waited + 2))
+done
+
+if [ "$enabled" != 1 ]; then
+	set -- "$0" unload
+elif [ "$before" != 1 ] || registered; then
+	set -- "$INIT" dl
+else
+	exit 0
+fi
+
+# As a job of the page, which shows that it runs and how it ended.
+while ! /usr/libexec/nuci/run-job adblock-fast "$@"; do
+	[ "$waited" -lt 600 ] || exit 1
+	sleep 2
+	waited=$((waited + 2))
+done

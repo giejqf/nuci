@@ -29,14 +29,14 @@ function words(v) {
 	if (type(v) == 'array')
 		return filter(map(v, (s) => trim(type(s) == 'string' ? s : '')), (s) => length(s) > 0);
 	if (type(v) == 'string' && trim(v) != '')
-		return split(trim(v), /[[:space:]]+/);
+		return split(trim(v), /[[:space:]]+/s);
 	return [];
 }
 
 function uint_ok(v, min_, max_) {
 	if (v == null || v == '')
 		return true;
-	if (type(v) != 'string' || !match(v, /^(0|[1-9][0-9]{0,9})$/))
+	if (type(v) != 'string' || !match(v, /^(0|[1-9][0-9]{0,9})$/s))
 		return false;
 	let n = +v;
 	return n >= min_ && n <= max_;
@@ -46,13 +46,13 @@ function token_ok(v, max_) {
 	if (v == null || v == '')
 		return true;
 	return type(v) == 'string' && length(v) <= max_ &&
-		!match(v, /[[:space:][:cntrl:]"'`\\$;&|<>]/);
+		!match(v, /[[:space:][:cntrl:]"'`\\$;&|<>]/s);
 }
 
 function password_ok(v) {
 	if (v == null || v == '')
 		return true;
-	return type(v) == 'string' && length(v) <= 256 && !match(v, /[[:cntrl:]]/);
+	return type(v) == 'string' && length(v) <= 256 && !match(v, /[[:cntrl:]]/s);
 }
 
 function path_ok(v, trailing_slash) {
@@ -62,7 +62,7 @@ function path_ok(v, trailing_slash) {
 		return false;
 	if (trailing_slash && substr(v, -1) != '/')
 		return false;
-	if (!match(v, /^\/[A-Za-z0-9_.\/+-]*$/))
+	if (!match(v, /^\/[A-Za-z0-9_.\/+-]*$/s))
 		return false;
 	return index(split(v, '/'), '..') < 0;
 }
@@ -71,7 +71,7 @@ function filename_ok(v) {
 	if (v == null || v == '')
 		return true;
 	return type(v) == 'string' && length(v) <= 128 &&
-		match(v, /^[A-Za-z0-9][A-Za-z0-9_.-]*$/) != null &&
+		match(v, /^[A-Za-z0-9][A-Za-z0-9_.-]*$/s) != null &&
 		v != '.' && v != '..';
 }
 
@@ -80,13 +80,13 @@ function host_ok(v) {
 		return false;
 	if (iptoarr(v) != null)
 		return true;
-	return match(v, /^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/) != null;
+	return match(v, /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/s) != null;
 }
 
 function address_ok(v) {
-	if (type(v) != 'string' || !length(v) || length(v) > 265 || match(v, /[[:space:][:cntrl:]]/))
+	if (type(v) != 'string' || !length(v) || length(v) > 265 || match(v, /[[:space:][:cntrl:]]/s))
 		return false;
-	let m = match(v, /^\[([^\]]+)\](:([0-9]+))?$/);
+	let m = match(v, /^\[([^\]]+)\](:([0-9]+))?$/s);
 	if (m) {
 		if (iptoarr(m[1]) == null)
 			return false;
@@ -106,9 +106,9 @@ function topic_ok(v) {
 	if (type(v) != 'string')
 		return false;
 	let s = trim(v);
-	if (!length(s) || length(s) > 256 || match(s, /[[:cntrl:]]/))
+	if (!length(s) || length(s) > 256 || match(s, /[[:cntrl:]]/s))
 		return false;
-	let parts = split(s, /[[:space:]]+/);
+	let parts = split(s, /[[:space:]]+/s);
 	if (length(parts) < 1 || length(parts) > 5)
 		return false;
 	if (length(parts) >= 2 && index([ 'in', 'out', 'both' ], parts[1]) < 0)
@@ -169,6 +169,11 @@ function issues(ctx) {
 			for (let k in [ 'sys_interval', 'max_inflight_messages', 'max_queued_messages', 'max_queued_bytes' ])
 				if (!uint_ok(r[k], 0, 2147483647))
 					bad(id, k, 'value');
+			if (!uint_ok(r.port, 1, 65535))
+				bad(id, 'port', 'value');
+			for (let k in [ 'password_file', 'acl_file' ])
+				if (!path_ok(r[k], false))
+					bad(id, k, 'value');
 		} else if (kind == 'persistence') {
 			for (let k in [ 'persistence', 'autosave_on_changes' ])
 				if (flag(r[k]) == null)
@@ -176,7 +181,7 @@ function issues(ctx) {
 			if (!uint_ok(r.autosave_interval, 0, 2147483647))
 				bad(id, 'autosave_interval', 'value');
 			if (r.client_expiration != null && r.client_expiration != '' &&
-				(type(r.client_expiration) != 'string' || !match(r.client_expiration, /^[1-9][0-9]{0,5}[hdwmy]$/)))
+				(type(r.client_expiration) != 'string' || !match(r.client_expiration, /^[1-9][0-9]{0,5}[hdwmy]$/s)))
 				bad(id, 'client_expiration', 'value');
 			if (!filename_ok(r.file))
 				bad(id, 'file', 'value');
@@ -201,13 +206,14 @@ function issues(ctx) {
 			if (r.tls_version != null && r.tls_version != '' && index(TLS_VERSIONS, r.tls_version) < 0)
 				bad(id, 'tls_version', 'value');
 			if (r.ciphers != null && r.ciphers != '' &&
-				(type(r.ciphers) != 'string' || length(r.ciphers) > 256 || !match(r.ciphers, /^[A-Za-z0-9_.:@!+-]+$/)))
+				(type(r.ciphers) != 'string' || length(r.ciphers) > 256 || !match(r.ciphers, /^[A-Za-z0-9_.:@!+-]+$/s)))
 				bad(id, 'ciphers', 'value');
 			if (!token_ok(r.psk_hint, 128))
 				bad(id, 'psk_hint', 'value');
 		} else if (kind == 'bridge') {
 			bridges++;
-			if (type(r.connection) != 'string' || !match(r.connection, /^[A-Za-z0-9_.-]{1,64}$/))
+			if (type(r.connection) != 'string' || length(r.connection) > 64 ||
+				!match(r.connection, /^[A-Za-z0-9_.-]+$/s))
 				bad(id, 'connection', 'value');
 			else if (index(bridge_names, r.connection) >= 0)
 				bad(id, 'connection', 'duplicate');
@@ -234,7 +240,7 @@ function issues(ctx) {
 			if (!password_ok(r.remote_password))
 				bad(id, 'remote_password', 'value');
 			if (r.psk != null && r.psk != '' &&
-				(type(r.psk) != 'string' || length(r.psk) < 2 || length(r.psk) > 512 || length(r.psk) % 2 != 0 || !match(r.psk, /^[0-9A-Fa-f]+$/)))
+				(type(r.psk) != 'string' || length(r.psk) < 2 || length(r.psk) > 512 || length(r.psk) % 2 != 0 || !match(r.psk, /^[0-9A-Fa-f]+$/s)))
 				bad(id, 'psk', 'value');
 			let has_psk = type(r.psk) == 'string' && r.psk != '';
 			let has_id = type(r.identity) == 'string' && r.identity != '';
@@ -378,7 +384,7 @@ function service(ctx, action) {
 	if (index([ 'start', 'restart' ], action) >= 0) {
 		if (use_uci(ctx) && length(issues(ctx)) > 0)
 			return STATUS.INVALID_ARGUMENT;
-		if (foreign(ctx) || engine(ctx, 'mosquitto').running)
+		if (foreign(ctx))
 			return STATUS.INVALID_ARGUMENT;
 	}
 	return start(ctx, 'mosquitto', [ '/usr/libexec/nuci/mosquitto-controller', 'service', action ]);

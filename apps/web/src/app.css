@@ -75,5 +75,8 @@
 	--depth: 0;
 	--noise: 0;
 }
+@theme {
+	--font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+}
 @source '../../../packages/ui/src';
 @import '@nuci/ui/styles.css';

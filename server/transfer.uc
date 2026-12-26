@@ -91,7 +91,8 @@ function upload(f, env, q) {
 	// always belongs to the upload in progress.
 	if (plan.mode == 'w')
 		fs.unlink(f.path);
-	let out = fs.open(tmp, plan.mode);
+	// Backups hold password hashes and private keys.
+	let out = fs.open(tmp, plan.mode, 0o600);
 	if (!out)
 		return reply('500 Internal Server Error', { error: 'open_failed' });
 	let expected = +env.CONTENT_LENGTH, got = 0, c;
@@ -104,6 +105,9 @@ function upload(f, env, q) {
 	let size = fs.stat(tmp)?.size ?? 0;
 	if (got != expected)
 		return reply('400 Bad Request', { error: 'short_body', size });
+	// The body came through but /tmp filled up meanwhile.
+	if (size != plan.size)
+		return reply('413 Payload Too Large', { error: 'no_space', size });
 	if (plan.complete)
 		fs.rename(tmp, f.path);
 	reply('200 OK', { size, complete: plan.complete });

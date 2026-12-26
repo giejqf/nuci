@@ -1,33 +1,39 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Status → Overview: system, memory, storage, interfaces, wireless, DHCP leases. -->
 <script lang="ts">
-	import { CircleCheck, CircleAlert, RefreshCw } from '@lucide/svelte';
+	import { CircleAlert, CircleCheck } from '@lucide/svelte';
 	import { t } from '@nuci/i18n';
-	import {
-		isRpcError,
-		type BoardInfo,
-		type DhcpLease,
-		type InterfaceStatus,
-		type RealtimeStats,
-		type SystemInfo,
-		type WirelessRadio,
+	import type {
+		BoardInfo,
+		DhcpLease,
+		InterfaceStatus,
+		RealtimeStats,
+		SystemInfo,
+		WirelessRadio,
 	} from '@nuci/rpc';
 	import {
+		Alert,
+		Badge,
 		DataTable,
+		errorText,
 		formatBytes,
 		formatDateTime,
 		formatDuration,
 		formatPercent,
 		formatRate,
+		Loading,
 		Meter,
 		Page,
+		poll,
 		Section,
 		Stat,
 		StatTile,
-		poll,
 	} from '@nuci/ui';
 	import { onMount } from 'svelte';
+	import { addresses } from '../../lib/interfaces';
+	import { fixed } from '../../lib/number';
 	import { rpc } from '../../lib/services';
+	import { proto } from '../network/proto-registry';
 
 	type Key = 'board' | 'info' | 'interfaces' | 'wireless' | 'leases';
 
@@ -58,7 +64,7 @@
 		results.forEach((r, i) => {
 			const key = jobs[i]![0];
 			if (r.status === 'rejected') {
-				errs[key] = isRpcError(r.reason) ? t(r.reason.messageKey) : String(r.reason);
+				errs[key] = errorText(r.reason);
 				return;
 			}
 			const v = r.value;
@@ -136,15 +142,14 @@
 	const uptime = $derived(stats?.uptime ?? info?.uptime ?? null);
 	const localtime = $derived(info ? info.localtime + Math.round((now - infoAt) / 1000) : null);
 
+	const protoName = (id = '') => t(proto(id)?.label ?? id);
 	const ifaceRows = $derived(
 		ifaces.map((i) => ({
 			name: i.interface,
-			proto: i.proto,
+			proto: protoName(i.proto),
 			up: i.up,
 			device: i.l3_device ?? i.device ?? '',
-			addrs: [...(i['ipv4-address'] ?? []), ...(i['ipv6-address'] ?? [])]
-				.map((a) => `${a.address}/${a.mask}`)
-				.join(', '),
+			addrs: addresses(i),
 			uptime: i.up ? (i.uptime ?? 0) : 0,
 			rx: rates[i.l3_device ?? '']?.rx ?? null,
 			tx: rates[i.l3_device ?? '']?.tx ?? null,
@@ -193,87 +198,76 @@
 		wan?.['ipv4-address']?.[0]?.address ?? wan?.['ipv6-address']?.[0]?.address,
 	);
 
+	const connection = $derived({
+		name: wan?.interface.toUpperCase() ?? '',
+		proto: protoName(wan?.proto),
+	});
+	// A device with an IPv4 and an IPv6 lease is one device.
+	const devices = $derived(
+		new Set(leases.map((l) => l.hostname || l.macaddr || l.duid || l.address)).size,
+	);
+
 	const pct = (used: number, total: number) => (total > 0 ? used / total : 0);
 </script>
 
-<Page title={t('overview.title')}>
-	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-ghost btn-sm"
-			onclick={() => refresh()}
-			aria-label={t('overview.refresh')}
-		>
-			<RefreshCw size={16} aria-hidden="true" />{t('overview.refresh')}
-		</button>
-	{/snippet}
+{#snippet rate(label: string, value?: number)}
+	<div>
+		<dt class="text-base-content/70 text-xs tracking-wide uppercase">{label}</dt>
+		<dd class="text-lg font-medium tabular-nums sm:text-2xl">{formatRate(value)}</dd>
+	</div>
+{/snippet}
 
+<Page title={t('overview.title')}>
 	{#if loading}
-		<div class="flex justify-center p-8" role="status">
-			<span class="loading loading-spinner" role="img" aria-label={t('ui.loading')}></span>
-		</div>
+		<Loading />
 	{:else}
 		{#if wan}
-			<div
-				class="card bg-base-100 border-base-300 flex-row flex-wrap items-center gap-x-3 gap-y-4 border p-4 sm:gap-x-6 sm:p-5"
-				data-testid="overview-internet"
-			>
-				<span
-					class="flex size-10 flex-none items-center justify-center rounded-full sm:size-14 {wan.up
-						? 'bg-success/15 text-success'
-						: 'bg-error/15 text-error'}"
-				>
-					{#if wan.up}<CircleCheck size={28} aria-hidden="true" />{:else}<CircleAlert
-							size={28}
-							aria-hidden="true"
-						/>{/if}
-				</span>
-				<div class="min-w-0 flex-1 wrap-anywhere sm:min-w-56">
-					<h2 class="text-lg font-medium sm:text-2xl">
-						{wan.up ? t('overview.internet_up') : t('overview.internet_down')}
-					</h2>
-					<p class="text-base-content/70 text-sm">
-						{[
-							t('overview.internet_via', {
-								name: wan.interface.toUpperCase(),
-								proto: wan.proto,
-							}),
-							wanAddr ? `${t('overview.internet_addr')} ${wanAddr}` : '',
-							wan.up && wan.uptime
-								? t('overview.internet_online', {
-										duration: formatDuration(wan.uptime),
-									})
-								: '',
-						]
-							.filter(Boolean)
-							.join(' · ')}
-					</p>
+			<Section testid="overview-internet">
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-4 sm:gap-x-6">
+					<span
+						class="flex size-10 flex-none items-center justify-center rounded-full sm:size-14 {wan.up
+							? 'bg-success/15 text-success'
+							: 'bg-error/15 text-error'}"
+					>
+						{#if wan.up}<CircleCheck size={28} aria-hidden="true" />{:else}<CircleAlert
+								size={28}
+								aria-hidden="true"
+							/>{/if}
+					</span>
+					<div class="min-w-0 flex-1 wrap-anywhere sm:min-w-56">
+						<h2 class="text-lg font-medium sm:text-2xl">
+							{wan.up ? t('overview.internet_up') : t('overview.internet_down')}
+						</h2>
+						<p class="text-base-content/70 text-sm">
+							{wan.up
+								? [
+										t('overview.internet_via', connection),
+										wanAddr ? `${t('overview.internet_addr')} ${wanAddr}` : '',
+										wan.uptime
+											? t('overview.internet_online', {
+													duration: formatDuration(wan.uptime),
+												})
+											: '',
+									]
+										.filter(Boolean)
+										.join(' · ')
+								: t('overview.internet_off', connection)}
+						</p>
+					</div>
+					{#if wan.up}
+						<dl class="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-8">
+							{@render rate(t('overview.download'), wanRate?.rx)}
+							{@render rate(t('overview.upload'), wanRate?.tx)}
+						</dl>
+					{/if}
 				</div>
-				<dl class="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-8">
-					<div>
-						<dt class="text-base-content/70 text-xs tracking-wide uppercase">
-							{t('overview.download')}
-						</dt>
-						<dd class="text-lg font-medium tabular-nums sm:text-2xl">
-							{formatRate(wanRate?.rx ?? null)}
-						</dd>
-					</div>
-					<div>
-						<dt class="text-base-content/70 text-xs tracking-wide uppercase">
-							{t('overview.upload')}
-						</dt>
-						<dd class="text-lg font-medium tabular-nums sm:text-2xl">
-							{formatRate(wanRate?.tx ?? null)}
-						</dd>
-					</div>
-				</dl>
-			</div>
+			</Section>
 		{/if}
 
 		<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 			<StatTile
 				label={t('overview.devices')}
-				value={String(leases.length)}
+				value={String(devices)}
 				caption={t('overview.devices_caption')}
 			/>
 			<StatTile
@@ -302,7 +296,7 @@
 
 		<div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
 			<Section title={t('overview.system')} testid="overview-system">
-				{#if errors.board}<p role="alert" class="text-error text-sm">{errors.board}</p>{/if}
+				{#if errors.board}<Alert kind="error">{errors.board}</Alert>{/if}
 				<dl>
 					<Stat
 						label={t('overview.hostname')}
@@ -332,7 +326,7 @@
 					/>
 					<Stat
 						label={t('overview.load')}
-						value={load ? load.map((l) => l.toFixed(2)).join(' · ') : null}
+						value={load ? load.map((l) => fixed(l, 2)).join(' · ') : null}
 						testid="overview-load"
 					/>
 				</dl>
@@ -378,37 +372,37 @@
 
 			<Section title={t('overview.wireless')} testid="overview-wireless">
 				{#if errors.wireless}
-					<p role="alert" class="text-error text-sm">{errors.wireless}</p>
+					<Alert kind="error">{errors.wireless}</Alert>
 				{:else if !wifi.length && !idle.length}
 					<p class="text-base-content/70 text-sm">{t('overview.no_wireless')}</p>
 				{:else}
-					<ul class="flex flex-col gap-1 text-sm">
+					<ul class="flex flex-col gap-2 text-sm">
 						{#each wifi as w (w.radio + w.ifname)}
-							<li class="flex justify-between gap-2">
-								<span class="wrap-anywhere">{w.ssid || w.ifname}</span>
-								<span
-									class="badge badge-sm shrink-0 {w.up
-										? 'badge-success'
-										: 'badge-ghost'}">{w.radio} · {w.mode}</span
+							<li class="flex items-start justify-between gap-2">
+								<span class="min-w-0 pt-1 wrap-anywhere">{w.ssid || w.ifname}</span>
+								<span class="shrink-0"
+									><Badge kind={w.up ? 'success' : 'neutral'}
+										>{w.radio} · {t(`wireless.modes.${w.mode || 'ap'}`)}</Badge
+									></span
 								>
 							</li>
 						{/each}
 						{#each idle as r (r.radio)}
 							<li
-								class="flex justify-between gap-2"
+								class="flex items-start justify-between gap-2"
 								data-testid="overview-radio-idle"
 							>
-								<a class="link" href="#/network/wireless"
+								<a class="link min-w-0 pt-1" href="#/network/wireless"
 									>{r.band
 										? `${r.radio} · ${t(`wireless.bands.${r.band}`)}`
 										: r.radio}</a
 								>
-								<span class="badge badge-sm badge-ghost"
+								<Badge
 									>{t(
 										r.disabled
 											? 'overview.radio_disabled'
 											: 'overview.radio_no_networks',
-									)}</span
+									)}</Badge
 								>
 							</li>
 						{/each}
@@ -418,9 +412,7 @@
 		</div>
 
 		<Section title={t('overview.interfaces')}>
-			{#if errors.interfaces}<p role="alert" class="text-error text-sm">
-					{errors.interfaces}
-				</p>{/if}
+			{#if errors.interfaces}<Alert kind="error">{errors.interfaces}</Alert>{/if}
 			<DataTable
 				testid="overview-interfaces"
 				caption={t('overview.interfaces')}
@@ -431,7 +423,6 @@
 					{ key: 'proto', label: t('overview.col.protocol') },
 					{ key: 'up', label: t('overview.col.status') },
 					{ key: 'addrs', label: t('overview.col.addresses') },
-					{ key: 'device', label: t('overview.col.device') },
 					{ key: 'rx', label: t('overview.col.rx'), align: 'right' },
 					{ key: 'tx', label: t('overview.col.tx'), align: 'right' },
 					{ key: 'uptime', label: t('overview.col.uptime'), align: 'right' },
@@ -439,24 +430,31 @@
 			>
 				{#snippet cell(row, col)}
 					{#if col.key === 'up'}
-						<span class="badge badge-sm {row.up ? 'badge-success' : 'badge-error'}"
-							>{row.up ? t('overview.up') : t('overview.down')}</span
+						<Badge kind={row.up ? 'success' : 'error'}
+							>{row.up ? t('overview.up') : t('overview.down')}</Badge
 						>
 					{:else if col.key === 'rx' || col.key === 'tx'}
 						{formatRate(row[col.key])}
 					{:else if col.key === 'uptime'}
 						{row.up ? formatDuration(row.uptime) : '—'}
 					{:else if col.key === 'addrs'}
-						<span class="font-mono text-xs">{row.addrs || '—'}</span>
+						<div class="font-mono text-xs">
+							{#each row.addrs as address (address)}<div>
+									{address}
+								</div>{:else}—{/each}
+						</div>
+					{:else if col.key === 'name'}
+						<div>{row.name}</div>
+						<div class="text-xs text-base-content/70">{row.device}</div>
 					{:else}
-						{row[col.key as 'name']}
+						{row[col.key as 'proto']}
 					{/if}
 				{/snippet}
 			</DataTable>
 		</Section>
 
 		<Section title={t('overview.leases')}>
-			{#if errors.leases}<p role="alert" class="text-error text-sm">{errors.leases}</p>{/if}
+			{#if errors.leases}<Alert kind="error">{errors.leases}</Alert>{/if}
 			<DataTable
 				testid="overview-leases"
 				caption={t('overview.leases')}

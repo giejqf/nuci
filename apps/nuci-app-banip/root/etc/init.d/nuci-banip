@@ -15,10 +15,6 @@ start_service() {
 }
 
 reload_service() {
-	# Turning banIP on in the UI also lets it start at boot.
-	if [ "$(uci -q get banip.global.ban_enabled)" = 1 ] && ! /etc/init.d/banip enabled; then
-		/etc/init.d/banip enable
-	fi
 	# banIP refuses a reload (exit 1) while it still holds its lock after a run,
 	# which is a few seconds, or minutes while it downloads feeds: retry.
 	n=0

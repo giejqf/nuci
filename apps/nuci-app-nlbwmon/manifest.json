@@ -3,7 +3,7 @@
 	"title": "Traffic usage",
 	"icon": "ChartPie",
 	"entry": "apps/nlbwmon/index.js",
-	"version": "0.4.0",
+	"version": "0.6.0",
 	"menu": {
 		"group": "status",
 		"order": 60

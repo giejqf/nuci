@@ -9,6 +9,7 @@
 #      while the SDK cache and dist/feed stay in this repo.
 #      NUCI_SDK_PACKAGES="nuci-app-foo nuci-app-bar" optionally builds only
 #      those feed packages and preserves the other output packages.
+#      NUCI_SDK_JOBS=<n> packages built at a time (default 4).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -44,7 +45,7 @@ if [ "$(uname -m)" != "x86_64" ] && [ "${NUCI_SDK_DOCKER:-1}" = 1 ] && [ -z "${N
 	exec docker run --rm --init --platform linux/amd64 \
 		--user "$(id -u):$(id -g)" -e HOME=/tmp -e NUCI_SDK_IN_DOCKER=1 \
 		-e NUCI_SDK_VERSION="$VERSION" -e NUCI_SDK_TARGET="$TARGET" -e NUCI_SRC="$SRC" \
-		-e NUCI_SDK_PACKAGES="${NUCI_SDK_PACKAGES:-}" \
+		-e NUCI_SDK_PACKAGES="${NUCI_SDK_PACKAGES:-}" -e NUCI_SDK_JOBS="${NUCI_SDK_JOBS:-4}" \
 		-v "$REPO:$REPO" -v "$SRC:$SRC" -w "$REPO" nuci-sdk-builder "$REPO/tools/sdk/build.sh"
 fi
 
@@ -89,13 +90,28 @@ make defconfig >/dev/null
 # of rescanning its whole dependency graph for every clean and compile target.
 # APK runtime DEPENDS metadata is preserved and checked by apk at installation.
 : > "$WORK/build.log"
+LOGS="$(mktemp -d "$WORK/logs.XXXXXX")"
+trap 'rm -rf "$LOGS"' EXIT
+build_one() {
+	make -r -C "package/feeds/nuci/$1" TOPDIR="$SDK" \
+		BUILD_SUBDIR="package/feeds/nuci/$1" BUILD_VARIANT= ALL_VARIANTS= \
+		NUCI_SRC="$SRC" clean compile -j1 V=s > "$LOGS/$1.log" 2>&1 && : > "$LOGS/$1.ok"
+}
+# The first one alone: it fills caches that the others share.
+JOBS="${NUCI_SDK_JOBS:-4}"
 for p in "${PACKAGES[@]}"; do
+	[ "$p" = "${PACKAGES[1]:-}" ] && wait
+	while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n || true; done
 	log "building $p"
-	make -r -C "package/feeds/nuci/$p" TOPDIR="$SDK" \
-		BUILD_SUBDIR="package/feeds/nuci/$p" BUILD_VARIANT= ALL_VARIANTS= \
-		NUCI_SRC="$SRC" clean compile -j1 V=s >> "$WORK/build.log" 2>&1 ||
-		{ tail -40 "$WORK/build.log" >&2; die "build failed for $p (log: $WORK/build.log)"; }
+	build_one "$p" &
 done
+wait || true
+failed=()
+for p in "${PACKAGES[@]}"; do
+	cat "$LOGS/$p.log" >> "$WORK/build.log"
+	[ -f "$LOGS/$p.ok" ] || { tail -40 "$LOGS/$p.log" >&2; failed+=("$p"); }
+done
+[ "${#failed[@]}" -eq 0 ] || die "build failed for ${failed[*]} (log: $WORK/build.log)"
 
 # Full builds discard obsolete output packages; selections preserve other packages.
 if [ -z "${NUCI_SDK_PACKAGES:-}" ]; then rm -f "$OUT"/*.apk; fi

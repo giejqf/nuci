@@ -58,7 +58,7 @@ function interfaces(ctx) {
 	let out = [];
 	for (let iface in c.ubus?.call('network.interface', 'dump', {})?.interface ?? []) {
 		let name = iface?.interface;
-		if (type(name) == 'string' && match(name, /^[A-Za-z0-9_.-]{1,32}$/) && index(out, name) < 0 && length(out) < 64)
+		if (type(name) == 'string' && length(name) <= 32 && match(name, /^[A-Za-z0-9_.-]+$/s) && index(out, name) < 0 && length(out) < 64)
 			push(out, name);
 	}
 	return out;

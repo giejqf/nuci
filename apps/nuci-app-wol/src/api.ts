@@ -49,3 +49,12 @@ export const passwordValidator = (v: string) =>
 	/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(v)
 		? null
 		: 'wol.password_invalid';
+
+// Saved devices are also read by etherwake's init script at boot. It hands the
+// address over as it is, and puts the colons into the password itself.
+export const savedMac = (v: string) =>
+	v === '' || (/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(v) && normalizeMac(v))
+		? null
+		: 'wol.mac_invalid';
+export const savedPassword = (v: string) =>
+	v === '' || /^([0-9a-f]{8}|[0-9a-f]{12})$/i.test(v) ? null : 'wol.password_saved_invalid';

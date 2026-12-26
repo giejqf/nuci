@@ -23,6 +23,7 @@ if(first){
  for(let i=0;i<10&&length(filter(former,p=>lstat('/proc/'+p)!=null));i++)system(['/bin/sleep','1']);
  if(length(filter(former,p=>lstat('/proc/'+p)!=null)))exit(9);
 }
-let text=readfile('/usr/share/nuci/docker/controller');if(!text||!writefile(adapter,text))exit(9);chmod(adapter,493);
+let text=readfile('/usr/share/nuci/docker/controller'),same=!first&&readfile(adapter)==text;if(!text||!writefile(adapter,text))exit(9);chmod(adapter,493);
 if(first&&system([adapter,trim(readfile(state)??'')=='1'?'enable':'disable']))exit(9);
-if(running&&system([adapter,first?'start':'restart']))exit(9);exit(0);
+// An update of this app leaves a running daemon, and so its containers, alone.
+if(running&&!same&&system([adapter,first?'start':'restart']))exit(9);exit(0);

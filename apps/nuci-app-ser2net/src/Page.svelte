@@ -2,1059 +2,435 @@
 <script lang="ts">
 	import type { HostContext } from '@nuci/app-sdk';
 	import { t } from '@nuci/i18n';
-	import { getNuciContext, Section, Tabs, toasts } from '@nuci/ui';
-	import { Play, Plus, Power, RefreshCw, RotateCw, Square, Trash2 } from '@lucide/svelte';
-	import { onDestroy, onMount } from 'svelte';
-	import { ser2netApi, type Ser2netAction, type Ser2netStatus } from './api';
-	import { validateDevice, validateLedName, validatePort, validateUInt } from './validate';
+	import {
+		Alert,
+		Badge,
+		Button,
+		DynamicList,
+		Fields,
+		getNuciContext,
+		Loading,
+		poll,
+		Section,
+		SectionList,
+		Select,
+		ServiceControls,
+		Tabs,
+		TextField,
+		Toggle,
+		toasts,
+		validators,
+		type SelectOption,
+		type ServiceAction,
+		type Validator,
+	} from '@nuci/ui';
+	import { Plus } from '@lucide/svelte';
+	import { onMount } from 'svelte';
+	import { ser2netApi, type Ser2netStatus } from './api';
+	import { connectorOption, device, listenHost } from './validate';
 
 	let { host }: { host: HostContext } = $props();
 	const uci = getNuciContext().uci;
 	const api = $derived(ser2netApi(host));
-	const canWriteUci = $derived(host.uci.canWrite('ser2net'));
 	const canControl = $derived(host.hasAccess('nuci-app-ser2net', 'write'));
-
-	const BAUDS = ['300', '1200', '2400', '4800', '9600', '19200', '38400', '57600', '115200'];
+	const writable = $derived(host.uci.canWrite('ser2net'));
+	const { all, required, integer, port } = validators;
 
 	let status = $state<Ser2netStatus | null>(null);
-	let loading = $state(true);
-	let error = $state<string | null>(null);
-	let busy = $state<string | null>(null);
-	let tab = $state('settings');
-	let newLedName = $state('');
-	let ledErr = $state<string | null>(null);
-	let newProxyOpt = $state<Record<string, string>>({});
-	let pollTimer: ReturnType<typeof setTimeout> | null = null;
+	let error = $state('');
+	let starting = $state(false);
+	let tab = $state('ports');
 
-	const globalSec = $derived(uci.sections('ser2net', 'ser2net')[0]?.['.name'] ?? '');
-	const controlSec = $derived(uci.sections('ser2net', 'controlport')[0]?.['.name'] ?? '');
-	const defaultSec = $derived(uci.sections('ser2net', 'default')[0]?.['.name'] ?? '');
-	const proxies = $derived(uci.sections('ser2net', 'proxy'));
-	const leds = $derived(uci.sections('ser2net', 'led'));
+	const first = (type: string) => uci.sections('ser2net', type)[0]?.['.name'];
+	const get = (id: string, option: string) => String(uci.get('ser2net', id, option) ?? '');
+	const isOn = (id: string, option: string) => ['1', 'true'].includes(get(id, option));
+	const control = $derived(first('controlport'));
+	const defaults = $derived(first('default'));
+	const leds = $derived(uci.sections('ser2net', 'led').map((s) => s['.name']));
+	/** The init script starts nothing unless this is set (see the committed value). */
+	const allowed = $derived(
+		['1', 'true'].includes(String(uci.getBase('ser2net', 'global', 'enabled') ?? '')),
+	);
 
-	function ensureSingleton(typeName: string, current: string, named?: string): string {
-		if (current) return current;
-		return uci.add('ser2net', typeName, named);
-	}
+	const options = (values: string[]): SelectOption[] =>
+		values.map((value) => ({ value, label: value }));
+	const SPEEDS = options(
+		'300 600 1200 2400 4800 9600 19200 38400 57600 115200 230400 460800 921600 1000000 1500000'.split(
+			' ',
+		),
+	);
+	const PARITY: SelectOption[] = [
+		{ value: 'none', label: t('app.ser2net.serial.parityNone') },
+		{ value: 'even', label: t('app.ser2net.serial.parityEven') },
+		{ value: 'odd', label: t('app.ser2net.serial.parityOdd') },
+	];
+	const PROTOCOLS: SelectOption[] = [
+		{ value: 'telnet', label: t('app.ser2net.proxies.protoTelnet') },
+		{ value: 'raw', label: t('app.ser2net.proxies.protoRaw') },
+		{ value: 'rawlp', label: t('app.ser2net.proxies.protoRawlp') },
+	];
+	const label = (list: SelectOption[], value: string) =>
+		list.find((o) => o.value === value)?.label ?? (value || '—');
 
-	function opt(sec: string, key: string, fallback = ''): string {
-		if (!sec) return fallback;
-		const v = uci.get('ser2net', sec, key);
-		return typeof v === 'string' ? v : fallback;
-	}
+	/** Two active ports with one number: ser2net serves only the first. */
+	const freePort =
+		(id: string): Validator =>
+		(v) =>
+			isOn(id, 'enabled') &&
+			[...uci.sections('ser2net', 'proxy'), ...uci.sections('ser2net', 'controlport')].some(
+				(s) => s['.name'] !== id && s.port === v && isOn(s['.name'], 'enabled'),
+			)
+				? 'app.ser2net.err.port_taken'
+				: null;
 
-	function optList(sec: string, key: string): string[] {
-		if (!sec) return [];
-		const v = uci.get('ser2net', sec, key);
-		if (Array.isArray(v))
-			return v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
-		if (typeof v === 'string' && v.trim()) return [v.trim()];
-		return [];
-	}
-
-	function optBool(sec: string, key: string, fallback = false): boolean {
-		if (!sec) return fallback;
-		const v = uci.get('ser2net', sec, key);
-		if (v === undefined || v === null || v === '') return fallback;
-		return v === '1' || v === 'true';
-	}
-
-	function setVal(sec: string, key: string, value: string | string[]): void {
-		if (!canWriteUci) return;
-		if (typeof value === 'string' && value === '') {
-			uci.set('ser2net', sec, key, undefined);
-		} else {
-			uci.set('ser2net', sec, key, value);
-		}
-	}
-
-	function setFlag(sec: string, key: string, enabled: boolean): void {
-		setVal(sec, key, enabled ? '1' : '0');
-	}
-
-	function setGlobalEnabled(enabled: boolean): void {
-		const sid = ensureSingleton('ser2net', globalSec, 'global');
-		setFlag(sid, 'enabled', enabled);
-	}
-
-	function setControl(key: string, value: string): void {
-		const sid = ensureSingleton('controlport', controlSec);
-		setVal(sid, key, value);
-	}
-
-	function setDefault(key: string, value: string): void {
-		const sid = ensureSingleton('default', defaultSec);
-		setVal(sid, key, value);
-	}
-
-	function addProxy(): void {
-		if (!canWriteUci) return;
-		uci.add('ser2net', 'proxy', undefined, {
-			enabled: '0',
-			port: '5000',
-			protocol: 'raw',
-			timeout: '0',
-			device: status?.serial_devices[0] ?? '/dev/ttyUSB0',
-			baudrate: '115200',
-			databits: '8',
-			parity: 'none',
-			stopbits: '1',
-		});
-	}
-
-	function addProxyOption(sid: string): void {
-		const v = (newProxyOpt[sid] ?? '').trim();
-		if (!v) return;
-		const cur = optList(sid, 'options');
-		if (!cur.includes(v)) setVal(sid, 'options', [...cur, v]);
-		newProxyOpt = { ...newProxyOpt, [sid]: '' };
-	}
-
-	function removeProxyOption(sid: string, item: string): void {
-		setVal(
-			sid,
-			'options',
-			optList(sid, 'options').filter((x) => x !== item),
-		);
-	}
-
-	function addLed(): void {
-		if (!canWriteUci) return;
-		const existing = leds.map((s) => s['.name']);
-		const err = validateLedName(newLedName, existing);
-		if (err) {
-			ledErr = t(err);
-			return;
-		}
-		ledErr = null;
-		uci.add('ser2net', 'led', newLedName.trim(), {
-			driver: 'sysfs',
-			device: status?.leds[0] ?? 'duckbill:red:rs485',
-			duration: '20',
-			state: '1',
-		});
-		newLedName = '';
-	}
-
-	function removeSection(sid: string): void {
-		if (!canWriteUci) return;
-		uci.remove('ser2net', sid);
-	}
-
-	function clearPoll(): void {
-		if (pollTimer) {
-			clearTimeout(pollTimer);
-			pollTimer = null;
-		}
-	}
-
-	async function refresh(): Promise<void> {
+	async function read() {
 		try {
 			status = await api.status();
-			error = null;
-			if (status.job?.running) {
-				clearPoll();
-				pollTimer = setTimeout(() => void refresh(), 700);
-			}
+			error = '';
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
+			error = String(e);
 		}
 	}
 
-	async function runAction(action: Ser2netAction): Promise<void> {
-		if (!canControl || busy) return;
-		busy = action;
-		error = null;
+	async function act(action: ServiceAction) {
+		starting = true;
 		try {
 			await api.service(action);
-			for (let i = 0; i < 40; i++) {
-				await new Promise((r) => setTimeout(r, 400));
-				status = await api.status();
-				if (!status.job?.running) break;
-			}
 		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-			toasts.error(error);
-		} finally {
-			busy = null;
+			toasts.error(String(e));
 		}
+		await read();
+		starting = false;
 	}
 
-	onMount(async () => {
-		try {
-			await Promise.all([uci.load('ser2net'), refresh()]);
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		} finally {
-			loading = false;
-		}
+	onMount(() => {
+		void uci.load('ser2net').catch((e) => (error = String(e)));
+		return poll(read, 3000);
 	});
-
-	onDestroy(clearPoll);
 </script>
 
-<div class="space-y-4">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-2xl font-semibold">{t('app.ser2net.title')}</h1>
-			<p class="mt-1 text-sm opacity-75">{t('app.ser2net.subtitle')}</p>
-		</div>
-		<div class="flex items-center gap-2">
-			{#if status}
-				<span
-					class="badge {status.running ? 'badge-success' : 'badge-neutral'}"
-					data-testid="ser2net-state"
+{#if !writable}<Alert>{t('ui.readonly')}</Alert>{/if}
+{#if error}<Alert kind="error">{error}</Alert>{/if}
+{#if status}
+	<Section title={t('ui.service.title')} description={t('app.ser2net.subtitle')}>
+		<ServiceControls
+			running={status.running}
+			enabled={status.enabled}
+			installed={status.installed}
+			{canControl}
+			busy={starting || !!status.job.running}
+			reload
+			blocked={!allowed}
+			rc={status.job.rc}
+			onaction={act}
+			testid="ser2net"
+		>
+			{#snippet badges()}
+				{#if status?.pid}<Badge mono>{t('app.ser2net.pid', { pid: status.pid })}</Badge
+					>{/if}
+			{/snippet}
+		</ServiceControls>
+		{#if uci.getSection('ser2net', 'global')}
+			<Fields>
+				<Toggle
+					label={t('app.ser2net.global.enabled')}
+					uci="ser2net.global.enabled"
+					description={t('app.ser2net.global.help')}
+					testid="ser2net-allowed"
+				/>
+			</Fields>
+		{/if}
+	</Section>
+{:else if !error}
+	<Loading />
+{/if}
+
+{#if uci.isLoaded('ser2net')}
+	<Tabs
+		bind:active={tab}
+		tabs={[
+			{ id: 'ports', label: t('app.ser2net.tab.proxies') },
+			{ id: 'leds', label: t('app.ser2net.tab.leds') },
+			{ id: 'settings', label: t('app.ser2net.tab.settings') },
+		]}
+	>
+		{#snippet children(active)}
+			{#if active === 'ports'}
+				<Section
+					title={t('app.ser2net.tab.proxies')}
+					description={t('app.ser2net.proxies.help')}
 				>
-					{status.running
-						? `${t('app.ser2net.state.running')}${status.pid ? ` (${status.pid})` : ''}`
-						: t('app.ser2net.state.stopped')}
-				</span>
+					<SectionList
+						config="ser2net"
+						type="proxy"
+						testid="ser2net-ports"
+						columns={[
+							{ option: 'port', label: t('app.ser2net.proxies.port'), mono: true },
+							{
+								option: 'protocol',
+								label: t('app.ser2net.proxies.protocol'),
+								format: (v) => label(PROTOCOLS, String(v ?? '')),
+							},
+							{
+								option: 'device',
+								label: t('app.ser2net.proxies.device'),
+								mono: true,
+							},
+							{ option: 'baudrate', label: t('app.ser2net.serial.baudrate') },
+							{
+								option: 'enabled',
+								label: t('app.ser2net.enabled'),
+								format: (_, id) =>
+									t(isOn(id, 'enabled') ? 'app.ser2net.yes' : 'app.ser2net.no'),
+							},
+						]}
+						defaults={{
+							enabled: '1',
+							port: '',
+							protocol: 'telnet',
+							timeout: '0',
+							device: status?.serial_devices[0] ?? '',
+							baudrate: '115200',
+							databits: '8',
+							parity: 'none',
+							stopbits: '1',
+						}}
+						addLabel={t('app.ser2net.proxies.add')}
+						editTitle={t('app.ser2net.proxies.item')}
+						empty={t('app.ser2net.proxies.empty')}
+						editor={proxy}
+					/>
+				</Section>
+			{:else if active === 'leds'}
+				{#if status && status.leds.length > 0 && !status.led_trigger}
+					<Alert kind="warning">{t('app.ser2net.leds.no_trigger')}</Alert>
+				{/if}
+				<Section
+					title={t('app.ser2net.leds.title')}
+					description={t('app.ser2net.leds.help')}
+				>
+					<SectionList
+						config="ser2net"
+						type="led"
+						testid="ser2net-leds"
+						named={{ label: t('app.ser2net.leds.name'), placeholder: 'tx' }}
+						canRemove={(id) =>
+							uci
+								.sections('ser2net', 'proxy')
+								.some((s) => s.led_tx === id || s.led_rx === id)
+								? t('app.ser2net.leds.in_use', { name: id })
+								: null}
+						columns={[
+							{ option: '.name', label: t('app.ser2net.leds.name') },
+							{ option: 'device', label: t('app.ser2net.leds.device'), mono: true },
+							{ option: 'duration', label: t('app.ser2net.leds.duration') },
+						]}
+						defaults={{
+							driver: 'sysfs',
+							device: status?.leds[0] ?? '',
+							duration: '20',
+							state: '1',
+						}}
+						addLabel={t('app.ser2net.leds.add')}
+						editTitle={t('app.ser2net.leds.item')}
+						empty={t('app.ser2net.leds.empty')}
+						editor={led}
+					/>
+				</Section>
+			{:else}
+				<Section
+					title={t('app.ser2net.defaults.title')}
+					description={t('app.ser2net.defaults.help')}
+				>
+					{#if defaults}
+						<Fields>
+							{@render line(`ser2net.${defaults}`, defaults, 'speed')}
+							<Toggle
+								label={t('app.ser2net.serial.remctl')}
+								uci="ser2net.{defaults}.remctl"
+							/>
+						</Fields>
+					{:else}
+						{@render create('default', { speed: '9600' })}
+					{/if}
+				</Section>
+				<Section
+					title={t('app.ser2net.control.title')}
+					description={t('app.ser2net.control.help')}
+				>
+					{#if control}
+						{@const on = isOn(control, 'enabled')}
+						<Fields>
+							<Toggle
+								label={t('app.ser2net.control.enabled')}
+								uci="ser2net.{control}.enabled"
+								testid="ser2net-control-enabled"
+							/>
+							<TextField
+								label={t('app.ser2net.control.host')}
+								uci="ser2net.{control}.host"
+								validate={listenHost}
+								placeholder="localhost"
+								description={t('app.ser2net.control.host_help')}
+								testid="ser2net-control-host"
+							/>
+							<TextField
+								label={t('app.ser2net.control.port')}
+								uci="ser2net.{control}.port"
+								validate={on ? all(required, port, freePort(control)) : port}
+								testid="ser2net-control-port"
+							/>
+						</Fields>
+					{:else}
+						{@render create('controlport', {
+							enabled: '0',
+							host: 'localhost',
+							port: '2000',
+						})}
+					{/if}
+				</Section>
 			{/if}
-			<button
-				type="button"
-				class="btn btn-sm btn-ghost"
-				aria-label={t('app.ser2net.action.refresh')}
-				onclick={() => void refresh()}
-				disabled={!!busy}
-				data-testid="ser2net-refresh"
+		{/snippet}
+	</Tabs>
+{/if}
+
+{#snippet create(type: string, values: Record<string, string>)}
+	{#if writable}
+		<div>
+			<Button icon={Plus} onclick={() => uci.add('ser2net', type, undefined, values)}
+				>{t('app.ser2net.create')}</Button
 			>
-				<RefreshCw class="h-4 w-4" />
-			</button>
-		</div>
-	</div>
-
-	{#if error}
-		<div class="alert alert-error text-sm" role="alert">
-			<span>{error}</span>
-		</div>
-	{/if}
-
-	{#if loading}
-		<div class="flex justify-center py-12">
-			<span class="loading loading-spinner loading-md"></span>
-		</div>
-	{:else if status && !status.installed}
-		<div class="alert alert-warning text-sm" role="status">
-			<span>{t('app.ser2net.notInstalled')}</span>
 		</div>
 	{:else}
-		<div class="flex flex-wrap gap-2">
-			<button
-				type="button"
-				class="btn btn-sm btn-primary gap-1"
-				disabled={!canControl || !!busy || status?.running}
-				onclick={() => void runAction('start')}
-				data-testid="ser2net-start"
-			>
-				<Play class="h-4 w-4" />
-				{t('app.ser2net.action.start')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy || !status?.running}
-				onclick={() => void runAction('stop')}
-				data-testid="ser2net-stop"
-			>
-				<Square class="h-4 w-4" />
-				{t('app.ser2net.action.stop')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy}
-				onclick={() => void runAction('restart')}
-				data-testid="ser2net-restart"
-			>
-				<RotateCw class="h-4 w-4" />
-				{t('app.ser2net.action.restart')}
-			</button>
-			<button
-				type="button"
-				class="btn btn-sm btn-outline gap-1"
-				disabled={!canControl || !!busy || !status?.running}
-				onclick={() => void runAction('reload')}
-				data-testid="ser2net-reload"
-			>
-				<RefreshCw class="h-4 w-4" />
-				{t('app.ser2net.action.reload')}
-			</button>
-			{#if status?.enabled}
-				<button
-					type="button"
-					class="btn btn-sm btn-outline gap-1"
-					disabled={!canControl || !!busy}
-					onclick={() => void runAction('disable')}
-					data-testid="ser2net-disable"
-				>
-					<Power class="h-4 w-4" />
-					{t('app.ser2net.action.disable')}
-				</button>
-			{:else}
-				<button
-					type="button"
-					class="btn btn-sm btn-outline gap-1"
-					disabled={!canControl || !!busy}
-					onclick={() => void runAction('enable')}
-					data-testid="ser2net-enable"
-				>
-					<Power class="h-4 w-4" />
-					{t('app.ser2net.action.enable')}
-				</button>
-			{/if}
-		</div>
-
-		<Tabs
-			bind:active={tab}
-			tabs={[
-				{ id: 'settings', label: t('app.ser2net.tab.settings') },
-				{ id: 'proxies', label: t('app.ser2net.tab.proxies') },
-				{ id: 'leds', label: t('app.ser2net.tab.leds') },
-			]}
-		>
-			{#if tab === 'settings'}
-				<div class="space-y-4">
-					<Section title={t('app.ser2net.global.title')}>
-						<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-							<input
-								type="checkbox"
-								class="toggle toggle-sm"
-								checked={optBool(globalSec, 'enabled', false)}
-								disabled={!canWriteUci}
-								onchange={(e) => setGlobalEnabled(e.currentTarget.checked)}
-								data-testid="ser2net-global-enabled"
-							/>
-							<span class="font-medium">{t('app.ser2net.global.enabled')}</span>
-						</label>
-					</Section>
-
-					<Section title={t('app.ser2net.control.title')}>
-						<div class="space-y-4">
-							<label class="inline-flex cursor-pointer items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="toggle toggle-sm"
-									checked={optBool(controlSec, 'enabled', false)}
-									disabled={!canWriteUci}
-									onchange={(e) =>
-										setControl('enabled', e.currentTarget.checked ? '1' : '0')}
-									data-testid="ser2net-control-enabled"
-								/>
-								<span class="font-medium">{t('app.ser2net.control.enabled')}</span>
-							</label>
-							<div class="grid gap-4 md:grid-cols-2">
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="s2n-ctl-host"
-									>
-										{t('app.ser2net.control.host')}
-									</label>
-									<input
-										id="s2n-ctl-host"
-										type="text"
-										class="input input-bordered input-sm w-full font-mono"
-										value={opt(controlSec, 'host', 'localhost')}
-										disabled={!canWriteUci}
-										oninput={(e) => setControl('host', e.currentTarget.value)}
-										data-testid="ser2net-control-host"
-									/>
-								</div>
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="s2n-ctl-port"
-									>
-										{t('app.ser2net.control.port')}
-									</label>
-									<input
-										id="s2n-ctl-port"
-										type="text"
-										class="input input-bordered input-sm w-full"
-										value={opt(controlSec, 'port', '2000')}
-										disabled={!canWriteUci}
-										oninput={(e) => setControl('port', e.currentTarget.value)}
-										data-testid="ser2net-control-port"
-									/>
-									{#if validatePort(opt(controlSec, 'port', '2000'))}
-										<p class="mt-1 text-xs text-error">
-											{t(validatePort(opt(controlSec, 'port', '2000'))!)}
-										</p>
-									{/if}
-								</div>
-							</div>
-						</div>
-					</Section>
-
-					<Section title={t('app.ser2net.defaults.title')}>
-						<div class="space-y-4">
-							<div class="grid gap-4 md:grid-cols-4">
-								<div>
-									<label
-										class="mb-1 block text-sm font-medium"
-										for="s2n-def-baud"
-									>
-										{t('app.ser2net.serial.baudrate')}
-									</label>
-									<select
-										id="s2n-def-baud"
-										class="select select-bordered select-sm w-full"
-										value={opt(defaultSec, 'speed', '9600')}
-										disabled={!canWriteUci}
-										onchange={(e) => setDefault('speed', e.currentTarget.value)}
-										data-testid="ser2net-default-speed"
-									>
-										{#each BAUDS as b (b)}
-											<option value={b}>{b}</option>
-										{/each}
-									</select>
-								</div>
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="s2n-def-db">
-										{t('app.ser2net.serial.databits')}
-									</label>
-									<select
-										id="s2n-def-db"
-										class="select select-bordered select-sm w-full"
-										value={opt(defaultSec, 'databits', '8')}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault('databits', e.currentTarget.value)}
-									>
-										<option value="8">8</option>
-										<option value="7">7</option>
-									</select>
-								</div>
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="s2n-def-par">
-										{t('app.ser2net.serial.parity')}
-									</label>
-									<select
-										id="s2n-def-par"
-										class="select select-bordered select-sm w-full"
-										value={opt(defaultSec, 'parity', 'none')}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault('parity', e.currentTarget.value)}
-									>
-										<option value="none"
-											>{t('app.ser2net.serial.parityNone')}</option
-										>
-										<option value="even"
-											>{t('app.ser2net.serial.parityEven')}</option
-										>
-										<option value="odd"
-											>{t('app.ser2net.serial.parityOdd')}</option
-										>
-									</select>
-								</div>
-								<div>
-									<label class="mb-1 block text-sm font-medium" for="s2n-def-sb">
-										{t('app.ser2net.serial.stopbits')}
-									</label>
-									<select
-										id="s2n-def-sb"
-										class="select select-bordered select-sm w-full"
-										value={opt(defaultSec, 'stopbits', '1')}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault('stopbits', e.currentTarget.value)}
-									>
-										<option value="1">1</option>
-										<option value="2">2</option>
-									</select>
-								</div>
-							</div>
-
-							<div class="flex flex-wrap gap-4">
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={optBool(defaultSec, 'rtscts', false)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault(
-												'rtscts',
-												e.currentTarget.checked ? '1' : '0',
-											)}
-									/>
-									<span>{t('app.ser2net.serial.rtscts')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={optBool(defaultSec, 'local', false)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault(
-												'local',
-												e.currentTarget.checked ? '1' : '0',
-											)}
-									/>
-									<span>{t('app.ser2net.serial.local')}</span>
-								</label>
-								<label
-									class="inline-flex cursor-pointer items-center gap-2 text-sm"
-								>
-									<input
-										type="checkbox"
-										class="checkbox checkbox-sm"
-										checked={optBool(defaultSec, 'remctl', false)}
-										disabled={!canWriteUci}
-										onchange={(e) =>
-											setDefault(
-												'remctl',
-												e.currentTarget.checked ? '1' : '0',
-											)}
-									/>
-									<span>{t('app.ser2net.serial.remctl')}</span>
-								</label>
-							</div>
-						</div>
-					</Section>
-				</div>
-			{:else if tab === 'proxies'}
-				<Section title={t('app.ser2net.proxies.title')}>
-					{#if canWriteUci}
-						<div class="mb-4 flex justify-end">
-							<button
-								type="button"
-								class="btn btn-sm btn-primary gap-1"
-								onclick={addProxy}
-								data-testid="ser2net-proxy-add"
-							>
-								<Plus class="h-4 w-4" />
-								{t('app.ser2net.proxies.add')}
-							</button>
-						</div>
-					{/if}
-
-					{#if proxies.length === 0}
-						<p class="text-sm opacity-75">{t('app.ser2net.proxies.empty')}</p>
-					{:else}
-						<div class="space-y-4">
-							{#each proxies as sec, idx (sec['.name'])}
-								{@const sid = sec['.name']}
-								<div
-									class="rounded-box border border-base-300 p-4"
-									data-testid={`ser2net-proxy-card-${idx}`}
-								>
-									<div class="mb-3 flex items-center justify-between gap-2">
-										<label
-											class="inline-flex cursor-pointer items-center gap-2 text-sm"
-										>
-											<input
-												type="checkbox"
-												class="toggle toggle-sm"
-												checked={optBool(sid, 'enabled', false)}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setFlag(
-														sid,
-														'enabled',
-														e.currentTarget.checked,
-													)}
-												data-testid={`ser2net-proxy-enabled-${idx}`}
-											/>
-											<span class="font-semibold">
-												{t('app.ser2net.proxies.item')} #{idx + 1} ({opt(
-													sid,
-													'port',
-												) || '?'})
-											</span>
-										</label>
-										{#if canWriteUci}
-											<button
-												type="button"
-												class="btn btn-ghost btn-xs text-error"
-												onclick={() => removeSection(sid)}
-											>
-												<Trash2 class="h-3.5 w-3.5" />
-												{t('app.ser2net.delete')}
-											</button>
-										{/if}
-									</div>
-
-									<div class="grid gap-4 md:grid-cols-3">
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-port-${sid}`}
-											>
-												{t('app.ser2net.proxies.port')}
-											</label>
-											<input
-												id={`prx-port-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'port', '5000')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'port', e.currentTarget.value)}
-												data-testid={`ser2net-proxy-port-${idx}`}
-											/>
-											{#if validatePort(opt(sid, 'port', '5000'))}
-												<p class="mt-1 text-xs text-error">
-													{t(validatePort(opt(sid, 'port', '5000'))!)}
-												</p>
-											{/if}
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-proto-${sid}`}
-											>
-												{t('app.ser2net.proxies.protocol')}
-											</label>
-											<select
-												id={`prx-proto-${sid}`}
-												class="select select-bordered select-sm w-full"
-												value={opt(sid, 'protocol', 'raw')}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setVal(sid, 'protocol', e.currentTarget.value)}
-												data-testid={`ser2net-proxy-proto-${idx}`}
-											>
-												<option value="raw"
-													>{t('app.ser2net.proxies.protoRaw')}</option
-												>
-												<option value="rawlp"
-													>{t('app.ser2net.proxies.protoRawlp')}</option
-												>
-												<option value="telnet"
-													>{t('app.ser2net.proxies.protoTelnet')}</option
-												>
-												<option value="off"
-													>{t('app.ser2net.proxies.protoOff')}</option
-												>
-											</select>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-to-${sid}`}
-											>
-												{t('app.ser2net.proxies.timeout')}
-											</label>
-											<input
-												id={`prx-to-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'timeout', '0')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'timeout', e.currentTarget.value)}
-											/>
-											{#if validateUInt(opt(sid, 'timeout', '0'))}
-												<p class="mt-1 text-xs text-error">
-													{t(validateUInt(opt(sid, 'timeout', '0'))!)}
-												</p>
-											{/if}
-										</div>
-
-										<div class="md:col-span-2">
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-dev-${sid}`}
-											>
-												{t('app.ser2net.proxies.device')}
-											</label>
-											<input
-												id={`prx-dev-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full font-mono"
-												value={opt(sid, 'device', '/dev/ttyUSB0')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'device', e.currentTarget.value)}
-												data-testid={`ser2net-proxy-device-${idx}`}
-											/>
-											{#if validateDevice(opt(sid, 'device', '/dev/ttyUSB0'))}
-												<p class="mt-1 text-xs text-error">
-													{t(
-														validateDevice(
-															opt(sid, 'device', '/dev/ttyUSB0'),
-														)!,
-													)}
-												</p>
-											{/if}
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-baud-${sid}`}
-											>
-												{t('app.ser2net.serial.baudrate')}
-											</label>
-											<select
-												id={`prx-baud-${sid}`}
-												class="select select-bordered select-sm w-full"
-												value={opt(sid, 'baudrate', '9600')}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setVal(sid, 'baudrate', e.currentTarget.value)}
-											>
-												{#each BAUDS as b (b)}
-													<option value={b}>{b}</option>
-												{/each}
-											</select>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-db-${sid}`}
-											>
-												{t('app.ser2net.serial.databits')}
-											</label>
-											<select
-												id={`prx-db-${sid}`}
-												class="select select-bordered select-sm w-full"
-												value={opt(sid, 'databits', '8')}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setVal(sid, 'databits', e.currentTarget.value)}
-											>
-												<option value="8">8</option>
-												<option value="7">7</option>
-											</select>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-par-${sid}`}
-											>
-												{t('app.ser2net.serial.parity')}
-											</label>
-											<select
-												id={`prx-par-${sid}`}
-												class="select select-bordered select-sm w-full"
-												value={opt(sid, 'parity', 'none')}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setVal(sid, 'parity', e.currentTarget.value)}
-											>
-												<option value="none"
-													>{t('app.ser2net.serial.parityNone')}</option
-												>
-												<option value="even"
-													>{t('app.ser2net.serial.parityEven')}</option
-												>
-												<option value="odd"
-													>{t('app.ser2net.serial.parityOdd')}</option
-												>
-											</select>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-sb-${sid}`}
-											>
-												{t('app.ser2net.serial.stopbits')}
-											</label>
-											<select
-												id={`prx-sb-${sid}`}
-												class="select select-bordered select-sm w-full"
-												value={opt(sid, 'stopbits', '1')}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setVal(sid, 'stopbits', e.currentTarget.value)}
-											>
-												<option value="1">1</option>
-												<option value="2">2</option>
-											</select>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-ltx-${sid}`}
-											>
-												{t('app.ser2net.proxies.ledTx')}
-											</label>
-											<input
-												id={`prx-ltx-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'led_tx')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'led_tx', e.currentTarget.value)}
-											/>
-										</div>
-
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`prx-lrx-${sid}`}
-											>
-												{t('app.ser2net.proxies.ledRx')}
-											</label>
-											<input
-												id={`prx-lrx-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'led_rx')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'led_rx', e.currentTarget.value)}
-											/>
-										</div>
-									</div>
-
-									<div class="mt-3 flex flex-wrap gap-4">
-										<label
-											class="inline-flex cursor-pointer items-center gap-2 text-sm"
-										>
-											<input
-												type="checkbox"
-												class="checkbox checkbox-sm"
-												checked={optBool(sid, 'rtscts', false)}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setFlag(sid, 'rtscts', e.currentTarget.checked)}
-											/>
-											<span>{t('app.ser2net.serial.rtscts')}</span>
-										</label>
-										<label
-											class="inline-flex cursor-pointer items-center gap-2 text-sm"
-										>
-											<input
-												type="checkbox"
-												class="checkbox checkbox-sm"
-												checked={optBool(sid, 'local', false)}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setFlag(sid, 'local', e.currentTarget.checked)}
-											/>
-											<span>{t('app.ser2net.serial.local')}</span>
-										</label>
-										<label
-											class="inline-flex cursor-pointer items-center gap-2 text-sm"
-										>
-											<input
-												type="checkbox"
-												class="checkbox checkbox-sm"
-												checked={optBool(sid, 'remctl', false)}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setFlag(sid, 'remctl', e.currentTarget.checked)}
-											/>
-											<span>{t('app.ser2net.serial.remctl')}</span>
-										</label>
-										<label
-											class="inline-flex cursor-pointer items-center gap-2 text-sm"
-										>
-											<input
-												type="checkbox"
-												class="checkbox checkbox-sm"
-												checked={optBool(sid, 'xonxoff', false)}
-												disabled={!canWriteUci}
-												onchange={(e) =>
-													setFlag(
-														sid,
-														'xonxoff',
-														e.currentTarget.checked,
-													)}
-											/>
-											<span>{t('app.ser2net.serial.xonxoff')}</span>
-										</label>
-									</div>
-
-									<div class="mt-3">
-										<label
-											class="mb-1 block text-sm font-medium"
-											for={`prx-opt-${sid}`}
-										>
-											{t('app.ser2net.proxies.options')}
-										</label>
-										<div class="mb-2 flex flex-wrap gap-2">
-											{#each optList(sid, 'options') as item (item)}
-												<span
-													class="badge badge-outline gap-1 py-3 font-mono text-xs"
-												>
-													{item}
-													{#if canWriteUci}
-														<button
-															type="button"
-															class="btn btn-ghost btn-xs px-1"
-															aria-label={`Remove ${item}`}
-															onclick={() =>
-																removeProxyOption(sid, item)}
-														>
-															×
-														</button>
-													{/if}
-												</span>
-											{/each}
-										</div>
-										{#if canWriteUci}
-											<div class="flex gap-2">
-												<input
-													id={`prx-opt-${sid}`}
-													type="text"
-													class="input input-bordered input-sm w-full max-w-xs font-mono"
-													value={newProxyOpt[sid] ?? ''}
-													oninput={(e) =>
-														(newProxyOpt = {
-															...newProxyOpt,
-															[sid]: e.currentTarget.value,
-														})}
-												/>
-												<button
-													type="button"
-													class="btn btn-sm btn-outline"
-													onclick={() => addProxyOption(sid)}
-												>
-													{t('app.ser2net.proxies.addOpt')}
-												</button>
-											</div>
-										{/if}
-									</div>
-								</div>
-							{/each}
-						</div>
-					{/if}
-				</Section>
-			{:else}
-				<Section title={t('app.ser2net.leds.title')}>
-					{#if canWriteUci}
-						<div class="mb-4 flex flex-wrap gap-2">
-							<input
-								type="text"
-								class="input input-bordered input-sm w-48 font-mono"
-								placeholder={t('app.ser2net.leds.namePlaceholder')}
-								aria-label={t('app.ser2net.leds.add')}
-								bind:value={newLedName}
-								data-testid="ser2net-led-name-input"
-							/>
-							<button
-								type="button"
-								class="btn btn-sm btn-primary gap-1"
-								onclick={addLed}
-								data-testid="ser2net-led-add"
-							>
-								<Plus class="h-4 w-4" />
-								{t('app.ser2net.leds.add')}
-							</button>
-						</div>
-						{#if ledErr}
-							<p class="mb-3 text-xs text-error">{ledErr}</p>
-						{/if}
-					{/if}
-
-					{#if leds.length === 0}
-						<p class="text-sm opacity-75">{t('app.ser2net.leds.empty')}</p>
-					{:else}
-						<div class="space-y-4">
-							{#each leds as sec (sec['.name'])}
-								{@const sid = sec['.name']}
-								<div
-									class="rounded-box border border-base-300 p-4"
-									data-testid={`ser2net-led-card-${sid}`}
-								>
-									<div class="mb-3 flex items-center justify-between gap-2">
-										<span class="font-mono font-semibold">{sid}</span>
-										{#if canWriteUci}
-											<button
-												type="button"
-												class="btn btn-ghost btn-xs text-error"
-												onclick={() => removeSection(sid)}
-											>
-												<Trash2 class="h-3.5 w-3.5" />
-												{t('app.ser2net.delete')}
-											</button>
-										{/if}
-									</div>
-									<div class="grid gap-4 md:grid-cols-4">
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`led-drv-${sid}`}
-											>
-												{t('app.ser2net.leds.driver')}
-											</label>
-											<input
-												id={`led-drv-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'driver', 'sysfs')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'driver', e.currentTarget.value)}
-											/>
-										</div>
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`led-dev-${sid}`}
-											>
-												{t('app.ser2net.leds.device')}
-											</label>
-											<input
-												id={`led-dev-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full font-mono"
-												value={opt(sid, 'device')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'device', e.currentTarget.value)}
-												data-testid={`ser2net-led-device-${sid}`}
-											/>
-										</div>
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`led-dur-${sid}`}
-											>
-												{t('app.ser2net.leds.duration')}
-											</label>
-											<input
-												id={`led-dur-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'duration', '20')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'duration', e.currentTarget.value)}
-												data-testid={`ser2net-led-duration-${sid}`}
-											/>
-										</div>
-										<div>
-											<label
-												class="mb-1 block text-sm font-medium"
-												for={`led-st-${sid}`}
-											>
-												{t('app.ser2net.leds.state')}
-											</label>
-											<input
-												id={`led-st-${sid}`}
-												type="text"
-												class="input input-bordered input-sm w-full"
-												value={opt(sid, 'state', '1')}
-												disabled={!canWriteUci}
-												oninput={(e) =>
-													setVal(sid, 'state', e.currentTarget.value)}
-											/>
-										</div>
-									</div>
-								</div>
-							{/each}
-						</div>
-					{/if}
-				</Section>
-			{/if}
-		</Tabs>
+		<p class="text-base-content/70 text-sm">{t('app.ser2net.unset')}</p>
 	{/if}
-</div>
+{/snippet}
+
+{#snippet line(at: string, id: string, speed: string)}
+	<Select
+		label={t('app.ser2net.serial.baudrate')}
+		uci="{at}.{speed}"
+		options={speed === 'speed'
+			? SPEEDS
+			: [{ value: '', label: t('app.ser2net.serial.default') }, ...SPEEDS]}
+		testid="ser2net-speed"
+	/>
+	{#if get(id, speed)}
+		<Select
+			label={t('app.ser2net.serial.parity')}
+			uci="{at}.parity"
+			options={PARITY}
+			placeholder={t('app.ser2net.serial.parityNone')}
+		/>
+		{#if get(id, 'parity')}
+			<Select
+				label={t('app.ser2net.serial.databits')}
+				uci="{at}.databits"
+				options={options(['5', '6', '7', '8'])}
+				placeholder="8"
+			/>
+			<Select
+				label={t('app.ser2net.serial.stopbits')}
+				uci="{at}.stopbits"
+				options={options(['1', '2'])}
+				placeholder="1"
+			/>
+		{/if}
+	{/if}
+	<Toggle label={t('app.ser2net.serial.rtscts')} uci="{at}.rtscts" />
+	<Toggle label={t('app.ser2net.serial.xonxoff')} uci="{at}.xonxoff" />
+	<Toggle
+		label={t('app.ser2net.serial.local')}
+		uci="{at}.local"
+		description={t('app.ser2net.serial.local_help')}
+	/>
+{/snippet}
+
+{#snippet proxy(id: string)}
+	{@const at = `ser2net.${id}`}
+	<Fields>
+		<Toggle label={t('app.ser2net.enabled')} uci="{at}.enabled" testid="ser2net-port-enabled" />
+		<Select
+			label={t('app.ser2net.proxies.protocol')}
+			uci="{at}.protocol"
+			options={PROTOCOLS}
+			validate={required}
+		/>
+		<TextField
+			label={t('app.ser2net.proxies.port')}
+			uci="{at}.port"
+			validate={all(required, port, freePort(id))}
+			placeholder="5000"
+			testid="ser2net-port"
+		/>
+		<TextField
+			label={t('app.ser2net.proxies.device')}
+			uci="{at}.device"
+			validate={all(required, device)}
+			placeholder="/dev/ttyUSB0"
+			description={status?.serial_devices.length
+				? t('app.ser2net.proxies.found', {
+						devices: status.serial_devices.slice(0, 8).join(', '),
+					})
+				: t('app.ser2net.proxies.none_found')}
+			testid="ser2net-device"
+		/>
+		{@render line(at, id, 'baudrate')}
+		{#if get(id, 'protocol') === 'telnet'}
+			<Toggle label={t('app.ser2net.serial.remctl')} uci="{at}.remctl" />
+		{/if}
+		<TextField
+			label={t('app.ser2net.proxies.timeout')}
+			uci="{at}.timeout"
+			validate={integer(0, 2147483647)}
+			placeholder="0"
+			description={t('app.ser2net.proxies.timeout_help')}
+		/>
+		{#each ['led_tx', 'led_rx'] as option (option)}
+			<Select
+				label={t(`app.ser2net.proxies.${option}`)}
+				uci="{at}.{option}"
+				options={[
+					{ value: '', label: t('app.ser2net.proxies.led_none') },
+					...options(leds),
+				]}
+				validate={(v) => (v && !leds.includes(v) ? 'app.ser2net.err.led_missing' : null)}
+			/>
+		{/each}
+		<DynamicList
+			label={t('app.ser2net.proxies.options')}
+			uci="{at}.options"
+			validate={connectorOption}
+			placeholder="nobreak"
+		/>
+	</Fields>
+{/snippet}
+
+{#snippet led(id: string)}
+	{@const at = `ser2net.${id}`}
+	<Fields>
+		<Select
+			label={t('app.ser2net.leds.device')}
+			uci="{at}.device"
+			options={options(status?.leds ?? [])}
+			validate={required}
+			testid="ser2net-led-device"
+		/>
+		<TextField
+			label={t('app.ser2net.leds.duration')}
+			uci="{at}.duration"
+			validate={integer(1, 60000)}
+			placeholder="10"
+			testid="ser2net-led-duration"
+		/>
+		<Select
+			label={t('app.ser2net.leds.state')}
+			uci="{at}.state"
+			options={[
+				{ value: '1', label: t('app.ser2net.leds.state_on') },
+				{ value: '0', label: t('app.ser2net.leds.state_off') },
+			]}
+			placeholder={t('app.ser2net.leds.state_on')}
+		/>
+	</Fields>
+{/snippet}

@@ -59,13 +59,27 @@ test('log: reads bounded log tail and refuses symlink/traversal', () => {
 		eq(length(res.lines), 2);
 		eq(res.truncated, false);
 
-		let bad = log({
-			root,
-			uci: uci_stub({
-				privoxy: { privoxy: { '.type': 'privoxy', '.name': 'privoxy', logdir: '/var/log', logfile: '../shadow' } }
-			})
-		});
-		eq(bad.lines, []);
+		// A long log shows its end, starting with a whole line.
+		let long = '';
+		for (let i = 0; i < 4000; i++)
+			long += sprintf('2026 Info: line %d of the test\n', i);
+		writefile(root + '/var/log/privoxy.log', long);
+		let tail = log({ root, uci: uci_stub({}) });
+		eq(tail.truncated, true);
+		eq([ length(tail.lines), tail.lines[199] ], [ 200, '2026 Info: line 3999 of the test' ]);
+
+		// The settings must not open other files to whoever may write them.
+		writefile(root + '/etc/shadow', 'root:secret\n');
+		for (let at in [
+			[ '/var/log', '../shadow' ], [ '/etc', 'shadow' ], [ '/var/log/../../etc', 'shadow' ],
+			[ '/var/log\n/etc', 'shadow' ], [ '/var/logs', 'x' ]
+		]) {
+			let bad = log({
+				root,
+				uci: uci_stub({ privoxy: { privoxy: { '.type': 'privoxy', logdir: at[0], logfile: at[1] } } })
+			});
+			eq([ bad.path, bad.lines ], [ '', [] ]);
+		}
 
 		symlink('/etc/passwd', root + '/var/log/sym.log');
 		let sym = log({

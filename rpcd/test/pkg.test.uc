@@ -44,6 +44,7 @@ test('search validates the query and wraps it in a glob', () => {
 	eq(search(c, 'v'), 2);
 	eq(search(c, 'a b'), 2);
 	eq(search(c, '*'), 2);
+	eq(search(c, 'vpn\n*'), 2);
 });
 
 test('search ranks exact and name matches before description matches', () => {
@@ -87,6 +88,7 @@ test('add/del/update start validated jobs', () => {
 	]);
 	eq(change(c, 'add', [ '--force-broken-world' ]), 2);
 	eq(change(c, 'add', [ 'ok', 'bad name' ]), 2);
+	eq(change(c, 'add', [ 'ok\n--allow-untrusted' ]), 2);
 	eq(change(c, 'add', []), 2);
 	eq(change(c, 'add', 'tree'), 2);
 	eq(length(spawned), 4);

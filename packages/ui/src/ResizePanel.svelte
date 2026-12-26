@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Panel with a grip at its corner. Offer a field for `height` as well, for keyboards. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	let {
@@ -27,13 +28,3 @@
 >
 	{@render children()}
 </div>
-<label class="flex gap-2 items-center my-2"
-	><span>{label}</span><input
-		class="range range-xs w-48"
-		type="range"
-		{min}
-		{max}
-		step="10"
-		bind:value={height}
-	/><output>{height}</output></label
->

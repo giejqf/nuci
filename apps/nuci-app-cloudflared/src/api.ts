@@ -4,6 +4,8 @@ export type Action = 'start' | 'stop' | 'restart' | 'enable' | 'disable';
 export interface Status {
 	running: boolean;
 	boot: boolean;
+	/** uci cloudflared.config.enabled: the service does not start without it. */
+	enabled: boolean;
 	config_valid: boolean;
 	job: { running: boolean; rc?: number | null };
 }

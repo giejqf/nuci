@@ -1,7 +1,7 @@
 # CrowdSec Firewall Bouncer integration
 
 Independent NuCI implementation for OpenWrt 25.12's
-`crowdsec-firewall-bouncer` 0.0.34-r1. No LuCI code or runtime dependency.
+`crowdsec-firewall-bouncer` 0.0.34-r2. No LuCI code or runtime dependency.
 Primary contracts: [OpenWrt native init and package](https://github.com/openwrt/packages/tree/openwrt-25.12/net/crowdsec-firewall-bouncer), [native configuration](https://github.com/crowdsecurity/cs-firewall-bouncer/blob/v0.0.34/pkg/cfg/config.go), [nft backend](https://github.com/crowdsecurity/cs-firewall-bouncer/blob/v0.0.34/pkg/nftables/nftables.go), and [hook construction](https://github.com/crowdsecurity/cs-firewall-bouncer/blob/v0.0.34/pkg/nftables/nftables_context.go).
 
 The page stages 21 service settings through the host's UCI model. A single enabled

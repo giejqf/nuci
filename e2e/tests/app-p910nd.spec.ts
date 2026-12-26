@@ -52,7 +52,7 @@ test('p910nd: staged printer with mDNS fields, real TCP/9101 print payload deliv
 	async function apply() {
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
-		await expect(page.getByTestId('p910nd-ready')).toBeVisible();
+		await expect(page.getByTestId('p910nd-printers')).toBeVisible();
 	}
 
 	try {
@@ -69,20 +69,38 @@ uci commit p910nd
 `);
 
 		await login(page, 'services/p910nd');
-		await expect(page.getByTestId('p910nd-ready')).toBeVisible();
+		const printers = page.getByTestId('p910nd-printers');
+		const editor = page.getByTestId('p910nd-printers-editor');
+		const done = page.getByTestId('p910nd-printers-done');
+		await expect(printers).toContainText('/dev/usb/lp0 (not connected)');
 
-		// Stage a printer listening on 127.0.0.1:9101 writing to our sink file with mDNS metadata.
+		// Edit the stock printer: listen on 127.0.0.1:9101, write to our sink file, announce with mDNS.
+		await printers
+			.locator('tr[data-section]')
+			.first()
+			.getByRole('button', { name: /^Edit/ })
+			.click();
+		await page.getByTestId('p910nd-device').fill('dev/lp 0');
+		await done.click();
+		await expect(editor.getByRole('alert')).toBeVisible();
 		await page.getByTestId('p910nd-device').fill(sink);
 		await page.getByTestId('p910nd-port').selectOption('1');
-		await page.getByTestId('p910nd-bind').fill('127.0.0.1');
+		await page.getByTestId('p910nd-bind').selectOption('127.0.0.1');
+		await page.getByTestId('p910nd-enabled').check();
 		await page.getByTestId('p910nd-bidi').uncheck();
 		await page.getByTestId('p910nd-mdns').check();
 		await page.getByTestId('p910nd-mdns-ty').fill('NuCI Virtual Printer');
+		// The formats Bonjour clients expect are enforced, not rewritten behind the user's back.
 		await page.getByTestId('p910nd-mdns-product').fill('Virtual Laser');
 		await page.getByTestId('p910nd-mdns-cmd').fill('PS, PCL');
-		await page.getByTestId('p910nd-save-row').click();
-		await expect(page.getByTestId('p910nd-table')).toContainText('9101');
-		await expect(page.getByTestId('p910nd-table')).toContainText('NuCI Virtual Printer');
+		await done.click();
+		await expect(editor.getByRole('alert')).toHaveCount(2);
+		await page.getByTestId('p910nd-mdns-product').fill('(Virtual Laser)');
+		await page.getByTestId('p910nd-mdns-cmd').fill('PCL,PS');
+		await done.click();
+		await expect(editor).toBeHidden();
+		await expect(printers).toContainText('9101');
+		await expect(printers).toContainText('NuCI Virtual Printer');
 
 		await apply();
 
@@ -141,7 +159,7 @@ appChecks({
 	id: 'p910nd',
 	route: 'services/p910nd',
 	username: 'nucip910ndview',
-	ready: 'p910nd-ready',
+	ready: 'p910nd-printers',
 	control: { object: 'nuci.p910nd', method: 'service', args: { action: 'restart' } },
 	config: { name: 'p910nd', section: '@p910nd[0]', option: 'enabled', value: '1' },
 });
