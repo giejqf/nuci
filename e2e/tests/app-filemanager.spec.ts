@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { FileInfo } from '../../apps/nuci-app-filemanager/src/api';
+import { settled } from '../lib/a11y';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
@@ -230,6 +231,7 @@ test('filemanager: text/hex saves, stale protection, search, metadata, recursive
 			'480',
 		);
 		await navigate(home);
+		await settled(page);
 		const result = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();

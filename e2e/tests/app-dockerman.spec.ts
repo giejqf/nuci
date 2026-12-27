@@ -45,7 +45,9 @@ test('dockerman: installed app manages real containers, terminal, archives, imag
 			.poll(
 				async () => {
 					result = await call<Job>('job', { id: j.id });
-					return !result.running && result.ok !== undefined;
+					if (result.running || result.ok === undefined) return false;
+					// The next request is refused until the job's wrapper has ended too.
+					return !(await status()).action.running;
 				},
 				{ timeout: slow(120000) },
 			)

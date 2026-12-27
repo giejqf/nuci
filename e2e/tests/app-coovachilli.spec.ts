@@ -235,17 +235,19 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		expect(await ip('netns', 'exec', ns, 'ip', '-4', 'addr', 'show', 'dev', peer)).toContain(
 			'10.179.41.2/24',
 		);
-		await expect(page.getByTestId('cc-client-state')).toHaveText('Not signed in', {
+		// While it starts, chilli can list devices of other networks as well.
+		const guest = page.getByTestId(`cc-client-${mac}`);
+		await expect(guest.getByTestId('cc-client-state')).toHaveText('Not signed in', {
 			timeout: slow(30000),
 		});
 		const tables = await exec('/usr/sbin/nft', ['-j', 'list', 'tables']);
 		expect(tables).toContain('nuci_chilli_6e636374756e');
 		expect(await http()).toContain('Location: http://portal.example.com/one?');
-		await page.getByTestId('cc-authorize').click();
+		await guest.getByTestId('cc-authorize').click();
 		await expect.poll(authenticated, { timeout: slow(30000) }).toBe(true);
 		expect(await http()).toContain('<title>NuCI</title>');
-		await expect(page.getByTestId('cc-client-state')).toHaveText('Signed in');
-		await page.getByTestId('cc-logout').click();
+		await expect(guest.getByTestId('cc-client-state')).toHaveText('Signed in');
+		await guest.getByTestId('cc-logout').click();
 		await expect.poll(authenticated, { timeout: slow(30000) }).toBe(false);
 		expect(await http()).toContain('Location: http://portal.example.com/one?');
 		await edit('nuci_guest');

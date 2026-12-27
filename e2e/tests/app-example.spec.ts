@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Device } from '../../apps/nuci-app-example/src/api';
+import { settled } from '../lib/a11y';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
@@ -23,6 +24,7 @@ test('example: staged settings, a list of sections, own ubus object, literal tex
 	const literal = '<b data-nuci-example="demo">Literal text</b>';
 	const password = 'Synthetic-example-password-1';
 	async function accessible() {
+		await settled(page);
 		const result = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();

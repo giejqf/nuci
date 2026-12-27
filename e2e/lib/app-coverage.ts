@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index.ts';
+import { settled } from './a11y';
 import { eachTab } from './layout';
 import { rootPassword } from './router';
 import { slow } from './timing';
@@ -57,6 +58,7 @@ export function appChecks(app: AppChecks): void {
 			text.filter((value) => keys.has(value)),
 			where,
 		).toEqual([]);
+		await settled(page);
 		const result = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();
@@ -82,6 +84,7 @@ export function appChecks(app: AppChecks): void {
 			await eachTab(page, (tab) => checkPage(page, tab));
 			if (app.readonlyDialog) {
 				await page.getByTestId(app.readonlyDialog.open).click();
+				await expect(page.getByRole('dialog')).toBeVisible();
 				await checkPage(page, 'dialog');
 			}
 		});

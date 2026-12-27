@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status, Keys, Custom } from '../../apps/nuci-app-fwknopd/src/api';
+import { settled } from '../lib/a11y';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { login } from '../lib/ui';
@@ -120,6 +121,7 @@ printf 'nuci-fwknop-canary' > '${home}/index.html'\nchmod 644 '${home}/index.htm
 				.getByTestId('fwknopd-qr-image')
 				.evaluate((e) => (e as HTMLImageElement).naturalWidth),
 		).toBeGreaterThan(0);
+		await settled(page);
 		const axe = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();

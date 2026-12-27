@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index.ts';
+import { settled } from '../lib/a11y';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
@@ -40,6 +41,7 @@ async function rawKeys(page: Page): Promise<string[]> {
 }
 
 async function serious(page: Page): Promise<string[]> {
+	await settled(page);
 	const result = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 		.analyze();

@@ -9,6 +9,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index.ts';
+import { settled } from '../lib/a11y';
 import { startAcmeStub } from '../lib/acme-stub';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
@@ -63,6 +64,7 @@ async function status(rpc: Rpc) {
 
 /** Serious and critical WCAG 2.1 A/AA violations on what is on screen. */
 async function seriousViolations(page: Page) {
+	await settled(page);
 	const result = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 		.analyze();

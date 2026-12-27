@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRpc } from '../../packages/rpc/src/index.ts';
+import { settled } from '../lib/a11y';
 import { appChecks } from '../lib/app-coverage';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
@@ -394,6 +395,7 @@ test('openvpn: the instance editor and the file editor have no serious accessibi
 	test.setTimeout(slow(180_000));
 	await login(page, 'network/openvpn');
 	const serious = async (where: string) => {
+		await settled(page);
 		const result = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();
