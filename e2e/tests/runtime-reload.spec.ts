@@ -14,7 +14,8 @@ function lab(command: string): string {
 }
 const descriptorCount = () => Number(lab('ls /proc/$(pidof rpcd)/fd | wc -l').trim());
 test('rpcd reloads keep source descriptors bounded and preserve the session and saved UCI delta', async () => {
-	test.setTimeout(slow(120000));
+	// Twelve restarts, each with every plugin: up to 30 s apiece on a slow CI runner.
+	test.setTimeout(slow(240000));
 	const rpc = createRpc({
 		endpoint: `http://127.0.0.1:${process.env.NUCI_HTTP_PORT ?? '8080'}/ubus`,
 		storage: null,

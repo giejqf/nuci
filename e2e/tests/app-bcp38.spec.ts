@@ -5,6 +5,7 @@ import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-bcp38/src/api';
 import type { AppManifest } from '../../packages/app-sdk/src';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
@@ -21,11 +22,10 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		initial = await status();
 	const dev = 'nucibc0',
 		peer = 'nucibc1',
-		ns = 'nucibcpeer',
-		comment = 'nuci-e2e-bcp38';
+		ns = 'nucibcpeer';
 	let namespace = false,
-		link = false,
-		ownedRule = false;
+		link = false;
+	let closeFirewall: (() => Promise<void>) | undefined;
 	const exec = async (command: string, params: string[]) => {
 		const r = await rpc.file.exec(command, params);
 		expect(r.code, `${command} ${params.join(' ')}: ${r.stderr}`).toBe(0);
@@ -45,24 +45,6 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		await page.getByTestId('apply-apply').click();
 		await expect(page.getByTestId('apply-apply')).toHaveCount(0, { timeout: slow(120000) });
 		if (measure) expect(Date.now() - began).toBeGreaterThanOrEqual(10000);
-	}
-	async function inputRule() {
-		const rules = await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']);
-		if (!rules.includes(comment)) {
-			await exec('/usr/sbin/nft', [
-				'insert',
-				'rule',
-				'inet',
-				'fw4',
-				'input',
-				'iifname',
-				dev,
-				'accept',
-				'comment',
-				comment,
-			]);
-			ownedRule = true;
-		}
 	}
 	const rootPing = (target: string, source = '198.18.120.1') =>
 		rpc.file.exec('/bin/ping', ['-c', '1', '-W', '1', '-I', source, target]);
@@ -84,9 +66,6 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		expect(initial.active).toBe(false);
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toMatch(new RegExp(`^${ns}\\b`, 'm'));
-		expect(
-			await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']),
-		).not.toContain(comment);
 		await ip('netns', 'add', ns);
 		namespace = true;
 		await ip('link', 'add', dev, 'type', 'veth', 'peer', 'name', peer);
@@ -99,7 +78,7 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		await ip('netns', 'exec', ns, 'ip', 'link', 'set', peer, 'up');
 		for (const address of ['198.18.120.2/30', '198.51.100.2/24', '198.51.100.3/24'])
 			await ip('netns', 'exec', ns, 'ip', 'addr', 'add', address, 'dev', peer);
-		await inputRule();
+		closeFirewall = await openFirewall(rpc, 'bcp38', { input: [`iifname "${dev}" accept`] });
 		// Use different source addresses for baseline and filtered probes so they
 		// cannot share an established conntrack tuple (the backend filters NEW).
 		expect((await rootPing('198.51.100.2', '198.51.100.1')).code).toBe(0);
@@ -149,7 +128,6 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		expect(config.match).not.toContain('198.51.100.2');
 		expect(config.priority).toBe('3');
 		expect((await status()).priority).toBe(3);
-		await inputRule();
 		const packetBefore = await status();
 		const packet = await rootPing('198.51.100.2');
 		if (packet.code === 0)
@@ -185,7 +163,6 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		await expect.poll(async () => (await status()).nomatch).toContain('198.51.100.2/32');
 		expect((await rootPing('198.51.100.2')).code).toBe(0);
 		expect((await rootPing('198.51.100.3')).code).not.toBe(0);
-		await inputRule();
 		expect((await peerPing()).code).toBe(0);
 		await exceptions.getByRole('button', { name: 'Remove 198.51.100.2', exact: true }).click();
 		await page.getByTestId('bc-detect').check();
@@ -216,29 +193,6 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		await expect.poll(async () => (await status()).active).toBe(false);
 	} finally {
 		await run('stop');
-		if (ownedRule) {
-			const chain = await exec('/usr/sbin/nft', [
-				'-a',
-				'list',
-				'chain',
-				'inet',
-				'fw4',
-				'input',
-			]);
-			for (const line of chain.split('\n').filter((l) => l.includes(comment))) {
-				const handle = line.match(/# handle (\d+)/)?.[1];
-				if (handle)
-					await exec('/usr/sbin/nft', [
-						'delete',
-						'rule',
-						'inet',
-						'fw4',
-						'input',
-						'handle',
-						handle,
-					]);
-			}
-		}
 		if (namespace) await ip('netns', 'del', ns);
 		if (link) await rpc.file.exec('/sbin/ip', ['link', 'del', dev]);
 		await restoreConfig(rpc, 'bcp38', before);
@@ -247,6 +201,7 @@ test('bcp38: app-declared apply checks and real IPv4 blocking, exceptions and up
 		});
 		await run(initial.boot ? 'enable' : 'disable');
 		if (initial.active) await run('reload');
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });

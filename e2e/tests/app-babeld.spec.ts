@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-babeld/src/api';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
@@ -21,8 +22,8 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 		ns = 'nucibbpeer',
 		dev = 'nucibb0';
 	let link = false,
-		namespace = false,
-		handle = '';
+		namespace = false;
+	let closeFirewall: (() => Promise<void>) | undefined;
 	const exec = async (command: string, params: string[]) => {
 		const r = await rpc.file.exec(command, params);
 		expect(r.code, `${command} ${params.join(' ')}: ${r.stderr}`).toBe(0);
@@ -46,8 +47,6 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 		expect((await rpc.file.exec('/sbin/ip', ['link', 'show', dev])).code).not.toBe(0);
 		expect(await ip('netns', 'list')).not.toMatch(new RegExp(`^${ns}\\b`, 'm'));
 		expect((await routes()).trim()).toBe('');
-		const chain = await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']);
-		expect(chain).not.toContain('nuci-e2e-babeld');
 		await ip('netns', 'add', ns);
 		namespace = true;
 		await ip('link', 'add', dev, 'type', 'veth', 'peer', 'name', 'nucibb1');
@@ -73,23 +72,7 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			'nodad',
 		);
 		await ip('netns', 'exec', ns, 'ip', 'addr', 'add', '198.18.113.1/32', 'dev', 'lo');
-		await exec('/usr/sbin/nft', [
-			'insert',
-			'rule',
-			'inet',
-			'fw4',
-			'input',
-			'iifname',
-			dev,
-			'accept',
-			'comment',
-			'nuci-e2e-babeld',
-		]);
-		const rule = (await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']))
-			.split('\n')
-			.find((s) => s.includes('nuci-e2e-babeld'));
-		handle = rule?.match(/# handle (\d+)/)?.[1] ?? '';
-		expect(handle).not.toBe('');
+		closeFirewall = await openFirewall(rpc, 'babeld', { input: [`iifname "${dev}" accept`] });
 		await rpc.file.write(
 			`${base}.conf`,
 			'ubus-bindings false\nrouter-id 02:00:00:00:00:00:00:22\ninterface nucibb1 type wired hello-interval 0.5 update-interval 1\nredistribute ip 198.18.113.1/32 local allow\nredistribute deny\n',
@@ -224,16 +207,6 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			await ip('netns', 'del', ns);
 		}
 		if (link) await rpc.file.exec('/sbin/ip', ['link', 'del', dev]);
-		if (handle)
-			await exec('/usr/sbin/nft', [
-				'delete',
-				'rule',
-				'inet',
-				'fw4',
-				'input',
-				'handle',
-				handle,
-			]);
 		await restoreConfig(rpc, 'babeld', before);
 		await rpc.uci.apply(false).catch((e: unknown) => {
 			if (!isRpcError(e) || e.code !== 5) throw e;
@@ -244,6 +217,7 @@ test('babeld: staged routing, real neighbor and kernel route, ordered filter wit
 			'-f',
 			...['conf', 'pid', 'state', 'log'].map((s) => `${base}.${s}`),
 		]);
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });

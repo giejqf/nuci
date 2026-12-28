@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-crowdsec-firewall-bouncer/src/api';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
@@ -29,16 +30,15 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 	const ns = 'nucicsbe2e',
 		dev = 'ncsbe2e0',
 		peer = 'ncsbe2e1',
-		host = '198.18.123.1',
-		comment = 'nuci-e2e-crowdsec';
+		host = '198.18.123.1';
 	let namespace = false,
 		link = false,
-		rule = false,
 		ban = true,
 		last: boolean | null = null,
 		received = 0,
 		tlsErrors = 0,
 		tlsReceived = 0;
+	let closeFirewall: (() => Promise<void>) | undefined;
 	const ips = ['198.18.123.2', '198.18.123.4', '198.18.123.5', '198.18.123.6'];
 	const decisions = ips.map((value, i) => ({
 		id: i + 1,
@@ -161,22 +161,9 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 		await ip('netns', 'exec', ns, 'ip', 'link', 'set', peer, 'up');
 		for (const a of [...ips, '198.18.123.3'])
 			await ip('netns', 'exec', ns, 'ip', 'addr', 'add', `${a}/24`, 'dev', peer);
-		await exec('/usr/sbin/nft', [
-			'insert',
-			'rule',
-			'inet',
-			'fw4',
-			'input',
-			'iifname',
-			dev,
-			'ip',
-			'protocol',
-			'icmp',
-			'accept',
-			'comment',
-			`"${comment}"`,
-		]);
-		rule = true;
+		closeFirewall = await openFirewall(rpc, 'crowdsec', {
+			input: [`iifname "${dev}" ip protocol icmp accept`],
+		});
 		await login(page, 'services/crowdsec-firewall-bouncer');
 		// Switched off, a start would do nothing: the page says so instead.
 		await expect(page.getByTestId('cs-off')).toBeVisible();
@@ -267,29 +254,13 @@ test('crowdsec: API decisions enforce IP bans, exemptions and hook switches; TLS
 		if (Object.keys(await rpc.uci.changes()).length) await rpc.uci.apply(false);
 		await run(initial.boot ? 'enable' : 'disable');
 		if (initial.running) await run('start');
-		if (rule) {
-			const rs = await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']);
-			for (const line of rs.split('\n'))
-				if (line.includes(`comment "${comment}"`)) {
-					const h = /handle (\d+)/.exec(line);
-					if (h)
-						await exec('/usr/sbin/nft', [
-							'delete',
-							'rule',
-							'inet',
-							'fw4',
-							'input',
-							'handle',
-							h[1]!,
-						]);
-				}
-		}
 		// Removing the namespace would take its end of the pair, and so the link, with it.
 		if (link) await ip('link', 'del', dev);
 		if (namespace) await ip('netns', 'del', ns);
 		await new Promise<void>((r) => http.close(() => r()));
 		await new Promise<void>((r) => https.close(() => r()));
 		rmSync(certDir, { recursive: true, force: true });
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });

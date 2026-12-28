@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { createRpc, isRpcError } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-bmx7/src/api';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
@@ -21,12 +22,11 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		peerJob = `e2e-bmx7-${Date.now()}`,
 		ns = 'nucimxpeer',
 		dev = 'nmxe2e0',
-		peer = 'nmxe2e1',
-		comment = 'nuci-e2e-bmx7';
+		peer = 'nmxe2e1';
 	let namespace = false,
 		link = false,
-		rule = false,
 		localAddress = false;
+	let closeFirewall: (() => Promise<void>) | undefined;
 	const exec = async (command: string, params: string[]) => {
 		const r = await rpc.file.exec(command, params);
 		expect(r.code, `${command} ${params.join(' ')}: ${r.stderr}`).toBe(0);
@@ -57,9 +57,6 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		expect(await ip('netns', 'list')).not.toMatch(new RegExp(`^${ns}\\b`, 'm'));
 		expect(await table()).toBe('');
 		expect(await ip('-6', 'rule', 'show')).not.toMatch(/^171:\s/m);
-		expect(
-			await exec('/usr/sbin/nft', ['-a', 'list', 'chain', 'inet', 'fw4', 'input']),
-		).not.toContain(comment);
 		await exec('/bin/mkdir', ['-m', '700', base]);
 		await exec('/bin/mkdir', ['-m', '700', `${base}/main`, `${base}/peer`]);
 		await exec('/bin/mkdir', [
@@ -94,19 +91,7 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		await ip('netns', 'exec', ns, 'ip', '-6', 'addr', 'add', 'fd42:7::1/128', 'dev', 'lo');
 		await ip('-6', 'addr', 'add', 'fd42:8::1/128', 'dev', 'lo');
 		localAddress = true;
-		await exec('/usr/sbin/nft', [
-			'insert',
-			'rule',
-			'inet',
-			'fw4',
-			'input',
-			'iifname',
-			dev,
-			'accept',
-			'comment',
-			comment,
-		]);
-		rule = true;
+		closeFirewall = await openFirewall(rpc, 'bmx7', { input: [`iifname "${dev}" accept`] });
 		await rpc.file.write(
 			`${base}/peer/bmx7`,
 			`config bmx7 general\n option runtimeDir '${base}/peer/run'\n option hostname 'NuCI-peer'\n option descSqnPath '${base}/peer/descSqn'\n option trustedNodesDir '${base}/peer/trusted'\n option jsonUpdateInterval '1000'\nconfig plugin json\n option plugin 'bmx7_json.so'\nconfig nodeRsaKey key\n option nodeRsaKey '6'\n option keyPath '${base}/peer/rsa.der'\nconfig dev link\n option dev '${peer}'\n option channel '0'\nconfig unicastHna advert\n option unicastHna 'fd42:7::/64'\n`,
@@ -263,29 +248,6 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		if (link) await rpc.file.exec('/sbin/ip', ['link', 'del', dev]);
 		if (localAddress)
 			await rpc.file.exec('/sbin/ip', ['-6', 'addr', 'del', 'fd42:8::1/128', 'dev', 'lo']);
-		if (rule) {
-			const rules = await exec('/usr/sbin/nft', [
-				'-a',
-				'list',
-				'chain',
-				'inet',
-				'fw4',
-				'input',
-			]);
-			for (const line of rules.split('\n').filter((l) => l.includes(comment))) {
-				const handle = line.match(/# handle (\d+)/)?.[1];
-				if (handle)
-					await exec('/usr/sbin/nft', [
-						'delete',
-						'rule',
-						'inet',
-						'fw4',
-						'input',
-						'handle',
-						handle,
-					]);
-			}
-		}
 		await restoreConfig(rpc, 'bmx7', before);
 		await rpc.uci.apply(false).catch((e: unknown) => {
 			if (!isRpcError(e) || e.code !== 5) throw e;
@@ -293,6 +255,7 @@ test('bmx7: staged mesh configuration, authenticated peer, IPv6 routing and live
 		await run(initial.boot ? 'enable' : 'disable');
 		if (initial.running) await run('start');
 		await rpc.file.exec('/bin/rm', ['-rf', base, `/tmp/nuci-jobs/${peerJob}`]);
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });

@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { StrongSwanStatus } from '../../apps/nuci-app-strongswan-swanctl/src/api';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { slow } from '../lib/timing';
 import { login } from '../lib/ui';
@@ -46,8 +47,6 @@ ip netns exec nuciswan ip addr add 198.18.50.2/24 dev nsw-b
 ip netns exec nuciswan ip link set nsw-b up
 ip netns exec nuciswan ip link set lo up
 ip netns exec nuciswan ip addr add 10.77.0.1/24 dev lo
-nft insert rule inet fw4 input iifname nsw-a accept
-nft insert rule inet fw4 output oifname nsw-a accept
 printf 'charon {\\n  install_routes = no\\n}\\n' > ${HOME}/strongswan.conf
 umask 077
 cat > ${HOME}/peer.conf <<'EOF_PEER'
@@ -102,11 +101,6 @@ const PEER_DOWN = `
 [ -s ${HOME}/charon.pid ] && kill "$(cat ${HOME}/charon.pid)" 2>/dev/null && sleep 1
 ip netns del nuciswan 2>/dev/null
 ip link del nsw-a 2>/dev/null
-for chain in input output; do
-	for handle in $(nft -a list chain inet fw4 $chain | sed -n 's/.*"nsw-a".* # handle //p'); do
-		nft delete rule inet fw4 $chain handle $handle
-	done
-done
 rm -rf ${HOME}
 true
 `;
@@ -133,8 +127,13 @@ test('strongSwan: connection, tunnel and proposals staged in the UI bring up a r
 	const idle = () =>
 		expect.poll(async () => (await status()).job.running, { timeout: slow(30000) }).toBe(false);
 
+	let closeFirewall: (() => Promise<void>) | undefined;
 	try {
 		await ssh(PEER_DOWN);
+		closeFirewall = await openFirewall(rpc, 'swanctl', {
+			input: ['iifname "nsw-a" accept'],
+			output: ['oifname "nsw-a" accept'],
+		});
 		await ssh(PEER_UP);
 		await ssh(`
 			/etc/init.d/swanctl stop >/dev/null 2>&1
@@ -267,6 +266,7 @@ EOF_UCI
 chmod 600 /etc/config/ipsec
 ${initial.running ? '/etc/init.d/swanctl start >/dev/null 2>&1' : 'true'}
 `);
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });

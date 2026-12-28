@@ -85,6 +85,12 @@
 				"/usr/sbin/nft": [
 					"exec"
 				],
+				"/sbin/fw4": [
+					"exec"
+				],
+				"/usr/share/nftables.d/chain-pre/*/nuci-e2e-*.nft": [
+					"write"
+				],
 				"/tmp/nuci-e2e-ca.pem": [
 					"write"
 				],

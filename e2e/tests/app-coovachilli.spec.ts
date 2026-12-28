@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { createRpc } from '../../packages/rpc/src/index';
 import type { Status } from '../../apps/nuci-app-coovachilli/src/api';
 import { appChecks } from '../lib/app-coverage';
+import { openFirewall } from '../lib/firewall';
 import { rootPassword } from '../lib/router';
 import { restoreConfig } from '../lib/uci';
 import { login } from '../lib/ui';
@@ -25,12 +26,11 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		tun = 'ncctun',
 		mac = '02:00:00:CC:41:02',
 		origin = '172.31.254.111',
-		base = `/tmp/nuci-e2e-coova-${Date.now()}`,
-		comment = 'nuci-e2e-coova';
+		base = `/tmp/nuci-e2e-coova-${Date.now()}`;
 	let namespace = false,
 		link = false,
-		address = false,
-		rule = false;
+		address = false;
+	let closeFirewall: (() => Promise<void>) | undefined;
 	const exec = async (command: string, params: string[]) => {
 		const r = await rpc.file.exec(command, params);
 		expect(r.code, `${command}: ${r.stderr}`).toBe(0);
@@ -111,43 +111,12 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		);
 		await ip('addr', 'add', `${origin}/32`, 'dev', 'lo');
 		address = true;
-		await exec('/usr/sbin/nft', [
-			'insert',
-			'rule',
-			'inet',
-			'fw4',
-			'input',
-			'iifname',
-			tun,
-			'ip',
-			'daddr',
-			origin,
-			'tcp',
-			'dport',
-			'80',
-			'accept',
-			'comment',
-			`"${comment}"`,
-		]);
-		rule = true;
-		await exec('/usr/sbin/nft', [
-			'insert',
-			'rule',
-			'inet',
-			'fw4',
-			'input',
-			'iifname',
-			tun,
-			'ip',
-			'daddr',
-			'10.179.41.1',
-			'tcp',
-			'dport',
-			'4390',
-			'accept',
-			'comment',
-			`"${comment}"`,
-		]);
+		closeFirewall = await openFirewall(rpc, 'coovachilli', {
+			input: [
+				`iifname "${tun}" ip daddr ${origin} tcp dport 80 accept`,
+				`iifname "${tun}" ip daddr 10.179.41.1 tcp dport 4390 accept`,
+			],
+		});
 		await rpc.file.write(
 			`${base}/dhcp.sh`,
 			'#!/bin/sh\ncase "$1" in bound|renew) /sbin/ip addr replace "$ip/24" dev "$interface"; /sbin/ip route replace default via "$router" dev "$interface";; esac\n',
@@ -270,35 +239,12 @@ test('coovachilli: staged hotspot, DHCP, redirect, authorization, logout and rel
 		if (Object.keys(await rpc.uci.changes()).length) await rpc.uci.apply(false);
 		await run(initial.boot ? 'enable' : 'disable');
 		if (initial.running) await run('start');
-		if (rule) {
-			const ruleset = await exec('/usr/sbin/nft', [
-				'-a',
-				'list',
-				'chain',
-				'inet',
-				'fw4',
-				'input',
-			]);
-			for (const line of ruleset.split('\n'))
-				if (line.includes(`comment "${comment}"`)) {
-					const h = /handle (\d+)/.exec(line);
-					if (h)
-						await exec('/usr/sbin/nft', [
-							'delete',
-							'rule',
-							'inet',
-							'fw4',
-							'input',
-							'handle',
-							h[1]!,
-						]);
-				}
-		}
 		if (address) await ip('addr', 'del', `${origin}/32`, 'dev', 'lo');
 		// The link first: deleting the namespace takes its peer, and so the link, along.
 		if (link) await ip('link', 'del', dev);
 		if (namespace) await ip('netns', 'del', ns);
 		await exec('/bin/rm', ['-rf', base]);
+		await closeFirewall?.();
 		await rpc.session.logout();
 	}
 });
